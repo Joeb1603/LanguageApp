@@ -178,6 +178,10 @@ export function App({ ctl }: { ctl: Controller }) {
   // feedback sheet; leaving kb mode in that same render puts the sheet straight at the bottom,
   // instead of under the shrunk content and then jumping down once the keyboard has closed.
   const typing = ctl.scr === 'les' && ctl.run?.step?.t === 'type' && !ctl.run.fb;
+  // Also clear the state itself, so a stale flag can't shrink the next question before its box is focused.
+  useEffect(() => {
+    if (!typing) setKb(false);
+  }, [typing]);
   const cls = [p.mute && 'mu', kb && typing && 'kb', !canSpeak && 'nosay'].filter(Boolean).join(' ');
   return (
     <AppContext.Provider value={ctl}>

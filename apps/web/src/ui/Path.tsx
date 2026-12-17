@@ -106,7 +106,8 @@ function Side() {
   const nm = kw.filter((k) => mastered(p.words[k], now)).length;
   const weak = weakestFirst(
     p.words,
-    kw.filter((k) => p.words[k]),
+    // Only words still being learned: mastered ones don't belong in a weakest-words list.
+    kw.filter((k) => p.words[k] && !mastered(p.words[k], now)),
     now,
   ).slice(0, 5);
   return (
