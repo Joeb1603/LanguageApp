@@ -38,12 +38,24 @@ export class ProgressStore {
       );
   }
 
-  /** Replaces the whole log (importing a backup). */
-  async replaceAll(evs: ProgressEvent[]) {
-    await this.queue;
-    await this.storage.replaceAll(evs);
+  /**
+   * Replaces the whole log (importing a backup). Memory switches at once and the write
+   * joins the same queue as appends, so anything logged afterwards is kept in both.
+   */
+  replaceAll(evs: ProgressEvent[]): Promise<void> {
     this.events = [...evs];
     this.progress = replay(this.events);
+    const write = this.queue.then(() => this.storage.replaceAll(evs));
+    this.queue = write.then(
+      () => {
+        this.saveError = null;
+      },
+      (err) => {
+        this.saveError = err;
+        console.error('Saving imported progress failed', err);
+      },
+    );
+    return write;
   }
 
   /** Resolves once every pending write has finished. */

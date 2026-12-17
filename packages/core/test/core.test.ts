@@ -464,6 +464,31 @@ describe('lesson run', () => {
   });
 });
 
+describe('review fixes', () => {
+  it('a perfect checkpoint gives the e lesson three stars', () => {
+    const p = emptyProgress();
+    const run = new LessonRun(lesson('test-5'), p, seeded(21), T0);
+    play(run, p, allRight);
+    expect(p.stars).toMatchObject({ e: 3, lukin: 3, 'mi-sina': 3 });
+  });
+  it('missing the last question of a one-word lesson still puts another question first', () => {
+    const p = emptyProgress();
+    const run = new LessonRun({ ...lesson(PRAC_ID), w: ['telo'] }, p, seeded(22), T0);
+    run.i = run.steps.length - 1;
+    run.answer('idk', '', T0);
+    const next = run.steps[run.i + 1];
+    expect(next.t).toBe('pick');
+    expect(next.t === 'pick' && next.k).not.toBe('telo');
+    expect(next.t === 'pick' && next.o).toHaveLength(4);
+  });
+  it('rejects imported events with bad stars or step kinds', () => {
+    expect(isProgressEvent({ type: 'unitPassed', t: 1, unit: 3, stars: { moku: 'x' } })).toBe(false);
+    expect(isProgressEvent({ type: 'unitPassed', t: 1, unit: 3, stars: { moku: 2 } })).toBe(true);
+    expect(isProgressEvent({ type: 'answer', t: 1, lesson: 'x', step: 'dance', word: null, ok: true, typed: false, expected: '', given: '' })).toBe(false);
+    expect(isProgressEvent({ type: 'testScore', t: 1, lesson: 'x', sc: 5, tot: 3 })).toBe(false);
+  });
+});
+
 describe('placement', () => {
   it('passing the first checkpoints unlocks those units', () => {
     const p = emptyProgress();

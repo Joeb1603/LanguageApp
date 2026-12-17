@@ -1,5 +1,5 @@
 import {
-  LOCKED_UNIT, UNITS, barPercent, canReview, currentLesson, isLocked, knownWords, lesson, mastered, strength, testOf,
+  LOCKED_UNIT, PASS_MARK, UNITS, barPercent, canReview, currentLesson, isLocked, knownWords, lesson, mastered, strength, testOf,
   type Lesson,
 } from '@toki/core';
 import { Hsvg, Pic, Svg100 } from '../art/Art';
@@ -49,7 +49,7 @@ function Node({ id }: { id: string }) {
           <Stars n={p.stars[id]} />
         </span>
       )}
-      {L.chk && ts && <span className={`tsc${ts.sc / ts.tot >= 0.8 ? ' g' : ' rd'}`}>{`${ts.sc} / ${ts.tot}`}</span>}
+      {L.chk && ts && <span className={`tsc${ts.sc / ts.tot >= PASS_MARK ? ' g' : ' rd'}`}>{`${ts.sc} / ${ts.tot}`}</span>}
       {id === c && (
         <span className="go">
           <Icon n="play" />o open!

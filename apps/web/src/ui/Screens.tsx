@@ -1,4 +1,4 @@
-import { ALL_WORDS, UNITS, barPercent, canReview, lesson, mastered } from '@toki/core';
+import { ALL_WORDS, PICTURED, UNITS, barPercent, canReview, lesson, mastered } from '@toki/core';
 import { Pic, Ppk, RawSvg, Scene, Svg100, Vg, Hsvg } from '../art/Art';
 import { BRAIN, D, TPB, VAR, WAVE } from '../art/pictures';
 import { Bl, Icon, PinB, Spk, Stars, SysIcon, Tp } from './common';
@@ -260,7 +260,7 @@ function TestDone() {
                 <Chip key={w} w={w} />
               ))}
             </div>
-            {mw.some((w) => D[w]) && canReview(p) && (
+            {mw.some((w) => PICTURED.has(w)) && canReview(p) && (
               <button className="btn prac" onClick={() => act({ type: 'tprac' })}>
                 <Bl i="redo" t="o pali sin e nimi" />
               </button>
@@ -354,7 +354,7 @@ export function Done() {
                   <span className="n">{bad.length}</span>
                 </h4>
                 <div className="chips">{bad.map(ch)}</div>
-                {bad.some((w) => D[w]) && (
+                {bad.some((w) => PICTURED.has(w)) && (
                   <button className="btn prac" onClick={() => act({ type: 'prac' })}>
                     <Bl i="redo" t={canReview(p) ? 'o pali sin e nimi' : 'o lukin sin'} />
                   </button>

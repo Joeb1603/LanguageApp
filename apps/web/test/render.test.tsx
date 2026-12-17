@@ -44,7 +44,11 @@ describe('app screens render', () => {
   it('typing questions hide the answer word and fill the blank as you type', async () => {
     const ctl = await setup();
     ract(() => ctl.act({ type: 'les', id: 'nimi-open' }));
-    while (ctl.run!.step!.t !== 'type') ract(() => ctl.act({ type: 'go' }));
+    while (ctl.run!.step!.t !== 'type') {
+      const st = ctl.run!.step!;
+      if (st.t === 'pick') ract(() => ctl.act({ type: 'answer', kind: 'opt', value: st.k }));
+      ract(() => ctl.act({ type: 'go' }));
+    }
     const a = (ctl.run!.step as { a: string }).a;
     const input = screen.getByLabelText('sitelen') as HTMLInputElement;
     fireEvent.change(input, { target: { value: a } });

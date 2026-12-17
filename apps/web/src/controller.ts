@@ -1,5 +1,5 @@
 import {
-  LessonRun, MIX_ID, PICTURED, PRAC_ID, UNITS, WEAK_ID, lesson, testOf, type Lesson, type Progress, type Rng,
+  LessonRun, MIX_ID, PICTURED, PRAC_ID, UNITS, WEAK_ID, isQuestion, lesson, testOf, type Lesson, type Progress, type Rng,
 } from '@toki/core';
 import type { ProgressStore } from './store';
 
@@ -72,8 +72,11 @@ export class Controller {
   runSerial = 0;
 
   private startLesson(L: Lesson, place = -1) {
+    const run = new LessonRun(L, this.p, this.rng, this.now(), place);
+    // Nothing to ask (for example a practice run with no pictured words): stay put.
+    if (!run.steps.length) return;
     this.runSerial++;
-    this.run = new LessonRun(L, this.p, this.rng, this.now(), place);
+    this.run = run;
     this.scr = 'les';
   }
 
@@ -139,7 +142,8 @@ export class Controller {
         r?.removeTile(a.i);
         break;
       case 'go': {
-        if (!r) break;
+        // Ignore repeats (a fast double tap) and skipping an unanswered question.
+        if (!r || r.finished || this.scr !== 'les' || (r.step && isQuestion(r.step) && !r.fb)) break;
         r.next();
         if (!r.finished) break;
         this.store.append(r.complete(now));

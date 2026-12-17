@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { UNITS, ph, sceneOf, type Step } from '@toki/core';
+import { UNITS, norm, ph, sceneOf, type Step } from '@toki/core';
 import { Ppk, Scene, Vg } from '../art/Art';
 import { D, HP, VAR } from '../art/pictures';
 import { Bl, HideContext, Hw, Icon, MuteBtn, PinB, Spk, SysIcon, Tp, phWord } from './common';
@@ -143,7 +143,7 @@ function TypeFoot({ hide, typed, setTyped }: { hide: Set<string> | null; typed: 
       autoComplete="off"
       onSubmit={(e) => {
         e.preventDefault();
-        if (typed.trim()) act({ type: 'answer', kind: 'chk', value: typed });
+        if (norm(typed)) act({ type: 'answer', kind: 'chk', value: typed });
       }}
     >
       <label className="inw">
@@ -165,7 +165,7 @@ function TypeFoot({ hide, typed, setTyped }: { hide: Set<string> | null; typed: 
         <button type="button" className="btn gh q" aria-label="mi sona ala" onClick={() => act({ type: 'answer', kind: 'idk' })}>
           ?
         </button>
-        <button className="btn" type="submit" id="sub" disabled={!typed.trim()}>
+        <button className="btn" type="submit" id="sub" disabled={!norm(typed)}>
           <Bl i="chk" t="o lukin" />
         </button>
       </div>

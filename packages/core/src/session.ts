@@ -2,7 +2,7 @@
  * A lesson in progress: answers, feedback, re-asking missed questions, and the events
  * to log when it ends. Mutable on purpose; the UI re-renders after each call.
  */
-import { NOUN, UNITS, lesson as getLesson, lessonWords, type Lesson } from './content';
+import { NOUN, UNITS, lesson as getLesson, type Lesson } from './content';
 import { buildSteps, isQuestion, type Step } from './lessons';
 import type { Progress, ProgressEvent } from './progress';
 import { shuffle, type Rng } from './rng';
@@ -28,13 +28,16 @@ export function unitStars(unit: number, right: string[], wrong: string[]): Recor
   const ok = new Set(right);
   const bad = new Set(wrong);
   const out: Record<string, number> = {};
+  const score = (r: number, m: number) => (m === 0 && r > 0 ? 3 : r > m ? 2 : 1);
   for (const id of UNITS[unit].ls) {
     const L = getLesson(id);
     if (L.chk || L.intro) continue;
-    const W = lessonWords(L);
-    const r = W.filter((w) => ok.has(w) && !bad.has(w)).length;
-    const m = W.filter((w) => bad.has(w)).length;
-    out[id] = m === 0 && r > 0 ? 3 : r > m ? 2 : 1;
+    // Only words the checkpoint asks about count. A lesson with none of them (the e
+    // lesson teaches a particle) is judged on the whole checkpoint instead.
+    const W = [...(L.w || []), ...(L.n || [])];
+    out[id] = W.length
+      ? score(W.filter((w) => ok.has(w) && !bad.has(w)).length, W.filter((w) => bad.has(w)).length)
+      : score(right.length, wrong.length);
   }
   return out;
 }
@@ -166,10 +169,10 @@ export class LessonRun {
     const sh = <T>(a: readonly T[]) => shuffle(a, this.rng);
     if (L.w && L.w.length) {
       const skip = st.t === 'type' ? st.a : st.t === 'pick' ? st.k : '';
-      const k = sh(L.w.filter((x) => x !== skip))[0];
-      if (!k) return;
-      const o = L.w.length >= 4 ? sh([k, ...sh(L.w.filter((x) => x !== k)).slice(0, 3)]) : sh([...L.w, sh(NOUN.filter((x) => !L.w!.includes(x)))[0]]);
-      this.steps.push({ t: 'pick', k, o, re: true });
+      // Another word from the lesson, or an everyday noun if the lesson has only one word.
+      const k = sh(L.w.filter((x) => x !== skip))[0] || sh(NOUN.filter((x) => x !== skip))[0];
+      const others = sh([...new Set([...L.w, ...sh(NOUN)])].filter((x) => x !== k));
+      this.steps.push({ t: 'pick', k, o: sh([k, ...others.slice(0, 3)]), re: true });
     } else if (L.s && L.s.length) {
       const S = L.s;
       const cur = st.t === 'type' ? full(st) : st.t === 'build' || st.t === 'pickS' ? st.s : '';

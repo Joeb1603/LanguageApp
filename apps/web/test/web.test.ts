@@ -173,6 +173,27 @@ describe('controller', () => {
     expect(c.run!.lesson.w).toEqual(bad);
   });
 
+  it('a double tap on the last feedback does not log the lesson twice or skip questions', async () => {
+    const c = await make([{ type: 'lessonDone', t: 1, lesson: 'o-open' }]);
+    c.act({ type: 'les', id: 'o-tawa' });
+    const first = c.run!.i;
+    c.act({ type: 'go' }); // unanswered question: ignored
+    expect(c.run!.i).toBe(first);
+    while (c.scr === 'les') {
+      answer(c);
+      c.act({ type: 'go' });
+    }
+    c.act({ type: 'go' });
+    expect(c.store.events.filter((e) => e.type === 'lessonDone' && e.lesson === 'o-tawa')).toHaveLength(1);
+  });
+
+  it('a practice run with nothing to practise does not start', async () => {
+    const c = await make([ev('telo')]);
+    c.act({ type: 'path' });
+    c.act({ type: 'mix' });
+    expect(c.scr).toBe('path');
+  });
+
   it('settings and pins are logged', async () => {
     const c = await make();
     c.act({ type: 'phon' });

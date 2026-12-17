@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { makeBackup, parseBackup } from '../store';
 import { useApp } from './context';
 
-function useStorageInfo() {
+function useStorageInfo(open: boolean) {
   const [info, setInfo] = useState<{ persisted?: boolean; usage?: number }>({});
   useEffect(() => {
     let live = true;
@@ -18,7 +18,7 @@ function useStorageInfo() {
     return () => {
       live = false;
     };
-  }, []);
+  }, [open]);
   return info;
 }
 
@@ -26,7 +26,7 @@ export function Settings({ open }: { open: boolean }) {
   const { ctl, act } = useApp();
   const file = useRef<HTMLInputElement>(null);
   const [msg, setMsg] = useState<string | null>(null);
-  const info = useStorageInfo();
+  const info = useStorageInfo(open);
   const store = ctl.store;
 
   const exportFile = () => {

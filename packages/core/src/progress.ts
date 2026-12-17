@@ -128,6 +128,10 @@ export function replay(events: readonly ProgressEvent[]): Progress {
   return p;
 }
 
+const STEP_KINDS: StepKind[] = ['pick', 'pickS', 'type', 'build'];
+const isCount = (x: unknown) => typeof x === 'number' && Number.isInteger(x) && x >= 0;
+const isStar = (x: unknown) => x === 1 || x === 2 || x === 3;
+
 /** Checks that an unknown value looks like a progress event (used when importing). */
 export function isProgressEvent(x: unknown): x is ProgressEvent {
   if (!x || typeof x !== 'object') return false;
@@ -135,14 +139,16 @@ export function isProgressEvent(x: unknown): x is ProgressEvent {
   if (typeof e.t !== 'number' || !Number.isFinite(e.t)) return false;
   switch (e.type) {
     case 'answer':
-      return typeof e.lesson === 'string' && typeof e.step === 'string' && (e.word === null || typeof e.word === 'string') &&
-        (e.ok === null || typeof e.ok === 'boolean') && typeof e.typed === 'boolean';
+      return typeof e.lesson === 'string' && STEP_KINDS.includes(e.step as StepKind) && (e.word === null || typeof e.word === 'string') &&
+        (e.ok === null || typeof e.ok === 'boolean') && typeof e.typed === 'boolean' &&
+        typeof e.expected === 'string' && typeof e.given === 'string';
     case 'lessonDone':
-      return typeof e.lesson === 'string' && (e.stars === undefined || typeof e.stars === 'number');
+      return typeof e.lesson === 'string' && (e.stars === undefined || isStar(e.stars));
     case 'testScore':
-      return typeof e.lesson === 'string' && typeof e.sc === 'number' && typeof e.tot === 'number';
+      return typeof e.lesson === 'string' && isCount(e.sc) && isCount(e.tot) && (e.sc as number) <= (e.tot as number);
     case 'unitPassed':
-      return typeof e.unit === 'number' && !!e.stars && typeof e.stars === 'object';
+      return isCount(e.unit) && !!e.stars && typeof e.stars === 'object' && !Array.isArray(e.stars) &&
+        Object.values(e.stars).every(isStar);
     case 'pin':
       return typeof e.word === 'string' && typeof e.on === 'boolean';
     case 'setting':
