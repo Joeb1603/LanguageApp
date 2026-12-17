@@ -293,7 +293,7 @@ export function Lesson() {
                 key={k}
                 className={`opt${FB ? (k === target ? ' r' : k === FB.v ? ' x' : '') : ''}`}
                 disabled={!!FB}
-                aria-label={isS ? undefined : k}
+                aria-label={k}
                 onClick={() => act({ type: 'answer', kind: 'opt', value: k })}
               >
                 <Scene items={isS ? sceneOf(k) : [{ k }]} />

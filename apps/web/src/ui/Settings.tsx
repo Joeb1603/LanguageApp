@@ -54,9 +54,16 @@ export function Settings({ open }: { open: boolean }) {
     try {
       const evs = parseBackup(await f.text());
       if (!confirm(`Replace your progress on this device with this backup (${evs.length} entries)?`)) return;
-      await store.replaceAll(evs);
+      // Memory switches to the backup at once, so leave any lesson in progress now,
+      // even if saving the backup then fails (it is retried with the next save).
+      const saved = store.replaceAll(evs);
       ctl.refresh(true);
-      setMsg('Progress imported.');
+      try {
+        await saved;
+        setMsg('Progress imported.');
+      } catch {
+        setMsg('Progress imported, but saving it on this device failed. It will be retried; export a backup to be safe.');
+      }
     } catch (e) {
       setMsg(e instanceof Error ? e.message : String(e));
     }
