@@ -5,9 +5,13 @@ import type { EventStorage } from './storage/types';
 export class ProgressStore {
   events: ProgressEvent[];
   progress: Progress;
-  /** The last write error, if saving failed. */
+  /** Set while some of the in-memory log is not saved; cleared once everything is. */
   saveError: unknown = null;
   private queue: Promise<void> = Promise.resolve();
+  /** Events in memory but not yet saved, oldest first. Kept until a write succeeds. */
+  private pending: ProgressEvent[] = [];
+  /** Saved storage no longer matches the log's start (a failed import): rewrite it all. */
+  private rewrite = false;
 
   constructor(readonly storage: EventStorage, events: ProgressEvent[]) {
     this.events = events;
@@ -25,41 +29,56 @@ export class ProgressStore {
       this.events.push(e);
       applyEvent(this.progress, e);
     }
-    this.queue = this.queue
-      .then(() => this.storage.append(evs))
-      .then(
-        () => {
-          this.saveError = null;
-        },
-        (err) => {
-          this.saveError = err;
-          console.error('Saving progress failed', err);
-        },
-      );
+    this.pending.push(...evs);
+    this.save();
   }
 
   /**
    * Replaces the whole log (importing a backup). Memory switches at once and the write
    * joins the same queue as appends, so anything logged afterwards is kept in both.
+   * Resolves once the new log is saved; rejects if saving failed.
    */
   replaceAll(evs: ProgressEvent[]): Promise<void> {
     this.events = [...evs];
     this.progress = replay(this.events);
-    const write = this.queue.then(() => this.storage.replaceAll(evs));
-    this.queue = write.then(
-      () => {
-        this.saveError = null;
-      },
-      (err) => {
-        this.saveError = err;
-        console.error('Saving imported progress failed', err);
-      },
-    );
-    return write;
+    this.pending = [];
+    this.rewrite = true;
+    this.save();
+    return this.queue.then(() => {
+      if (this.saveError) throw this.saveError;
+    });
   }
 
-  /** Resolves once every pending write has finished. */
+  /**
+   * Writes whatever is unsaved. A failed write keeps its events pending, so the next
+   * write (after the next answer, or flush) retries them in order.
+   */
+  private save() {
+    this.queue = this.queue.then(async () => {
+      try {
+        if (this.rewrite) {
+          const all = [...this.events];
+          const before = this.pending.length;
+          await this.storage.replaceAll(all);
+          this.rewrite = false;
+          // Everything logged so far is in that write.
+          this.pending.splice(0, before);
+        } else if (this.pending.length) {
+          const batch = this.pending.slice();
+          await this.storage.append(batch);
+          this.pending.splice(0, batch.length);
+        }
+        if (!this.pending.length && !this.rewrite) this.saveError = null;
+      } catch (err) {
+        this.saveError = err;
+        console.error('Saving progress failed', err);
+      }
+    });
+  }
+
+  /** Tries to save anything unsaved; resolves once writing has finished. */
   flush() {
+    if (this.pending.length || this.rewrite) this.save();
     return this.queue;
   }
 }

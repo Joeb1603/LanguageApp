@@ -56,6 +56,45 @@ describe('progress store', () => {
     const s = await ProgressStore.open(mem);
     expect(s.events).toHaveLength(1);
   });
+  it('retries failed writes with the next one and only then clears the error', async () => {
+    const mem = new MemoryStorage();
+    const real = mem.append.bind(mem);
+    let fail = true;
+    mem.append = async (e) => {
+      if (fail) throw new Error('busy');
+      return real(e);
+    };
+    const s = await ProgressStore.open(mem);
+    s.append([{ type: 'lessonDone', t: 1, lesson: 'o-open' }]);
+    await s.flush();
+    expect(s.saveError).toBeTruthy();
+    fail = false;
+    s.append([{ type: 'setting', t: 2, key: 'mute', value: true }]);
+    await s.flush();
+    expect(s.saveError).toBeNull();
+    const again = await ProgressStore.open(mem);
+    expect(again.progress.intro).toBe(true);
+    expect(again.progress.mute).toBe(true);
+  });
+
+  it('a failed import is rewritten in full on the next save', async () => {
+    const mem = new MemoryStorage([ev('telo')]);
+    const real = mem.replaceAll.bind(mem);
+    let fail = true;
+    mem.replaceAll = async (e) => {
+      if (fail) throw new Error('busy');
+      return real(e);
+    };
+    const s = await ProgressStore.open(mem);
+    await expect(s.replaceAll([ev('jan')])).rejects.toThrow('busy');
+    fail = false;
+    s.append([ev('kili')]);
+    await s.flush();
+    expect(s.saveError).toBeNull();
+    const again = await ProgressStore.open(mem);
+    expect(again.events.map((e) => e.type === 'answer' && e.word)).toEqual(['jan', 'kili']);
+  });
+
   it('reports save failures', async () => {
     const mem = new MemoryStorage();
     mem.append = async () => {
