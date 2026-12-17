@@ -104,12 +104,9 @@ function Side() {
   const now = Date.now();
   const kw = knownWords(p);
   const nm = kw.filter((k) => mastered(p.words[k], now)).length;
-  const weak = weakestFirst(
-    p.words,
-    // Only words still being learned: mastered ones don't belong in a weakest-words list.
-    kw.filter((k) => p.words[k] && !mastered(p.words[k], now)),
-    now,
-  ).slice(0, 5);
+  // Every known word, weakest first: words not answered yet (empty bar) lead, mastered ones
+  // only fill the list when there's nothing weaker, so it is never empty once words are known.
+  const weak = weakestFirst(p.words, kw, now).slice(0, 5);
   return (
     <div className="side">
       {canReview(p) && (
@@ -162,7 +159,8 @@ export function PathScreen() {
           TOH-kee
           <s />
         </button>
-        <button className="ib" aria-label="sona" onClick={() => act({ type: 'stats' })}>
+        {/* Hidden on wide screens, where the side panel has its own stats button. */}
+        <button className="ib stb" aria-label="sona" onClick={() => act({ type: 'stats' })}>
           <Icon n="stats" />
         </button>
         <button className="ib" aria-label="settings" onClick={() => act({ type: 'notes' })}>
