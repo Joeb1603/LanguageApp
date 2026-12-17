@@ -11,6 +11,7 @@ It runs in the browser, works offline, and can be added to your Home Screen. Pro
 | `packages/core` | Course content and all learning logic, no UI: lessons, word strength (each word has its own memory rate), stars, checkpoints, review modes, and the progress event log. Fully tested. |
 | `apps/web` | The React app (Vite, TypeScript, PWA). |
 | `docs/DEPLOY.md` | Cloudflare Pages setup. |
+| `ROADMAP.md` | What's planned next: recorded audio, listening questions, accounts and sync, app store apps. |
 
 ## Progress storage
 
