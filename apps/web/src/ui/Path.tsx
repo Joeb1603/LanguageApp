@@ -1,5 +1,5 @@
 import {
-  LOCKED_UNIT, PASS_MARK, UNITS, barPercent, canReview, currentLesson, isLocked, knownWords, lesson, mastered, strength, testOf,
+  LOCKED_UNIT, PASS_MARK, UNITS, barPercent, canReview, currentLesson, isLocked, knownWords, lesson, mastered, testOf, weakestFirst,
   type Lesson,
 } from '@toki/core';
 import { Hsvg, Pic, Svg100 } from '../art/Art';
@@ -87,10 +87,11 @@ function Side() {
   const now = Date.now();
   const kw = knownWords(p);
   const nm = kw.filter((k) => mastered(p.words[k], now)).length;
-  const weak = kw
-    .filter((k) => p.words[k])
-    .sort((a, b) => (strength(p.words[a], now) ?? 0) - (strength(p.words[b], now) ?? 0))
-    .slice(0, 5);
+  const weak = weakestFirst(
+    p.words,
+    kw.filter((k) => p.words[k]),
+    now,
+  ).slice(0, 5);
   return (
     <div className="side">
       {canReview(p) && (
