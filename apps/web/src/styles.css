@@ -152,7 +152,7 @@ button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .pcol{display:flex;flex-direction:column;gap:14px}.side{display:none}
 @media(min-width:1000px){
 .stage{padding:24px}#app{width:min(1180px,100%);height:100%;max-height:none}
-aside,aside.open{display:none}aside.open{display:block;position:fixed;top:24px;right:24px;bottom:24px;z-index:9;width:380px;background:var(--sky);border-radius:28px;padding:24px;overflow:auto;box-shadow:0 30px 60px -20px rgba(0,0,0,.5)}
+aside,aside.open{display:none}aside.open .x{display:grid;position:sticky;top:0;margin-left:auto}aside.open{display:block;position:fixed;top:24px;right:24px;bottom:24px;z-index:9;width:380px;background:var(--sky);border-radius:28px;padding:24px;overflow:auto;box-shadow:0 30px 60px -20px rgba(0,0,0,.5)}
 #app .bar{padding:20px 32px 10px}
 .pathb{display:grid!important;grid-template-columns:minmax(0,1fr) 330px;gap:40px;align-items:start;padding:12px 32px 32px}
 .pathb .pcol>.mixrow{display:none}

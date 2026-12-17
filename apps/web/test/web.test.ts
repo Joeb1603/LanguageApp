@@ -95,6 +95,28 @@ describe('progress store', () => {
     expect(again.events.map((e) => e.type === 'answer' && e.word)).toEqual(['jan', 'kili']);
   });
 
+  it('a second import during the first one is the one saved', async () => {
+    const mem = new MemoryStorage([ev('telo')]);
+    const real = mem.replaceAll.bind(mem);
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    let calls = 0;
+    mem.replaceAll = async (e) => {
+      if (calls++ === 0) await gate;
+      return real(e);
+    };
+    const s = await ProgressStore.open(mem);
+    const a = s.replaceAll([ev('jan')]);
+    await Promise.resolve();
+    const b = s.replaceAll([ev('kili')]);
+    s.append([ev('suno')]);
+    release();
+    await Promise.all([a, b]);
+    await s.flush();
+    const again = await ProgressStore.open(mem);
+    expect(again.events.map((e) => e.type === 'answer' && e.word)).toEqual(['kili', 'suno']);
+  });
+
   it('reports save failures', async () => {
     const mem = new MemoryStorage();
     mem.append = async () => {

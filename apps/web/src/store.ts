@@ -12,6 +12,8 @@ export class ProgressStore {
   private pending: ProgressEvent[] = [];
   /** Saved storage no longer matches the log's start (a failed import): rewrite it all. */
   private rewrite = false;
+  /** Bumped by every import, so an older import's write can't mark a newer one saved. */
+  private generation = 0;
 
   constructor(readonly storage: EventStorage, events: ProgressEvent[]) {
     this.events = events;
@@ -43,6 +45,7 @@ export class ProgressStore {
     this.progress = replay(this.events);
     this.pending = [];
     this.rewrite = true;
+    this.generation++;
     this.save();
     return this.queue.then(() => {
       if (this.saveError) throw this.saveError;
@@ -57,16 +60,22 @@ export class ProgressStore {
     this.queue = this.queue.then(async () => {
       try {
         if (this.rewrite) {
+          const gen = this.generation;
           const all = [...this.events];
           const before = this.pending.length;
           await this.storage.replaceAll(all);
-          this.rewrite = false;
-          // Everything logged so far is in that write.
-          this.pending.splice(0, before);
+          // If another import happened meanwhile, its own rewrite is still needed.
+          if (this.generation === gen) {
+            this.rewrite = false;
+            // Everything logged so far is in that write.
+            this.pending.splice(0, before);
+          }
         } else if (this.pending.length) {
+          const gen = this.generation;
           const batch = this.pending.slice();
           await this.storage.append(batch);
-          this.pending.splice(0, batch.length);
+          // An import meanwhile reset pending and will rewrite everything anyway.
+          if (this.generation === gen) this.pending.splice(0, batch.length);
         }
         if (!this.pending.length && !this.rewrite) this.saveError = null;
       } catch (err) {

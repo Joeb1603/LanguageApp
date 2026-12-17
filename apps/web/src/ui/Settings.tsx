@@ -29,6 +29,15 @@ export function Settings({ open }: { open: boolean }) {
   const info = useStorageInfo(open);
   const store = ctl.store;
 
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') act({ type: 'notes' });
+    };
+    addEventListener('keydown', onKey);
+    return () => removeEventListener('keydown', onKey);
+  });
+
   const exportFile = () => {
     const blob = new Blob([JSON.stringify(makeBackup(store.events), null, 1)], { type: 'application/json' });
     const a = document.createElement('a');
