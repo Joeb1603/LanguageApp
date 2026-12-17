@@ -41,6 +41,24 @@ describe('app screens render', () => {
     expect(document.querySelector('.node.cu')).toBeTruthy();
   });
 
+  it("the current unit's checkpoint node is the skip-ahead button", async () => {
+    const ctl = await setup();
+    // Past the intro (which has no checkpoint), into unit 1.
+    ract(() => {
+      ctl.store.append([{ type: 'lessonDone', t: 1, lesson: 'o-open', stars: 3 }]);
+      ctl.act({ type: 'path' });
+    });
+    const cur = document.querySelector('.node.cu')!.closest('section.unit')!;
+    const skips = document.querySelectorAll('.node.sk');
+    // Exactly one, the checkpoint at the end of the unit holding the current lesson.
+    expect(skips.length).toBe(1);
+    expect(cur.contains(skips[0])).toBe(true);
+    expect(skips[0].querySelector('.go.sk')).toBeTruthy();
+    fireEvent.click(skips[0]);
+    expect(ctl.scr).toBe('les');
+    expect(ctl.run!.lesson.chk).toBeTruthy();
+  });
+
   it('typing questions hide the answer word and fill the blank as you type', async () => {
     const ctl = await setup();
     ract(() => ctl.act({ type: 'les', id: 'nimi-open' }));
@@ -55,6 +73,24 @@ describe('app screens render', () => {
     expect(document.getElementById('blank')!.textContent).toBe(a);
     fireEvent.submit(input.form!);
     expect(document.querySelector('.sheet.ok')).toBeTruthy();
+  });
+
+  it('leaves keyboard layout as soon as the answer is checked, so the sheet does not jump', async () => {
+    const ctl = await setup();
+    ract(() => ctl.act({ type: 'les', id: 'nimi-open' }));
+    while (ctl.run!.step!.t !== 'type') {
+      const st = ctl.run!.step!;
+      if (st.t === 'pick') ract(() => ctl.act({ type: 'answer', kind: 'opt', value: st.k }));
+      ract(() => ctl.act({ type: 'go' }));
+    }
+    const input = screen.getByLabelText('sitelen') as HTMLInputElement;
+    ract(() => input.focus());
+    expect(document.getElementById('app')!.classList.contains('kb')).toBe(true);
+    fireEvent.change(input, { target: { value: (ctl.run!.step as { a: string }).a } });
+    fireEvent.submit(input.form!);
+    // Same render as the sheet: no waiting for the keyboard's focusout timer.
+    expect(document.querySelector('.sheet.ok')).toBeTruthy();
+    expect(document.getElementById('app')!.classList.contains('kb')).toBe(false);
   });
 
   it('opens stats and the settings panel', async () => {

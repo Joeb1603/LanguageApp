@@ -72,3 +72,15 @@ export function barPercent(o: WordStat | undefined, now: number): number {
   if (!o) return 0;
   return Math.round(Math.max(0.05, Math.min(0.85, strength(o, now) ?? 0)) * 100);
 }
+
+/**
+ * Words ordered weakest first, by the bar the learner sees (mastered words, at 100%, come
+ * last), then by strength so words on the same bar keep a stable, meaningful order.
+ */
+export function weakestFirst(words: Record<string, WordStat | undefined>, keys: string[], now: number): string[] {
+  // Work out each word's bar and strength once, then sort (Array.sort is stable, so ties keep input order).
+  return keys
+    .map((k) => ({ k, bar: barPercent(words[k], now), st: strength(words[k], now) ?? 0 }))
+    .sort((a, b) => a.bar - b.bar || a.st - b.st)
+    .map((x) => x.k);
+}

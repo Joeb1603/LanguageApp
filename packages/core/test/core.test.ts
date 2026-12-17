@@ -3,7 +3,7 @@ import {
   ALL_WORDS, DAY, LESSONS, LessonRun, MIX_ID, NOUN, ORDER, PH, PICTURED, PRAC_ID, UNITS, WEAK_ID,
   applyEvent, barPercent, buildSteps, canReview, currentLesson, emptyProgress, full, isLocked, isProgressEvent,
   knownWords, lesson, lessonWords, mastered, norm, ph, recordAnswer, replay, sceneOf, seeded, shuffle, starsFor,
-  strength, testOf, unitStars, type Progress, type ProgressEvent, type Step,
+  strength, testOf, unitStars, weakestFirst, type Progress, type ProgressEvent, type Step,
 } from '../src';
 
 const T0 = Date.UTC(2026, 0, 1);
@@ -157,6 +157,20 @@ describe('word strength', () => {
     expect(barPercent(undefined, T0)).toBe(0);
     const bad = recordAnswer(undefined, false, true, T0);
     expect(barPercent(bad, T0)).toBe(5);
+  });
+  it('orders words weakest first by the bar shown, mastered last', () => {
+    // Mastered (bar 100%) but with lower strength than the 85%-capped words: must still come last.
+    const mast = { r: 4, w: 1, ty: 2, s: 3, t: T0, h: [0, 1, 1, 1, 1] };
+    const strong = { r: 5, w: 0, ty: 0, s: 3, t: T0, h: [1, 1, 1, 1, 1] };
+    const weak = recordAnswer(undefined, false, false, T0);
+    const mid = { r: 1, w: 1, ty: 0, s: 3, t: T0, h: [0, 1] };
+    const words = { mast, strong, weak, mid };
+    expect(mastered(mast, T0)).toBe(true);
+    expect(strength(mast, T0)!).toBeLessThan(strength(strong, T0)!);
+    const order = weakestFirst(words, ['mast', 'strong', 'weak', 'mid'], T0);
+    expect(order).toEqual(['weak', 'mid', 'strong', 'mast']);
+    const bars = order.map((k) => barPercent(words[k as keyof typeof words], T0));
+    expect(bars).toEqual([...bars].sort((a, b) => a - b));
   });
 });
 
