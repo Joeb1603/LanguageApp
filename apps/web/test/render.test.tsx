@@ -1,8 +1,11 @@
 // @vitest-environment jsdom
 import { act as ract, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { seeded } from '@toki/core';
 import { App } from '../src/App';
+import { say } from '../src/speech';
+
+vi.mock('../src/speech', async (orig) => ({ ...(await orig<typeof import('../src/speech')>()), say: vi.fn() }));
 import { Controller } from '../src/controller';
 import { MemoryStorage } from '../src/storage/memory';
 import { ProgressStore } from '../src/store';
@@ -60,6 +63,34 @@ describe('app screens render', () => {
     expect(widths[0]).toBe('0%');
   });
 
+  it('a one-star lesson stays current, and faded words put a review node before the next lesson', async () => {
+    const ctl = await setup();
+    const longAgo = Date.now() - 200 * 864e5;
+    const right = (word: string) =>
+      ({ type: 'answer', t: longAgo, lesson: 'o-tawa', step: 'type', word, ok: true, typed: true, expected: word, given: word }) as const;
+    ract(() => {
+      ctl.store.append([{ type: 'lessonDone', t: longAgo, lesson: 'o-open' }, { type: 'lessonDone', t: longAgo, lesson: 'o-tawa', stars: 1 }]);
+      ctl.act({ type: 'path' });
+    });
+    // One star: o tawa is still the lesson to do, and nothing after it is open.
+    expect(document.querySelector('.node.cu')!.textContent).toContain('o tawa');
+    expect(document.querySelector('.node.rv')).toBeNull();
+    ract(() => {
+      ctl.store.append([
+        { type: 'lessonDone', t: longAgo, lesson: 'o-tawa', stars: 3 },
+        ...['sona', 'tawa', 'lukin', 'pona', 'ala'].map(right),
+      ]);
+      ctl.act({ type: 'path' });
+    });
+    // Those answers are months old, so a review comes before the next lesson, which waits.
+    const rv = document.querySelector('.node.rv')!;
+    expect(rv).toBeTruthy();
+    expect(document.querySelector('.node.cu')).toBeNull();
+    fireEvent.click(rv);
+    expect(ctl.scr).toBe('les');
+    expect(ctl.run!.lesson.mix).toBe(3);
+  });
+
   it("the current unit's checkpoint node is the skip-ahead button", async () => {
     const ctl = await setup();
     // Past the intro (which has no checkpoint), into unit 1.
@@ -92,6 +123,25 @@ describe('app screens render', () => {
     expect(document.getElementById('blank')!.textContent).toBe(a);
     fireEvent.submit(input.form!);
     expect(document.querySelector('.sheet.ok')).toBeTruthy();
+  });
+
+  it('reads the word aloud when a typed answer is checked, right or wrong', async () => {
+    const ctl = await setup();
+    ract(() => ctl.act({ type: 'les', id: 'nimi-open' }));
+    while (ctl.run!.step!.t !== 'type') {
+      const st = ctl.run!.step!;
+      if (st.t === 'pick') ract(() => ctl.act({ type: 'answer', kind: 'opt', value: st.k }));
+      ract(() => ctl.act({ type: 'go' }));
+    }
+    const a = (ctl.run!.step as { a: string }).a;
+    vi.mocked(say).mockClear();
+    ract(() => ctl.act({ type: 'answer', kind: 'chk', value: 'xx' }));
+    expect(vi.mocked(say)).toHaveBeenLastCalledWith(a, false);
+    ract(() => ctl.act({ type: 'go' }));
+    while (ctl.run!.step!.t !== 'type') ract(() => ctl.act({ type: 'go' }));
+    const b = (ctl.run!.step as { a: string }).a;
+    ract(() => ctl.act({ type: 'answer', kind: 'chk', value: b }));
+    expect(vi.mocked(say)).toHaveBeenLastCalledWith(b, false);
   });
 
   it('leaves keyboard layout as soon as the answer is checked, so the sheet does not jump', async () => {

@@ -1,6 +1,6 @@
 /** Builds the list of steps (questions and teaching screens) for a lesson. */
 import { NOUN, PICTURED, sceneOf, type Lesson, type SceneItem } from './content';
-import { knownWords } from './path';
+import { dueWords, knownWords } from './path';
 import type { Progress } from './progress';
 import { shuffle, type Rng } from './rng';
 import { mastered, strength } from './strength';
@@ -27,9 +27,14 @@ export const isQuestion = (s: Step): s is Question =>
   s.t === 'pick' || s.t === 'pickS' || s.t === 'type' || s.t === 'build';
 
 /** A typing question for word k, inside one of the sentences if one uses it. */
-export function typeStep(k: string, sentences?: string[]): Extract<Step, { t: 'type' }> {
+/**
+ * A typing question for word k: a lesson sentence with k blanked out, or else the word alone.
+ * `intro` frames a word typed for the first time as "ni li _" (this is _); after that the
+ * picture and a blank are enough.
+ */
+export function typeStep(k: string, sentences?: string[], intro = false): Extract<Step, { t: 'type' }> {
   const s = (sentences || []).find((x) => x.split(' ').includes(k));
-  if (!s) return { t: 'type', sc: [{ k }], q: 'ni li _', a: k };
+  if (!s) return { t: 'type', sc: [{ k }], q: intro ? 'ni li _' : '_', a: k };
   const w = s.split(' ');
   w[w.lastIndexOf(k)] = '_';
   return { t: 'type', sc: sceneOf(s), q: w.join(' '), a: k };
@@ -55,6 +60,7 @@ export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number): { le
     const kw = knownWords(p);
     let ws: string[];
     if (L.mix === 1) ws = sh(kw).slice(0, 10);
+    else if (L.mix === 3) ws = dueWords(p, now).slice(0, 8);
     else {
       const sc = (k: string) => strength(p.words[k], now) ?? 0;
       const seen = sh(kw.filter((k) => p.words[k] && (p.words[k].w > 0 || !mast(k))))
@@ -71,8 +77,8 @@ export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number): { le
     const kp = knownWords(p);
     const pool = kp.length >= 4 ? kp : [...new Set([...kp, ...NOUN])];
     const PK = (k: string): Step => ({ t: 'pick', k, o: sh([k, ...sh(pool.filter((x) => x !== k)).slice(0, 3)]) });
-    const TY = (k: string): Step => ({ t: 'type', sc: [{ k }], q: 'ni li _', a: k });
-    if (L.mix === 2) {
+    const TY = (k: string): Step => typeStep(k);
+    if (L.mix === 2 || L.mix === 3) {
       sh(ws.filter((k) => !mast(k))).slice(0, 5).forEach((k) => st.push(PK(k)));
       sh(ws).forEach((k) => st.push(TY(k)));
       return { lesson: L, steps: st };
@@ -104,12 +110,13 @@ export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number): { le
   if (L.p) st.push({ t: 'rule', p: L.p, ex: (L.s || []).slice(0, 2), kn: p.known.has(L.p) });
   if (L.s) L.s.slice(0, 3).forEach((s) => st.push({ t: 'see', s }));
   sh(W).forEach((k) => st.push(pk(k)));
-  sh(W).forEach((k) => st.push(typeStep(k, L.s)));
+  // "ni li _" frames a word only the first time it comes up for typing (never answered before).
+  sh(W).forEach((k) => st.push(typeStep(k, L.s, !p.words[k])));
   // Up to two words missed earlier and not yet mastered come back as reviews.
   if (!L.ui && !L.prac)
     sh(Object.keys(p.words).filter((k) => !W.includes(k) && p.words[k].w > 0 && !mast(k) && PICTURED.has(k)))
       .slice(0, 2)
-      .forEach((k) => st.push({ t: 'type', sc: [{ k }], q: 'ni li _', a: k, rv: true }));
+      .forEach((k) => st.push({ ...typeStep(k), rv: true }));
   if (L.s) {
     const S = L.s;
     sh(S).slice(0, 2).forEach((s) => st.push({ t: 'pickS', s, o: sh([s, ...sh(S.filter((x) => x !== s)).slice(0, 2)]) }));

@@ -23,6 +23,16 @@ Today the speaker button uses the device's speech voice (Italian, then Spanish, 
 - Listening answers update word strength the same way picks do, logged as their own step kind in the progress log.
 - This depends on recorded audio, so speech quality doesn't decide whether an answer is fair.
 
+### Speaking mode
+
+You see a picture and say the word. It comes after recorded audio, which provides the reference clips. Ways to check the answer:
+
+- **Self-check:** record yourself, play your clip next to the reference clip, and mark ✓ or ✗. The clip is kept in memory only; optionally keep your last clip per word in IndexedDB so you can hear your progress. This works offline and needs nothing external.
+- **Whisper:** speech-to-text, either on the device (a small model in the browser, a large download) or through Cloudflare Workers AI (needs a network connection and a small server endpoint). It is not trained on toki pona, so the result would be compared loosely against the expected word.
+- **Browser speech recognition:** built in, but it has no toki pona model and works poorly for it, so it's the weakest option.
+
+Self-check first, as it is simple and reliable; automatic checking can come later.
+
 ## Phase 2: optional accounts and sync
 
 - Accounts stay optional. The app keeps working fully offline with no sign-in.

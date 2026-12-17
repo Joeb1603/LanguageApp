@@ -146,6 +146,7 @@ button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .node.lk{opacity:.45;cursor:default}.node.lt .ring,.node.lk .ring{background:light-dark(#f3edf7,#d9cde6);box-shadow:0 5px 0 light-dark(#e4d9ec,#3b2a4b)}
 .node .ok{position:absolute;right:-10px;bottom:-6px;box-shadow:0 0 0 3px var(--bg);width:28px;height:28px;border-radius:50%;background:var(--plum);color:#fff;display:grid;place-items:center}
 .node.sk{cursor:pointer}.node.sk .ring{background:#e3f2ff;box-shadow:0 5px 0 #1f78d6;outline:3px dashed #5bb8ff;outline-offset:4px}.go.sk{display:inline-flex;align-items:center;gap:4px;background:#5bb8ff;animation:none;padding:2px 10px 2px 6px}.go.sk .ic{width:18px;height:18px;color:#fff}.go.sk .w i{color:#fff;opacity:.85}
+.node.rv .ring{background:#e3f2ff;box-shadow:0 5px 0 #1f78d6,0 0 0 6px #5bb8ff}.go.rv{display:inline-flex;align-items:center;gap:4px;background:#5bb8ff}.go.rv .ic{width:16px;height:16px;color:#fff}
 .go{background:var(--coral);color:#fff;font-size:14px;border-radius:12px;padding:2px 10px;animation:bob 1.4s ease-in-out infinite}
 @keyframes bob{50%{transform:translateY(-4px)}}
 .tg{display:flex;align-items:center;gap:8px;min-height:44px;border:0;border-radius:14px;background:var(--soft);padding:6px 12px;font:600 15px Fredoka,sans-serif}

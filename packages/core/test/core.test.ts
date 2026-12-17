@@ -3,7 +3,7 @@ import {
   ALL_WORDS, DAY, LESSONS, LessonRun, MIX_ID, NOUN, ORDER, PH, PICTURED, PRAC_ID, UNITS, WEAK_ID,
   applyEvent, barPercent, buildSteps, canReview, currentLesson, emptyProgress, full, isLocked, isProgressEvent,
   knownWords, lesson, lessonWords, mastered, norm, ph, recordAnswer, replay, sceneOf, seeded, shuffle, starsFor,
-  strength, testOf, unitStars, weakestFirst, type Progress, type ProgressEvent, type Step,
+  strength, testOf, typeStep, unitStars, weakestFirst, UNLOCK_STARS, REVIEW_MIN, DUE_ID, dueWords, reviewDue, type Progress, type ProgressEvent, type Step,
 } from '../src';
 
 const T0 = Date.UTC(2026, 0, 1);
@@ -232,15 +232,66 @@ describe('progress log', () => {
 });
 
 describe('path', () => {
-  it('starts at the intro and locks lessons behind unpassed checkpoints', () => {
+  it('starts at the intro and opens lessons one at a time', () => {
     const p = emptyProgress();
     expect(currentLesson(p)).toBe('o-open');
+    expect(isLocked('o-open', p)).toBe(false);
+    expect(isLocked('o-tawa', p)).toBe(true);
+    expect(isLocked('test-1', p)).toBe(true);
+    // The intro has nothing to score, so finishing it is enough.
+    applyEvent(p, { type: 'lessonDone', t: T0, lesson: 'o-open' });
+    expect(currentLesson(p)).toBe('o-tawa');
     expect(isLocked('o-tawa', p)).toBe(false);
-    expect(isLocked('test-1', p)).toBe(false);
-    expect(isLocked('o-luka', p)).toBe(true);
-    applyEvent(p, { type: 'unitPassed', t: T0, unit: 1, stars: {} });
+    expect(isLocked('pona-ala', p)).toBe(true);
+    // Passing a checkpoint clears its whole unit, whatever the stars.
+    applyEvent(p, { type: 'unitPassed', t: T0, unit: 1, stars: { 'o-tawa': 1 } });
     expect(isLocked('o-luka', p)).toBe(false);
     expect(currentLesson(p)).toBe('o-luka');
+  });
+  it('frames a word as "ni li _" only the first time it is typed', () => {
+    const p = emptyProgress();
+    applyEvent(p, { type: 'lessonDone', t: T0, lesson: 'o-open' });
+    const types = (id: string) =>
+      buildSteps(lesson(id), p, seeded(1), T0).steps.flatMap((s) => (s.t === 'type' && !s.rv ? [s] : []));
+    // First time through (never answered): words typed on their own (no lesson sentence) get the frame.
+    const first = types('o-tawa').filter((s) => s.q === '_' || s.q === 'ni li _');
+    expect(first.length).toBeGreaterThan(0);
+    for (const s of first) expect(s.q).toBe('ni li _');
+    // Once answered (a redo, a review), just a blank under the picture.
+    for (const s of first) applyEvent(p, { type: 'answer', t: T0, lesson: 'o-tawa', step: 'type', word: s.a, ok: true, typed: true, expected: s.a, given: s.a });
+    const again = types('o-tawa').filter((s) => s.q === '_' || s.q === 'ni li _');
+    expect(again.length).toBe(first.length);
+    for (const s of again) expect(s.q).toBe('_');
+    expect(typeStep('moku').q).toBe('_');
+    expect(typeStep('moku', [], true).q).toBe('ni li _');
+  });
+  it('needs two stars to open the next lesson', () => {
+    const p = emptyProgress();
+    applyEvent(p, { type: 'lessonDone', t: T0, lesson: 'o-open' });
+    applyEvent(p, { type: 'lessonDone', t: T0, lesson: 'o-tawa', stars: 1 });
+    expect(p.done.has('o-tawa')).toBe(true);
+    expect(currentLesson(p)).toBe('o-tawa');
+    expect(isLocked('pona-ala', p)).toBe(true);
+    applyEvent(p, { type: 'lessonDone', t: T0, lesson: 'o-tawa', stars: UNLOCK_STARS });
+    expect(currentLesson(p)).toBe('pona-ala');
+    expect(isLocked('pona-ala', p)).toBe(false);
+  });
+  it('asks for a review once several known words have faded, and answering clears it', () => {
+    const p = emptyProgress();
+    applyEvent(p, { type: 'unitPassed', t: T0, unit: 1, stars: {} });
+    const ws = knownWords(p).slice(0, REVIEW_MIN);
+    expect(ws.length).toBe(REVIEW_MIN);
+    for (const w of ws) applyEvent(p, { type: 'answer', t: T0, lesson: 'x', step: 'type', word: w, ok: true, typed: true, expected: w, given: w });
+    expect(reviewDue(p, T0 + DAY)).toBe(false);
+    const later = T0 + 120 * DAY;
+    expect(dueWords(p, later).sort()).toEqual([...ws].sort());
+    expect(reviewDue(p, later)).toBe(true);
+    const run = new LessonRun(lesson(DUE_ID), p, seeded(5), later);
+    expect(new Set(run.lesson.w)).toEqual(new Set(ws));
+    // Even with mistakes, answering refreshes the words, so the review goes away.
+    play(run, p, (st) => st.t !== 'pick', later);
+    expect(p.done.has(DUE_ID)).toBe(false);
+    expect(reviewDue(p, later)).toBe(false);
   });
   it('review words only come from finished lessons and only pictured words', () => {
     const p = emptyProgress();
@@ -531,8 +582,8 @@ describe('long run', () => {
         const run = new LessonRun(lesson(id), p, rng, t);
         play(run, p, () => rng() > 0.15, t);
         t += DAY;
-      } while (!p.done.has(id) && ++tries < 20);
-      expect(p.done.has(id), id).toBe(true);
+      } while (!p.cleared.has(id) && ++tries < 20);
+      expect(p.cleared.has(id), id).toBe(true);
     }
     expect(currentLesson(p)).toBeNull();
     for (const w of Object.keys(p.words)) expect(NOUN.includes(w) || PICTURED.has(w) || ['li', 'e'].includes(w)).toBe(true);

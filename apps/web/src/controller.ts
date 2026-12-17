@@ -1,5 +1,5 @@
 import {
-  LessonRun, MIX_ID, PICTURED, PRAC_ID, UNITS, WEAK_ID, isQuestion, lesson, testOf, type Lesson, type Progress, type Rng,
+  DUE_ID, LessonRun, MIX_ID, PICTURED, PRAC_ID, UNITS, WEAK_ID, isQuestion, lesson, testOf, type Lesson, type Progress, type Rng,
 } from '@toki/core';
 import type { ProgressStore } from './store';
 
@@ -14,6 +14,8 @@ export type Action =
   | { type: 'les'; id: string }
   | { type: 'ov'; id: string }
   | { type: 'mix' | 'weak' }
+  /** The review the path asks for when words have faded. */
+  | { type: 'due' }
   /** Practise the words missed in the lesson just finished. */
   | { type: 'prac' | 'tprac' }
   | { type: 'retake' }
@@ -122,6 +124,9 @@ export class Controller {
         break;
       case 'weak':
         this.startLesson(lesson(WEAK_ID));
+        break;
+      case 'due':
+        this.startLesson(lesson(DUE_ID));
         break;
       case 'prac':
         if (r) this.startLesson({ ...lesson(PRAC_ID), w: [...r.bad].filter((w) => PICTURED.has(w)) });

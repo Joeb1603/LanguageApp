@@ -1,5 +1,6 @@
 import {
-  LOCKED_UNIT, PASS_MARK, UNITS, barPercent, canReview, currentLesson, isLocked, knownWords, lesson, mastered, testOf, weakestFirst,
+  DUE_ID, LOCKED_UNIT, PASS_MARK, UNITS, barPercent, canReview, currentLesson, isLocked, knownWords, lesson, mastered, reviewDue, testOf,
+  weakestFirst,
   type Lesson,
 } from '@toki/core';
 import { Hsvg, Pic } from '../art/Art';
@@ -41,7 +42,9 @@ function Node({ id, skip }: { id: string; skip?: boolean }) {
         </span>
       </button>
     );
-  if (isLocked(id, p))
+  const c = currentLesson(p);
+  // While a review is due, the next new lesson waits behind it.
+  if (isLocked(id, p) || (id === c && reviewDue(p, Date.now())))
     return (
       <div className="node lk">
         <div className="ring">
@@ -50,9 +53,9 @@ function Node({ id, skip }: { id: string; skip?: boolean }) {
         <Tp t={L.t} />
       </div>
     );
-  const c = currentLesson(p);
-  const dn = p.done.has(id);
-  const cl = dn ? 'dn' : id === c ? 'cu' : 'lt';
+  // A lesson finished with one star stays current (coral, "o open!") until it earns two.
+  const dn = p.cleared.has(id);
+  const cl = id === c ? 'cu' : dn ? 'dn' : 'lt';
   const ts = p.tests[id];
   return (
     <button className={`node ${cl}`} onClick={() => act({ type: 'les', id })}>
@@ -72,6 +75,22 @@ function Node({ id, skip }: { id: string; skip?: boolean }) {
           <Icon n="play" />o open!
         </span>
       )}
+    </button>
+  );
+}
+
+/** The review the path asks for when learned words have faded. */
+function ReviewNode() {
+  const { act } = useApp();
+  return (
+    <button className="node rv" aria-label="review" onClick={() => act({ type: 'due' })}>
+      <div className="ring">
+        <Pic k="again" />
+      </div>
+      <Tp t={lesson(DUE_ID).t} />
+      <span className="go rv">
+        <Icon n="redo" />o open!
+      </span>
     </button>
   );
 }
@@ -149,6 +168,7 @@ function Side() {
 export function PathScreen() {
   const { p, act } = useApp();
   const c = currentLesson(p);
+  const due = reviewDue(p, Date.now());
   return (
     <>
       <div className="bar">
@@ -185,6 +205,11 @@ export function PathScreen() {
                   <Tp t={u.t} />
                 </h3>
                 <div className="nodes">
+                  {due && c && u.ls.includes(c) && (
+                    <div className="nw rvw" key="review">
+                      <ReviewNode />
+                    </div>
+                  )}
                   {u.ls.map((id) => (
                     <div className="nw" key={id}>
                       <Node id={id} skip={id === skipTo} />

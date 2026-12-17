@@ -1,20 +1,45 @@
-import { LESSONS, ORDER, PICTURED, lesson, lessonWords } from './content';
+import { LESSONS, ORDER, PICTURED, lessonWords } from './content';
 import type { Progress } from './progress';
+import { fade, weakestFirst } from './strength';
 
-/** The next lesson on the path (first one not finished), or null when everything is done. */
+/**
+ * The next lesson on the path: the first one not cleared (finished with enough stars, or
+ * passed by its checkpoint), or null when everything is done. A lesson finished with one
+ * star stays current so the learner redoes it before moving on.
+ */
 export function currentLesson(p: Progress): string | null {
-  for (const id of ORDER) if (!p.done.has(id)) return id;
+  for (const id of ORDER) if (!p.cleared.has(id)) return id;
   return null;
 }
 
-/** A lesson is locked when an unpassed checkpoint comes before it. */
+/** A lesson is locked until every lesson before it on the path is cleared. */
 export function isLocked(id: string, p: Progress): boolean {
   for (const j of ORDER) {
     if (j === id) return false;
-    if (lesson(j).chk && !p.done.has(j)) return true;
+    if (!p.cleared.has(j)) return true;
   }
   return false;
 }
+
+/** A word counts as faded once its memory has dropped below this (1 = just answered). */
+export const FADE_DUE = 0.7;
+/** How many faded words put a review on the path before the next new lesson. */
+export const REVIEW_MIN = 4;
+
+/**
+ * Known words whose memory has faded since they were last answered, weakest first. Only
+ * time fades a word here (not wrong answers), so answering it again always clears it.
+ */
+export function dueWords(p: Progress, now: number): string[] {
+  const due = knownWords(p).filter((k) => {
+    const o = p.words[k];
+    return !!o?.t && fade(o, now) < FADE_DUE;
+  });
+  return weakestFirst(p.words, due, now);
+}
+
+/** Enough words have faded that the learner reviews them before the next new lesson. */
+export const reviewDue = (p: Progress, now: number): boolean => currentLesson(p) !== null && dueWords(p, now).length >= REVIEW_MIN;
 
 /** Pictured words from finished course lessons. Review modes only ever use these. */
 export function knownWords(p: Progress): string[] {
