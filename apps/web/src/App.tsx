@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { UNITS, currentLesson, ORDER } from '@toki/core';
+import { UNITS, currentLesson, full, ORDER } from '@toki/core';
 import type { Controller } from './controller';
 import { say, stopSpeaking, canSpeak } from './speech';
 import { AppContext } from './ui/context';
@@ -39,7 +39,7 @@ function autoSayText(ctl: Controller): { key: unknown; t: string } | null {
   // A checked typing answer reads the right word out, whether you got it or not.
   const fb = ctl.scr === 'les' ? ctl.run?.fb : null;
   const cur = ctl.run?.step;
-  if (fb && cur?.t === 'type') return { key: fb, t: cur.a };
+  if (fb && cur?.t === 'type') return { key: fb, t: cur.q === '_' ? cur.a : full(cur) };
   const st = ctl.scr === 'les' && ctl.run && !ctl.run.fb ? ctl.run.step : undefined;
   if (!st) return null;
   const t = st.t === 'learn' || st.t === 'pick' ? st.k : st.t === 'rule' ? st.p : st.t === 'see' || st.t === 'pickS' ? st.s : null;

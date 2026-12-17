@@ -3,7 +3,7 @@
  * (mostly answers) and derives everything else by replaying it, so the log can be
  * exported, imported, merged or synced later without losing history.
  */
-import { lesson, lessonWords, LESSONS, UNITS } from './content';
+import { DUE_ID, lesson, lessonWords, LESSONS, UNITS } from './content';
 import { recordAnswer, type WordStat } from './strength';
 
 export type StepKind = 'pick' | 'pickS' | 'type' | 'build';
@@ -41,6 +41,8 @@ export interface Progress {
    * score, like the intro), or covered by passing their unit's checkpoint.
    */
   cleared: Set<string>;
+  /** When the last path review (faded words) was finished, or 0. */
+  lastReview: number;
   /** Words met in finished lessons. */
   known: Set<string>;
   /** Best stars per lesson. */
@@ -60,7 +62,7 @@ export interface Progress {
 export function emptyProgress(): Progress {
   return {
     done: new Set(),
-    cleared: new Set(),
+    cleared: new Set(), lastReview: 0,
     known: new Set(),
     stars: {},
     tests: {},
@@ -89,6 +91,7 @@ export function applyEvent(p: Progress, e: ProgressEvent): Progress {
     case 'lessonDone': {
       p.started = true;
       if (!LESSONS.has(e.lesson)) break;
+      if (e.lesson === DUE_ID) p.lastReview = Math.max(p.lastReview, e.t);
       finish(p, e.lesson);
       if (!e.stars || e.stars >= UNLOCK_STARS) p.cleared.add(e.lesson);
       if (e.stars) p.stars[e.lesson] = Math.max(p.stars[e.lesson] || 0, e.stars);

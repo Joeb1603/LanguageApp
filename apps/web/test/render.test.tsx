@@ -138,6 +138,61 @@ describe('app screens render', () => {
     expect(document.querySelector('.sheet.ok')).toBeTruthy();
   });
 
+  it('a one-star lesson ends with a go-again button and the two-star cue', async () => {
+    const ctl = await setup();
+    ract(() => {
+      ctl.store.append([{ type: 'lessonDone', t: Date.now(), lesson: 'o-open' }]);
+      ctl.act({ type: 'les', id: 'o-tawa' });
+    });
+    let guard = 0;
+    let misses = 0;
+    while (ctl.scr === 'les' && guard++ < 300) {
+      const st = ctl.run!.step!;
+      // Miss the first several questions, then get the rest right.
+      const miss = misses++ < 6;
+      if (st.t === 'pick') ract(() => ctl.act({ type: 'answer', kind: miss ? 'idk' : 'opt', value: st.k }));
+      else if (st.t === 'type') ract(() => ctl.act({ type: 'answer', kind: miss ? 'idk' : 'chk', value: st.a }));
+      else if (st.t === 'pickS') ract(() => ctl.act({ type: 'answer', kind: miss ? 'idk' : 'opt', value: st.s }));
+      else if (st.t === 'build') {
+        if (miss) ract(() => ctl.act({ type: 'answer', kind: 'idk' }));
+        else {
+          const used = new Set<number>();
+          for (const w of st.s.split(' ')) {
+            const i = st.tiles.findIndex((t, j) => t === w && !used.has(j));
+            used.add(i);
+            ract(() => ctl.act({ type: 'tile', i }));
+          }
+          ract(() => ctl.act({ type: 'answer', kind: 'chk' }));
+        }
+      }
+      ract(() => ctl.act({ type: 'go' }));
+    }
+    expect(ctl.scr).toBe('done');
+    expect(ctl.run!.stars).toBe(1);
+    expect(document.querySelector('.need')).toBeTruthy();
+    fireEvent.click(screen.getByLabelText('again'));
+    expect(ctl.run!.lesson.id).toBe('o-tawa');
+  });
+
+  it('a shuffle round ends with a button for another round', async () => {
+    const ctl = await setup();
+    ract(() => {
+      ctl.store.append([{ type: 'lessonDone', t: Date.now(), lesson: 'o-open' }, { type: 'lessonDone', t: Date.now(), lesson: 'o-tawa', stars: 3 }]);
+      ctl.act({ type: 'mix' });
+    });
+    let guard = 0;
+    while (ctl.scr === 'les' && guard++ < 200) {
+      const st = ctl.run!.step!;
+      if (st.t === 'pick') ract(() => ctl.act({ type: 'answer', kind: 'opt', value: st.k }));
+      else if (st.t === 'type') ract(() => ctl.act({ type: 'answer', kind: 'chk', value: st.a }));
+      ract(() => ctl.act({ type: 'go' }));
+    }
+    expect(ctl.scr).toBe('done');
+    fireEvent.click(screen.getByLabelText('again'));
+    expect(ctl.scr).toBe('les');
+    expect(ctl.run!.lesson.mix).toBe(1);
+  });
+
   it('reads the word aloud when a typed answer is checked, right or wrong', async () => {
     const ctl = await setup();
     ract(() => ctl.act({ type: 'les', id: 'nimi-open' }));

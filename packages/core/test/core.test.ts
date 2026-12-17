@@ -268,6 +268,18 @@ describe('path', () => {
     expect(isLocked('pona-ala', p)).toBe(false);
     expect(isLocked('o-luka', p)).toBe(true);
   });
+  it('after a review, the path waits a while before asking for another', () => {
+    const p = emptyProgress();
+    applyEvent(p, { type: 'lessonDone', t: T0, lesson: 'o-open' });
+    applyEvent(p, { type: 'lessonDone', t: T0, lesson: 'o-tawa', stars: 3 });
+    for (const w of ['sona', 'tawa', 'lukin', 'pona', 'ala'])
+      applyEvent(p, { type: 'answer', t: T0, lesson: 'o-tawa', step: 'type', word: w, ok: true, typed: true, expected: w, given: w });
+    const later = T0 + 200 * DAY;
+    expect(reviewDue(p, later)).toBe(true);
+    applyEvent(p, { type: 'lessonDone', t: later, lesson: DUE_ID });
+    expect(reviewDue(p, later + 60_000)).toBe(false);
+    expect(reviewDue(p, later + 13 * 3600_000)).toBe(true);
+  });
   it('needs two stars to open the next lesson', () => {
     const p = emptyProgress();
     applyEvent(p, { type: 'lessonDone', t: T0, lesson: 'o-open' });

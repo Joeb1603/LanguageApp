@@ -26,7 +26,6 @@ export type Question = Extract<Step, { t: 'pick' | 'pickS' | 'type' | 'build' }>
 export const isQuestion = (s: Step): s is Question =>
   s.t === 'pick' || s.t === 'pickS' || s.t === 'type' || s.t === 'build';
 
-/** A typing question for word k, inside one of the sentences if one uses it. */
 /** A typing question for word k: a lesson sentence with k blanked out, or else the picture and a blank. */
 export function typeStep(k: string, sentences?: string[]): Extract<Step, { t: 'type' }> {
   const s = (sentences || []).find((x) => x.split(' ').includes(k));
@@ -56,7 +55,7 @@ export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number): { le
     const kw = knownWords(p);
     let ws: string[];
     if (L.mix === 1) ws = sh(kw).slice(0, 10);
-    // Every faded word, weakest first, so one review is enough to reopen the path.
+    // The most faded words, weakest first. One review reopens the path (see REVIEW_GAP).
     else if (L.mix === 3) ws = dueWords(p, now).slice(0, 12);
     else {
       const sc = (k: string) => strength(p.words[k], now) ?? 0;

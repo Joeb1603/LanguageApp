@@ -1,4 +1,4 @@
-import { ALL_WORDS, PICTURED, UNITS, barPercent, canReview, lesson, mastered } from '@toki/core';
+import { ALL_WORDS, PICTURED, UNITS, UNLOCK_STARS, barPercent, canReview, lesson, mastered } from '@toki/core';
 import { Pic, Ppk, RawSvg, Scene, Svg100, Vg, Hsvg } from '../art/Art';
 import { BRAIN, D, TPB, VAR, WAVE } from '../art/pictures';
 import { Bl, Icon, PinB, Spk, Stars, SysIcon, Tp } from './common';
@@ -294,6 +294,10 @@ export function Done() {
   const W = r.lesson.w || r.lesson.n || [];
   const bad = W.filter((w) => r.bad.has(w));
   const good = W.filter((w) => !r.bad.has(w));
+  // A course lesson with too few stars to open the next one: offer it again, and say why.
+  const low = !r.lesson.prac && r.stars > 0 && r.stars < UNLOCK_STARS;
+  // The shuffle and weakest-words rounds can go again straight away, with fresh words.
+  const again = low || r.lesson.mix === 1 || r.lesson.mix === 2;
   const ch = (w: string) => (
     <div className="chip" key={w}>
       <Pic k={w} />
@@ -310,6 +314,15 @@ export function Done() {
         {r.stars > 0 && (
           <div className="strs big">
             <Stars n={r.stars} />
+          </div>
+        )}
+        {low && (
+          <div className="need strs" aria-label="two stars to open the next lesson">
+            <Stars n={UNLOCK_STARS} />
+            <Icon n="arrow" />
+            <span className="nl">
+              <Svg100 body={D.unlock} />
+            </span>
           </div>
         )}
         <div className="land">
@@ -365,6 +378,11 @@ export function Done() {
         )}
       </div>
       <div className="act">
+        {again && (
+          <button className="btn retk" aria-label="again" onClick={() => act({ type: 'retake' })}>
+            <Bl i="redo" t={low ? 'o lukin sin' : 'o pali sin'} />
+          </button>
+        )}
         <button className="btn" onClick={() => act({ type: 'path' })}>
           <Bl i="arrow" t="tawa" />
         </button>

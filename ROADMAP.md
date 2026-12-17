@@ -39,6 +39,16 @@ With automatic checking, show what was heard and the closest words:
 
 Self-check first, as it is simple and reliable; automatic checking can come later.
 
+### Overall word score
+
+One number that shows how much toki pona you know right now.
+
+- Each learned word scores 0 to 100 points from its current strength.
+- The overall score is the sum over all learned words (for example "1,240"). It is a sum, not an average, so a new word starts at 0 and can only add.
+- Forgetting lowers it: as words fade, their points drop, and a review brings them back.
+- Optionally, a small bonus for a run of correct answers, capped so a word never goes past 100.
+- Shown on the home screen and in stats, with the change since yesterday (for example "+35 ▲").
+
 ## Phase 2: optional accounts and sync
 
 - Accounts stay optional. The app keeps working fully offline with no sign-in.
