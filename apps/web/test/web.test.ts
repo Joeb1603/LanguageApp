@@ -1,0 +1,274 @@
+import 'fake-indexeddb/auto';
+import { describe, expect, it } from 'vitest';
+import { IDBFactory } from 'fake-indexeddb';
+import { PICTURED, ALL_WORDS, LESSONS, seeded, type ProgressEvent } from '@toki/core';
+import { D, HP, VAR, IC } from '../src/art/pictures';
+import { Controller } from '../src/controller';
+import { IdbStorage } from '../src/storage/idb';
+import { MemoryStorage } from '../src/storage/memory';
+import { ProgressStore, makeBackup, parseBackup } from '../src/store';
+
+const ev = (word: string, ok = true): ProgressEvent => ({
+  type: 'answer', t: 1, lesson: 'nimi-open', step: 'type', word, ok, typed: true, expected: word, given: word,
+});
+
+describe('artwork', () => {
+  it('has a picture for every pictured word and every lesson icon', () => {
+    for (const k of PICTURED) expect(D[k], k).toBeTruthy();
+    for (const l of LESSONS.values()) expect(D[l.ic], l.ic).toBeTruthy();
+    for (const v of Object.values(VAR)) v.forEach((k) => expect(D[k], k).toBeTruthy());
+  });
+  it('every word on the path has a picture or a hint', () => {
+    for (const w of ALL_WORDS) expect(D[w] || HP[w], w).toBeTruthy();
+  });
+  it('icons are complete svg elements', () => {
+    for (const [k, s] of Object.entries(IC)) expect(s, k).toMatch(/^<svg[^>]*>[\s\S]*<\/svg>$/);
+  });
+});
+
+describe('IndexedDB storage', () => {
+  it('appends, reloads in order, and replaces', async () => {
+    const f = new IDBFactory();
+    const a = await IdbStorage.open(f, 'test');
+    await a.append([ev('telo'), ev('suno', false)]);
+    await a.append([ev('jan')]);
+    a.close();
+    const b = await IdbStorage.open(f, 'test');
+    expect((await b.load()).map((e) => e.type === 'answer' && e.word)).toEqual(['telo', 'suno', 'jan']);
+    await b.replaceAll([ev('kili')]);
+    expect(await b.load()).toHaveLength(1);
+    b.close();
+  });
+});
+
+describe('progress store', () => {
+  it('derives progress and survives a reload', async () => {
+    const mem = new MemoryStorage();
+    const s1 = await ProgressStore.open(mem);
+    s1.append([ev('telo'), ev('telo')]);
+    expect(s1.progress.words.telo.r).toBe(2);
+    await s1.flush();
+    const s2 = await ProgressStore.open(mem);
+    expect(s2.progress.words.telo.r).toBe(2);
+  });
+  it('drops malformed records instead of failing to load', async () => {
+    const mem = new MemoryStorage([ev('telo'), { junk: true } as unknown as ProgressEvent]);
+    const s = await ProgressStore.open(mem);
+    expect(s.events).toHaveLength(1);
+  });
+  it('retries failed writes with the next one and only then clears the error', async () => {
+    const mem = new MemoryStorage();
+    const real = mem.append.bind(mem);
+    let fail = true;
+    mem.append = async (e) => {
+      if (fail) throw new Error('busy');
+      return real(e);
+    };
+    const s = await ProgressStore.open(mem);
+    s.append([{ type: 'lessonDone', t: 1, lesson: 'o-open' }]);
+    await s.flush();
+    expect(s.saveError).toBeTruthy();
+    fail = false;
+    s.append([{ type: 'setting', t: 2, key: 'mute', value: true }]);
+    await s.flush();
+    expect(s.saveError).toBeNull();
+    const again = await ProgressStore.open(mem);
+    expect(again.progress.intro).toBe(true);
+    expect(again.progress.mute).toBe(true);
+  });
+
+  it('a failed import is rewritten in full on the next save', async () => {
+    const mem = new MemoryStorage([ev('telo')]);
+    const real = mem.replaceAll.bind(mem);
+    let fail = true;
+    mem.replaceAll = async (e) => {
+      if (fail) throw new Error('busy');
+      return real(e);
+    };
+    const s = await ProgressStore.open(mem);
+    await expect(s.replaceAll([ev('jan')])).rejects.toThrow('busy');
+    fail = false;
+    s.append([ev('kili')]);
+    await s.flush();
+    expect(s.saveError).toBeNull();
+    const again = await ProgressStore.open(mem);
+    expect(again.events.map((e) => e.type === 'answer' && e.word)).toEqual(['jan', 'kili']);
+  });
+
+  it('a second import during the first one is the one saved', async () => {
+    const mem = new MemoryStorage([ev('telo')]);
+    const real = mem.replaceAll.bind(mem);
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    let calls = 0;
+    mem.replaceAll = async (e) => {
+      if (calls++ === 0) await gate;
+      return real(e);
+    };
+    const s = await ProgressStore.open(mem);
+    const a = s.replaceAll([ev('jan')]);
+    await Promise.resolve();
+    const b = s.replaceAll([ev('kili')]);
+    s.append([ev('suno')]);
+    release();
+    await Promise.all([a, b]);
+    await s.flush();
+    const again = await ProgressStore.open(mem);
+    expect(again.events.map((e) => e.type === 'answer' && e.word)).toEqual(['kili', 'suno']);
+  });
+
+  it('reports save failures', async () => {
+    const mem = new MemoryStorage();
+    mem.append = async () => {
+      throw new Error('quota');
+    };
+    const s = await ProgressStore.open(mem);
+    s.append([ev('telo')]);
+    await s.flush();
+    expect(s.saveError).toBeInstanceOf(Error);
+    expect(s.progress.words.telo).toBeDefined();
+  });
+});
+
+describe('backups', () => {
+  it('round-trips', () => {
+    const evs = [ev('telo'), { type: 'pin', t: 2, word: 'telo', on: true } as ProgressEvent];
+    expect(parseBackup(JSON.stringify(makeBackup(evs)))).toEqual(evs);
+  });
+  it('rejects files that are not backups', () => {
+    expect(() => parseBackup('nope')).toThrow(/not JSON/);
+    expect(() => parseBackup('{"a":1}')).toThrow(/not a toki pona/);
+    expect(() => parseBackup(JSON.stringify({ ...makeBackup([]), version: 2 }))).toThrow(/newer/);
+    expect(() => parseBackup(JSON.stringify(makeBackup([{ type: 'x' } as unknown as ProgressEvent])))).toThrow(/entry 1/);
+  });
+  it('importing replaces progress', async () => {
+    const s = await ProgressStore.open(new MemoryStorage([ev('telo')]));
+    await s.replaceAll([ev('jan'), ev('jan')]);
+    expect(s.progress.words.telo).toBeUndefined();
+    expect(s.progress.words.jan.r).toBe(2);
+  });
+});
+
+describe('controller', () => {
+  async function make(events: ProgressEvent[] = []) {
+    const store = await ProgressStore.open(new MemoryStorage(events));
+    return new Controller(store, seeded(1), () => 1_700_000_000_000);
+  }
+
+  /** Answers the current step correctly (or with "?" when wrong is set). */
+  function answer(c: Controller, wrong = false) {
+    const st = c.run!.step!;
+    if (wrong && st.t !== 'learn' && st.t !== 'rule' && st.t !== 'see') return c.act({ type: 'answer', kind: 'idk' });
+    switch (st.t) {
+      case 'pick':
+        return c.act({ type: 'answer', kind: 'opt', value: st.k });
+      case 'pickS':
+        return c.act({ type: 'answer', kind: 'opt', value: st.s });
+      case 'type':
+        return c.act({ type: 'answer', kind: 'chk', value: st.a });
+      case 'build': {
+        const used = new Set<number>();
+        for (const w of st.s.split(' ')) {
+          const i = st.tiles.findIndex((x, j) => x === w && !used.has(j));
+          used.add(i);
+          c.act({ type: 'tile', i });
+        }
+        return c.act({ type: 'answer', kind: 'chk' });
+      }
+    }
+  }
+
+  function finish(c: Controller, wrongFirst = 0) {
+    let n = 0;
+    while (c.scr === 'les') {
+      answer(c, n++ < wrongFirst);
+      c.act({ type: 'go' });
+    }
+  }
+
+  it('first run opens on the welcome screen, later runs on the path', async () => {
+    expect((await make()).scr).toBe('home');
+    expect((await make([ev('telo')])).scr).toBe('path');
+  });
+
+  it('new learners start with the intro, then the path', async () => {
+    const c = await make();
+    c.act({ type: 'ask' });
+    c.act({ type: 'new' });
+    expect(c.run!.id).toBe('o-open');
+    finish(c);
+    expect(c.scr).toBe('done');
+    expect(c.p.intro).toBe(true);
+    c.act({ type: 'path' });
+    expect(c.scr).toBe('path');
+  });
+
+  it('placement runs checkpoints until one fails and shows results', async () => {
+    const c = await make();
+    c.act({ type: 'test' });
+    expect(c.run!.id).toBe('test-1');
+    expect(c.run!.place).toBe(1);
+    const one = c.run;
+    while (c.run === one) {
+      answer(c);
+      c.act({ type: 'go' });
+    }
+    // unit 1 passed, so unit 2's checkpoint follows
+    expect(c.run!.id).toBe('test-2');
+    finish(c, 99); // unit 2 failed
+    expect(c.scr).toBe('res');
+    expect(c.placeRes).toEqual({ 1: true, 2: false });
+    expect(c.p.done.has('o-tawa')).toBe(true);
+    expect(c.p.done.has('o-luka')).toBe(false);
+  });
+
+  it('missed words can be practised from the summary', async () => {
+    const c = await make([{ type: 'lessonDone', t: 1, lesson: 'o-open' }]);
+    c.act({ type: 'les', id: 'nimi-open' });
+    finish(c, 4);
+    expect(c.scr).toBe('done');
+    expect(c.run!.stars).toBeLessThan(3);
+    const bad = [...c.run!.bad];
+    expect(bad.length).toBeGreaterThan(0);
+    c.act({ type: 'prac' });
+    expect(c.run!.lesson.w).toEqual(bad);
+  });
+
+  it('a double tap on the last feedback does not log the lesson twice or skip questions', async () => {
+    const c = await make([{ type: 'lessonDone', t: 1, lesson: 'o-open' }]);
+    c.act({ type: 'les', id: 'o-tawa' });
+    const first = c.run!.i;
+    c.act({ type: 'go' }); // unanswered question: ignored
+    expect(c.run!.i).toBe(first);
+    while (c.scr === 'les') {
+      answer(c);
+      c.act({ type: 'go' });
+    }
+    c.act({ type: 'go' });
+    expect(c.store.events.filter((e) => e.type === 'lessonDone' && e.lesson === 'o-tawa')).toHaveLength(1);
+  });
+
+  it('a practice run with nothing to practise does not start', async () => {
+    const c = await make([ev('telo')]);
+    c.act({ type: 'path' });
+    c.act({ type: 'mix' });
+    expect(c.scr).toBe('path');
+  });
+
+  it('settings and pins are logged', async () => {
+    const c = await make();
+    c.act({ type: 'phon' });
+    c.act({ type: 'pin', word: 'telo' });
+    expect(c.p.phon).toBe(false);
+    expect(c.p.pins.has('telo')).toBe(true);
+    expect(c.store.events.map((e) => e.type)).toEqual(['setting', 'pin']);
+  });
+
+  it('reset returns to the welcome screen with nothing learned', async () => {
+    const c = await make([ev('telo'), { type: 'lessonDone', t: 1, lesson: 'nimi-open', stars: 3 }]);
+    c.act({ type: 'reset' });
+    expect(c.scr).toBe('home');
+    expect(c.p.done.size).toBe(0);
+    expect(c.store.events).toHaveLength(3);
+  });
+});

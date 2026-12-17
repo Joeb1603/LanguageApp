@@ -1,0 +1,161 @@
+/**
+ * Progress is never stored directly. The app keeps an append-only log of events
+ * (mostly answers) and derives everything else by replaying it, so the log can be
+ * exported, imported, merged or synced later without losing history.
+ */
+import { lesson, lessonWords, LESSONS, UNITS } from './content';
+import { recordAnswer, type WordStat } from './strength';
+
+export type StepKind = 'pick' | 'pickS' | 'type' | 'build';
+
+export type ProgressEvent =
+  | {
+      type: 'answer';
+      t: number;
+      lesson: string;
+      step: StepKind;
+      /** The word being tested, or null for sentence questions. */
+      word: string | null;
+      /** true right, false wrong, null "I don't know" (counts as wrong). */
+      ok: boolean | null;
+      typed: boolean;
+      expected: string;
+      given: string;
+    }
+  | { type: 'lessonDone'; t: number; lesson: string; stars?: number }
+  | { type: 'testScore'; t: number; lesson: string; sc: number; tot: number }
+  | { type: 'unitPassed'; t: number; unit: number; stars: Record<string, number> }
+  | { type: 'pin'; t: number; word: string; on: boolean }
+  | { type: 'setting'; t: number; key: 'phon' | 'mute'; value: boolean }
+  /** progress: forget learning progress; all: also pins and settings. */
+  | { type: 'reset'; t: number; scope: 'progress' | 'all' };
+
+export interface Progress {
+  /** Finished lesson ids, in the order they were finished. */
+  done: Set<string>;
+  /** Words met in finished lessons. */
+  known: Set<string>;
+  /** Best stars per lesson. */
+  stars: Record<string, number>;
+  /** Best checkpoint score per checkpoint lesson. */
+  tests: Record<string, { sc: number; tot: number }>;
+  words: Record<string, WordStat>;
+  /** The intro lesson has been seen (or skipped by passing unit 1). */
+  intro: boolean;
+  pins: Set<string>;
+  phon: boolean;
+  mute: boolean;
+  /** Anything has been answered since the last reset. */
+  started: boolean;
+}
+
+export function emptyProgress(): Progress {
+  return {
+    done: new Set(),
+    known: new Set(),
+    stars: {},
+    tests: {},
+    words: {},
+    intro: false,
+    pins: new Set(),
+    phon: true,
+    mute: false,
+    started: false,
+  };
+}
+
+function finish(p: Progress, id: string) {
+  p.done.add(id);
+  const l = LESSONS.get(id);
+  if (l) lessonWords(l).forEach((w) => p.known.add(w));
+}
+
+/** Applies one event to `p` in place. Unknown lessons are ignored so old logs keep loading. */
+export function applyEvent(p: Progress, e: ProgressEvent): Progress {
+  switch (e.type) {
+    case 'answer':
+      p.started = true;
+      if (e.word) p.words[e.word] = recordAnswer(p.words[e.word], e.ok === true, e.typed, e.t);
+      break;
+    case 'lessonDone': {
+      p.started = true;
+      if (!LESSONS.has(e.lesson)) break;
+      finish(p, e.lesson);
+      if (e.stars) p.stars[e.lesson] = Math.max(p.stars[e.lesson] || 0, e.stars);
+      if (lesson(e.lesson).intro) p.intro = true;
+      break;
+    }
+    case 'testScore': {
+      const o = p.tests[e.lesson];
+      if (e.tot > 0 && (!o || e.sc / e.tot > o.sc / o.tot)) p.tests[e.lesson] = { sc: e.sc, tot: e.tot };
+      break;
+    }
+    case 'unitPassed': {
+      const u = UNITS[e.unit];
+      if (!u) break;
+      p.started = true;
+      for (const id of u.ls) {
+        const st = e.stars[id];
+        if (st) p.stars[id] = Math.max(p.stars[id] || 0, st);
+        finish(p, id);
+      }
+      // Passing the first interface unit also covers the intro.
+      if (e.unit <= 1) {
+        UNITS[0].ls.forEach((id) => finish(p, id));
+        p.intro = true;
+      }
+      break;
+    }
+    case 'pin':
+      if (e.on) p.pins.add(e.word);
+      else p.pins.delete(e.word);
+      break;
+    case 'setting':
+      p[e.key] = e.value;
+      break;
+    case 'reset': {
+      const keep = e.scope === 'progress' ? { pins: p.pins, phon: p.phon, mute: p.mute } : {};
+      Object.assign(p, emptyProgress(), keep);
+      break;
+    }
+  }
+  return p;
+}
+
+export function replay(events: readonly ProgressEvent[]): Progress {
+  const p = emptyProgress();
+  for (const e of events) applyEvent(p, e);
+  return p;
+}
+
+const STEP_KINDS: StepKind[] = ['pick', 'pickS', 'type', 'build'];
+const isCount = (x: unknown) => typeof x === 'number' && Number.isInteger(x) && x >= 0;
+const isStar = (x: unknown) => x === 1 || x === 2 || x === 3;
+
+/** Checks that an unknown value looks like a progress event (used when importing). */
+export function isProgressEvent(x: unknown): x is ProgressEvent {
+  if (!x || typeof x !== 'object') return false;
+  const e = x as Record<string, unknown>;
+  if (typeof e.t !== 'number' || !Number.isFinite(e.t)) return false;
+  switch (e.type) {
+    case 'answer':
+      return typeof e.lesson === 'string' && STEP_KINDS.includes(e.step as StepKind) && (e.word === null || typeof e.word === 'string') &&
+        (e.ok === null || typeof e.ok === 'boolean') && typeof e.typed === 'boolean' &&
+        typeof e.expected === 'string' && typeof e.given === 'string';
+    case 'lessonDone':
+      return typeof e.lesson === 'string' && (e.stars === undefined || isStar(e.stars));
+    case 'testScore':
+      return typeof e.lesson === 'string' && isCount(e.sc) && isCount(e.tot) && (e.sc as number) <= (e.tot as number);
+    case 'unitPassed':
+      return isCount(e.unit) && !!e.stars && typeof e.stars === 'object' && !Array.isArray(e.stars) &&
+        Object.values(e.stars).every(isStar);
+    case 'pin':
+      return typeof e.word === 'string' && typeof e.on === 'boolean';
+    case 'setting':
+      return (e.key === 'phon' || e.key === 'mute') && typeof e.value === 'boolean';
+    case 'reset':
+      return e.scope === 'progress' || e.scope === 'all';
+    default:
+      return false;
+  }
+}

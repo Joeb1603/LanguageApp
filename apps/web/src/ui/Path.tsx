@@ -1,0 +1,212 @@
+import {
+  LOCKED_UNIT, PASS_MARK, UNITS, barPercent, canReview, currentLesson, isLocked, knownWords, lesson, mastered, strength, testOf,
+  type Lesson,
+} from '@toki/core';
+import { Hsvg, Pic, Svg100 } from '../art/Art';
+import { D, I } from '../art/pictures';
+import { Icon, Stars, Tp } from './common';
+import { useApp } from './context';
+
+/** Path node picture: up to four of the lesson's word pictures, or its icon. */
+export function Ricon({ L }: { L: Lesson }) {
+  const ws = (L.w || L.n || []).filter((k) => D[k]);
+  if (L.chk || ws.length < 2) return <Pic k={L.ic} />;
+  const q = ws.slice(0, 4);
+  return (
+    <div className={`mg n${q.length}`}>
+      {q.map((k) => (
+        <Pic key={k} k={k} />
+      ))}
+    </div>
+  );
+}
+
+function Node({ id }: { id: string }) {
+  const { p, act } = useApp();
+  const L = lesson(id);
+  if (isLocked(id, p))
+    return (
+      <div className="node lk">
+        <div className="ring">
+          <Ricon L={L} />
+        </div>
+        <Tp t={L.t} />
+      </div>
+    );
+  const c = currentLesson(p);
+  const dn = p.done.has(id);
+  const cl = dn ? 'dn' : id === c ? 'cu' : 'lt';
+  const ts = p.tests[id];
+  return (
+    <button className={`node ${cl}`} onClick={() => act({ type: 'les', id })}>
+      <div className="ring">
+        <Ricon L={L} />
+        {dn && <span className="ok" dangerouslySetInnerHTML={{ __html: I.ok }} />}
+      </div>
+      <Tp t={L.t} />
+      {!!p.stars[id] && (
+        <span className="strs">
+          <Stars n={p.stars[id]} />
+        </span>
+      )}
+      {L.chk && ts && <span className={`tsc${ts.sc / ts.tot >= PASS_MARK ? ' g' : ' rd'}`}>{`${ts.sc} / ${ts.tot}`}</span>}
+      {id === c && (
+        <span className="go">
+          <Icon n="play" />o open!
+        </span>
+      )}
+    </button>
+  );
+}
+
+export function ReviewButtons() {
+  const { act } = useApp();
+  return (
+    <>
+      <button className="btn mixc" onClick={() => act({ type: 'mix' })}>
+        <span className="mi">
+          <Icon n="redo" />
+          <Icon n="mix" />
+        </span>
+        <Tp t="o pali sin e nimi" />
+      </button>
+      <button className="btn mixc wk" onClick={() => act({ type: 'weak' })}>
+        <span className="mi">
+          <Icon n="sona" />
+          <Icon n="tgt" />
+        </span>
+        <Tp t="o sona e nimi" />
+      </button>
+    </>
+  );
+}
+
+/** Side panel on wide screens: review buttons and the five weakest words. */
+function Side() {
+  const { p, act } = useApp();
+  const now = Date.now();
+  const kw = knownWords(p);
+  const nm = kw.filter((k) => mastered(p.words[k], now)).length;
+  const weak = kw
+    .filter((k) => p.words[k])
+    .sort((a, b) => (strength(p.words[a], now) ?? 0) - (strength(p.words[b], now) ?? 0))
+    .slice(0, 5);
+  return (
+    <div className="side">
+      {canReview(p) && (
+        <div className="sbx">
+          <ReviewButtons />
+        </div>
+      )}
+      <div className="sbx">
+        <div className="sh">
+          <Icon n="stats" />
+          <Tp t="sona" />
+          <span className="mst">
+            <i className="mbar" />
+            {`${nm} / ${kw.length}`}
+          </span>
+        </div>
+        {weak.map((k) => {
+          const m = mastered(p.words[k], now);
+          return (
+            <div className="srow" key={k}>
+              <Pic k={k} />
+              <div className="sw">
+                <Tp t={k} />
+                <div className={`sb${m ? ' m' : ''}`}>
+                  <i style={{ width: `${barPercent(p.words[k], now)}%` }} />
+                </div>
+              </div>
+            </div>
+          );
+        })}
+        <button className="btn gh" onClick={() => act({ type: 'stats' })}>
+          <Icon n="stats" />
+          <Tp t="sona" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export function PathScreen() {
+  const { p, act } = useApp();
+  const c = currentLesson(p);
+  return (
+    <>
+      <div className="bar">
+        <h1>
+          <Tp t="nasin" />
+        </h1>
+        <button className={`tg${p.phon ? ' on' : ''}`} aria-pressed={p.phon} onClick={() => act({ type: 'phon' })}>
+          TOH-kee
+          <s />
+        </button>
+        <button className="ib" aria-label="sona" onClick={() => act({ type: 'stats' })}>
+          <Icon n="stats" />
+        </button>
+        <button className="ib" aria-label="settings" onClick={() => act({ type: 'notes' })}>
+          i
+        </button>
+      </div>
+      <div className="body pathb">
+        <div className="pcol">
+          {canReview(p) && (
+            <div className="mixrow">
+              <ReviewButtons />
+            </div>
+          )}
+          {UNITS.map((u, j) => {
+            const tid = testOf(j);
+            return (
+              <section className="unit" data-u={j} key={j}>
+                <h3>
+                  <span>{j}</span>
+                  <Tp t={u.t} />
+                  {!u.nt && c && u.ls.includes(c) && tid && !p.done.has(tid) && (
+                    <button className="tob" aria-label="test out" onClick={() => act({ type: 'les', id: tid })}>
+                      <Svg100 body={D.flag} />
+                      <Tp t="o lukin" />
+                    </button>
+                  )}
+                </h3>
+                <div className="nodes">
+                  {u.ls.map((id) => (
+                    <div className="nw" key={id}>
+                      <Node id={id} />
+                      {!lesson(id).chk && (
+                        <button className="qb" aria-label="seme" onClick={() => act({ type: 'ov', id })}>
+                          ?
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </section>
+            );
+          })}
+          <section className="unit">
+            <h3>
+              <span>{UNITS.length}</span>
+              <Tp t={LOCKED_UNIT.t} />
+            </h3>
+            <div className="nodes">
+              {LOCKED_UNIT.ls.map((l) => (
+                <div className="nw" key={l.t}>
+                  <div className="node lk">
+                    <div className="ring">
+                      <Hsvg k={l.t} />
+                    </div>
+                    <Tp t={l.t} />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        </div>
+        <Side />
+      </div>
+    </>
+  );
+}
