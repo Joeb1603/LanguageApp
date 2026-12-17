@@ -115,7 +115,10 @@ export const UIP: Record<string, () => ReactNode> = {
           <Bl i="redo" t="o lukin sin" />
         </div>
       </div>
-      <Retk />
+      <div className="ur">
+        <Pic k="flag" />
+        <Retk />
+      </div>
     </>
   ),
   open: () => (
