@@ -205,12 +205,15 @@ export function PathScreen() {
                   <Tp t={u.t} />
                 </h3>
                 <div className="nodes">
-                  {due && c && u.ls.includes(c) && (
-                    <div className="nw rvw" key="review">
-                      <ReviewNode />
-                    </div>
-                  )}
-                  {u.ls.map((id) => (
+                  {u.ls.flatMap((id) => [
+                    // The review sits right before the next new lesson, which waits behind it.
+                    ...(due && id === c
+                      ? [
+                          <div className="nw rvw" key="review">
+                            <ReviewNode />
+                          </div>,
+                        ]
+                      : []),
                     <div className="nw" key={id}>
                       <Node id={id} skip={id === skipTo} />
                       {!lesson(id).chk && (
@@ -218,8 +221,8 @@ export function PathScreen() {
                           ?
                         </button>
                       )}
-                    </div>
-                  ))}
+                    </div>,
+                  ])}
                 </div>
               </section>
             );
