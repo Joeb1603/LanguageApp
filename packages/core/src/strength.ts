@@ -78,10 +78,9 @@ export function barPercent(o: WordStat | undefined, now: number): number {
  * last), then by strength so words on the same bar keep a stable, meaningful order.
  */
 export function weakestFirst(words: Record<string, WordStat | undefined>, keys: string[], now: number): string[] {
-  const key = (k: string) => [barPercent(words[k], now), strength(words[k], now) ?? 0] as const;
-  return [...keys].sort((a, b) => {
-    const [pa, sa] = key(a);
-    const [pb, sb] = key(b);
-    return pa - pb || sa - sb || keys.indexOf(a) - keys.indexOf(b);
-  });
+  // Work out each word's bar and strength once, then sort (Array.sort is stable, so ties keep input order).
+  return keys
+    .map((k) => ({ k, bar: barPercent(words[k], now), st: strength(words[k], now) ?? 0 }))
+    .sort((a, b) => a.bar - b.bar || a.st - b.st)
+    .map((x) => x.k);
 }

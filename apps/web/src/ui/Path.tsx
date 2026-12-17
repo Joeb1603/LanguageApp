@@ -2,7 +2,7 @@ import {
   LOCKED_UNIT, PASS_MARK, UNITS, barPercent, canReview, currentLesson, isLocked, knownWords, lesson, mastered, testOf, weakestFirst,
   type Lesson,
 } from '@toki/core';
-import { Hsvg, Pic, Svg100 } from '../art/Art';
+import { Hsvg, Pic } from '../art/Art';
 import { D, I } from '../art/pictures';
 import { Icon, Stars, Tp } from './common';
 import { useApp } from './context';
@@ -21,9 +21,26 @@ export function Ricon({ L }: { L: Lesson }) {
   );
 }
 
-function Node({ id }: { id: string }) {
+/**
+ * A path node. `skip` marks the current unit's checkpoint while it is still ahead of the
+ * learner: it stays tappable and says so, so the learner can test out of the unit.
+ */
+function Node({ id, skip }: { id: string; skip?: boolean }) {
   const { p, act } = useApp();
   const L = lesson(id);
+  if (skip)
+    return (
+      <button className="node sk" aria-label="test out" onClick={() => act({ type: 'les', id })}>
+        <div className="ring">
+          <Ricon L={L} />
+        </div>
+        <Tp t={L.t} />
+        <span className="go sk">
+          <Icon n="skip" />
+          <Tp t="o tawa" />
+        </span>
+      </button>
+    );
   if (isLocked(id, p))
     return (
       <div className="node lk">
@@ -122,7 +139,7 @@ function Side() {
             </div>
           );
         })}
-        <button className="btn gh" onClick={() => act({ type: 'stats' })}>
+        <button className="btn stl" onClick={() => act({ type: 'stats' })}>
           <Icon n="stats" />
           <Tp t="sona" />
         </button>
@@ -160,22 +177,18 @@ export function PathScreen() {
           )}
           {UNITS.map((u, j) => {
             const tid = testOf(j);
+            // The unit's checkpoint doubles as "skip ahead" while the learner is still inside the unit.
+            const skipTo = !u.nt && c && c !== tid && u.ls.includes(c) && tid && !p.done.has(tid) ? tid : null;
             return (
               <section className="unit" data-u={j} key={j}>
                 <h3>
                   <span>{j}</span>
                   <Tp t={u.t} />
-                  {!u.nt && c && u.ls.includes(c) && tid && !p.done.has(tid) && (
-                    <button className="tob" aria-label="test out" onClick={() => act({ type: 'les', id: tid })}>
-                      <Svg100 body={D.flag} />
-                      <Tp t="o lukin" />
-                    </button>
-                  )}
                 </h3>
                 <div className="nodes">
                   {u.ls.map((id) => (
                     <div className="nw" key={id}>
-                      <Node id={id} />
+                      <Node id={id} skip={id === skipTo} />
                       {!lesson(id).chk && (
                         <button className="qb" aria-label="seme" onClick={() => act({ type: 'ov', id })}>
                           ?
