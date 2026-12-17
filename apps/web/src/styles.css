@@ -164,7 +164,7 @@ aside,aside.open{display:none}aside.open .x{display:grid;position:sticky;top:0;m
 .pathb .pcol>.mixrow{display:none}
 .pathb .nw:nth-child(4n+2){transform:translateX(130px)}.pathb .nw:nth-child(4n){transform:translateX(-130px)}
 .pathb .ring{width:100px;height:100px;padding:16px}
-.side{display:flex;flex-direction:column;gap:16px;position:sticky;top:0}
+.side{display:flex;flex-direction:column;gap:16px;position:sticky;top:0}.ib.stb{display:none}
 .sbx{background:light-dark(#fff,#2a1b38);border-radius:22px;padding:16px;display:flex;flex-direction:column;gap:10px}
 .sbx>.w{align-self:flex-start}
 .sbx .btn.mixc{position:static;margin:0;flex-direction:row;gap:10px;justify-content:flex-start;padding:12px 16px}

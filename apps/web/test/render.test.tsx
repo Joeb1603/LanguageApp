@@ -41,6 +41,25 @@ describe('app screens render', () => {
     expect(document.querySelector('.node.cu')).toBeTruthy();
   });
 
+  it('the side panel lists known words even when most are mastered or not yet answered', async () => {
+    const ctl = await setup();
+    const right = (word: string, t: number) =>
+      ({ type: 'answer', t, lesson: 'o-open', step: 'type', word, ok: true, typed: true, expected: word, given: word }) as const;
+    ract(() => {
+      ctl.store.append([
+        { type: 'lessonDone', t: 1, lesson: 'o-open', stars: 3 },
+        // Master two words; the rest of the intro's words are known but never answered.
+        right('pona', 2), right('pona', 3), right('ala', 4), right('ala', 5),
+      ]);
+      ctl.act({ type: 'path' });
+    });
+    const rows = [...document.querySelectorAll('.side .srow')];
+    expect(rows.length).toBe(5);
+    // Unanswered (empty bar) words come before the mastered ones.
+    const widths = rows.map((r) => (r.querySelector('.sb i') as HTMLElement).style.width);
+    expect(widths[0]).toBe('0%');
+  });
+
   it("the current unit's checkpoint node is the skip-ahead button", async () => {
     const ctl = await setup();
     // Past the intro (which has no checkpoint), into unit 1.
