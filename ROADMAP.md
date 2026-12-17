@@ -31,6 +31,12 @@ You see a picture and say the word. It comes after recorded audio, which provide
 - **Whisper:** speech-to-text, either on the device (a small model in the browser, a large download) or through Cloudflare Workers AI (needs a network connection and a small server endpoint). It is not trained on toki pona, so the result would be compared loosely against the expected word.
 - **Browser speech recognition:** built in, but it has no toki pona model and works poorly for it, so it's the weakest option.
 
+With automatic checking, show what was heard and the closest words:
+
+- Show the transcription of what you said.
+- Map it onto toki pona's small sound set (for example "b" → "p", "v" → "w", vowels to a/e/i/o/u) and compare it with every word in the course by phonetic distance.
+- Show the closest few toki pona words with a match score, and mark the expected one, so a near miss shows what it sounded like.
+
 Self-check first, as it is simple and reliable; automatic checking can come later.
 
 ## Phase 2: optional accounts and sync

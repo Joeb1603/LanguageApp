@@ -27,14 +27,10 @@ export const isQuestion = (s: Step): s is Question =>
   s.t === 'pick' || s.t === 'pickS' || s.t === 'type' || s.t === 'build';
 
 /** A typing question for word k, inside one of the sentences if one uses it. */
-/**
- * A typing question for word k: a lesson sentence with k blanked out, or else the word alone.
- * `intro` frames a word typed for the first time as "ni li _" (this is _); after that the
- * picture and a blank are enough.
- */
-export function typeStep(k: string, sentences?: string[], intro = false): Extract<Step, { t: 'type' }> {
+/** A typing question for word k: a lesson sentence with k blanked out, or else the picture and a blank. */
+export function typeStep(k: string, sentences?: string[]): Extract<Step, { t: 'type' }> {
   const s = (sentences || []).find((x) => x.split(' ').includes(k));
-  if (!s) return { t: 'type', sc: [{ k }], q: intro ? 'ni li _' : '_', a: k };
+  if (!s) return { t: 'type', sc: [{ k }], q: '_', a: k };
   const w = s.split(' ');
   w[w.lastIndexOf(k)] = '_';
   return { t: 'type', sc: sceneOf(s), q: w.join(' '), a: k };
@@ -60,7 +56,8 @@ export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number): { le
     const kw = knownWords(p);
     let ws: string[];
     if (L.mix === 1) ws = sh(kw).slice(0, 10);
-    else if (L.mix === 3) ws = dueWords(p, now).slice(0, 8);
+    // Every faded word, weakest first, so one review is enough to reopen the path.
+    else if (L.mix === 3) ws = dueWords(p, now).slice(0, 12);
     else {
       const sc = (k: string) => strength(p.words[k], now) ?? 0;
       const seen = sh(kw.filter((k) => p.words[k] && (p.words[k].w > 0 || !mast(k))))
@@ -110,8 +107,7 @@ export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number): { le
   if (L.p) st.push({ t: 'rule', p: L.p, ex: (L.s || []).slice(0, 2), kn: p.known.has(L.p) });
   if (L.s) L.s.slice(0, 3).forEach((s) => st.push({ t: 'see', s }));
   sh(W).forEach((k) => st.push(pk(k)));
-  // "ni li _" frames a word only the first time it comes up for typing (never answered before).
-  sh(W).forEach((k) => st.push(typeStep(k, L.s, !p.words[k])));
+  sh(W).forEach((k) => st.push(typeStep(k, L.s)));
   // Up to two words missed earlier and not yet mastered come back as reviews.
   if (!L.ui && !L.prac)
     sh(Object.keys(p.words).filter((k) => !W.includes(k) && p.words[k].w > 0 && !mast(k) && PICTURED.has(k)))

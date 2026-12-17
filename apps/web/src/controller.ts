@@ -1,5 +1,5 @@
 import {
-  DUE_ID, LessonRun, MIX_ID, PICTURED, PRAC_ID, UNITS, WEAK_ID, isQuestion, lesson, testOf, type Lesson, type Progress, type Rng,
+  DUE_ID, LessonRun, MIX_ID, reviewDue, PICTURED, PRAC_ID, UNITS, WEAK_ID, isQuestion, lesson, testOf, type Lesson, type Progress, type Rng,
 } from '@toki/core';
 import type { ProgressStore } from './store';
 
@@ -34,8 +34,15 @@ export class Controller {
   notes = false;
   /** Placement results per unit index. */
   placeRes: Record<number, boolean> = {};
+  /** A path review was finished; the path doesn't ask for another until the app is reopened. */
+  dueDone = false;
   version = 0;
   private subs = new Set<() => void>();
+
+  /** The path wants a review of faded words before the next new lesson. */
+  needsReview(): boolean {
+    return !this.dueDone && reviewDue(this.p, this.now());
+  }
 
   constructor(
     readonly store: ProgressStore,
@@ -152,6 +159,7 @@ export class Controller {
         r.next();
         if (!r.finished) break;
         this.store.append(r.complete(now));
+        if (r.lesson.mix === 3) this.dueDone = true;
         if (r.place >= 0) {
           this.placeRes[r.place] = r.pass;
           if (r.pass) this.placeFrom(r.place + 1);

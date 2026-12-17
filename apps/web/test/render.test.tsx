@@ -86,9 +86,22 @@ describe('app screens render', () => {
     const rv = document.querySelector('.node.rv')!;
     expect(rv).toBeTruthy();
     expect(document.querySelector('.node.cu')).toBeNull();
+    // No skipping ahead past a due review.
+    expect(document.querySelector('.node.sk')).toBeNull();
     fireEvent.click(rv);
     expect(ctl.scr).toBe('les');
     expect(ctl.run!.lesson.mix).toBe(3);
+    // Finishing the review opens the path again, even if some words are still faded.
+    let guard = 0;
+    while (ctl.scr === 'les' && guard++ < 200) {
+      const st = ctl.run!.step!;
+      if (st.t === 'pick') ract(() => ctl.act({ type: 'answer', kind: 'opt', value: st.k }));
+      else if (st.t === 'type') ract(() => ctl.act({ type: 'answer', kind: 'chk', value: st.a }));
+      ract(() => ctl.act({ type: 'go' }));
+    }
+    ract(() => ctl.act({ type: 'path' }));
+    expect(document.querySelector('.node.rv')).toBeNull();
+    expect(document.querySelector('.node.cu')).toBeTruthy();
   });
 
   it("the current unit's checkpoint node is the skip-ahead button", async () => {

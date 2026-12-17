@@ -12,8 +12,12 @@ export function currentLesson(p: Progress): string | null {
   return null;
 }
 
-/** A lesson is locked until every lesson before it on the path is cleared. */
+/**
+ * A lesson is locked until every lesson before it on the path is cleared. Finished lessons
+ * always stay open (progress from before the two-star rule can have later lessons done).
+ */
 export function isLocked(id: string, p: Progress): boolean {
+  if (p.done.has(id)) return false;
   for (const j of ORDER) {
     if (j === id) return false;
     if (!p.cleared.has(j)) return true;

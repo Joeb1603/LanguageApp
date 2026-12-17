@@ -248,22 +248,25 @@ describe('path', () => {
     expect(isLocked('o-luka', p)).toBe(false);
     expect(currentLesson(p)).toBe('o-luka');
   });
-  it('frames a word as "ni li _" only the first time it is typed', () => {
+  it('typing a lone word shows just the picture and a blank, and "ni li <word>" still counts', () => {
     const p = emptyProgress();
     applyEvent(p, { type: 'lessonDone', t: T0, lesson: 'o-open' });
-    const types = (id: string) =>
-      buildSteps(lesson(id), p, seeded(1), T0).steps.flatMap((s) => (s.t === 'type' && !s.rv ? [s] : []));
-    // First time through (never answered): words typed on their own (no lesson sentence) get the frame.
-    const first = types('o-tawa').filter((s) => s.q === '_' || s.q === 'ni li _');
-    expect(first.length).toBeGreaterThan(0);
-    for (const s of first) expect(s.q).toBe('ni li _');
-    // Once answered (a redo, a review), just a blank under the picture.
-    for (const s of first) applyEvent(p, { type: 'answer', t: T0, lesson: 'o-tawa', step: 'type', word: s.a, ok: true, typed: true, expected: s.a, given: s.a });
-    const again = types('o-tawa').filter((s) => s.q === '_' || s.q === 'ni li _');
-    expect(again.length).toBe(first.length);
-    for (const s of again) expect(s.q).toBe('_');
+    for (const id of ORDER.slice(0, 8))
+      for (const s of buildSteps(lesson(id), p, seeded(1), T0).steps) if (s.t === 'type') expect(s.q).not.toContain('ni li _');
     expect(typeStep('moku').q).toBe('_');
-    expect(typeStep('moku', [], true).q).toBe('ni li _');
+    const run = new LessonRun({ ...lesson(PRAC_ID), w: ['moku'] }, p, seeded(2), T0);
+    while (run.step!.t !== 'type') run.next();
+    run.answer('chk', 'ni li moku', T0);
+    expect(run.fb!.ok).toBe(true);
+  });
+  it('finished lessons stay open even when an earlier one has one star (older progress)', () => {
+    const p = emptyProgress();
+    applyEvent(p, { type: 'lessonDone', t: T0, lesson: 'o-open' });
+    applyEvent(p, { type: 'lessonDone', t: T0, lesson: 'o-tawa', stars: 1 });
+    applyEvent(p, { type: 'lessonDone', t: T0, lesson: 'pona-ala', stars: 3 });
+    expect(currentLesson(p)).toBe('o-tawa');
+    expect(isLocked('pona-ala', p)).toBe(false);
+    expect(isLocked('o-luka', p)).toBe(true);
   });
   it('needs two stars to open the next lesson', () => {
     const p = emptyProgress();

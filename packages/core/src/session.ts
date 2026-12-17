@@ -106,7 +106,8 @@ export class LessonRun {
         v = norm(value);
         if (!idk && !v) return [];
         txt = full(st);
-        ok = idk ? null : v === st.a || v === norm(txt);
+        // The sentence, or the word alone; "ni li <word>" (this is <word>) also counts for a lone word.
+        ok = idk ? null : v === st.a || v === norm(txt) || (st.q === '_' && v === norm(`ni li ${st.a}`));
         break;
       }
       case 'build': {
