@@ -1,0 +1,170 @@
+import {
+  LessonRun, MIX_ID, PICTURED, PRAC_ID, UNITS, WEAK_ID, lesson, testOf, type Lesson, type Progress, type Rng,
+} from '@toki/core';
+import type { ProgressStore } from './store';
+
+export type Screen = 'home' | 'ask' | 'res' | 'path' | 'les' | 'ov' | 'stats' | 'done';
+
+export type Action =
+  | { type: 'home' | 'ask' | 'path' | 'stats' | 'notes' }
+  /** "I know some": start the placement checkpoints. */
+  | { type: 'test' }
+  /** "I'm new": start from the intro. */
+  | { type: 'new' }
+  | { type: 'les'; id: string }
+  | { type: 'ov'; id: string }
+  | { type: 'mix' | 'weak' }
+  /** Practise the words missed in the lesson just finished. */
+  | { type: 'prac' | 'tprac' }
+  | { type: 'retake' }
+  | { type: 'answer'; kind: 'chk' | 'idk' | 'opt'; value?: string }
+  | { type: 'go' }
+  | { type: 'tile' | 'untile'; i: number }
+  | { type: 'mute' | 'phon' }
+  | { type: 'pin'; word: string }
+  | { type: 'reset' };
+
+/** App navigation and the lesson in progress. Views read from it and call act(). */
+export class Controller {
+  scr: Screen;
+  run: LessonRun | null = null;
+  ov: string | null = null;
+  notes = false;
+  /** Placement results per unit index. */
+  placeRes: Record<number, boolean> = {};
+  version = 0;
+  private subs = new Set<() => void>();
+
+  constructor(
+    readonly store: ProgressStore,
+    private rng: Rng = Math.random,
+    private now: () => number = Date.now,
+  ) {
+    this.scr = store.progress.started ? 'path' : 'home';
+  }
+
+  get p(): Progress {
+    return this.store.progress;
+  }
+
+  subscribe = (f: () => void) => {
+    this.subs.add(f);
+    return () => this.subs.delete(f);
+  };
+
+  getVersion = () => this.version;
+
+  /** Re-render after something outside act() changed (import). */
+  refresh(resetScreen = false) {
+    if (resetScreen) {
+      this.run = null;
+      this.scr = this.p.started ? 'path' : 'home';
+    }
+    this.emit();
+  }
+
+  private emit() {
+    this.version++;
+    this.subs.forEach((f) => f());
+  }
+
+  /** Counts lesson starts, so views can reset per-question state. */
+  runSerial = 0;
+
+  private startLesson(L: Lesson, place = -1) {
+    this.runSerial++;
+    this.run = new LessonRun(L, this.p, this.rng, this.now(), place);
+    this.scr = 'les';
+  }
+
+  private placeFrom(j: number) {
+    while (j < UNITS.length && UNITS[j].nt) j++;
+    if (j >= UNITS.length) {
+      this.scr = 'res';
+      return;
+    }
+    this.startLesson(lesson(testOf(j)!), j);
+  }
+
+  act(a: Action) {
+    const r = this.run;
+    const now = this.now();
+    switch (a.type) {
+      case 'home':
+      case 'ask':
+      case 'path':
+      case 'stats':
+        this.scr = a.type;
+        break;
+      case 'notes':
+        this.notes = !this.notes;
+        break;
+      case 'test':
+        this.placeRes = {};
+        this.placeFrom(0);
+        break;
+      case 'new':
+        if (this.p.started) this.store.append([{ type: 'reset', t: now, scope: 'progress' }]);
+        this.startLesson(lesson('o-open'));
+        break;
+      case 'les':
+        this.startLesson(lesson(a.id));
+        break;
+      case 'ov':
+        this.ov = a.id;
+        this.scr = 'ov';
+        break;
+      case 'mix':
+        this.startLesson(lesson(MIX_ID));
+        break;
+      case 'weak':
+        this.startLesson(lesson(WEAK_ID));
+        break;
+      case 'prac':
+        if (r) this.startLesson({ ...lesson(PRAC_ID), w: [...r.bad].filter((w) => PICTURED.has(w)) });
+        break;
+      case 'tprac':
+        if (r) this.startLesson({ ...lesson(PRAC_ID), w: [...new Set(r.mw)].filter((w) => PICTURED.has(w)) });
+        break;
+      case 'retake':
+        if (r) this.startLesson(lesson(r.id));
+        break;
+      case 'answer':
+        if (r) this.store.append(r.answer(a.kind, a.value, now));
+        break;
+      case 'tile':
+        r?.placeTile(a.i);
+        break;
+      case 'untile':
+        r?.removeTile(a.i);
+        break;
+      case 'go': {
+        if (!r) break;
+        r.next();
+        if (!r.finished) break;
+        this.store.append(r.complete(now));
+        if (r.place >= 0) {
+          this.placeRes[r.place] = r.pass;
+          if (r.pass) this.placeFrom(r.place + 1);
+          else this.scr = 'res';
+        } else this.scr = 'done';
+        break;
+      }
+      case 'mute':
+      case 'phon':
+        this.store.append([{ type: 'setting', t: now, key: a.type, value: !this.p[a.type] }]);
+        break;
+      case 'pin':
+        this.store.append([{ type: 'pin', t: now, word: a.word, on: !this.p.pins.has(a.word) }]);
+        break;
+      case 'reset':
+        this.store.append([{ type: 'reset', t: now, scope: 'all' }]);
+        this.run = null;
+        this.placeRes = {};
+        this.notes = false;
+        this.scr = 'home';
+        break;
+    }
+    this.emit();
+  }
+}

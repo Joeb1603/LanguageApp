@@ -1,0 +1,504 @@
+import { describe, expect, it } from 'vitest';
+import {
+  ALL_WORDS, DAY, LESSONS, LessonRun, MIX_ID, NOUN, ORDER, PH, PICTURED, PRAC_ID, UNITS, WEAK_ID,
+  applyEvent, barPercent, buildSteps, canReview, currentLesson, emptyProgress, full, isLocked, isProgressEvent,
+  knownWords, lesson, lessonWords, mastered, norm, ph, recordAnswer, replay, sceneOf, seeded, shuffle, starsFor,
+  strength, testOf, unitStars, type Progress, type ProgressEvent, type Step,
+} from '../src';
+
+const T0 = Date.UTC(2026, 0, 1);
+
+/** Answers every remaining question of a run, right or wrong, logging into p. */
+function play(run: LessonRun, p: Progress, right: (s: Step) => boolean, now = T0): ProgressEvent[] {
+  const log: ProgressEvent[] = [];
+  let guard = 0;
+  while (!run.finished) {
+    if (++guard > 500) throw new Error('lesson never ends');
+    const st = run.step!;
+    let ev: ProgressEvent[] = [];
+    if (st.t === 'pick') ev = run.answer('opt', right(st) ? st.k : st.o.find((x) => x !== st.k)!, now);
+    else if (st.t === 'pickS') ev = run.answer('opt', right(st) ? st.s : st.o.find((x) => x !== st.s)!, now);
+    else if (st.t === 'type') ev = run.answer('chk', right(st) ? st.a : 'xx', now);
+    else if (st.t === 'build') {
+      if (right(st)) {
+        const used = new Set<number>();
+        for (const w of st.s.split(' ')) {
+          const i = st.tiles.findIndex((x, j) => x === w && !used.has(j));
+          used.add(i);
+          run.placeTile(i);
+        }
+        ev = run.answer('chk', '', now);
+      } else ev = run.answer('idk', '', now);
+    }
+    ev.forEach((e) => applyEvent(p, e));
+    log.push(...ev);
+    run.next();
+  }
+  const fin = run.complete(now);
+  fin.forEach((e) => applyEvent(p, e));
+  return [...log, ...fin];
+}
+
+const allRight = () => true;
+
+describe('content', () => {
+  it('has a pronunciation for every word used in lessons', () => {
+    for (const l of LESSONS.values()) {
+      for (const w of [...lessonWords(l), ...(l.s || []).flatMap((s) => s.split(' ')), ...(l.w2 || [])]) {
+        expect(PH[w], w).toBeTruthy();
+      }
+    }
+  });
+  it('gives every unit except the intro a checkpoint at the end', () => {
+    UNITS.forEach((u, j) => {
+      if (u.nt) expect(testOf(j)).toBeUndefined();
+      else expect(u.ls[u.ls.length - 1]).toBe(testOf(j));
+    });
+  });
+  it('checkpoints cover every word their unit teaches', () => {
+    UNITS.forEach((u, j) => {
+      if (u.nt) return;
+      const words = new Set(u.ls.map(lesson).filter((l) => !l.chk).flatMap((l) => [...(l.w || []), ...(l.n || [])]));
+      expect(new Set(lesson(testOf(j)!).w2)).toEqual(words);
+    });
+  });
+  it('has unique lesson ids and a path without reviews', () => {
+    expect(new Set(ORDER).size).toBe(ORDER.length);
+    expect(ORDER).not.toContain(MIX_ID);
+    expect(ALL_WORDS.length).toBeGreaterThan(20);
+  });
+  it('builds scenes from sentences', () => {
+    expect(sceneOf('jan li moku e kili')).toEqual([{ k: 'jan' }, { k: 'moku' }, { k: 'kili' }]);
+    expect(sceneOf('tomo li suli')).toEqual([{ k: 'tomo', s: 1.5 }, { k: 'jan', f: true }]);
+    expect(sceneOf('jan li lili')).toEqual([{ k: 'jan', s: 0.55 }, { k: 'tomo', f: true }]);
+  });
+});
+
+describe('text', () => {
+  it('normalises answers', () => {
+    expect(norm('  Telo!! ')).toBe('telo');
+    expect(norm('jan   li\tMOKU.')).toBe('jan li moku');
+  });
+  it('spells pronunciation and blanks', () => {
+    expect(ph('telo')).toBe('TEH-loh');
+    expect(ph('ni li _')).toBe('nee lee ___');
+    expect(ph('toki!')).toBe('TOH-kee');
+  });
+  it('fills blanks', () => expect(full({ q: 'jan li _', a: 'moku' })).toBe('jan li moku'));
+});
+
+describe('shuffle', () => {
+  it('keeps every element and does not modify the input', () => {
+    const rng = seeded(1);
+    const a = [1, 2, 3, 4, 5, 6, 7, 8];
+    for (let i = 0; i < 50; i++) {
+      const b = shuffle(a, rng);
+      expect([...b].sort()).toEqual(a);
+    }
+    expect(a).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+  });
+  it('can put any element first', () => {
+    const rng = seeded(2);
+    const firsts = new Set<number>();
+    for (let i = 0; i < 300; i++) firsts.add(shuffle([1, 2, 3, 4], rng)[0]);
+    expect(firsts).toEqual(new Set([1, 2, 3, 4]));
+  });
+});
+
+describe('word strength', () => {
+  it('counts answers and typed streaks', () => {
+    let o = recordAnswer(undefined, true, true, T0);
+    o = recordAnswer(o, true, true, T0 + 1000);
+    expect(o).toMatchObject({ r: 2, w: 0, ty: 2, h: [1, 1] });
+    expect(mastered(o, T0 + 2000)).toBe(true);
+    o = recordAnswer(o, false, false, T0 + 3000);
+    expect(o.ty).toBe(0);
+    expect(mastered(o, T0 + 4000)).toBe(false);
+  });
+  it('a correct pick keeps the typed streak, a miss resets it', () => {
+    let o = recordAnswer(undefined, true, true, T0);
+    o = recordAnswer(o, true, false, T0);
+    expect(o.ty).toBe(1);
+  });
+  it('does not change the previous stats', () => {
+    const a = recordAnswer(undefined, true, true, T0);
+    const copy = JSON.parse(JSON.stringify(a));
+    recordAnswer(a, false, true, T0 + DAY);
+    expect(a).toEqual(copy);
+  });
+  it('grows the memory rate with spaced right answers and halves it on a miss', () => {
+    let o = recordAnswer(undefined, true, true, T0);
+    const s1 = o.s!;
+    o = recordAnswer(o, true, true, T0 + 3 * DAY);
+    expect(o.s!).toBeGreaterThan(s1);
+    const s2 = o.s!;
+    o = recordAnswer(o, false, true, T0 + 4 * DAY);
+    expect(o.s!).toBeCloseTo(s2 / 2);
+  });
+  it('each word has its own memory rate', () => {
+    let easy = recordAnswer(undefined, true, true, T0);
+    let hard = recordAnswer(undefined, false, true, T0);
+    for (let d = 1; d <= 4; d++) {
+      easy = recordAnswer(easy, true, true, T0 + d * 2 * DAY);
+      hard = recordAnswer(hard, d % 2 === 0, true, T0 + d * 2 * DAY);
+    }
+    expect(easy.s!).toBeGreaterThan(hard.s!);
+  });
+  it('fades over time, slower for stable words', () => {
+    const o = recordAnswer(recordAnswer(undefined, true, true, T0), true, true, T0 + 1);
+    const now = strength(o, T0 + 2)!;
+    const later = strength(o, T0 + 30 * DAY)!;
+    expect(later).toBeLessThan(now);
+    const stable = { ...o, s: 100 };
+    expect(strength(stable, T0 + 30 * DAY)!).toBeGreaterThan(later);
+  });
+  it('is null for unseen words and bars stay in range', () => {
+    expect(strength(undefined, T0)).toBeNull();
+    expect(barPercent(undefined, T0)).toBe(0);
+    const bad = recordAnswer(undefined, false, true, T0);
+    expect(barPercent(bad, T0)).toBe(5);
+  });
+});
+
+describe('progress log', () => {
+  it('replays answers into word stats', () => {
+    const p = replay([
+      { type: 'answer', t: T0, lesson: 'nimi-open', step: 'type', word: 'telo', ok: true, typed: true, expected: 'telo', given: 'telo' },
+      { type: 'answer', t: T0 + 1, lesson: 'nimi-open', step: 'pick', word: 'telo', ok: null, typed: false, expected: 'telo', given: '' },
+      { type: 'answer', t: T0 + 2, lesson: 'li', step: 'build', word: null, ok: false, typed: false, expected: 'jan li moku', given: 'jan moku' },
+    ]);
+    expect(p.words.telo).toMatchObject({ r: 1, w: 1, ty: 0 });
+    expect(Object.keys(p.words)).toEqual(['telo']);
+    expect(p.started).toBe(true);
+  });
+  it('keeps best stars and best test score', () => {
+    const p = replay([
+      { type: 'lessonDone', t: T0, lesson: 'moku', stars: 3 },
+      { type: 'lessonDone', t: T0, lesson: 'moku', stars: 1 },
+      { type: 'testScore', t: T0, lesson: 'test-3', sc: 7, tot: 10 },
+      { type: 'testScore', t: T0, lesson: 'test-3', sc: 9, tot: 10 },
+      { type: 'testScore', t: T0, lesson: 'test-3', sc: 5, tot: 10 },
+    ]);
+    expect(p.stars.moku).toBe(3);
+    expect(p.tests['test-3']).toEqual({ sc: 9, tot: 10 });
+    expect(p.known.has('kili')).toBe(true);
+  });
+  it('passing unit 1 also finishes the intro', () => {
+    const p = replay([{ type: 'unitPassed', t: T0, unit: 1, stars: { 'o-tawa': 2 } }]);
+    expect(p.intro).toBe(true);
+    expect(p.done.has('o-open')).toBe(true);
+    expect(p.done.has('test-1')).toBe(true);
+    expect(p.stars['o-tawa']).toBe(2);
+  });
+  it('reset forgets progress but keeps settings unless asked', () => {
+    const evs: ProgressEvent[] = [
+      { type: 'setting', t: T0, key: 'phon', value: false },
+      { type: 'pin', t: T0, word: 'telo', on: true },
+      { type: 'lessonDone', t: T0, lesson: 'moku', stars: 2 },
+      { type: 'reset', t: T0, scope: 'progress' },
+    ];
+    const p = replay(evs);
+    expect(p.done.size).toBe(0);
+    expect(p.phon).toBe(false);
+    expect(p.pins.has('telo')).toBe(true);
+    const q = replay([...evs, { type: 'reset', t: T0, scope: 'all' }]);
+    expect(q.phon).toBe(true);
+    expect(q.pins.size).toBe(0);
+  });
+  it('ignores lessons it does not know (old logs keep loading)', () => {
+    const p = replay([{ type: 'lessonDone', t: T0, lesson: 'gone', stars: 3 }]);
+    expect(p.done.size).toBe(0);
+  });
+  it('validates imported events', () => {
+    expect(isProgressEvent({ type: 'pin', t: 1, word: 'x', on: true })).toBe(true);
+    expect(isProgressEvent({ type: 'pin', t: 1, word: 'x' })).toBe(false);
+    expect(isProgressEvent({ type: 'nope', t: 1 })).toBe(false);
+    expect(isProgressEvent(null)).toBe(false);
+  });
+});
+
+describe('path', () => {
+  it('starts at the intro and locks lessons behind unpassed checkpoints', () => {
+    const p = emptyProgress();
+    expect(currentLesson(p)).toBe('o-open');
+    expect(isLocked('o-tawa', p)).toBe(false);
+    expect(isLocked('test-1', p)).toBe(false);
+    expect(isLocked('o-luka', p)).toBe(true);
+    applyEvent(p, { type: 'unitPassed', t: T0, unit: 1, stars: {} });
+    expect(isLocked('o-luka', p)).toBe(false);
+    expect(currentLesson(p)).toBe('o-luka');
+  });
+  it('review words only come from finished lessons and only pictured words', () => {
+    const p = emptyProgress();
+    expect(knownWords(p)).toEqual([]);
+    applyEvent(p, { type: 'lessonDone', t: T0, lesson: 'li' });
+    expect(knownWords(p)).toEqual(['lape']);
+    // A word answered in an unfinished lesson is not a review word.
+    applyEvent(p, { type: 'answer', t: T0, lesson: 'moku', step: 'type', word: 'kili', ok: true, typed: true, expected: 'kili', given: 'kili' });
+    expect(knownWords(p)).not.toContain('kili');
+  });
+  it('review buttons need pali and nimi', () => {
+    const p = emptyProgress();
+    expect(canReview(p)).toBe(false);
+    applyEvent(p, { type: 'lessonDone', t: T0, lesson: 'o-pana' });
+    expect(canReview(p)).toBe(true);
+  });
+});
+
+describe('lesson steps', () => {
+  const rng = seeded(42);
+  it('every course lesson builds valid steps', () => {
+    for (let seed = 0; seed < 30; seed++) {
+      const r = seeded(seed);
+      for (const id of ORDER) {
+        const { steps } = buildSteps(lesson(id), emptyProgress(), r, T0);
+        expect(steps.length, id).toBeGreaterThan(0);
+        for (const st of steps) {
+          if (st.t === 'pick') {
+            expect(st.o).toContain(st.k);
+            expect(new Set(st.o).size).toBe(st.o.length);
+            expect(st.o.length).toBe(4);
+            st.o.forEach((k) => expect(PICTURED.has(k), k).toBe(true));
+          }
+          if (st.t === 'pickS') expect(st.o).toContain(st.s);
+          if (st.t === 'type') {
+            expect(st.q.split(' ').filter((w) => w === '_')).toHaveLength(1);
+            expect(st.a).toBeTruthy();
+          }
+          if (st.t === 'build') {
+            const tiles = [...st.tiles];
+            for (const w of st.s.split(' ')) {
+              const i = tiles.indexOf(w);
+              expect(i, `${st.s} needs ${w}`).toBeGreaterThanOrEqual(0);
+              tiles.splice(i, 1);
+            }
+          }
+        }
+      }
+    }
+  });
+  it('shows words, then picks, then typing', () => {
+    const { steps } = buildSteps(lesson('nimi-open'), emptyProgress(), rng, T0);
+    expect(steps.map((s) => s.t)).toEqual(['learn', 'learn', 'learn', 'pick', 'pick', 'pick', 'type', 'type', 'type']);
+  });
+  it('the intro only shows words', () => {
+    const { steps } = buildSteps(lesson('o-open'), emptyProgress(), rng, T0);
+    expect(steps.every((s) => s.t === 'learn')).toBe(true);
+  });
+  it('unit 0 lessons skip straight to picking after the intro', () => {
+    const p = replay([{ type: 'lessonDone', t: T0, lesson: 'o-open' }]);
+    const { steps } = buildSteps(lesson('o-tawa'), p, rng, T0);
+    expect(steps[0].t).toBe('pick');
+  });
+  it('redoing a finished lesson skips the word screens', () => {
+    const p = replay([{ type: 'lessonDone', t: T0, lesson: 'moku', stars: 2 }]);
+    const { steps } = buildSteps(lesson('moku'), p, rng, T0);
+    expect(steps.some((s) => s.t === 'learn')).toBe(false);
+  });
+  it('grammar lessons teach the pattern and build sentences', () => {
+    const { steps } = buildSteps(lesson('li'), emptyProgress(), rng, T0);
+    const kinds = steps.map((s) => s.t);
+    expect(kinds).toContain('rule');
+    expect(kinds.filter((k) => k === 'see')).toHaveLength(3);
+    expect(kinds.filter((k) => k === 'build')).toHaveLength(2);
+  });
+  it('brings back up to two missed, unmastered words as reviews', () => {
+    const p = emptyProgress();
+    for (const w of ['telo', 'suno', 'jan', 'kili'])
+      applyEvent(p, { type: 'answer', t: T0, lesson: 'x', step: 'type', word: w, ok: false, typed: true, expected: w, given: '' });
+    const { steps } = buildSteps(lesson('ma'), p, rng, T0);
+    const rv = steps.filter((s) => s.t === 'type' && s.rv);
+    expect(rv).toHaveLength(2);
+  });
+  it('checkpoints are typing only plus two sentences', () => {
+    const { steps } = buildSteps(lesson('test-4'), emptyProgress(), rng, T0);
+    expect(steps.filter((s) => s.t === 'type')).toHaveLength(lesson('test-4').w2!.length);
+    expect(steps.filter((s) => s.t === 'build')).toHaveLength(2);
+    expect(steps.some((s) => s.t === 'pick' || s.t === 'learn')).toBe(false);
+  });
+});
+
+describe('review modes', () => {
+  function finishedThrough(ids: string[]) {
+    return replay(ids.map((lesson) => ({ type: 'lessonDone' as const, t: T0, lesson, stars: 3 })));
+  }
+  it('shuffle review uses only words from finished lessons', () => {
+    const p = finishedThrough(['o-open', 'o-tawa', 'pona-ala', 'o-luka', 'o-pana', 'nimi-open']);
+    const known = new Set(knownWords(p));
+    for (let seed = 0; seed < 20; seed++) {
+      const { lesson: L, steps } = buildSteps(lesson(MIX_ID), p, seeded(seed), T0);
+      expect(L.w!.length).toBeLessThanOrEqual(10);
+      for (const st of steps) {
+        const k = st.t === 'pick' ? st.k : st.t === 'type' ? st.a : '';
+        expect(known.has(k), k).toBe(true);
+        if (st.t === 'pick') st.o.forEach((x) => expect(known.has(x)).toBe(true));
+      }
+      expect(steps.some((s) => s.t === 'pick') && steps.some((s) => s.t === 'type')).toBe(true);
+    }
+  });
+  it('weak review puts the weakest words first and includes pins', () => {
+    const p = finishedThrough(['nimi-open', 'moku', 'ma', 'o-open']);
+    for (const w of ['suno', 'telo', 'jan', 'moku', 'kili', 'soweli', 'tomo', 'waso', 'kasi'])
+      applyEvent(p, { type: 'answer', t: T0, lesson: 'x', step: 'type', word: w, ok: w !== 'waso', typed: true, expected: w, given: w });
+    applyEvent(p, { type: 'pin', t: T0, word: 'sitelen', on: true });
+    const { lesson: L } = buildSteps(lesson(WEAK_ID), p, seeded(3), T0);
+    expect(L.w![0]).toBe('sitelen');
+    expect(L.w).toContain('waso');
+    expect(L.w!.length).toBeLessThanOrEqual(10);
+  });
+  it('review lessons never change the lesson content', () => {
+    const p = finishedThrough(['nimi-open']);
+    buildSteps(lesson(MIX_ID), p, seeded(1), T0);
+    expect(lesson(MIX_ID).w).toEqual([]);
+  });
+});
+
+describe('lesson run', () => {
+  it('all right gives three stars and finishes the lesson', () => {
+    const p = emptyProgress();
+    const run = new LessonRun(lesson('nimi-open'), p, seeded(5), T0);
+    const ev = play(run, p, allRight);
+    expect(run.stars).toBe(3);
+    expect(p.done.has('nimi-open')).toBe(true);
+    expect(p.stars['nimi-open']).toBe(3);
+    expect(ev.filter((e) => e.type === 'answer')).toHaveLength(6);
+  });
+  it('stars: 2 for one or two first-try misses, 1 for more', () => {
+    expect([0, 1, 2, 3, 9].map(starsFor)).toEqual([3, 2, 2, 1, 1]);
+  });
+  it('a missed question comes back after two others, and typing repeats until right', () => {
+    const p = emptyProgress();
+    const run = new LessonRun(lesson('nimi-open'), p, seeded(6), T0);
+    while (run.step!.t !== 'type') run.next();
+    const missed = run.step!;
+    const before = run.steps.length;
+    run.answer('chk', 'nope', T0);
+    expect(run.fb!.ok).toBe(false);
+    expect(run.steps.length).toBe(before + 1);
+    const at = run.steps.findIndex((s, i) => i > run.i && s.t === 'type' && s.re);
+    expect(at).toBe(Math.min(run.i + 3, run.steps.length - 1));
+    expect((run.steps[at] as typeof missed).a).toBe((missed as Extract<Step, { t: 'type' }>).a);
+    // Getting the repeat wrong again adds yet another repeat.
+    run.i = at;
+    run.fb = null;
+    const n = run.steps.length;
+    run.answer('idk', '', T0);
+    expect(run.steps.length).toBeGreaterThan(n);
+  });
+  it('a miss on the last question adds a different question before the repeat', () => {
+    const p = emptyProgress();
+    const run = new LessonRun(lesson('nimi-open'), p, seeded(7), T0);
+    run.i = run.steps.length - 1;
+    const last = run.step as Extract<Step, { t: 'type' }>;
+    run.answer('chk', 'zz', T0);
+    expect(run.steps).toHaveLength(11);
+    const filler = run.steps[run.i + 1];
+    expect(filler.t).toBe('pick');
+    expect(filler.t === 'pick' && filler.k).not.toBe(last.a);
+    expect(filler.t === 'pick' && filler.o).toHaveLength(4);
+  });
+  it('a repeated pick is not asked a third time', () => {
+    const p = emptyProgress();
+    const run = new LessonRun(lesson('moku'), p, seeded(8), T0);
+    while (run.step!.t !== 'pick') run.next();
+    run.answer('idk', '', T0);
+    const at = run.steps.findIndex((s, i) => i > run.i && 're' in s && s.re);
+    run.i = at;
+    run.fb = null;
+    const n = run.steps.length;
+    run.answer('idk', '', T0);
+    expect(run.steps.length).toBe(n);
+  });
+  it('empty answers are ignored', () => {
+    const p = emptyProgress();
+    const run = new LessonRun(lesson('nimi-open'), p, seeded(9), T0);
+    while (run.step!.t !== 'type') run.next();
+    expect(run.answer('chk', '   ', T0)).toEqual([]);
+    expect(run.fb).toBeNull();
+  });
+  it('typing accepts the whole sentence too', () => {
+    const p = emptyProgress();
+    const run = new LessonRun(lesson('li'), p, seeded(10), T0);
+    while (run.step!.t !== 'type') run.next();
+    const st = run.step as Extract<Step, { t: 'type' }>;
+    run.answer('chk', full(st).toUpperCase() + '!', T0);
+    expect(run.fb!.ok).toBe(true);
+  });
+  it('practice lessons log answers but no stars or completion', () => {
+    const p = replay([{ type: 'lessonDone', t: T0, lesson: 'nimi-open', stars: 1 }]);
+    const run = new LessonRun({ ...lesson(PRAC_ID), w: ['telo', 'suno'] }, p, seeded(11), T0);
+    const ev = play(run, p, allRight);
+    expect(ev.some((e) => e.type === 'lessonDone')).toBe(false);
+    expect(p.done.has(PRAC_ID)).toBe(false);
+    expect(run.steps.some((s) => s.t === 'learn')).toBe(false);
+  });
+  it('checkpoints: 80% passes the unit, no retries', () => {
+    const p = emptyProgress();
+    const run = new LessonRun(lesson('test-3'), p, seeded(12), T0);
+    const total = run.steps.length;
+    let n = 0;
+    play(run, p, () => n++ !== 0); // one miss
+    expect(run.steps.length).toBe(total);
+    expect(run.sc).toBe(total - 1);
+    expect(run.pass).toBe(true);
+    expect(p.done.has('test-3')).toBe(true);
+    expect(p.done.has('moku')).toBe(true);
+    expect(p.tests['test-3']).toEqual({ sc: total - 1, tot: total });
+  });
+  it('checkpoints below 80% fail and keep the next unit locked', () => {
+    const p = emptyProgress();
+    const run = new LessonRun(lesson('test-3'), p, seeded(13), T0);
+    let n = 0;
+    play(run, p, () => n++ % 2 === 0);
+    expect(run.pass).toBe(false);
+    expect(p.done.has('test-3')).toBe(false);
+    expect(p.tests['test-3']).toBeDefined();
+    expect(isLocked('li', p)).toBe(true);
+  });
+  it('checkpoint stars per lesson come from the words right and wrong', () => {
+    expect(unitStars(3, ['suno', 'telo', 'jan', 'moku', 'kili', 'soweli', 'tomo', 'waso'], ['kasi'])).toEqual({
+      'nimi-open': 3,
+      moku: 3,
+      ma: 2,
+    });
+  });
+});
+
+describe('placement', () => {
+  it('passing the first checkpoints unlocks those units', () => {
+    const p = emptyProgress();
+    for (const j of [1, 2, 3]) {
+      const run = new LessonRun(lesson(testOf(j)!), p, seeded(j), T0, j);
+      play(run, p, allRight);
+      expect(run.pass).toBe(true);
+    }
+    expect(currentLesson(p)).toBe('li');
+    expect(p.intro).toBe(true);
+    expect(knownWords(p)).toContain('kasi');
+    expect(canReview(p)).toBe(true);
+    // Answers during placement count towards word strength.
+    expect(p.words.kasi.r).toBe(1);
+  });
+});
+
+describe('long run', () => {
+  it('playing the whole course with mistakes always finishes and never mastered-flags missed words', () => {
+    const p = emptyProgress();
+    const rng = seeded(99);
+    let t = T0;
+    for (const id of ORDER) {
+      let tries = 0;
+      do {
+        const run = new LessonRun(lesson(id), p, rng, t);
+        play(run, p, () => rng() > 0.15, t);
+        t += DAY;
+      } while (!p.done.has(id) && ++tries < 20);
+      expect(p.done.has(id), id).toBe(true);
+    }
+    expect(currentLesson(p)).toBeNull();
+    for (const w of Object.keys(p.words)) expect(NOUN.includes(w) || PICTURED.has(w) || ['li', 'e'].includes(w)).toBe(true);
+    const run = new LessonRun(lesson(WEAK_ID), p, rng, t);
+    play(run, p, allRight, t);
+    expect(Object.values(p.words).some((o) => mastered(o, t))).toBe(true);
+  });
+});

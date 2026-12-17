@@ -1,0 +1,405 @@
+import { useState } from 'react';
+import { UNITS, ph, sceneOf, type Step } from '@toki/core';
+import { Ppk, Scene, Vg } from '../art/Art';
+import { D, HP, VAR } from '../art/pictures';
+import { Bl, HideContext, Hw, Icon, MuteBtn, PinB, Spk, SysIcon, Tp, phWord } from './common';
+import { useApp } from './context';
+import { UIP } from './Uip';
+
+type TypeStep = Extract<Step, { t: 'type' }>;
+
+/** Picture glosses under a sentence: each word with its picture, tap to hear it. */
+function Gl({ s }: { s: string }) {
+  const { p } = useApp();
+  return (
+    <div className="gl">
+      {s.split(' ').map((w, i) => (
+        <button key={i} className={`gw${D[w] ? '' : ' pt'}`} data-say={w}>
+          {D[w] ? <Ppk k={w} /> : <span className="sp" />}
+          <b>{w}</b>
+          {p.phon && <i>{phWord(w)}</i>}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** A sentence with a blank, showing what is being typed. */
+function SentQ({ q, typed }: { q: TypeStep; typed: string }) {
+  const { p, run } = useApp();
+  const fb = run!.fb;
+  return (
+    <>
+      <p className="sent">
+        {q.q.split(' ').map((w, i) => (
+          <span key={i}>
+            {i > 0 && ' '}
+            {w === '_' ? (
+              <span className={`blank${fb && fb.ok === true ? ' g' : ''}`} id="blank">
+                {fb ? q.a : typed || '___'}
+              </span>
+            ) : (
+              <Hw t={w} />
+            )}
+          </span>
+        ))}
+      </p>
+      {p.phon && <p className="sph">{ph(q.q)}</p>}
+    </>
+  );
+}
+
+/** Words of the current question that can be pinned from the feedback sheet. */
+function PinRow({ st }: { st: Step }) {
+  const ws = st.t === 'pick' || st.t === 'learn' ? [st.k] : st.t === 'type' ? [st.a] : String('s' in st ? st.s : '').split(' ').filter((x) => D[x]);
+  const u = [...new Set(ws)].filter(Boolean);
+  if (!u.length) return null;
+  return (
+    <div className="pinr">
+      {u.map((k) => (
+        <span className="pw" key={k}>
+          <svg className="pic sm" viewBox="0 0 100 100" aria-hidden="true" dangerouslySetInnerHTML={{ __html: D[k] || HP[k] || '' }} />
+          <PinB k={k} />
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/** Feedback after an answer: right, wrong (with a comparison), or the answer after "?". */
+function Sheet({ st }: { st: Step }) {
+  const { p, run, act } = useApp();
+  const f = run!.fb!;
+  const h = f.ok === true ? 'pona!' : f.ok === false ? 'ala!' : 'ni li:';
+  let cmp: React.ReactNode = null;
+  if (f.ok === false && f.v) {
+    cmp =
+      st.t === 'pick' ? (
+        <div className="cmp">
+          <div className="cm y">
+            <Ppk k={st.k} />
+            <span>
+              <Icon n="yes" />
+              <Tp t={st.k} nh />
+              <Spk t={st.k} />
+            </span>
+          </div>
+          <div className="cm n">
+            <Ppk k={f.v} />
+            <span>
+              <Icon n="no" />
+              <Tp t={f.v} nh />
+              <Spk t={f.v} />
+            </span>
+          </div>
+        </div>
+      ) : (
+        <div className="cmp t">
+          <div className="cm y">
+            <Icon n="yes" />
+            <div>
+              <Tp t={f.txt} nh />
+            </div>
+            <Spk t={f.txt} />
+          </div>
+          <div className="cm n">
+            <Icon n="no" />
+            <div>
+              <s>{f.v}</s>
+            </div>
+          </div>
+        </div>
+      );
+  }
+  return (
+    <div className={`sheet ${f.ok === true ? 'ok' : f.ok === false ? 'no' : 'q'}`}>
+      <h3>
+        <Icon n={f.ok === true ? 'yes' : f.ok === false ? 'no' : 'bulb'} />
+        <Tp t={h} />
+      </h3>
+      {f.ok !== true &&
+        (cmp || (
+          <div className="ans">
+            <span className="ar">
+              {f.txt}
+              <Spk t={f.txt} />
+            </span>
+            {p.phon && <i>{ph(f.txt)}</i>}
+          </div>
+        ))}
+      <PinRow st={st} />
+      <button className="btn" onClick={() => act({ type: 'go' })} autoFocus>
+        <Bl i="arrow" t="tawa" />
+      </button>
+    </div>
+  );
+}
+
+function TypeFoot({ hide, typed, setTyped }: { hide: Set<string> | null; typed: string; setTyped: (v: string) => void }) {
+  const { act } = useApp();
+  return (
+    <form
+      className="act tf"
+      autoComplete="off"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (typed.trim()) act({ type: 'answer', kind: 'chk', value: typed });
+      }}
+    >
+      <label className="inw">
+        <Icon n="pen" />
+        <input
+          className="in"
+          id="ans"
+          value={typed}
+          onChange={(e) => setTyped(e.target.value)}
+          placeholder={hide && hide.has('sitelen') ? 'o ???...' : 'o sitelen...'}
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          enterKeyHint="done"
+          aria-label="sitelen"
+        />
+      </label>
+      <div className="row">
+        <button type="button" className="btn gh q" aria-label="mi sona ala" onClick={() => act({ type: 'answer', kind: 'idk' })}>
+          ?
+        </button>
+        <button className="btn" type="submit" id="sub" disabled={!typed.trim()}>
+          <Bl i="chk" t="o lukin" />
+        </button>
+      </div>
+    </form>
+  );
+}
+
+const NewTag = () => (
+  <span className="tag">
+    <Icon n="star" />
+    <Tp t="nimi sin" />
+  </span>
+);
+
+const NextBtn = ({ t }: { t: string }) => {
+  const { act } = useApp();
+  return (
+    <div className="act">
+      <button className="btn" onClick={() => act({ type: 'go' })}>
+        <Bl i={t === 'sona!' ? 'sona' : 'chk'} t={t} />
+      </button>
+    </div>
+  );
+};
+
+export function Lesson() {
+  const { run, act } = useApp();
+  const r = run!;
+  const st = r.step!;
+  const FB = r.fb;
+  // The typed text is per question; the key on <Lesson> resets it.
+  const [typed, setTyped] = useState('');
+  const hide = st.t === 'type' && !FB ? new Set(st.a.split(' ')) : null;
+  let b: React.ReactNode = null;
+  let f: React.ReactNode = null;
+
+  switch (st.t) {
+    case 'learn':
+      b = (
+        <>
+          {!st.kn && <NewTag />}
+          <div className="card pc">
+            {VAR[st.k] ? <Vg k={st.k} /> : <Scene items={[{ k: st.k }]} />}
+            <PinB k={st.k} />
+          </div>
+          <div className="big">
+            <Tp t={st.k} />
+            <Spk t={st.k} />
+          </div>
+          {r.lesson.ui && UIP[st.k] && (
+            <div className="uip" aria-hidden="true">
+              {UIP[st.k]()}
+            </div>
+          )}
+        </>
+      );
+      f = <NextBtn t="sona!" />;
+      break;
+    case 'rule':
+      b = (
+        <>
+          {!st.kn && <NewTag />}
+          <div className="big">
+            <Tp t={st.p} />
+            <Spk t={st.p} />
+          </div>
+          <div className="pat">
+            {st.p === 'li' ? (
+              <>
+                <span />
+                <b>li</b>
+                <span />
+              </>
+            ) : (
+              <>
+                <span />
+                <b>li</b>
+                <span />
+                <b>e</b>
+                <span />
+              </>
+            )}
+          </div>
+          {st.ex.map((s) => (
+            <div className="card" key={s}>
+              <Scene items={sceneOf(s)} />
+              <Gl s={s} />
+            </div>
+          ))}
+        </>
+      );
+      f = <NextBtn t="sona!" />;
+      break;
+    case 'see':
+      b = (
+        <>
+          <div className="card">
+            <Scene items={sceneOf(st.s)} />
+          </div>
+          <Gl s={st.s} />
+          <div className="big" style={{ fontSize: 16 }}>
+            <Spk t={st.s} />
+          </div>
+        </>
+      );
+      f = <NextBtn t="sona!" />;
+      break;
+    case 'pick':
+    case 'pickS': {
+      const isS = st.t === 'pickS';
+      const target = isS ? st.s : st.k;
+      b = (
+        <>
+          <p className="prompt">
+            <Icon n="tap" />
+            <Tp t="o luka e sitelen" />
+          </p>
+          <div className="big" style={{ fontSize: isS ? 30 : 44 }}>
+            <Tp t={target} nh />
+            <Spk t={target} />
+          </div>
+          <div className={`opts${isS ? ' one' : ''}`}>
+            {st.o.map((k) => (
+              <button
+                key={k}
+                className={`opt${FB ? (k === target ? ' r' : k === FB.v ? ' x' : '') : ''}`}
+                disabled={!!FB}
+                aria-label={isS ? undefined : k}
+                onClick={() => act({ type: 'answer', kind: 'opt', value: k })}
+              >
+                <Scene items={isS ? sceneOf(k) : [{ k }]} />
+              </button>
+            ))}
+          </div>
+        </>
+      );
+      if (!FB)
+        f = (
+          <div className="act">
+            <button className="btn gh q wide" aria-label="mi sona ala" onClick={() => act({ type: 'answer', kind: 'idk' })}>
+              ?
+            </button>
+          </div>
+        );
+      break;
+    }
+    case 'type':
+      b = (
+        <>
+          {st.rv && (
+            <span className="tag rv">
+              <Icon n="redo" />
+              <Tp t="o lukin sin" />
+            </span>
+          )}
+          <p className="prompt">
+            <Icon n="pen" />
+            <Tp t="o pana e nimi" />
+          </p>
+          <div className="card tc">
+            <Scene items={st.sc} />
+          </div>
+          <SentQ q={st} typed={typed} />
+          {!FB && <TypeFoot hide={hide} typed={typed} setTyped={setTyped} />}
+        </>
+      );
+      break;
+    case 'build':
+      b = (
+        <>
+          <p className="prompt">
+            <Icon n="tiles" />
+            <Tp t="o pali e toki" />
+          </p>
+          <div className="card">
+            <Scene items={sceneOf(st.s)} />
+          </div>
+          <div className="line">
+            {r.arr.map((i) => (
+              <button key={i} className="tile" onClick={() => act({ type: 'untile', i })}>
+                {st.tiles[i]}
+              </button>
+            ))}
+          </div>
+          <div className="tiles">
+            {st.tiles.map((w, i) => (
+              <button key={i} className={`tile${r.arr.includes(i) ? ' u' : ''}`} data-say={w} onClick={() => act({ type: 'tile', i })}>
+                {w}
+              </button>
+            ))}
+          </div>
+        </>
+      );
+      f = (
+        <div className="act">
+          <div className="row">
+            <button type="button" className="btn gh q" aria-label="mi sona ala" onClick={() => act({ type: 'answer', kind: 'idk' })}>
+              ?
+            </button>
+            <button className="btn" disabled={!r.arr.length} onClick={() => act({ type: 'answer', kind: 'chk' })}>
+              <Bl i="chk" t="o lukin" />
+            </button>
+          </div>
+        </div>
+      );
+      break;
+  }
+  if (FB) f = <Sheet st={st} />;
+
+  return (
+    <HideContext.Provider value={hide}>
+      <div className="bar">
+        <button className="ib" aria-label="weka" onClick={() => act({ type: 'path' })}>
+          <SysIcon n="x" />
+        </button>
+        {r.place >= 0 ? (
+          <div className="pgw">
+            <div className="plu">
+              <span>{r.place}</span>
+              <Tp t={UNITS[r.place].t} />
+            </div>
+            <div className="prog">
+              <i style={{ width: `${r.progress}%` }} />
+            </div>
+          </div>
+        ) : (
+          <div className="prog">
+            <i style={{ width: `${r.progress}%` }} />
+          </div>
+        )}
+        <MuteBtn />
+      </div>
+      <div className="body">{b}</div>
+      {f}
+    </HideContext.Provider>
+  );
+}

@@ -1,0 +1,219 @@
+/**
+ * A lesson in progress: answers, feedback, re-asking missed questions, and the events
+ * to log when it ends. Mutable on purpose; the UI re-renders after each call.
+ */
+import { NOUN, UNITS, lesson as getLesson, lessonWords, type Lesson } from './content';
+import { buildSteps, isQuestion, type Step } from './lessons';
+import type { Progress, ProgressEvent } from './progress';
+import { shuffle, type Rng } from './rng';
+import { full, norm } from './text';
+
+/** Share of a checkpoint that must be right to pass. */
+export const PASS_MARK = 0.8;
+
+export interface Feedback {
+  /** true right, false wrong, null "I don't know". */
+  ok: boolean | null;
+  /** The right answer. */
+  txt: string;
+  /** What was given. */
+  v: string;
+}
+
+/** Stars for a lesson from first-try misses: 3 for none, 2 for one or two, 1 for more. */
+export const starsFor = (misses: number): number => (misses === 0 ? 3 : misses <= 2 ? 2 : 1);
+
+/** Stars for each lesson of a unit, judged from a checkpoint's right and wrong words. */
+export function unitStars(unit: number, right: string[], wrong: string[]): Record<string, number> {
+  const ok = new Set(right);
+  const bad = new Set(wrong);
+  const out: Record<string, number> = {};
+  for (const id of UNITS[unit].ls) {
+    const L = getLesson(id);
+    if (L.chk || L.intro) continue;
+    const W = lessonWords(L);
+    const r = W.filter((w) => ok.has(w) && !bad.has(w)).length;
+    const m = W.filter((w) => bad.has(w)).length;
+    out[id] = m === 0 && r > 0 ? 3 : r > m ? 2 : 1;
+  }
+  return out;
+}
+
+export class LessonRun {
+  readonly id: string;
+  readonly lesson: Lesson;
+  /** Placement: the unit being tested, or -1 for a normal lesson. */
+  readonly place: number;
+  steps: Step[];
+  i = 0;
+  fb: Feedback | null = null;
+  /** Tile indices placed in a build question. */
+  arr: number[] = [];
+  /** Words answered wrong at least once. */
+  bad = new Set<string>();
+  /** Any question has been asked. */
+  asked = false;
+  /** First-try misses. */
+  nmiss = 0;
+  /** Checkpoint tallies. */
+  tot = 0;
+  sc = 0;
+  okw: string[] = [];
+  mw: string[] = [];
+  /** Set when the lesson ends. */
+  pass = false;
+  stars = 0;
+  private rng: Rng;
+
+  constructor(lesson: Lesson, p: Progress, rng: Rng, now: number, place = -1) {
+    const b = buildSteps(lesson, p, rng, now);
+    this.id = lesson.id;
+    this.lesson = b.lesson;
+    this.steps = b.steps;
+    this.place = place;
+    this.rng = rng;
+  }
+
+  get step(): Step | undefined {
+    return this.steps[this.i];
+  }
+
+  get finished(): boolean {
+    return this.i >= this.steps.length;
+  }
+
+  get progress(): number {
+    return Math.round((this.i / this.steps.length) * 100);
+  }
+
+  /**
+   * Answers the current question. kind 'idk' is the ? button. For pick questions `value`
+   * is the chosen option; for typing it is the text typed; build questions use `arr`.
+   * Returns the events to log (none if the answer was empty).
+   */
+  answer(kind: 'chk' | 'idk' | 'opt', value = '', now = Date.now()): ProgressEvent[] {
+    const st = this.step;
+    if (!st || !isQuestion(st) || this.fb) return [];
+    let ok: boolean | null;
+    let txt: string;
+    let v: string;
+    const idk = kind === 'idk';
+    switch (st.t) {
+      case 'type': {
+        v = norm(value);
+        if (!idk && !v) return [];
+        txt = full(st);
+        ok = idk ? null : v === st.a || v === norm(txt);
+        break;
+      }
+      case 'build': {
+        txt = st.s;
+        if (idk) {
+          v = '';
+          ok = null;
+        } else {
+          if (!this.arr.length) return [];
+          v = this.arr.map((i) => st.tiles[i]).join(' ');
+          ok = v === st.s;
+        }
+        break;
+      }
+      case 'pick':
+        v = value;
+        txt = st.k;
+        ok = idk ? null : v === st.k;
+        break;
+      case 'pickS':
+        v = value;
+        txt = st.s;
+        ok = idk ? null : v === st.s;
+        break;
+    }
+    const wk = st.t === 'pick' ? st.k : st.t === 'type' ? st.a : null;
+    const ev: ProgressEvent = {
+      type: 'answer', t: now, lesson: this.id, step: st.t, word: wk, ok, typed: st.t === 'type', expected: txt, given: v,
+    };
+    this.asked = true;
+    if (ok !== true && !st.re) this.nmiss++;
+    if (ok !== true) {
+      const LW = this.lesson.w || this.lesson.n || [];
+      const s = st.t === 'build' || st.t === 'pickS' ? st.s : '';
+      (wk ? [wk] : s.split(' ').filter((x) => LW.includes(x))).forEach((x) => this.bad.add(x));
+    }
+    this.fb = { ok, txt, v };
+
+    if (this.lesson.chk) {
+      // Checkpoints: no retries.
+      this.tot++;
+      if (ok === true) {
+        this.sc++;
+        this.okw.push(wk || txt);
+      } else this.mw.push(wk || txt);
+      return [ev];
+    }
+
+    if (ok !== true && (st.t === 'type' || !st.re)) {
+      // Ask it again after a couple of other questions. If this was the last question,
+      // add a quick extra one first so the repeat isn't immediate.
+      if (this.i === this.steps.length - 1) this.addFiller(st);
+      this.steps.splice(Math.min(this.i + 3, this.steps.length), 0, { ...st, re: true });
+    }
+    return [ev];
+  }
+
+  private addFiller(st: Step) {
+    const L = this.lesson;
+    const sh = <T>(a: readonly T[]) => shuffle(a, this.rng);
+    if (L.w && L.w.length) {
+      const skip = st.t === 'type' ? st.a : st.t === 'pick' ? st.k : '';
+      const k = sh(L.w.filter((x) => x !== skip))[0];
+      if (!k) return;
+      const o = L.w.length >= 4 ? sh([k, ...sh(L.w.filter((x) => x !== k)).slice(0, 3)]) : sh([...L.w, sh(NOUN.filter((x) => !L.w!.includes(x)))[0]]);
+      this.steps.push({ t: 'pick', k, o, re: true });
+    } else if (L.s && L.s.length) {
+      const S = L.s;
+      const cur = st.t === 'type' ? full(st) : st.t === 'build' || st.t === 'pickS' ? st.s : '';
+      const x = sh(S.filter((y) => y !== cur))[0];
+      if (!x) return;
+      this.steps.push({ t: 'pickS', s: x, o: sh([x, ...sh(S.filter((y) => y !== x)).slice(0, 2)]), re: true });
+    }
+  }
+
+  /** Tap a tile into the sentence line. */
+  placeTile(i: number) {
+    if (!this.fb && !this.arr.includes(i)) this.arr.push(i);
+  }
+
+  /** Tap a tile back out of the sentence line. */
+  removeTile(i: number) {
+    if (!this.fb) this.arr = this.arr.filter((x) => x !== i);
+  }
+
+  /** Moves on from a teaching screen or from feedback. */
+  next() {
+    this.fb = null;
+    this.arr = [];
+    this.i++;
+  }
+
+  /** Checkpoint score as a share. */
+  get ratio(): number {
+    return this.tot ? this.sc / this.tot : 0;
+  }
+
+  /**
+   * Call once when `finished`. Works out pass and stars and returns the events to log.
+   */
+  complete(now = Date.now()): ProgressEvent[] {
+    const L = this.lesson;
+    const ev: ProgressEvent[] = [];
+    this.pass = !L.chk || this.ratio >= PASS_MARK;
+    if (L.chk) ev.push({ type: 'testScore', t: now, lesson: this.id, sc: this.sc, tot: this.tot });
+    if (L.chk && this.pass) ev.push({ type: 'unitPassed', t: now, unit: L.unit!, stars: unitStars(L.unit!, this.okw, this.mw) });
+    if (this.pass && !L.chk && !L.prac) {
+      this.stars = this.asked ? starsFor(this.nmiss) : 0;
+      ev.push({ type: 'lessonDone', t: now, lesson: this.id, ...(this.stars ? { stars: this.stars } : {}) });
+    }
+    return ev;
+  }
+}

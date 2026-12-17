@@ -1,0 +1,175 @@
+/**
+ * Course content for toki pona: words, pronunciation spellings, lessons and units.
+ * Pure data, no UI. Lesson ids are stable strings because they are stored in the
+ * progress log; never rename an id once it has shipped.
+ */
+
+/** Pronunciation spelling for every word the course uses. */
+export const PH: Record<string, string> = {
+  toki: 'TOH-kee', pona: 'POH-nah', ni: 'nee', li: 'lee', seme: 'SEH-meh', e: 'eh', o: 'oh', mi: 'mee',
+  sina: 'SEE-nah', suno: 'SOO-noh', telo: 'TEH-loh', jan: 'yahn', moku: 'MOH-koo', kili: 'KEE-lee',
+  soweli: 'soh-WEH-lee', tomo: 'TOH-moh', waso: 'WAH-soh', kasi: 'KAH-see', lape: 'LAH-peh', suli: 'SOO-lee',
+  lili: 'LEE-lee', ike: 'EE-keh', lukin: 'LOO-keen', ala: 'AH-lah', sona: 'SOH-nah', pana: 'PAH-nah',
+  nimi: 'NEE-mee', luka: 'LOO-kah', pali: 'PAH-lee', tawa: 'TAH-wah', mute: 'MOO-teh', sin: 'seen',
+  open: 'OH-pen', nasin: 'NAH-seen', kama: 'KAH-mah', sitelen: 'see-TEH-len', kule: 'KOO-leh',
+  nanpa: 'NAHN-pah', en: 'en', lon: 'lohn', ijo: 'EE-yoh', kalama: 'kah-LAH-mah', ma: 'mah', pi: 'pee',
+  la: 'lah',
+};
+
+/** Everyday nouns, used as distractors and spare tiles. */
+export const NOUN = ['suno', 'telo', 'jan', 'moku', 'kili', 'soweli', 'tomo', 'waso', 'kasi'];
+
+/**
+ * Words that have their own picture. Review modes and picture questions only use these.
+ * The web app has a test that checks its artwork covers every word here.
+ */
+export const PICTURED = new Set([
+  'suno', 'telo', 'jan', 'moku', 'kili', 'soweli', 'tomo', 'waso', 'kasi', 'lukin', 'lape', 'pona', 'ike',
+  'suli', 'lili', 'mi', 'sina', 'ma', 'tawa', 'sona', 'ala', 'luka', 'sitelen', 'pana', 'nimi', 'pali',
+  'toki', 'sin', 'open', 'nasin',
+]);
+
+export interface Lesson {
+  id: string;
+  /** Title, in toki pona. */
+  t: string;
+  /** Picture key for the path node. */
+  ic: string;
+  /** New words taught (nouns and interface words). */
+  w?: string[];
+  /** New words taught that come with example sentences. */
+  n?: string[];
+  /** Grammar particle taught by pattern. */
+  p?: 'li' | 'e';
+  /** Example sentences. */
+  s?: string[];
+  /** Interface-word lesson: 1 = words on buttons, 2 = instruction words. */
+  ui?: 1 | 2;
+  /** The quick intro lesson: only shows words. */
+  intro?: boolean;
+  /** Unit checkpoint (typing only). */
+  chk?: boolean;
+  /** Unit index, for checkpoints. */
+  unit?: number;
+  /** Checkpoint words and sentences. */
+  w2?: string[];
+  s2?: string[];
+  /** Review mode: 1 = shuffle review, 2 = weakest words. */
+  mix?: 1 | 2;
+  /** Practice lesson: no stars, no "new word" steps. */
+  prac?: boolean;
+}
+
+export interface Unit {
+  t: string;
+  ls: string[];
+  /** No checkpoint (the intro unit). */
+  nt?: boolean;
+}
+
+const BASE: Lesson[] = [
+  { id: 'nimi-open', t: 'nimi open', ic: 'suno', w: ['suno', 'telo', 'jan'] },
+  { id: 'moku', t: 'moku', ic: 'kili', w: ['moku', 'kili', 'soweli'] },
+  { id: 'ma', t: 'ma', ic: 'tomo', w: ['tomo', 'waso', 'kasi'] },
+  { id: 'li', t: 'li', ic: 'lape', n: ['lape'], p: 'li', s: ['jan li moku', 'soweli li lape', 'waso li lape', 'jan li lape'] },
+  { id: 'suli-lili', t: 'suli lili', ic: 'suli', n: ['suli', 'lili'], s: ['tomo li suli', 'soweli li lili', 'kili li suli', 'jan li lili'] },
+  { id: 'pona-ike', t: 'pona ike', ic: 'pona', n: ['pona', 'ike'], s: ['kili li pona', 'telo li ike', 'jan li pona', 'soweli li ike'] },
+  { id: 'e', t: 'e', ic: 'moku', p: 'e', s: ['jan li moku e kili', 'soweli li moku e telo', 'waso li moku e kasi'] },
+  { id: 'lukin', t: 'lukin', ic: 'lukin', n: ['lukin'], s: ['jan li lukin e waso', 'soweli li lukin e waso', 'waso li lukin e kili'] },
+  { id: 'mi-sina', t: 'mi sina', ic: 'mi', n: ['mi', 'sina'], s: ['mi moku', 'sina lape', 'mi lukin e sina'] },
+  { id: 'o-open', t: 'o open', ic: 'tawa', ui: 1, intro: true, w: ['sona', 'tawa', 'lukin', 'pona', 'ala', 'sitelen', 'sin', 'open', 'pali', 'nimi'] },
+  { id: 'o-tawa', t: 'o tawa', ic: 'sona', ui: 1, w: ['sona', 'tawa', 'lukin'] },
+  { id: 'pona-ala', t: 'pona ala', ic: 'pona', ui: 1, w: ['pona', 'ala', 'sitelen', 'sin'] },
+  { id: 'o-luka', t: 'o luka', ic: 'luka', ui: 2, w: ['luka', 'open', 'nasin'] },
+  { id: 'o-pana', t: 'o pana', ic: 'pana', ui: 2, w: ['pana', 'nimi', 'pali', 'toki'] },
+];
+
+const BASE_UNITS: Unit[] = [
+  { t: 'o open', ls: ['o-open'], nt: true },
+  { t: 'o open 1', ls: ['o-tawa', 'pona-ala'] },
+  { t: 'o open 2', ls: ['o-luka', 'o-pana'] },
+  { t: 'nimi open', ls: ['nimi-open', 'moku', 'ma'] },
+  { t: 'ijo li seme', ls: ['li', 'suli-lili', 'pona-ike'] },
+  { t: 'pali e ijo', ls: ['e', 'lukin', 'mi-sina'] },
+];
+
+/** Placeholder unit shown locked at the end of the path. */
+export const LOCKED_UNIT = { t: 'kule en nanpa', ls: [{ t: 'kule', ic: 'kasi' }, { t: 'nanpa', ic: 'waso' }, { t: 'toki', ic: 'sina' }] };
+
+export const MIX_ID = 'review-mix';
+export const WEAK_ID = 'review-weak';
+export const PRAC_ID = 'practice';
+
+const byId = new Map<string, Lesson>(BASE.map((l) => [l.id, l]));
+const uniq = <T>(a: T[]) => [...new Set(a)];
+
+/** Units, each ending with its checkpoint lesson (except the intro unit). */
+export const UNITS: Unit[] = BASE_UNITS.map((u, j) => {
+  if (u.nt) return { ...u, ls: [...u.ls] };
+  const ls = u.ls.map((id) => byId.get(id)!);
+  const test: Lesson = {
+    id: `test-${j}`,
+    t: 'o lukin',
+    ic: 'flag',
+    chk: true,
+    unit: j,
+    w2: uniq(ls.flatMap((l) => [...(l.w || []), ...(l.n || [])])),
+    s2: ls.flatMap((l) => l.s || []),
+  };
+  byId.set(test.id, test);
+  return { ...u, ls: [...u.ls, test.id] };
+});
+
+byId.set(MIX_ID, { id: MIX_ID, t: 'nimi ale', ic: 'again', mix: 1, prac: true, w: [] });
+byId.set(WEAK_ID, { id: WEAK_ID, t: 'o sona e nimi', ic: 'sona', mix: 2, prac: true, w: [] });
+byId.set(PRAC_ID, { id: PRAC_ID, t: 'o lukin sin', ic: 'again', prac: true, w: [] });
+
+export const LESSONS: ReadonlyMap<string, Lesson> = byId;
+
+export function lesson(id: string): Lesson {
+  const l = byId.get(id);
+  if (!l) throw new Error(`Unknown lesson ${id}`);
+  return l;
+}
+
+/** Every course lesson in path order (checkpoints included, reviews excluded). */
+export const ORDER: string[] = UNITS.flatMap((u) => u.ls);
+
+/** All words a lesson introduces, particle included. */
+export const lessonWords = (l: Lesson): string[] => [...(l.w || []), ...(l.n || []), ...(l.p ? [l.p] : [])];
+
+/** The checkpoint lesson id of unit j. */
+export const testOf = (j: number): string | undefined => UNITS[j].ls.find((id) => byId.get(id)!.chk);
+
+/** Index of the unit containing a lesson, or -1. */
+export const unitOf = (id: string): number => UNITS.findIndex((u) => u.ls.includes(id));
+
+/** Every word taught on the path, in order (for the stats screen). */
+export const ALL_WORDS: string[] = uniq(ORDER.flatMap((id) => [...(lesson(id).w || []), ...(lesson(id).n || [])]));
+
+/** A picture in a scene: k = picture key, s = scale, f = faded reference object. */
+export interface SceneItem {
+  k: string;
+  s?: number;
+  f?: boolean;
+}
+
+/**
+ * Turns a sentence into the pictures that show it. li and e are dropped; suli and lili
+ * resize the previous picture and add a faded reference object for comparison.
+ */
+export function sceneOf(sentence: string): SceneItem[] {
+  const it: SceneItem[] = [];
+  for (const w of sentence.split(' ')) {
+    if (w === 'li' || w === 'e') continue;
+    if (w === 'suli' || w === 'lili') {
+      const x = it[it.length - 1];
+      if (!x) continue;
+      x.s = w === 'suli' ? 1.5 : 0.55;
+      it.push({ k: x.k === 'jan' ? 'tomo' : 'jan', f: true });
+      continue;
+    }
+    it.push({ k: w });
+  }
+  return it;
+}

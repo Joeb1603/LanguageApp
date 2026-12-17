@@ -1,0 +1,189 @@
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { UNITS, currentLesson, ORDER } from '@toki/core';
+import type { Controller } from './controller';
+import { say, stopSpeaking, canSpeak } from './speech';
+import { AppContext } from './ui/context';
+import { HintPop, type Hint } from './ui/HintPop';
+import { Lesson } from './ui/Lesson';
+import { PathScreen } from './ui/Path';
+import { Ask, Done, Home, Overview, PlaceResults, Stats } from './ui/Screens';
+import { Settings } from './ui/Settings';
+
+const WIDE = () => matchMedia('(min-width:1000px)').matches;
+
+function Screen({ ctl }: { ctl: Controller }) {
+  switch (ctl.scr) {
+    case 'home':
+      return <Home />;
+    case 'ask':
+      return <Ask />;
+    case 'res':
+      return <PlaceResults />;
+    case 'path':
+      return <PathScreen />;
+    case 'les':
+      return ctl.run && !ctl.run.finished ? <Lesson key={`${ctl.runSerial}-${ctl.run.i}`} /> : null;
+    case 'ov':
+      return <Overview />;
+    case 'stats':
+      return <Stats />;
+    case 'done':
+      return <Done />;
+  }
+}
+
+/** What to read aloud when a screen or step first appears. */
+function autoSayText(ctl: Controller): { key: unknown; t: string } | null {
+  if (ctl.scr === 'home') return { key: 'home', t: 'toki' };
+  if (ctl.scr === 'ask') return { key: 'ask', t: 'sina sona ala sona e toki pona' };
+  const st = ctl.scr === 'les' && ctl.run && !ctl.run.fb ? ctl.run.step : undefined;
+  if (!st) return null;
+  const t = st.t === 'learn' || st.t === 'pick' ? st.k : st.t === 'rule' ? st.p : st.t === 'see' || st.t === 'pickS' ? st.s : null;
+  return t ? { key: st, t } : null;
+}
+
+export function App({ ctl }: { ctl: Controller }) {
+  useSyncExternalStore(ctl.subscribe, ctl.getVersion);
+  const app = useRef<HTMLDivElement>(null);
+  const [hint, setHint] = useState<Hint | null>(null);
+  const [kb, setKb] = useState(false);
+  const lastSaid = useRef<unknown>(null);
+  const lastScr = useRef<string | null>(null);
+  const p = ctl.p;
+
+  // Hide the hint when the screen changes.
+  const step = ctl.run?.step;
+  const fb = ctl.run?.fb;
+  useEffect(() => setHint(null), [ctl.scr, step, fb]);
+
+  // Read new words and questions aloud.
+  useEffect(() => {
+    const a = autoSayText(ctl);
+    if (a && a.key !== lastSaid.current) say(a.t, p.mute);
+    lastSaid.current = a?.key ?? null;
+  });
+
+  // Start each question at the top.
+  useEffect(() => {
+    app.current?.querySelector('.body')?.scrollTo(0, 0);
+  }, [ctl.runSerial, ctl.run?.i, fb]);
+
+  // Opening the path scrolls to the unit you're on.
+  useEffect(() => {
+    if (ctl.scr === 'path' && lastScr.current !== 'path') {
+      const c = currentLesson(p);
+      const k = c ?? ORDER[ORDER.length - 1];
+      const u = UNITS.findIndex((x) => x.ls.includes(k));
+      const el = app.current?.querySelector(`[data-u="${u}"]`);
+      if (el && u > 0) el.scrollIntoView({ block: 'start' });
+    }
+    lastScr.current = ctl.scr;
+  });
+
+  useEffect(() => {
+    if (p.mute) stopSpeaking();
+  }, [p.mute]);
+
+  useEffect(() => {
+    if (!hint) return;
+    const t = setTimeout(() => setHint(null), 3500);
+    return () => clearTimeout(t);
+  }, [hint]);
+
+  // Delegated listeners: speakers, tap hints, press-and-hold hints on buttons.
+  useEffect(() => {
+    const el = app.current!;
+    let lp: ReturnType<typeof setTimeout> | undefined;
+    let suppress = false;
+    const show = (h: HTMLElement) => setHint({ k: h.dataset.h!, s: h.dataset.s, rect: h.getBoundingClientRect() });
+    const down = (e: PointerEvent) => {
+      const h = (e.target as HTMLElement).closest<HTMLElement>('[data-h]');
+      if (!h || !h.closest('button')) return;
+      clearTimeout(lp);
+      lp = setTimeout(() => {
+        suppress = true;
+        show(h);
+      }, 450);
+    };
+    const cancel = () => clearTimeout(lp);
+    const clickCapture = (e: MouseEvent) => {
+      const t = e.target as HTMLElement;
+      if (t.closest('[data-pin]')) return;
+      if (suppress) {
+        suppress = false;
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
+      const inPop = t.closest('#pop');
+      if (!inPop) setHint(null);
+      const hh = t.closest<HTMLElement>('[data-h]');
+      if (hh && !hh.closest('button')) {
+        show(hh);
+        e.stopPropagation();
+        return;
+      }
+      const s = t.closest<HTMLElement>('[data-say]');
+      if (s && !(s as HTMLButtonElement).disabled) say(s.dataset.say!, ctl.p.mute);
+    };
+    const ctx = (e: Event) => {
+      if ((e.target as HTMLElement).closest('[data-h]')) e.preventDefault();
+    };
+    el.addEventListener('pointerdown', down);
+    for (const x of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(x, cancel);
+    el.addEventListener('click', clickCapture, true);
+    el.addEventListener('contextmenu', ctx);
+    return () => {
+      el.removeEventListener('pointerdown', down);
+      for (const x of ['pointerup', 'pointercancel', 'pointerleave']) el.removeEventListener(x, cancel);
+      el.removeEventListener('click', clickCapture, true);
+      el.removeEventListener('contextmenu', ctx);
+    };
+  }, [ctl]);
+
+  // On phones, shrink the picture while the keyboard is open so the question stays visible.
+  useEffect(() => {
+    const el = app.current!;
+    const unscroll = () => {
+      if (!el.classList.contains('kb')) return;
+      window.scrollTo(0, 0);
+      if (document.scrollingElement) document.scrollingElement.scrollTop = 0;
+      el.scrollTop = 0;
+      const b = el.querySelector('.body');
+      if (b) b.scrollTop = 0;
+    };
+    const fin = (e: FocusEvent) => {
+      if ((e.target as HTMLElement).id === 'ans' && !WIDE()) {
+        setKb(true);
+        [0, 80, 300, 650].forEach((t) => setTimeout(unscroll, t));
+      }
+    };
+    const fout = (e: FocusEvent) => {
+      if ((e.target as HTMLElement).id === 'ans')
+        setTimeout(() => {
+          if (document.activeElement?.id !== 'ans') setKb(false);
+        }, 250);
+    };
+    el.addEventListener('focusin', fin);
+    el.addEventListener('focusout', fout);
+    window.visualViewport?.addEventListener('resize', unscroll);
+    return () => {
+      el.removeEventListener('focusin', fin);
+      el.removeEventListener('focusout', fout);
+      window.visualViewport?.removeEventListener('resize', unscroll);
+    };
+  }, []);
+
+  const cls = [p.mute && 'mu', kb && ctl.scr === 'les' && 'kb', !canSpeak && 'nosay'].filter(Boolean).join(' ');
+  return (
+    <AppContext.Provider value={ctl}>
+      <div className="stage">
+        <div id="app" ref={app} className={cls || undefined} data-scr={ctl.scr} aria-live="polite">
+          <Screen ctl={ctl} />
+          {hint && app.current && <HintPop hint={hint} app={app.current} />}
+        </div>
+        <Settings open={ctl.notes} />
+      </div>
+    </AppContext.Provider>
+  );
+}
