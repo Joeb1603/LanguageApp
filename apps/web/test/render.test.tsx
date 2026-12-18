@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act as ract, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { seeded } from '@toki/core';
+import { PATH_UNITS, STARTER_UNIT, seeded } from '@toki/core';
 import { App } from '../src/App';
 import { say } from '../src/speech';
 
@@ -28,21 +28,29 @@ async function setup() {
 }
 
 describe('app screens render', () => {
-  it('walks from welcome into the intro and through a lesson', async () => {
+  it('walks from welcome into the starter unit and through a lesson', async () => {
     const ctl = await setup();
     expect(document.querySelector('[data-scr="home"]')).toBeTruthy();
     fireEvent.click(document.querySelector('.act .btn')!);
     expect(ctl.scr).toBe('ask');
     fireEvent.click(document.querySelector('.btn.no')!);
     expect(ctl.scr).toBe('les');
+    // The first lesson is the starter unit's, with easy picture words.
+    expect(ctl.run!.id).toBe('nimi-open');
     // Pronunciation line is shown under words.
-    expect(document.querySelector('.big .w i')!.textContent).toBe('SOH-nah');
+    expect(document.querySelector('.big .w i')!.textContent).toBe('SOO-noh');
     let guard = 0;
-    while (ctl.scr === 'les' && guard++ < 50) fireEvent.click(document.querySelector('.act .btn')!);
+    while (ctl.scr === 'les' && guard++ < 100) {
+      const st = ctl.run!.step!;
+      if (st.t === 'pick') ract(() => ctl.act({ type: 'answer', kind: 'opt', value: st.k }));
+      else if (st.t === 'type') ract(() => ctl.act({ type: 'answer', kind: 'chk', value: st.a }));
+      ract(() => ctl.act({ type: 'go' }));
+    }
     expect(ctl.scr).toBe('done');
     fireEvent.click(document.querySelector('.act .btn')!);
     expect(ctl.scr).toBe('path');
-    expect(document.querySelectorAll('section.unit').length).toBe(7);
+    // Only the starter unit, and a locked card for what comes after.
+    expect(document.querySelectorAll('section.unit').length).toBe(2);
     // The next lesson is marked current.
     expect(document.querySelector('.node.cu')).toBeTruthy();
   });
@@ -293,8 +301,34 @@ describe('app screens render', () => {
     expect(document.getElementById('app')!.classList.contains('kb')).toBe(false);
   });
 
+  // Joe, 2026-12-18: the path should stay simple until the first, simple unit is done.
+  it('the path shows only the starter unit until it is passed, then opens up once with a reveal', async () => {
+    localStorage.clear();
+    const store = await ProgressStore.open(new MemoryStorage());
+    const ctl = new Controller(store, seeded(3));
+    render(<App ctl={ctl} />);
+    ract(() => ctl.act({ type: 'path' }));
+    expect(document.querySelectorAll('section.unit:not(.more)').length).toBe(1);
+    expect(document.querySelector(`[data-u="${STARTER_UNIT}"]`)).toBeTruthy();
+    expect(document.querySelector('section.unit.more')).toBeTruthy();
+    expect(screen.queryAllByLabelText('sona')).toHaveLength(0);
+    expect(document.querySelector('.mixrow')).toBeNull();
+    ract(() => store.append([{ type: 'unitPassed', t: Date.now(), unit: STARTER_UNIT, stars: {} }]));
+    cleanup();
+    render(<App ctl={ctl} />);
+    ract(() => ctl.act({ type: 'path' }));
+    expect(document.querySelectorAll('section.unit').length).toBe(PATH_UNITS.length + 1);
+    expect(document.querySelector('.rvl')).toBeTruthy();
+    // Only once.
+    cleanup();
+    render(<App ctl={ctl} />);
+    expect(document.querySelector('.rvl')).toBeNull();
+  });
   it('opens stats and the settings panel', async () => {
-    const ctl = await setup();
+    const store = await ProgressStore.open(new MemoryStorage());
+    store.append([{ type: 'unitPassed', t: Date.now(), unit: STARTER_UNIT, stars: {} }]);
+    const ctl = new Controller(store, seeded(3));
+    render(<App ctl={ctl} />);
     ract(() => ctl.act({ type: 'path' }));
     fireEvent.click(screen.getAllByLabelText('sona')[0]);
     expect(ctl.scr).toBe('stats');

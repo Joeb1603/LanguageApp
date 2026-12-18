@@ -1,4 +1,4 @@
-import { LESSONS, ORDER, PICTURED, lessonWords } from './content';
+import { LESSONS, ORDER, PICTURED, STARTER_UNIT, UNITS, lessonWords } from './content';
 import type { Progress } from './progress';
 import { fade, weakestFirst } from './strength';
 import { clean } from './text';
@@ -17,6 +17,12 @@ function passed(p: Progress): Set<string> {
   }
   return out;
 }
+
+/** The path shows only the starter unit until it's passed (all its lessons, test included). */
+export const isSimplePath = (p: Progress): boolean => {
+  const c = currentLesson(p);
+  return c !== null && UNITS[STARTER_UNIT].ls.includes(c);
+};
 
 /** When reviews were baked into the path. Learners already past that point keep their place. */
 export const PATH_REVIEWS_SINCE = Date.UTC(2026, 11, 18, 9, 45);

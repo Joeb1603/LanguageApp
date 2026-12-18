@@ -142,8 +142,17 @@ export function lesson(id: string): Lesson {
   return l;
 }
 
-/** Every course lesson in path order (checkpoints included, reviews excluded). */
-export const ORDER: string[] = UNITS.flatMap((u) => u.ls);
+/**
+ * Units in path order, by index into UNITS. The index is a unit's id (saved in unitPassed
+ * events and lesson ids), so units are reordered here, never in UNITS. The simple starter unit
+ * of easy picture words comes first; the interface-word units follow.
+ */
+export const PATH_UNITS: number[] = [3, 0, 1, 2, 4, 5];
+/** The starter unit: the path shows only it until it's passed. */
+export const STARTER_UNIT = PATH_UNITS[0];
+
+/** Every course lesson in path order (checkpoints and baked-in reviews included). */
+export const ORDER: string[] = PATH_UNITS.flatMap((j) => UNITS[j].ls);
 
 /** All words a lesson introduces, particle included. */
 export const lessonWords = (l: Lesson): string[] => [...(l.w || []), ...(l.n || []), ...(l.p ? [l.p] : [])];

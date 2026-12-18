@@ -258,3 +258,11 @@ aside,aside.open{display:none}aside.open .x{display:grid;position:sticky;top:0;m
 .udl .uic{width:28px;height:28px}
 .udl .unum{width:28px;height:28px;font-size:15px}
 .unit{padding:4px 0 10px}
+/* Simple starter path and the reveal when it opens up */
+.unit.more .node{opacity:.7}
+.rvl{display:flex;align-items:center;justify-content:center;gap:10px;margin:6px 0 4px;padding:12px;border-radius:18px;background:linear-gradient(90deg,#ffc93c,#ff9600);color:#2a1636;font:700 22px Fredoka,sans-serif;box-shadow:0 5px 0 #e3a417;animation:rvlpop .6s cubic-bezier(.2,1.6,.4,1) both}
+.rvl .w i{color:rgba(42,22,54,.7)}
+@keyframes rvlpop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+.pcol.reveal .unit{animation:unitin .5s ease both;animation-delay:calc(var(--i,0) * 120ms + .2s)}
+@keyframes unitin{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.rvl,.pcol.reveal .unit{animation:none}}

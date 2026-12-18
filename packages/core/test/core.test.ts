@@ -3,7 +3,7 @@ import {
   ALL_WORDS, DAY, LESSONS, LessonRun, MIX_ID, NOUN, ORDER, PH, PICTURED, PRAC_ID, UNITS, WEAK_ID,
   applyEvent, barPercent, buildSteps, canReview, currentLesson, emptyProgress, full, isLocked, isProgressEvent,
   knownWords, lesson, lessonWords, mastered, norm, ph, recordAnswer, replay, sceneOf, seeded, shuffle, starsFor,
-  labelLearned, isQuestion, veryWeak, PATH_REVIEWS_SINCE, reviewOpenable, PLACE_STOP, strength, testOf, typeStep, unitStars, weakestFirst, UNLOCK_STARS, REVIEW_MIN, DUE_ID, dueWords, reviewDue, type Progress, type ProgressEvent, type Step,
+  labelLearned, isQuestion, veryWeak, PATH_REVIEWS_SINCE, reviewOpenable, isSimplePath, STARTER_UNIT, PLACE_STOP, strength, testOf, typeStep, unitStars, weakestFirst, UNLOCK_STARS, REVIEW_MIN, DUE_ID, dueWords, reviewDue, type Progress, type ProgressEvent, type Step,
 } from '../src';
 
 const T0 = Date.UTC(2026, 0, 1);
@@ -232,8 +232,15 @@ describe('progress log', () => {
 });
 
 describe('path', () => {
-  it('starts at the intro and opens lessons one at a time', () => {
+  it('starts with the simple starter unit, then the intro, opening lessons one at a time', () => {
     const p = emptyProgress();
+    expect(currentLesson(p)).toBe('nimi-open');
+    expect(isSimplePath(p)).toBe(true);
+    expect(isLocked('o-open', p)).toBe(true);
+    // The starter unit only has easy picture words, no interface words.
+    for (const id of UNITS[STARTER_UNIT].ls) expect(lesson(id).ui).toBeUndefined();
+    applyEvent(p, { type: 'unitPassed', t: T0, unit: STARTER_UNIT, stars: {} });
+    expect(isSimplePath(p)).toBe(false);
     expect(currentLesson(p)).toBe('o-open');
     expect(isLocked('o-open', p)).toBe(false);
     expect(isLocked('o-tawa', p)).toBe(true);

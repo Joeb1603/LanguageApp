@@ -300,6 +300,10 @@ function PathStep({ done, ok }: { done: Done; ok: boolean }) {
       <p>
         After the tour you'll see the path, your map of lessons. The coral circle is your next lesson.
       </p>
+      <p>
+        The first part is kept simple: just easy words with pictures, and only that part shows on the path. Pass its test
+        and the whole path opens up. The parts after it teach the words on the buttons.
+      </p>
       <div className="tdemo col">
         <Glow on={!ok}>
           <button className="node cu tnode" aria-label="next lesson" onClick={done}>

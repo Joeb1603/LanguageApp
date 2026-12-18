@@ -1,5 +1,5 @@
 import {
-  DUE_ID, LessonRun, MIX_ID, currentLesson, reviewDue, PICTURED, PRAC_ID, UNITS, WEAK_ID, isQuestion, lesson, testOf, type Lesson, type Progress, type Rng,
+  DUE_ID, LessonRun, MIX_ID, ORDER, PATH_UNITS, isSimplePath, currentLesson, reviewDue, PICTURED, PRAC_ID, UNITS, WEAK_ID, isQuestion, lesson, testOf, type Lesson, type Progress, type Rng,
 } from '@toki/core';
 import type { ProgressStore } from './store';
 
@@ -11,7 +11,7 @@ export type Action =
   | { type: 'tour' | 'tourDone' }
   /** "I know some": start the placement checkpoints. */
   | { type: 'test' }
-  /** "I'm new": start from the intro. */
+  /** "I'm new": start from the first lesson of the starter unit. */
   | { type: 'new' }
   | { type: 'les'; id: string }
   | { type: 'ov'; id: string }
@@ -36,7 +36,10 @@ export class Controller {
   notes = false;
   /** Words answered right when this progress was loaded; labels learned after get a "sin!" badge. */
   knownAtOpen = new Set<string>();
+  /** The path was the simple starter-unit path when this progress loaded (see the reveal in Path). */
+  simpleAtOpen = false;
   private snapshotKnown() {
+    this.simpleAtOpen = isSimplePath(this.p);
     this.knownAtOpen = new Set(Object.keys(this.p.words).filter((w) => (this.p.words[w]?.r ?? 0) > 0));
   }
   /** Where the tour returns to. */
@@ -101,12 +104,14 @@ export class Controller {
     this.scr = 'les';
   }
 
-  private placeFrom(j: number) {
-    while (j < UNITS.length && UNITS[j].nt) j++;
-    if (j >= UNITS.length) {
+  /** Placement: the checkpoint of the unit at path position `k` (or the next one that has one). */
+  private placeFrom(k: number) {
+    while (k < PATH_UNITS.length && UNITS[PATH_UNITS[k]].nt) k++;
+    if (k >= PATH_UNITS.length) {
       this.scr = 'res';
       return;
     }
+    const j = PATH_UNITS[k];
     this.startLesson(lesson(testOf(j)!), j);
   }
 
@@ -138,7 +143,8 @@ export class Controller {
         break;
       case 'new':
         if (this.p.started) this.store.append([{ type: 'reset', t: now, scope: 'progress' }]);
-        this.startLesson(lesson('o-open'));
+        // The starter unit's first lesson: easy picture words, nothing about the interface yet.
+        this.startLesson(lesson(ORDER[0]));
         break;
       case 'les':
         // Words may have faded while the path was open: the review comes first.
@@ -183,7 +189,7 @@ export class Controller {
         this.store.append(r.complete(now));
         if (r.place >= 0) {
           this.placeRes[r.place] = r.pass;
-          if (r.pass) this.placeFrom(r.place + 1);
+          if (r.pass) this.placeFrom(PATH_UNITS.indexOf(r.place) + 1);
           else this.scr = 'res';
         } else this.scr = 'done';
         break;

@@ -16,6 +16,7 @@ Read this first. It records how work lands here and the lessons from every bug J
 - Buttons are icon-first. A label shows once its pictured words have been answered right (`labelLearned`). The first screens and the previews that teach interface words always show their words (`<Bl show>`).
 - Gold on the path means done. The current lesson is coral. A review is blue.
 - Each unit has a review (`review-N`, mix 4) baked in midway, drilling earlier words weakest first. The faded-words review (`review-due`) still appears after a break, but never right before a baked-in one, and both start the 12-hour gap.
+- The path starts with a simple starter unit of easy picture words (`STARTER_UNIT`, first in `PATH_UNITS`). Until it's passed, the path shows only that unit (`isSimplePath`): no review buttons, stats or later units. Passing it opens the full path once, with a reveal. Units are reordered in `PATH_UNITS`, never in `UNITS`, because a unit's index is its id in saved events.
 - ROADMAP.md lists ideas that are not built yet. Don't build them without Joe saying so.
 
 ## Pitfalls (from Joe's bug reports)

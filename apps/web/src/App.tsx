@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { UNITS, currentLesson, full, ORDER } from '@toki/core';
+import { PATH_UNITS, UNITS, currentLesson, full, ORDER } from '@toki/core';
 import type { Controller } from './controller';
 import { say, stopSpeaking, canSpeak } from './speech';
 import { AppContext } from './ui/context';
@@ -82,7 +82,7 @@ export function App({ ctl }: { ctl: Controller }) {
       const k = c ?? ORDER[ORDER.length - 1];
       const u = UNITS.findIndex((x) => x.ls.includes(k));
       const el = app.current?.querySelector(`[data-u="${u}"]`);
-      if (el && u > 0) el.scrollIntoView({ block: 'start' });
+      if (el && u !== PATH_UNITS[0]) el.scrollIntoView({ block: 'start' });
     }
     lastScr.current = ctl.scr;
   });

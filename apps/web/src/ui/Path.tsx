@@ -1,5 +1,5 @@
 import {
-  DUE_ID, LOCKED_UNIT, PASS_MARK, UNITS, barPercent, canReview, currentLesson, reviewOpenable, isLocked, knownWords, lesson, mastered, testOf,
+  DUE_ID, LOCKED_UNIT, PASS_MARK, PATH_UNITS, UNITS, isSimplePath, barPercent, canReview, currentLesson, reviewOpenable, isLocked, knownWords, lesson, mastered, testOf,
   weakestFirst,
   type Lesson,
 } from '@toki/core';
@@ -169,23 +169,30 @@ function Side() {
 
 /** Unit colours, in path order. */
 const UCOL = ['#58cc02', '#1cb0f6', '#ce82ff', '#ff9600', '#ff4b8b', '#00c2a8', '#ffc800'];
-const ucol = (j: number) => UCOL[j % UCOL.length];
+const ucol = (k: number) => UCOL[k % UCOL.length];
+/** The unit at path position k, or undefined for the locked "more to come" unit after the last. */
+const unitAt = (k: number) => (k < PATH_UNITS.length ? UNITS[PATH_UNITS[k]] : undefined);
 /** A unit's picture: its first lesson's icon. */
-const uicon = (j: number) => (j < UNITS.length ? lesson(UNITS[j].ls[0]).ic : LOCKED_UNIT.ls[0].ic);
+const uicon = (k: number) => {
+  const u = unitAt(k);
+  return u ? lesson(u.ls[0]).ic : LOCKED_UNIT.ls[0].ic;
+};
 
-/** The card pinned to the top of the path: the unit in view, its name once learned, and how far along it is. */
-function UnitBanner({ j }: { j: number }) {
+/** The card pinned to the top of the path: the unit in view (by path position), its name once learned, and how far along it is. */
+function UnitBanner({ k }: { k: number }) {
   const { p } = useApp();
-  const u = UNITS[j];
+  const u = unitAt(k);
   const ls = u ? u.ls : [];
   const n = ls.filter((id) => p.cleared.has(id)).length;
   return (
-    <div className="ubar" style={{ background: ucol(j) }} data-testid="unit-banner">
-      <span className="unum">{j}</span>
+    <div className="ubar" style={{ background: ucol(k) }} data-testid="unit-banner">
+      <span className="unum">{k + 1}</span>
       <span className="uic">
-        <Pic k={uicon(j)} />
+        <Pic k={uicon(k)} />
       </span>
-      <span className="unm">{u ? <Lbl t={u.t} /> : <Lbl t={LOCKED_UNIT.t} />}</span>
+      <span className="unm">
+        <Lbl t={u ? u.t : LOCKED_UNIT.t} />
+      </span>
       {u && ls.length > 0 && (
         <span className="uprog" aria-label={`${n} / ${ls.length}`}>
           <i style={{ width: `${(n / ls.length) * 100}%` }} />
@@ -196,26 +203,57 @@ function UnitBanner({ j }: { j: number }) {
 }
 
 /** The thin line between units, with the unit's number, picture and (once learned) name in the gap. */
-function UnitDivider({ j, t }: { j: number; t: string }) {
+function UnitDivider({ k }: { k: number }) {
+  const u = unitAt(k);
   return (
     <div className="udiv">
       <span className="udl">
-        <span className="unum" style={{ background: ucol(j) }}>
-          {j}
+        <span className="unum" style={{ background: ucol(k) }}>
+          {k + 1}
         </span>
         <span className="uic">
-          <Pic k={uicon(j)} />
+          <Pic k={uicon(k)} />
         </span>
-        <Lbl t={t} />
+        <Lbl t={u ? u.t : LOCKED_UNIT.t} />
       </span>
     </div>
   );
+}
+
+const REVEAL_KEY = 'toki-pona-path-open';
+
+/**
+ * The path stays simple (the starter unit only) until the starter unit is passed. Passing it
+ * opens the whole path, once, with a small reveal.
+ */
+function useReveal(simple: boolean, simpleAtOpen: boolean): boolean {
+  const [show] = useState(() => {
+    if (simple) return false;
+    try {
+      if (localStorage.getItem(REVEAL_KEY)) return false;
+    } catch {
+      return false;
+    }
+    return simpleAtOpen;
+  });
+  useEffect(() => {
+    if (simple) return;
+    try {
+      localStorage.setItem(REVEAL_KEY, '1');
+    } catch {
+      /* private mode */
+    }
+  }, [simple]);
+  return show;
 }
 
 export function PathScreen() {
   const { ctl, p, act } = useApp();
   const c = currentLesson(p);
   const due = ctl.needsReview();
+  const simple = isSimplePath(p);
+  const reveal = useReveal(simple, ctl.simpleAtOpen);
+  const shown = simple ? [0] : PATH_UNITS.map((_, k) => k);
   // The unit in view, for the pinned banner: the last one whose top has scrolled past the banner.
   const col = useRef<HTMLDivElement>(null);
   const [vu, setVu] = useState(0);
@@ -244,30 +282,41 @@ export function PathScreen() {
           TOH-kee
           <s />
         </button>
-        {/* Hidden on wide screens, where the side panel has its own stats button. */}
-        <button className="ib stb" aria-label="sona" onClick={() => act({ type: 'stats' })}>
-          <Icon n="stats" />
-        </button>
+        {/* Hidden on wide screens, where the side panel has its own stats button, and on the simple path. */}
+        {!simple && (
+          <button className="ib stb" aria-label="sona" onClick={() => act({ type: 'stats' })}>
+            <Icon n="stats" />
+          </button>
+        )}
         <button className="ib" aria-label="settings" onClick={() => act({ type: 'notes' })}>
           i
         </button>
       </div>
-      <div className="body pathb">
-        <div className="pcol" ref={col}>
-          <UnitBanner j={vu} />
-          {canReview(p) && (
+      <div className={`body pathb${simple ? ' simple' : ''}`}>
+        <div className={`pcol${reveal ? ' reveal' : ''}`} ref={col}>
+          <UnitBanner k={vu} />
+          {reveal && (
+            <div className="rvl" aria-live="polite">
+              <span>✨</span>
+              <Tp t="nasin sin!" />
+              <span>✨</span>
+            </div>
+          )}
+          {!simple && canReview(p) && (
             <div className="mixrow">
               <ReviewButtons />
             </div>
           )}
-          {UNITS.map((u, j) => {
+          {shown.map((k) => {
+            const j = PATH_UNITS[k];
+            const u = UNITS[j];
             const tid = testOf(j);
             // The unit's checkpoint doubles as "skip ahead" while the learner is still inside the unit.
             // Not while a review is due: the faded words come first.
             const skipTo = !due && !u.nt && c && c !== tid && u.ls.includes(c) && tid && !p.done.has(tid) ? tid : null;
             return (
-              <section className="unit" data-u={j} key={j}>
-                {j > 0 && <UnitDivider j={j} t={u.t} />}
+              <section className="unit" data-u={j} key={j} style={{ ['--i' as string]: k }}>
+                {k > 0 && <UnitDivider k={k} />}
                 <div className="nodes">
                   {u.ls.map((id) => (
                     // The review sits right above the next new lesson, which waits behind it.
@@ -287,8 +336,22 @@ export function PathScreen() {
               </section>
             );
           })}
-          <section className="unit">
-            <UnitDivider j={UNITS.length} t={LOCKED_UNIT.t} />
+          {simple ? (
+            <section className="unit more">
+              <UnitDivider k={1} />
+              <div className="nodes">
+                <div className="nw">
+                  <div className="node lk" aria-label="more to come">
+                    <div className="ring">
+                      <Pic k="lock" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+          ) : (
+          <section className="unit" style={{ ['--i' as string]: PATH_UNITS.length }}>
+            <UnitDivider k={PATH_UNITS.length} />
             <div className="nodes">
               {LOCKED_UNIT.ls.map((l) => (
                 <div className="nw" key={l.t}>
@@ -302,8 +365,9 @@ export function PathScreen() {
               ))}
             </div>
           </section>
+          )}
         </div>
-        <Side />
+        {!simple && <Side />}
       </div>
     </>
   );
