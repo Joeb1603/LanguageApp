@@ -3,7 +3,7 @@ import {
   ALL_WORDS, DAY, PATH_UNITS, LESSONS, LessonRun, MIX_ID, NOUN, ORDER, PH, PICTURED, PRAC_ID, UNITS, WEAK_ID,
   applyEvent, barPercent, buildSteps, canReview, currentLesson, emptyProgress, full, isLocked, isProgressEvent,
   knownWords, lesson, lessonWords, mastered, norm, ph, recordAnswer, replay, sceneOf, seeded, shuffle, starsFor,
-  labelLearned, isQuestion, veryWeak, PATH_REVIEWS_SINCE, reviewOpenable, isSimplePath, STARTER_UNIT, isBakedReview, PATH_LEARN_SINCE, PLACE_STOP, strength, testOf, typeStep, unitStars, weakestFirst, UNLOCK_STARS, REVIEW_MIN, DUE_ID, dueWords, reviewDue, type Progress, type ProgressEvent, type Step,
+  labelLearned, isQuestion, veryWeak, PATH_REVIEWS_SINCE, reviewOpenable, isSimplePath, STARTER_UNIT, isBakedReview, PATH_LEARN_SINCE, PLACE_STOP, strength, testOf, typeStep, unitStars, weakestFirst, wordsUpTo, UNLOCK_STARS, REVIEW_MIN, DUE_ID, dueWords, reviewDue, type Progress, type ProgressEvent, type Step,
 } from '../src';
 
 const T0 = Date.UTC(2026, 0, 1);
@@ -905,6 +905,15 @@ describe('letter hints', () => {
     r.next();
     expect(r.hinted).toBe(0);
   });
+  // Joe, 2026-12-18: ? with the whole word typed right just checks it.
+  it('knows a right answer before any hint', () => {
+    const r = typeRun();
+    const st = r.step as { a: string };
+    expect(r.typedRight(st.a.toUpperCase() + ' ')).toBe(true);
+    expect(r.typedRight(st.a.slice(0, -1))).toBe(false);
+    r.answer('chk', st.a);
+    expect(r.fb!.ok).toBe(true);
+  });
   // Joe, 2026-12-18: placement gets letter hints too, but a hinted answer is not known there.
   it('placement gives letter hints, and a hinted answer counts as not known', () => {
     const r = typeRun(0);
@@ -948,11 +957,27 @@ describe('words in a lesson', () => {
       for (const st of run.steps) if (st.t === 'pick') for (const o of st.o) expect(['suno', 'telo', 'jan']).toContain(o);
     }
   });
-  it('later choices are words already met', () => {
-    const p = emptyProgress();
-    play(new LessonRun(lesson('nimi-open'), p, seeded(1), T0), p, () => true);
-    const run = new LessonRun(lesson('moku'), p, seeded(2), T0);
-    for (const st of run.steps) if (st.t === 'pick') for (const o of st.o) expect(['suno', 'telo', 'jan', 'moku', 'kili', 'soweli']).toContain(o);
+  // Joe's rule: a word from a later lesson never shows, in any round, even if placement says it's known.
+  it('no lesson or round shows a word from a later lesson', () => {
+    const words = (st: Step): string[] =>
+      st.t === 'pick' ? st.o : st.t === 'pickS' ? st.o.flatMap((s) => s.split(' ')) : st.t === 'type' ? full(st).split(' ') : st.t === 'build' ? st.tiles : [];
+    const ROUNDS = [...LESSONS.values()].filter((L) => L.mix && !ORDER.includes(L.id));
+    for (let at = 0; at < ORDER.length; at += 3) {
+      // Everything before `at` done, plus answers for words far ahead (as placement could give).
+      const p = emptyProgress();
+      for (const id of ORDER.slice(0, at)) applyEvent(p, { type: 'lessonDone', t: T0, lesson: id, stars: 3 });
+      for (const w of ALL_WORDS) applyEvent(p, { type: 'answer', t: T0, lesson: 'x', step: 'type', word: w, ok: true, typed: true, expected: w, given: w });
+      const here = currentLesson(p);
+      if (!here) continue;
+      const allowed = wordsUpTo(p, here);
+      for (const L of [lesson(here), ...ROUNDS]) {
+        for (let n = 1; n < 4; n++) {
+          const { steps } = buildSteps(L, p, seeded(n), T0);
+          for (const st of steps)
+            for (const w of words(st)) if (PICTURED.has(w)) expect(allowed.has(w) ? w : `${w} (in ${L.id}, at ${here})`).toBe(w);
+        }
+      }
+    }
   });
   it('the end screen lists every word asked, older ones mixed in included', () => {
     const p = emptyProgress();

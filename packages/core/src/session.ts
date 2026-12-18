@@ -108,6 +108,14 @@ export class LessonRun {
    * It builds on what's typed (Joe): the right start of it stays, plus the next letter, so "te" for
    * telo becomes "tel", and "tx" goes back to "te".
    */
+  /** Whether this is a right answer to the current typing question (before any hint counts against it). */
+  typedRight(typed: string): boolean {
+    const st = this.step;
+    if (!st || st.t !== 'type') return false;
+    const v = norm(typed);
+    return !!v && (v === st.a || v === norm(full(st)) || (st.q === '_' && v === norm(`ni li ${st.a}`)));
+  }
+
   hintLetter(typed = ''): string | null {
     const st = this.step;
     // The placement quiz too (Joe, 2026-12-18: be consistent). A hinted answer counts as not known there,
@@ -143,7 +151,7 @@ export class LessonRun {
         if (!idk && !v) return [];
         txt = full(st);
         // The sentence, or the word alone; "ni li <word>" (this is <word>) also counts for a lone word.
-        ok = idk ? null : v === st.a || v === norm(txt) || (st.q === '_' && v === norm(`ni li ${st.a}`));
+        ok = idk ? null : this.typedRight(value);
         // Helped by letter hints: shown the answer, not known (Joe: ? always counts as a miss).
         if (this.hinted > 0 && ok === true) ok = null;
         break;

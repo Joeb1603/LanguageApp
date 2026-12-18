@@ -87,7 +87,7 @@ describe('app screens render', () => {
       ract(() => ctl.act({ type: 'go' }));
     }
     expect(ctl.scr).toBe('done');
-    fireEvent.click(document.querySelector('.act .btn')!);
+    fireEvent.click(document.querySelector('.act .btn[aria-label=next]')!);
     expect(ctl.scr).toBe('path');
     // Only the starter unit, and a locked card for what comes after.
     expect(document.querySelectorAll('section.unit').length).toBe(2);
@@ -1051,3 +1051,45 @@ describe('every hands-on tour step uses the real lesson parts', () => {
   });
 });
 
+
+// Joe, 2026-12-18: ? with the whole word already typed right should count it right, not as a hint.
+describe('? on a right answer', () => {
+  it('checks it as right', async () => {
+    const ctl = new Controller(await ProgressStore.open(new MemoryStorage()), seeded(2));
+    ctl.act({ type: 'les', id: 'nimi-open' });
+    for (let g = 0; g < 60 && ctl.run!.step!.t !== 'type'; g++) {
+      const st = ctl.run!.step!;
+      if (st.t === 'pick') ctl.act({ type: 'answer', kind: 'opt', value: st.k });
+      ctl.act({ type: 'go' });
+    }
+    const st = ctl.run!.step as { t: 'type'; a: string };
+    expect(st.t).toBe('type');
+    ctl.act({ type: 'letter', typed: st.a });
+    expect(ctl.run!.fb!.ok).toBe(true);
+  });
+});
+
+// Joe, 2026-12-18: the 🎯 sat loose at the bottom (put it with the wrong words), and there was no replay beside →.
+describe('lesson end screen', () => {
+  it('has practise-these inside the wrong-words box and replay beside next', async () => {
+    const ctl = new Controller(await ProgressStore.open(new MemoryStorage()), seeded(2));
+    render(<App ctl={ctl} />);
+    ract(() => ctl.act({ type: 'les', id: 'nimi-open' }));
+    let missed = false;
+    for (let g = 0; g < 300 && ctl.scr === 'les'; g++) {
+      const st = ctl.run!.step;
+      if (st?.t === 'pick') ract(() => ctl.act({ type: 'answer', kind: 'opt', value: st.k }));
+      else if (st?.t === 'type') {
+        ract(() => ctl.act({ type: 'answer', kind: 'chk', value: missed ? st.a : 'zz' }));
+        missed = true;
+      }
+      ract(() => ctl.act({ type: 'go' }));
+    }
+    expect(ctl.scr).toBe('done');
+    expect(document.querySelector('.grp.b .btn.prac')).toBeTruthy();
+    expect(document.querySelector('.act .btn.prac')).toBeNull();
+    const row = document.querySelector('.act.two')!;
+    expect(row.querySelector('[aria-label=again]')).toBeTruthy();
+    expect(row.querySelector('[aria-label=next]')).toBeTruthy();
+  });
+});

@@ -246,7 +246,9 @@ export class Controller {
         if (r) this.log(r.answer(a.kind, a.value, now));
         break;
       case 'letter':
-        if (r && r.hintLetter(a.typed) === null) this.log(r.answer('idk', '', now));
+        // Already typed right: ? just checks it, no hint and no miss (Joe, 2026-12-18).
+        if (r && !r.hinted && r.typedRight(a.typed ?? '')) this.log(r.answer('chk', a.typed ?? '', now));
+        else if (r && r.hintLetter(a.typed) === null) this.log(r.answer('idk', '', now));
         break;
       case 'tile':
         r?.placeTile(a.i);
