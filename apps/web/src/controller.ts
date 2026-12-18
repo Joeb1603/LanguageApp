@@ -268,10 +268,10 @@ export class Controller {
       }
       case 'mute':
       case 'phon':
-        this.store.append([{ type: 'setting', t: now, key: a.type, value: !this.p[a.type] }]);
+        this.log([{ type: 'setting', t: now, key: a.type, value: !this.p[a.type] }]);
         break;
       case 'pin':
-        this.store.append([{ type: 'pin', t: now, word: a.word, on: !this.p.pins.has(a.word) }]);
+        this.log([{ type: 'pin', t: now, word: a.word, on: !this.p.pins.has(a.word) }]);
         break;
       case 'reset':
         this.store.append([{ type: 'reset', t: now, scope: 'all' }]);

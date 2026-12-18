@@ -787,6 +787,13 @@ describe('getting started is all or nothing', () => {
     // Unsaved, but the quiz itself sees its answers (code review).
     expect(Object.keys(ctl.p.words).length).toBeGreaterThan(0);
     expect(store.events).toHaveLength(0);
+    // Settings and pins during the quiz show at once (Codex), and are kept only with the rest.
+    const mute = ctl.p.mute;
+    ract(() => ctl.act({ type: 'mute' }));
+    expect(ctl.p.mute).toBe(!mute);
+    ract(() => ctl.act({ type: 'pin', word: 'telo' }));
+    expect(ctl.p.pins.has('telo')).toBe(true);
+    expect(store.events).toHaveLength(0);
     ract(() => ctl.act({ type: 'path' }));
     expect(store.events).toHaveLength(0);
     expect(ctl.p.started).toBe(false);
