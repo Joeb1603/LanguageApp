@@ -893,7 +893,7 @@ function FirstQuestion() {
         <b>Have you learned any toki pona before?</b>
       </p>
       <div className="tans">
-        <button className="btn yes" onClick={() => act({ type: 'tourDone', then: 'ask' })}>
+        <button className="btn yes" onClick={() => act({ type: 'tourDone', then: 'test' })}>
           <b>Yes</b>
           <small>A quick check, in toki pona, finds where to start.</small>
         </button>

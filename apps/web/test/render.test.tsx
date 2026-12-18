@@ -36,13 +36,14 @@ async function setup() {
 
 describe('app screens render', () => {
   // Joe, 2026-12-18: no English after the tour, so the "learned any toki pona?" question is the tour's last step.
-  it('a first-run tour ends by asking in English; yes goes on to the toki pona question', async () => {
+  // QA, 2026-12-18: Yes then asked the same thing again in toki pona. Yes goes straight to the placement quiz.
+  it('a first-run tour ends by asking in English; yes starts the placement quiz', async () => {
     const ctl = await setup();
     ract(() => ctl.act({ type: 'tour' }));
     expect(ctl.tourFirstRun).toBe(true);
-    ract(() => ctl.act({ type: 'tourDone', then: 'ask' }));
-    expect(ctl.scr).toBe('ask');
-    expect(document.body.textContent).toContain('sina sona ala sona e toki pona?');
+    ract(() => ctl.act({ type: 'tourDone', then: 'test' }));
+    expect(ctl.scr).toBe('les');
+    expect(ctl.run!.place).toBeGreaterThanOrEqual(0);
   });
 
   it('a first-run tour answered no goes straight to the first lesson', async () => {
@@ -390,7 +391,7 @@ describe('app screens render', () => {
     expect(screen.getAllByRole('button', { name: /^Yes/ })).toHaveLength(1);
     expect(screen.getAllByRole('button', { name: /^No/ })).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: /^Yes/ }));
-    expect(ctl.scr).toBe('ask');
+    expect(ctl.scr).toBe('les');
     expect(seen).toBe(1);
     ract(() => ctl.act({ type: 'home' }));
     // The first screen keeps its words; later buttons are icon-only for a new learner,

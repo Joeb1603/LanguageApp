@@ -11,7 +11,7 @@ export type Action =
   | { type: 'tour'; at?: 'end' }
   /** Finish or skip the tour. On a first run its last step asks, in English, whether you've learned
    *  any toki pona: then goes on to the toki pona question (ask) or the first lesson (new). */
-  | { type: 'tourDone'; then?: 'ask' | 'new' }
+  | { type: 'tourDone'; then?: 'ask' | 'new' | 'test' }
   /** "I know some": start the placement checkpoints. */
   | { type: 'test' }
   /** "I'm new": start from the first lesson of the starter unit. */
