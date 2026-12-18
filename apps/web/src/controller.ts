@@ -3,10 +3,12 @@ import {
 } from '@toki/core';
 import type { ProgressStore } from './store';
 
-export type Screen = 'home' | 'ask' | 'res' | 'path' | 'les' | 'ov' | 'stats' | 'done';
+export type Screen = 'home' | 'ask' | 'res' | 'path' | 'les' | 'ov' | 'stats' | 'done' | 'tour';
 
 export type Action =
   | { type: 'home' | 'ask' | 'path' | 'stats' | 'notes' }
+  /** Show the English tour; finish (or skip) it. */
+  | { type: 'tour' | 'tourDone' }
   /** "I know some": start the placement checkpoints. */
   | { type: 'test' }
   /** "I'm new": start from the intro. */
@@ -32,6 +34,8 @@ export class Controller {
   run: LessonRun | null = null;
   ov: string | null = null;
   notes = false;
+  /** Where the tour returns to. */
+  private tourBack: Screen = 'home';
   /** Placement results per unit index. */
   placeRes: Record<number, boolean> = {};
   version = 0;
@@ -46,8 +50,10 @@ export class Controller {
     readonly store: ProgressStore,
     private rng: Rng = Math.random,
     private now: () => number = Date.now,
+    /** showTour: start new learners on the English tour; onTourDone: remember it was seen. */
+    private opts: { showTour?: boolean; onTourDone?: () => void } = {},
   ) {
-    this.scr = store.progress.started ? 'path' : 'home';
+    this.scr = store.progress.started ? 'path' : opts.showTour ? 'tour' : 'home';
   }
 
   get p(): Progress {
@@ -108,6 +114,15 @@ export class Controller {
         break;
       case 'notes':
         this.notes = !this.notes;
+        break;
+      case 'tour':
+        this.notes = false;
+        this.tourBack = this.scr === 'tour' ? this.tourBack : this.scr;
+        this.scr = 'tour';
+        break;
+      case 'tourDone':
+        this.opts.onTourDone?.();
+        this.scr = this.tourBack;
         break;
       case 'test':
         this.placeRes = {};

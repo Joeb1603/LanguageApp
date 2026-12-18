@@ -1,12 +1,8 @@
 import { LESSONS, ORDER, PICTURED, lessonWords } from './content';
 import type { Progress } from './progress';
 import { fade, weakestFirst } from './strength';
+import { clean } from './text';
 
-/**
- * The next lesson on the path: the first one not cleared (finished with enough stars, or
- * passed by its checkpoint), or null when everything is done. A lesson finished with one
- * star stays current so the learner redoes it before moving on.
- */
 /**
  * Lessons the path has moved past: cleared (two stars, or a passed checkpoint), or followed by a
  * finished lesson. The second case keeps progress from before the two-star rule where it was.
@@ -22,6 +18,11 @@ function passed(p: Progress): Set<string> {
   return out;
 }
 
+/**
+ * The next lesson on the path: the first one not cleared (finished with enough stars, or
+ * passed by its checkpoint), or null when everything is done. A lesson finished with one
+ * star stays current so the learner redoes it before moving on.
+ */
 export function currentLesson(p: Progress): string | null {
   const ok = passed(p);
   for (const id of ORDER) if (!ok.has(id)) return id;
@@ -37,6 +38,15 @@ export function isLocked(id: string, p: Progress): boolean {
     if (!ok.has(j)) return true;
   }
   return false;
+}
+
+/**
+ * Whether a button label can be shown: every pictured word in it has been answered right at
+ * least once. Little words with no picture (o, e, li) don't hold a label back. Until then the
+ * button shows only its icon, so the interface's words arrive through lessons.
+ */
+export function labelLearned(p: Progress, t: string): boolean {
+  return t.split(' ').map(clean).filter(Boolean).every((w) => !PICTURED.has(w) || (p.words[w]?.r ?? 0) > 0);
 }
 
 /** A word counts as faded once its memory has dropped below this (1 = just answered). */

@@ -1,5 +1,5 @@
-import { createContext, Fragment, useContext } from 'react';
-import { clean, norm, ph, PH } from '@toki/core';
+import { createContext, Fragment, useContext, useEffect, useRef } from 'react';
+import { clean, labelLearned, norm, ph, PH } from '@toki/core';
 import { RawSvg, Svg100 } from '../art/Art';
 import { D, HP, HPAT, I, IC } from '../art/pictures';
 import { useApp } from './context';
@@ -84,10 +84,51 @@ export const Icon = ({ n }: { n: keyof typeof IC | string }) => <RawSvg html={IC
 export const SysIcon = ({ n }: { n: string }) => <RawSvg html={I[n]} />;
 
 /** Icon followed by a label: the icon carries the meaning. */
-export const Bl = ({ i, t }: { i: string; t: string }) => (
+const SEEN_KEY = 'toki-pona-labels';
+const seenLabels = (): Set<string> => {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(SEEN_KEY) || '[]') as string[]);
+  } catch {
+    return new Set();
+  }
+};
+
+/**
+ * A button's words. They appear once the learner knows them (see labelLearned), with a small
+ * "sin!" the first time; until then the button is icon-only and the words are for screen readers.
+ */
+export function Lbl({ t }: { t: string }) {
+  const { p } = useApp();
+  const ok = labelLearned(p, t);
+  // Decided the first time the label shows (on mount, or when its words become learned).
+  const fresh = useRef<boolean | null>(null);
+  if (ok && fresh.current === null) fresh.current = !seenLabels().has(t);
+  const isNew = !!fresh.current;
+  useEffect(() => {
+    if (!ok) return;
+    const s = seenLabels();
+    if (s.has(t)) return;
+    s.add(t);
+    try {
+      localStorage.setItem(SEEN_KEY, JSON.stringify([...s]));
+    } catch {
+      /* private mode: the badge just shows again next time */
+    }
+  }, [ok, t]);
+  if (!ok) return <span className="sr">{t}</span>;
+  return (
+    <>
+      <Tp t={t} />
+      {isNew && <span className="nbdg">✨ sin!</span>}
+    </>
+  );
+}
+
+/** Icon and label for a button. `show` always shows the words (previews that teach them, first screens). */
+export const Bl = ({ i, t, show }: { i: string; t: string; show?: boolean }) => (
   <>
     <Icon n={i} />
-    <Tp t={t} />
+    {show ? <Tp t={t} /> : <Lbl t={t} />}
   </>
 );
 

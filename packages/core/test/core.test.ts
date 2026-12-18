@@ -3,7 +3,7 @@ import {
   ALL_WORDS, DAY, LESSONS, LessonRun, MIX_ID, NOUN, ORDER, PH, PICTURED, PRAC_ID, UNITS, WEAK_ID,
   applyEvent, barPercent, buildSteps, canReview, currentLesson, emptyProgress, full, isLocked, isProgressEvent,
   knownWords, lesson, lessonWords, mastered, norm, ph, recordAnswer, replay, sceneOf, seeded, shuffle, starsFor,
-  strength, testOf, typeStep, unitStars, weakestFirst, UNLOCK_STARS, REVIEW_MIN, DUE_ID, dueWords, reviewDue, type Progress, type ProgressEvent, type Step,
+  labelLearned, strength, testOf, typeStep, unitStars, weakestFirst, UNLOCK_STARS, REVIEW_MIN, DUE_ID, dueWords, reviewDue, type Progress, type ProgressEvent, type Step,
 } from '../src';
 
 const T0 = Date.UTC(2026, 0, 1);
@@ -291,6 +291,15 @@ describe('path', () => {
     expect(p.lastReview).toBe(later);
     expect(reviewDue(p, later + 60_000)).toBe(false);
     expect(reviewDue(p, later + 13 * 3600_000)).toBe(true);
+  });
+  it('a button label shows once its pictured words have been answered right', () => {
+    const p = emptyProgress();
+    expect(labelLearned(p, 'o lukin')).toBe(false);
+    applyEvent(p, { type: 'answer', t: T0, lesson: 'o-tawa', step: 'pick', word: 'lukin', ok: false, typed: false, expected: 'lukin', given: 'sona' });
+    expect(labelLearned(p, 'o lukin')).toBe(false);
+    applyEvent(p, { type: 'answer', t: T0, lesson: 'o-tawa', step: 'pick', word: 'lukin', ok: true, typed: false, expected: 'lukin', given: 'lukin' });
+    expect(labelLearned(p, 'o lukin')).toBe(true);
+    expect(labelLearned(p, 'o lukin sin')).toBe(false);
   });
   it('needs two stars to open the next lesson', () => {
     const p = emptyProgress();

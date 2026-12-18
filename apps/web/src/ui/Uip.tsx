@@ -52,13 +52,13 @@ const NewTag = () => (
 export const UIP: Record<string, () => ReactNode> = {
   tawa: () => (
     <div className="btn">
-      <Bl i="arrow" t="tawa" />
+      <Bl show i="arrow" t="tawa" />
     </div>
   ),
   sona: () => (
     <>
       <div className="btn">
-        <Bl i="sona" t="sona!" />
+        <Bl show i="sona" t="sona!" />
       </div>
       <Weak />
     </>
@@ -66,7 +66,7 @@ export const UIP: Record<string, () => ReactNode> = {
   lukin: () => (
     <>
       <div className="btn">
-        <Bl i="chk" t="o lukin" />
+        <Bl show i="chk" t="o lukin" />
       </div>
       <Retk />
     </>
@@ -112,7 +112,7 @@ export const UIP: Record<string, () => ReactNode> = {
       <div className="ur">
         <Pic k="again" />
         <div className="btn">
-          <Bl i="redo" t="o lukin sin" />
+          <Bl show i="redo" t="o lukin sin" />
         </div>
       </div>
       <div className="ur">

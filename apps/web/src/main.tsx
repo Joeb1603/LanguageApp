@@ -31,7 +31,25 @@ async function main() {
   registerSW({ immediate: true });
 
   const store = await ProgressStore.open(await openStorage());
-  const ctl = new Controller(store);
+  // New learners start with the short English tour, once.
+  const TOUR_KEY = 'toki-pona-tour';
+  const seen = (() => {
+    try {
+      return !!localStorage.getItem(TOUR_KEY);
+    } catch {
+      return false; // storage blocked: show the tour, at worst again next time
+    }
+  })();
+  const ctl = new Controller(store, Math.random, Date.now, {
+    showTour: !seen,
+    onTourDone: () => {
+      try {
+        localStorage.setItem(TOUR_KEY, '1');
+      } catch {
+        /* private mode: the tour may show again next time */
+      }
+    },
+  });
   // Write anything pending before the page goes away.
   addEventListener('pagehide', () => void store.flush());
 

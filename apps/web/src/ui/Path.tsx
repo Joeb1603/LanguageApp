@@ -5,7 +5,7 @@ import {
 } from '@toki/core';
 import { Hsvg, Pic } from '../art/Art';
 import { D, I } from '../art/pictures';
-import { Icon, Stars, Tp } from './common';
+import { Icon, Lbl, Stars, Tp } from './common';
 import { useApp } from './context';
 
 /** Path node picture: up to four of the lesson's word pictures, or its icon. */
@@ -104,14 +104,14 @@ export function ReviewButtons() {
           <Icon n="redo" />
           <Icon n="mix" />
         </span>
-        <Tp t="o pali sin e nimi" />
+        <Lbl t="o pali sin e nimi" />
       </button>
       <button className="btn mixc wk" onClick={() => act({ type: 'weak' })}>
         <span className="mi">
           <Icon n="sona" />
           <Icon n="tgt" />
         </span>
-        <Tp t="o sona e nimi" />
+        <Lbl t="o sona e nimi" />
       </button>
     </>
   );
