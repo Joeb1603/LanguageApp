@@ -954,6 +954,12 @@ export function Tour() {
   return (
     <div className="tour" lang="en">
       <div className="tbar">
+        {/* The docked answer panel takes the buttons' place, so Back moves up here. */}
+        {s.foot && ok && (
+          <button className="tskip tback" onClick={() => setI(i - 1)}>
+            Back
+          </button>
+        )}
         <div className="tdots" aria-label={`step ${i + 1} of ${steps.length}`}>
           {steps.map((_, j) => (
             <span key={j} className={j === i ? 'on' : j < i ? 'dn' : ''} />

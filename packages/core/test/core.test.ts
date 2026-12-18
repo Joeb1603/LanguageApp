@@ -889,6 +889,13 @@ describe('letter hints', () => {
     expect(r.hintLetter('x')).toBe(a.slice(0, 1));
     expect(r.hintLetter(a.toUpperCase())).toBeNull();
   });
+  it('after a whole word, ? adds a letter of the next one, not just the space', () => {
+    const r = typeRun();
+    const st = r.step as { a: string };
+    st.a = 'telo pona';
+    expect(r.hintLetter('telo')).toBe('telo p');
+    expect(r.hintLetter('telo ')).toBe('telo p');
+  });
   it('the hint resets on the next question', () => {
     const r = typeRun();
     r.hintLetter();

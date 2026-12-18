@@ -112,6 +112,8 @@ export class LessonRun {
     const t = typed.toLowerCase();
     let ok = 0;
     while (ok < t.length && ok < st.a.length && t[ok] === st.a[ok]) ok++;
+    // The next letter, not a space: spaces come free.
+    while (ok < st.a.length && st.a[ok] === ' ') ok++;
     if (ok >= st.a.length) return null;
     this.hinted = ok + 1;
     // Spaces come free with the letter before them.
