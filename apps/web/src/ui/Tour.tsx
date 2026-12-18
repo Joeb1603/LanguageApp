@@ -300,7 +300,7 @@ export function LetterStep({ done, ok }: { done: Done; ok: boolean }) {
   }
   return (
     <>
-      <p>Stuck on a word you have to type? ? fills in one letter at a time.</p>
+      <p>Stuck on a word you have to type? Tap ? and it fills in one letter at a time.</p>
       <div className="tpics small">
         <Pic k="kili" />
       </div>
@@ -326,9 +326,7 @@ export function LetterStep({ done, ok }: { done: Done; ok: boolean }) {
             spellCheck={false}
           />
         </label>
-        <Glow on={!ok && !n}>
-          <AnswerRow can={!!v.trim()} onIdk={letter} submit />
-        </Glow>
+        <AnswerRow can={!!v.trim()} onIdk={letter} submit />
       </form>
       {hint && <Callout>{hint}</Callout>}
       {(ok || fb === true) && (
