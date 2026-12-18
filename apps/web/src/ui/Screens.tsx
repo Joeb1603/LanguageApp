@@ -321,8 +321,10 @@ export function Done() {
   const r = run!;
   if (r.lesson.chk) return <TestDone />;
   const W = r.lesson.w || r.lesson.n || [];
-  const bad = W.filter((w) => r.bad.has(w));
-  const good = W.filter((w) => !r.bad.has(w));
+  // Every word asked, the lesson's own first, then older ones mixed in (Joe, 2026-12-18: waso was left out).
+  const all = [...W, ...r.seen.filter((w) => !W.includes(w))];
+  const bad = all.filter((w) => r.bad.has(w));
+  const good = all.filter((w) => !r.bad.has(w));
   // A course lesson with too few stars to open the next one: offer it again, and say why.
   const low = !r.lesson.prac && r.stars > 0 && r.stars < UNLOCK_STARS && currentLesson(p) === r.id;
   // The shuffle and weakest-words rounds can go again straight away, with fresh words.
@@ -380,6 +382,22 @@ export function Done() {
         )}
         {r.asked && W.length > 0 && (
           <>
+            {/* Wrong words first, so their practise button is on screen without scrolling (pitfall 42). */}
+            {bad.length > 0 && (
+              <div className="grp b">
+                <h4>
+                  <Icon n="no" />
+                  <span className="n">{bad.length}</span>
+                </h4>
+                <div className="chips">{bad.map(ch)}</div>
+                {/* In the box with the words it practises (Joe, 2026-12-18: loose at the bottom it was unclear). */}
+                {bad.some((w) => PICTURED.has(w)) && (
+                  <button className="btn prac grpb" onClick={() => act({ type: 'prac' })}>
+                    <Bl i="tgt" t={canReview(p) ? 'o pali sin e nimi' : 'o lukin sin'} />
+                  </button>
+                )}
+              </div>
+            )}
             {good.length > 0 && (
               <div className="grp g">
                 <h4>
@@ -389,30 +407,15 @@ export function Done() {
                 <div className="chips">{good.map(ch)}</div>
               </div>
             )}
-            {bad.length > 0 && (
-              <div className="grp b">
-                <h4>
-                  <Icon n="no" />
-                  <span className="n">{bad.length}</span>
-                </h4>
-                <div className="chips">{bad.map(ch)}</div>
-              </div>
-            )}
           </>
         )}
       </div>
-      <div className="act">
-        {r.asked && bad.some((w) => PICTURED.has(w)) && (
-          <button className="btn prac" onClick={() => act({ type: 'prac' })}>
-            <Bl i="tgt" t={canReview(p) ? 'o pali sin e nimi' : 'o lukin sin'} />
-          </button>
-        )}
-        {again && (
-          <button className="btn retk" aria-label="again" onClick={() => act({ type: 'retake' })}>
-            <Bl i="redo" t={low ? 'o lukin sin' : 'o pali sin'} />
-          </button>
-        )}
-        <button className="btn" onClick={() => act({ type: 'path' })}>
+      {/* Replay always sits beside the yellow → (Joe, 2026-12-18). It leads when the stars are too few to go on. */}
+      <div className="act two">
+        <button className={`btn retk${low ? '' : ' gh'}`} aria-label="again" onClick={() => act({ type: 'retake' })}>
+          <Bl i="redo" t={low ? 'o lukin sin' : again ? 'o pali sin' : ''} />
+        </button>
+        <button className="btn" aria-label="next" onClick={() => act({ type: 'path' })}>
           <Bl i="arrow" t="tawa" />
         </button>
       </div>

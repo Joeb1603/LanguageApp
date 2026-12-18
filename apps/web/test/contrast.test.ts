@@ -99,3 +99,10 @@ describe('the 🎯 on picture cards is above the picture browser', () => {
   });
 });
 
+
+// Joe, 2026-12-18: after Enter, the green panel's → had a red focus ring, which read as wrong.
+describe('focus rings', () => {
+  it('are never coral (coral means wrong)', () => {
+    for (const m of css.matchAll(/[^{}]*:focus[^{]*\{[^}]*\}/g)) expect(m[0]).not.toMatch(/coral|#e5484d/i);
+  });
+});

@@ -89,6 +89,31 @@ export function currentLesson(p: Progress): string | null {
   return null;
 }
 
+/**
+ * Every word a lesson may show: those of the path's lessons up to and including `id`, or up to the current
+ * lesson (everything once the path is done). Joe's rule (2026-12-18): a word from a later lesson never
+ * shows, not even as a wrong choice and not even if placement says it's known. Words of lessons placement
+ * skipped are earlier on the path, so they count.
+ */
+export function wordsUpTo(p: Progress, id?: string | null): Set<string> {
+  // A practice or review round (not on the path) stops before the current lesson: it hasn't been taught yet.
+  const onPath = !!id && ORDER.includes(id);
+  const end = onPath ? id : currentLesson(p);
+  const out = new Set<string>();
+  for (const l of ORDER) {
+    if (l === end && !onPath) break;
+    const L = LESSONS.get(l);
+    if (L && !L.mix && !L.prac) lessonWords(L).forEach((w) => out.add(w));
+    if (l === end) break;
+  }
+  // Lessons already finished count too (progress from an older path order).
+  for (const l of p.done) {
+    const L = LESSONS.get(l);
+    if (L && !L.mix && !L.prac) lessonWords(L).forEach((w) => out.add(w));
+  }
+  return out;
+}
+
 /** A lesson is locked until the path has moved past every lesson before it. Finished lessons stay open. */
 export function isLocked(id: string, p: Progress): boolean {
   if (p.done.has(id)) return false;

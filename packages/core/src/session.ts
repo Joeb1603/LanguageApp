@@ -4,6 +4,7 @@
  */
 import { NOUN, UNITS, lesson as getLesson, type Lesson } from './content';
 import { buildSteps, isQuestion, type Step } from './lessons';
+import { wordsUpTo } from './path';
 import type { Progress, ProgressEvent } from './progress';
 import { shuffle, type Rng } from './rng';
 import { full, norm } from './text';
@@ -61,6 +62,8 @@ export class LessonRun {
   bad = new Set<string>();
   /** Any question has been asked. */
   asked = false;
+  /** Every word asked, in order: the lesson's own and any older ones mixed in (Joe, 2026-12-18: waso was asked but missing at the end). */
+  seen: string[] = [];
   /** First-try misses. */
   nmiss = 0;
   /** Checkpoint tallies. */
@@ -84,7 +87,10 @@ export class LessonRun {
     this.steps = b.steps;
     this.place = place;
     this.rng = rng;
+    this.allowed = wordsUpTo(p, lesson.id);
   }
+  /** Words this lesson may show (`wordsUpTo`): fillers added later stay inside it too. */
+  private allowed: Set<string>;
 
   get step(): Step | undefined {
     return this.steps[this.i];
@@ -106,9 +112,19 @@ export class LessonRun {
    * It builds on what's typed (Joe): the right start of it stays, plus the next letter, so "te" for
    * telo becomes "tel", and "tx" goes back to "te".
    */
+  /** Whether this is a right answer to the current typing question (before any hint counts against it). */
+  typedRight(typed: string): boolean {
+    const st = this.step;
+    if (!st || st.t !== 'type') return false;
+    const v = norm(typed);
+    return !!v && (v === st.a || v === norm(full(st)) || (st.q === '_' && v === norm(`ni li ${st.a}`)));
+  }
+
   hintLetter(typed = ''): string | null {
     const st = this.step;
-    if (!st || st.t !== 'type' || this.fb || this.place >= 0) return null;
+    // The placement quiz too (Joe, 2026-12-18: be consistent). A hinted answer counts as not known there,
+    // and toward the PLACE_STOP run, so hints can't place anyone too far ahead.
+    if (!st || st.t !== 'type' || this.fb) return null;
     const t = typed.toLowerCase();
     let ok = 0;
     while (ok < t.length && ok < st.a.length && t[ok] === st.a[ok]) ok++;
@@ -139,7 +155,7 @@ export class LessonRun {
         if (!idk && !v) return [];
         txt = full(st);
         // The sentence, or the word alone; "ni li <word>" (this is <word>) also counts for a lone word.
-        ok = idk ? null : v === st.a || v === norm(txt) || (st.q === '_' && v === norm(`ni li ${st.a}`));
+        ok = idk ? null : this.typedRight(value);
         // Helped by letter hints: shown the answer, not known (Joe: ? always counts as a miss).
         if (this.hinted > 0 && ok === true) ok = null;
         break;
@@ -173,11 +189,11 @@ export class LessonRun {
     };
     this.asked = true;
     if (ok !== true && !st.re) this.nmiss++;
-    if (ok !== true) {
-      const LW = this.lesson.w || this.lesson.n || [];
-      const s = st.t === 'build' || st.t === 'pickS' ? st.s : '';
-      (wk ? [wk] : s.split(' ').filter((x) => LW.includes(x))).forEach((x) => this.bad.add(x));
-    }
+    const LW = this.lesson.w || this.lesson.n || [];
+    const s = st.t === 'build' || st.t === 'pickS' ? st.s : '';
+    const asked = wk ? [wk] : s.split(' ').filter((x) => LW.includes(x));
+    asked.forEach((x) => !this.seen.includes(x) && this.seen.push(x));
+    if (ok !== true) asked.forEach((x) => this.bad.add(x));
     this.fb = { ok, txt, v };
 
     if (this.lesson.chk) {
@@ -211,8 +227,10 @@ export class LessonRun {
     if (L.w && L.w.length) {
       const skip = st.t === 'type' ? st.a : st.t === 'pick' ? st.k : '';
       // Another word from the lesson, or an everyday noun if the lesson has only one word.
-      const k = sh(L.w.filter((x) => x !== skip))[0] || sh(NOUN.filter((x) => x !== skip))[0];
-      const others = sh([...new Set([...L.w, ...sh(NOUN)])].filter((x) => x !== k));
+      const nouns = NOUN.filter((x) => this.allowed.has(x));
+      const k = sh(L.w.filter((x) => x !== skip))[0] || sh(nouns.filter((x) => x !== skip))[0];
+      if (!k) return;
+      const others = sh([...new Set([...L.w, ...sh(nouns)])].filter((x) => x !== k));
       this.steps.push({ t: 'pick', k, o: sh([k, ...others.slice(0, 3)]), re: true });
     } else if (L.s && L.s.length) {
       const S = L.s;

@@ -3,7 +3,7 @@ import {
   ALL_WORDS, DAY, PATH_UNITS, LESSONS, LessonRun, MIX_ID, NOUN, ORDER, PH, PICTURED, PRAC_ID, UNITS, WEAK_ID,
   applyEvent, barPercent, buildSteps, canReview, currentLesson, emptyProgress, full, isLocked, isProgressEvent,
   knownWords, lesson, lessonWords, mastered, norm, ph, recordAnswer, replay, sceneOf, seeded, shuffle, starsFor,
-  labelLearned, isQuestion, veryWeak, PATH_REVIEWS_SINCE, reviewOpenable, isSimplePath, STARTER_UNIT, isBakedReview, PATH_LEARN_SINCE, PLACE_STOP, strength, testOf, typeStep, unitStars, weakestFirst, UNLOCK_STARS, REVIEW_MIN, DUE_ID, dueWords, reviewDue, type Progress, type ProgressEvent, type Step,
+  labelLearned, isQuestion, veryWeak, PATH_REVIEWS_SINCE, reviewOpenable, isSimplePath, STARTER_UNIT, isBakedReview, PATH_LEARN_SINCE, PLACE_STOP, strength, testOf, typeStep, unitStars, weakestFirst, wordsUpTo, UNLOCK_STARS, REVIEW_MIN, DUE_ID, dueWords, reviewDue, type Progress, type ProgressEvent, type Step,
 } from '../src';
 
 const T0 = Date.UTC(2026, 0, 1);
@@ -577,7 +577,7 @@ describe('lesson steps', () => {
           if (st.t === 'pick') {
             expect(st.o).toContain(st.k);
             expect(new Set(st.o).size).toBe(st.o.length);
-            expect(st.o.length).toBe(4);
+            expect(st.o.length).toBeGreaterThanOrEqual(3); // fewer than 4 while few words are met
             st.o.forEach((k) => expect(PICTURED.has(k), k).toBe(true));
           }
           if (st.t === 'pickS') expect(st.o).toContain(st.s);
@@ -715,7 +715,7 @@ describe('lesson run', () => {
     const filler = run.steps[run.i + 1];
     expect(filler.t).toBe('pick');
     expect(filler.t === 'pick' && filler.k).not.toBe(last.a);
-    expect(filler.t === 'pick' && filler.o).toHaveLength(4);
+    expect(filler.t === 'pick' && filler.o.length).toBeGreaterThanOrEqual(3); // only words up to here (Joe's rule)
   });
   it('a repeated pick is not asked a third time', () => {
     const p = emptyProgress();
@@ -793,13 +793,15 @@ describe('review fixes', () => {
   });
   it('missing the last question of a one-word lesson still puts another question first', () => {
     const p = emptyProgress();
+    // Fillers only use words up to where the learner is (Joe's rule), so be a few lessons in.
+    for (const id of ORDER.slice(0, 6)) applyEvent(p, { type: 'lessonDone', t: T0, lesson: id, stars: 3 });
     const run = new LessonRun({ ...lesson(PRAC_ID), w: ['telo'] }, p, seeded(22), T0);
     run.i = run.steps.length - 1;
     run.answer('idk', '', T0);
     const next = run.steps[run.i + 1];
     expect(next.t).toBe('pick');
     expect(next.t === 'pick' && next.k).not.toBe('telo');
-    expect(next.t === 'pick' && next.o).toHaveLength(4);
+    expect(next.t === 'pick' && next.o.length).toBeGreaterThanOrEqual(3);
   });
   it('rejects imported events with bad stars or step kinds', () => {
     expect(isProgressEvent({ type: 'unitPassed', t: 1, unit: 3, stars: { moku: 'x' } })).toBe(false);
@@ -905,8 +907,22 @@ describe('letter hints', () => {
     r.next();
     expect(r.hinted).toBe(0);
   });
-  it('placement keeps a plain ?', () => {
-    expect(typeRun(0).hintLetter()).toBeNull();
+  // Joe, 2026-12-18: ? with the whole word typed right just checks it.
+  it('knows a right answer before any hint', () => {
+    const r = typeRun();
+    const st = r.step as { a: string };
+    expect(r.typedRight(st.a.toUpperCase() + ' ')).toBe(true);
+    expect(r.typedRight(st.a.slice(0, -1))).toBe(false);
+    r.answer('chk', st.a);
+    expect(r.fb!.ok).toBe(true);
+  });
+  // Joe, 2026-12-18: placement gets letter hints too, but a hinted answer is not known there.
+  it('placement gives letter hints, and a hinted answer counts as not known', () => {
+    const r = typeRun(0);
+    const st = r.step as { a: string };
+    expect(r.hintLetter()).toBe(st.a[0]);
+    r.answer('chk', st.a);
+    expect(r.fb!.ok).toBeNull();
   });
 });
 
@@ -932,5 +948,61 @@ describe('play-through fixes', () => {
       applyEvent(p, { type: 'answer', t: T0, lesson: 'x', step: 'type', word: w, ok: true, typed: true, expected: w, given: w });
     expect(currentLesson(p)).toBeNull();
     expect(reviewDue(p, T0 + 200 * DAY)).toBe(true);
+  });
+});
+
+// Joe, 2026-12-18: waso showed up in the first lesson (a wrong choice, never taught) and wasn't on its end screen.
+describe('words in a lesson', () => {
+  it("the first lesson's choices are only its own words", () => {
+    for (let n = 1; n < 20; n++) {
+      const run = new LessonRun(lesson('nimi-open'), emptyProgress(), seeded(n), T0);
+      for (const st of run.steps) if (st.t === 'pick') for (const o of st.o) expect(['suno', 'telo', 'jan']).toContain(o);
+    }
+  });
+  // Joe's rule: a word from a later lesson never shows, in any round, even if placement says it's known.
+  it('no lesson or round shows a word from a later lesson', () => {
+    const words = (st: Step): string[] =>
+      st.t === 'pick' ? st.o : st.t === 'pickS' ? st.o.flatMap((s) => s.split(' ')) : st.t === 'type' ? full(st).split(' ') : st.t === 'build' ? st.tiles : [];
+    const ROUNDS = [...LESSONS.values()].filter((L) => L.mix && !ORDER.includes(L.id));
+    for (let at = 0; at < ORDER.length; at += 3) {
+      // Everything before `at` done, plus answers for words far ahead (as placement could give).
+      const p = emptyProgress();
+      for (const id of ORDER.slice(0, at)) applyEvent(p, { type: 'lessonDone', t: T0, lesson: id, stars: 3 });
+      // Right and wrong, so missed-word reviews (rv) have something to bring back.
+      for (const w of ALL_WORDS)
+        for (const ok of [true, false]) applyEvent(p, { type: 'answer', t: T0, lesson: 'x', step: 'type', word: w, ok, typed: true, expected: w, given: w });
+      const here = currentLesson(p);
+      if (!here) continue;
+      const allowed = wordsUpTo(p, here);
+      // Practice and review rounds stop before the current lesson, which hasn't been taught yet.
+      const before = wordsUpTo(p, null);
+      for (const L of [lesson(here), ...ROUNDS]) {
+        const ok = ORDER.includes(L.id) ? allowed : before;
+        for (let n = 1; n < 4; n++) {
+          // Through a run, missing the last question too, so the filler it adds is checked as well.
+          const run = new LessonRun(L, p, seeded(n), T0);
+          if (!run.steps.length) continue;
+          run.i = run.steps.length - 1;
+          if (isQuestion(run.step!)) run.answer('idk', '', T0);
+          for (const st of run.steps)
+            for (const w of words(st)) if (PICTURED.has(w)) expect(ok.has(w) ? w : `${w} (in ${L.id}, at ${here})`).toBe(w);
+        }
+      }
+    }
+  });
+  it('the end screen lists every word asked, older ones mixed in included', () => {
+    const p = emptyProgress();
+    for (const id of ['nimi-open', 'moku']) play(new LessonRun(lesson(id), p, seeded(1), T0), p, () => true);
+    const run = new LessonRun(lesson('ma'), p, seeded(3), T0);
+    const asked = new Set<string>();
+    let guard = 0;
+    while (!run.finished && ++guard < 500) {
+      const st = run.step!;
+      if (st.t === 'pick') (asked.add(st.k), run.answer('opt', st.k, T0));
+      else if (st.t === 'type') (asked.add(st.a), run.answer('chk', st.a, T0));
+      else run.answer('idk', '', T0);
+      run.next();
+    }
+    for (const w of asked) expect(run.seen).toContain(w);
   });
 });

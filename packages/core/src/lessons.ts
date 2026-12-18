@@ -1,6 +1,6 @@
 /** Builds the list of steps (questions and teaching screens) for a lesson. */
 import { NOUN, PICTURED, sceneOf, type Lesson, type SceneItem } from './content';
-import { PATH_REVIEW_MIN, dueWords, knownWords, reviewPool } from './path';
+import { PATH_REVIEW_MIN, dueWords, knownWords, reviewPool, wordsUpTo } from './path';
 import type { Progress } from './progress';
 import { shuffle, type Rng } from './rng';
 import { mastered, strength, weakestFirst, type WordStat } from './strength';
@@ -60,17 +60,20 @@ export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number): { le
   const st: Step[] = [];
   const sh = <T>(a: readonly T[]) => shuffle(a, rng);
   const mast = (k: string) => mastered(p.words[k], now);
+  // Only words from this lesson or earlier on the path, in every kind of round (Joe, 2026-12-18).
+  const upto = wordsUpTo(p, L.id);
+  const ok = (w: string) => upto.has(w);
 
   if (L.mix) {
-    const kw = knownWords(p);
+    const kw = knownWords(p).filter(ok);
     let ws: string[];
     if (L.mix === 1) ws = sh(kw).slice(0, 10);
     // The most faded words, weakest first. One review reopens the path (see REVIEW_GAP).
-    else if (L.mix === 3) ws = dueWords(p, now).slice(0, 12);
+    else if (L.mix === 3) ws = dueWords(p, now).filter(ok).slice(0, 12);
     // A review on the path: words met in earlier lessons, weakest first.
     // (Opened with too few met for the path to wait on it: any known words instead.)
     else if (L.mix === 4 || L.mix === 5) {
-      const pool = reviewPool(p, L.id);
+      const pool = reviewPool(p, L.id).filter(ok);
       ws = weakestFirst(p.words, pool.length >= PATH_REVIEW_MIN ? pool : kw, now).slice(0, 8);
     }
     else {
@@ -86,8 +89,8 @@ export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number): { le
       ws = [...new Set([...pins, ...ws])].slice(0, Math.max(10, pins.length));
     }
     L = { ...L, w: ws };
-    const kp = knownWords(p);
-    const pool = kp.length >= 4 ? kp : [...new Set([...kp, ...NOUN])];
+    const kp = kw;
+    const pool = kp.length >= 4 ? kp : [...new Set([...kp, ...NOUN.filter(ok)])];
     const PK = (k: string): Step => ({ t: 'pick', k, o: sh([k, ...sh(pool.filter((x) => x !== k)).slice(0, 3)]) });
     const TY = (k: string): Step => typeStep(k);
     if (L.mix && L.mix >= 2) {
@@ -110,15 +113,17 @@ export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number): { le
     const w2 = L.w2 || [];
     const s2 = L.s2 || [];
     sh(w2).forEach((k) => st.push(typeStep(k, s2)));
-    if (s2.length) sh(s2).slice(0, 2).forEach((s) => st.push(buildStep(s, ['li', 'e', ...w2, ...NOUN], rng)));
+    if (s2.length) sh(s2).slice(0, 2).forEach((s) => st.push(buildStep(s, ['li', 'e', ...w2, ...NOUN.filter(ok)], rng)));
     return { lesson: L, steps: st };
   }
 
   const W = L.w || L.n || [];
+  // Wrong choices come from this lesson and earlier ones only (Joe, 2026-12-18: waso, from a later lesson,
+  // showed up as a choice in the first lesson). Early on that means fewer choices.
   const pk = (k: string): Step => ({
     t: 'pick',
     k,
-    o: sh([k, ...sh(W.filter((x) => x !== k)).slice(0, 2), ...sh(NOUN.filter((x) => !W.includes(x)))].slice(0, 4)),
+    o: sh([k, ...sh(W.filter((x) => x !== k)).slice(0, 2), ...sh(NOUN.filter((x) => !W.includes(x) && ok(x)))].slice(0, 4)),
   });
   const redo = !L.intro && p.done.has(L.id);
   // Words are shown first, except on a redo, in practice, or for unit 0 lessons after the intro.
@@ -130,13 +135,13 @@ export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number): { le
   sh(W).forEach((k) => st.push(typeStep(k, L.s)));
   // Up to two words missed earlier and not yet mastered come back as reviews.
   if (!L.ui && !L.prac)
-    sh(Object.keys(p.words).filter((k) => !W.includes(k) && p.words[k].w > 0 && !mast(k) && PICTURED.has(k)))
+    sh(Object.keys(p.words).filter((k) => !W.includes(k) && p.words[k].w > 0 && !mast(k) && PICTURED.has(k) && ok(k)))
       .slice(0, 2)
       .forEach((k) => st.push({ ...typeStep(k), rv: true }));
   if (L.s) {
     const S = L.s;
     sh(S).slice(0, 2).forEach((s) => st.push({ t: 'pickS', s, o: sh([s, ...sh(S.filter((x) => x !== s)).slice(0, 2)]) }));
-    sh(S).slice(0, 2).forEach((s) => st.push(buildStep(s, ['li', 'e', ...(L.n || []), ...NOUN], rng)));
+    sh(S).slice(0, 2).forEach((s) => st.push(buildStep(s, ['li', 'e', ...(L.n || []), ...NOUN.filter(ok)], rng)));
   }
   return { lesson: L, steps: st };
 }
