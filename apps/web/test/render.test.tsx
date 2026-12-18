@@ -874,7 +874,7 @@ describe('every hands-on tour step uses the real lesson parts', () => {
     'Choosing a picture': '.prompt + .big + .opts .opt.tmark[aria-label=suno]',
     'Typing an answer': '.prompt + .card.tc .pbr',
     'One letter at a time': '.prompt + .card.tc .pbr',
-    "When you don't know": '.btn.q',
+    "When you don't know": '.tpick:has(.prompt + .big + .opts) ~ .act .btn.q.wide',
     'Marking a hard word': '.sheet .pin',
     'Building a sentence': '.tile',
     'Seeing the other pictures': '.pbr',

@@ -190,8 +190,9 @@ aside,aside.open{display:none}aside.open .x{display:grid;position:sticky;top:0;m
 /* Tour (English, hands-on) */
 .tour{display:flex;flex-direction:column;height:100%;min-height:0}
 .tbar{display:flex;align-items:center;justify-content:space-between;padding:16px 18px 4px;gap:10px}
-.tdots{display:flex;gap:6px;flex-wrap:wrap}.tdots span{width:10px;height:10px;border-radius:50%;background:var(--line)}.tdots span.dn{background:#5bb8ff}.tdots span.on{background:var(--coral);transform:scale(1.3)}
-.tskip{border:0;background:none;color:var(--mut);font:700 17px Nunito,sans-serif;padding:10px;text-decoration:underline}
+.tdots{flex:1;min-width:0;height:12px;border-radius:6px;background:var(--line);overflow:hidden}.tdots i{display:block;height:100%;background:#5bb8ff;color:#2a1636;border-radius:6px;transition:width .3s}
+/* Skip and Back are real buttons (pitfall 4; QA: underlined text wrapped onto two lines). */
+.tskip{flex:none;white-space:nowrap;border:0;border-radius:14px;background:#f1ebf7;color:#2a1636;font:700 15px Nunito,sans-serif;padding:8px 14px;box-shadow:0 3px 0 #dcd0e8}
 .tbody{flex:1;overflow:auto;padding:8px 22px 20px;font:600 19px/1.45 Nunito,sans-serif;max-width:620px;margin:0 auto;width:100%}
 .tbody h2{font:600 30px Fredoka,sans-serif;margin:8px 0 14px}
 .tbody p{margin:0 0 12px}.tsub{color:var(--mut);font-size:16px}
@@ -323,7 +324,7 @@ aside,aside.open{display:none}aside.open .x{display:grid;position:sticky;top:0;m
 .opt.tmark{animation:tglow 1.4s ease-in-out infinite}
 /* iOS keyboards float a bar (^ v ✓) over the page just above them: keep ? and ✓ clear of it (Joe, 2026-12-18). */
 #app.kbbar .act{padding-bottom:64px}
-.tback{padding-left:0;margin-right:6px}
+.tback{margin-right:4px}
 /* The 🎯 sits above the picture browser that follows it, so it can be tapped (found by __audit()). */
 .card.pc>.pin,.pop>.pin{z-index:2}
 /* The end of the path: something to do once every unit is done (QA, 2026-12-18). */
@@ -334,3 +335,5 @@ aside,aside.open{display:none}aside.open .x{display:grid;position:sticky;top:0;m
 .qb.lk{background:#e6deef;color:#4a3a5c;box-shadow:0 3px 0 #cfc3dd}
 /* The tour's swap step: the real swap button glows until it's tapped. */
 .tswp .swp{animation:tglow 1.4s ease-in-out infinite}
+/* An icon named in tour text, drawn as the real one. */
+.tinl{display:inline-grid;place-items:center;vertical-align:middle;width:30px;height:30px;border-radius:50%;background:#f1ebf7;color:#2a1636}.tinl svg{width:18px;height:18px}

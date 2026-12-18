@@ -101,7 +101,13 @@ function SoundStep({ done, ok }: { done: Done; ok: boolean }) {
         </div>
       </div>
       {ok && <Callout ok>Heard nothing? Turn your volume up.</Callout>}
-      <p className="tsub">The speaker at the top of a lesson turns all sound on and off.</p>
+      <p className="tsub">
+        The speaker{' '}
+        <span className="tinl" aria-hidden="true">
+          <SysIcon n="spk" />
+        </span>{' '}
+        at the top of a lesson turns all sound on and off.
+      </p>
     </>
   );
 }
@@ -130,8 +136,10 @@ function SayLineStep({ done, ok }: { done: Done; ok: boolean }) {
             <s />
           </button>
         </Glow>
-        <Callout ok={ok}>{ok ? 'Tap again to bring the line back.' : 'This switch is at the top of the path. Tap it.'}</Callout>
+        {!ok && <Callout>This switch is at the top of the path. Tap it.</Callout>}
       </div>
+      {/* One bubble at a time (QA, 2026-12-18: this tip and "Now tap Next" showed together). */}
+      {ok && <p className="tsub">It hides or shows the line everywhere. Tap it again to bring the line back.</p>}
     </>
   );
 }
@@ -378,33 +386,56 @@ export function PinStep({ done, ok }: { done: Done; ok: boolean }) {
   };
   return (
     <>
-      <p>After each answer, a panel shows the word with a 🎯 button. Struggling with a word? Tap 🎯 to mark it.</p>
+      {/* QA, 2026-12-18: the text said 🎯 but the button draws a target ring; show the real icon inline. */}
+      <p>
+        After each answer, a panel shows the word's picture with a target button{' '}
+        <span className="tinl" aria-hidden="true">
+          <Icon n="tgt" />
+        </span>{' '}
+        beside it. Struggling with a word? Tap the target to mark it.
+      </p>
       <div className={!ok ? 'tglowpin' : undefined}>
         <Sheet st={{ t: 'pick', k: 'kili' } as LessonStep} demo={{ f: { ok: true, txt: 'kili', v: 'kili' }, pin, onGo: next }} />
       </div>
       <Callout ok={ok}>
         {ok
           ? on
-            ? 'Marked! Marked words always come up in your 🧠🎯 learn rounds until you unmark them.'
-            : 'Unmarked. Tap 🎯 again to mark it.'
-          : 'Tap the 🎯 button'}
+            ? 'Marked! Marked words always come up in your purple practice rounds until you unmark them.'
+            : 'Unmarked. Tap the target again to mark it.'
+          : 'Tap the target button next to the picture'}
       </Callout>
     </>
   );
 }
 
 function IdkStep({ done, ok }: { done: Done; ok: boolean }) {
+  // The real pick question with its wide ? button, and the real panel it brings up (QA, 2026-12-18: a bare ?).
   return (
     <>
-      <p>Don't know an answer? That's fine, and it's useful: the app then knows what to teach you.</p>
-      <div className="tdemo col">
-        <Glow on={!ok}>
-          <button className="btn gh q tq" aria-label="I don't know" onClick={done}>
-            ?
-          </button>
-        </Glow>
-        <Callout ok={ok}>{ok ? 'The app shows you the answer, then asks again a bit later.' : "Tap ? when you don't know"}</Callout>
+      <p>
+        Don't know an answer? That's fine, and it's useful: the app then knows what to teach you. You haven't met <b>moku</b> yet, so tap
+        the <b>?</b> at the bottom.
+      </p>
+      <div className="tpick">
+        <PickCard target="moku" opts={['telo', 'moku', 'waso', 'tomo']} fb={ok ? { v: '' } : null} onPick={() => undefined} />
       </div>
+      {ok ? (
+        <>
+          <Sheet st={{ t: 'pick', k: 'moku' } as unknown as LessonStep} demo={{ f: { ok: null, txt: 'moku', v: '' } }} />
+          <Callout ok>The panel shows the answer. It counts as a miss, so moku comes back a bit later.</Callout>
+        </>
+      ) : (
+        <>
+          <Callout dir="down">Tap ? when you don't know</Callout>
+          <div className="act tact">
+            <Glow on>
+              <button className="btn gh q wide tq" aria-label="I don't know" onClick={done}>
+                ?
+              </button>
+            </Glow>
+          </div>
+        </>
+      )}
     </>
   );
 }
@@ -514,11 +545,7 @@ function PathStep({ done, ok }: { done: Done; ok: boolean }) {
   return (
     <>
       <p>
-        After the tour you'll see the path, your map of lessons. The coral circle is your next lesson.
-      </p>
-      <p>
-        The first part is kept simple: just easy words with pictures, and only that part shows on the path. Pass its test
-        and the whole path opens up. The parts after it teach the words on the buttons.
+        After the tour you'll see the path, your map of lessons. The <b>coral circle</b> is your next lesson. Tap this one.
       </p>
       <div className="tdemo col">
         <Glow on={!ok}>
@@ -528,7 +555,11 @@ function PathStep({ done, ok }: { done: Done; ok: boolean }) {
             </div>
           </button>
         </Glow>
-        <Callout ok={ok}>{ok ? 'That starts a lesson. In a lesson, the ✕ at the top left takes you back.' : 'Tap the circle'}</Callout>
+        <Callout ok={ok}>
+          {ok
+            ? 'That starts a lesson (the ✕ at its top left takes you back). The first part of the path is just easy picture words: pass its test and the rest opens up.'
+            : 'Tap the coral circle'}
+        </Callout>
       </div>
     </>
   );
@@ -619,7 +650,12 @@ function HomeScreenStep() {
           <li key={j}>{s}</li>
         ))}
       </ol>
-      <p className="tsub">Then open toki pona from your Home Screen. Your progress stays on this phone either way.</p>
+      {/* QA, 2026-12-18: this said progress carries over, but on iPhone the Home Screen app keeps its own, apart from Safari. */}
+      <p className="tsub">
+        {phone === 'iphone'
+          ? "Then open toki pona from your Home Screen and learn there. On iPhone it keeps its own progress, separate from Safari's, so it's best to add it before you start."
+          : 'Then open toki pona from your Home Screen. Your progress comes with it.'}
+      </p>
     </>
   );
 }
@@ -801,27 +837,26 @@ export const STEPS: Step[] = [
           <span className="tico strs">
             <Stars n={2} />
           </span>
-          Get at least two stars in a lesson to open the next one. Fewer mistakes, more stars.
+          Two stars open the next lesson. Fewer mistakes, more stars.
         </li>
         <li>
           <span className="tico">
             <Svg100 className="pic" body={D.flag} />
           </span>
-          The flag is a test at the end of each part. Pass it to move on, or take it early to skip ahead.
+          A test ends each part. Pass it to move on, or take it early to skip ahead.
         </li>
         <li>
           <span className="tico rv">
             <Icon n="redo" />
           </span>
-          A blue circle with this arrow is a recap of words you've already met. Each part after the first has one halfway
-          through, and another turns up if you've been away and words are fading.
+          A blue recap of words you've met. One sits halfway through each part, and one turns up when words start to fade.
         </li>
         <li>
           <span className="tico">
             <Icon n="sona" />
             <Icon n="tgt" />
           </span>
-          From the second part on, just before each test there's a purple practice of that part's words you find hardest, so you go in ready.
+          A purple practice of your hardest words, just before each test.
         </li>
         <li>
           <span className="tico">
@@ -970,10 +1005,9 @@ export function Tour() {
             Back
           </button>
         )}
-        <div className="tdots" aria-label={`step ${i + 1} of ${steps.length}`}>
-          {steps.map((_, j) => (
-            <span key={j} className={j === i ? 'on' : j < i ? 'dn' : ''} />
-          ))}
+        {/* A bar, not a row of dots: 23 dots wrapped onto two lines on a phone (QA, 2026-12-18). */}
+        <div className="tdots" role="progressbar" aria-label={`step ${i + 1} of ${steps.length}`} aria-valuenow={i + 1} aria-valuemin={1} aria-valuemax={steps.length}>
+          <i style={{ width: `${((i + 1) / steps.length) * 100}%` }} />
         </div>
         {!last && (
           <button className="tskip" onClick={() => (ctl.tourFirstRun ? setI(steps.length - 1) : act({ type: 'tourDone' }))}>
