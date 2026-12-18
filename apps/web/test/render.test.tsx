@@ -372,7 +372,11 @@ describe('app screens render', () => {
     const ctl = new Controller(store, seeded(3), Date.now, { showTour: true, onTourDone: () => seen++ });
     render(<App ctl={ctl} />);
     expect(ctl.scr).toBe('tour');
-    const next = () => screen.getByRole('button', { name: /Next|Try it first|Start learning/ });
+    const next = () => screen.getByRole('button', { name: /Next|Try it first|Start learning|Continue in the browser/ });
+    // Joe, 2026-12-18: in a browser the Home Screen step comes first, so nobody does the tour twice.
+    expect(document.querySelector('.tour h2')!.textContent).toMatch(/Home Screen/);
+    expect(next().textContent).toBe('Continue in the browser');
+    fireEvent.click(next()); // home screen
     fireEvent.click(next()); // welcome
     fireEvent.click(next()); // what toki pona is
     // Joe, 2026-12-18: then how the app works: pictures, no translations, with suno as the example.

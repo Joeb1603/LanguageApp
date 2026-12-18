@@ -681,8 +681,9 @@ function HomeScreenStep() {
       {/* QA, 2026-12-18: this said progress carries over, but on iPhone the Home Screen app keeps its own, apart from Safari. */}
       <p className="tsub">
         {phone === 'iphone'
-          ? "Then open toki pona from your Home Screen and learn there. On iPhone it keeps its own progress, separate from Safari's, so it's best to add it before you start."
-          : 'Then open toki pona from your Home Screen. Your progress comes with it.'}
+          ? "Then open toki pona from your Home Screen and start there. On iPhone it keeps its own progress, separate from Safari's."
+          : 'Then open toki pona from your Home Screen and start there.'}{' '}
+        Rather stay in the browser? Tap <b>Continue in the browser</b>.
       </p>
     </>
   );
@@ -697,9 +698,14 @@ interface Step {
   foot?: () => ReactNode;
   /** Leave the step out (the Home Screen guide when already installed). */
   skip?: () => boolean;
+  /** The Next button's label, when it isn't "Next". */
+  next?: string;
 }
 
 export const STEPS: Step[] = [
+  // First, in a browser only: on iPhone the Home Screen app keeps its own progress, so adding it after the tour
+  // meant doing the tour twice (Joe, 2026-12-18).
+  { h: 'First, add it to your Home Screen', body: <HomeScreenStep />, skip: isInstalled, next: 'Continue in the browser' },
   {
     h: 'Welcome!',
     body: (
@@ -932,7 +938,6 @@ export const STEPS: Step[] = [
       </ul>
     ),
   },
-  { h: 'Add it to your Home Screen', body: <HomeScreenStep />, skip: isInstalled },
   {
     h: "You're ready!",
     body: (
@@ -1055,9 +1060,9 @@ export function Tour() {
       ) : (
       <div className="act two tfoot">
         {/* Points at the button to press next, on the first page and once a task is done. */}
-        {ready && (i === 0 || (s.task && ok)) && (
+        {ready && (s.h === 'Welcome!' || (s.task && ok)) && (
           <div className={`tnext${i === 0 ? ' solo' : ''}`}>
-            <Callout dir="down">{i === 0 ? 'Tap here to go on' : 'Now tap Next'}</Callout>
+            <Callout dir="down">{s.h === 'Welcome!' ? 'Tap here to go on' : 'Now tap Next'}</Callout>
           </div>
         )}
         {i > 0 && (
@@ -1071,7 +1076,7 @@ export function Tour() {
             disabled={!ready}
             onClick={() => (last ? act({ type: 'tourDone' }) : setI(i + 1))}
           >
-            {last ? 'Start learning' : ready ? 'Next' : 'Try it first'}
+            {last ? 'Start learning' : ready ? (s.next ?? 'Next') : 'Try it first'}
           </button>
         )}
       </div>
