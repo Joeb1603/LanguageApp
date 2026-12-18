@@ -507,6 +507,14 @@ describe('path', () => {
     expect(ls.some((l) => l.mix)).toBe(false);
     expect(ls[ls.length - 1].chk).toBe(true);
   });
+
+  // Code review: some learners cleared the starter unit's recap before it was removed.
+  it("a saved clear of the starter unit's old recap still counts", () => {
+    const p = emptyProgress();
+    const N = PATH_REVIEWS_SINCE + DAY;
+    applyEvent(p, { type: 'lessonDone', t: N, lesson: `review-${STARTER_UNIT}`, stars: 3 });
+    expect(p.lastReview).toBe(N);
+  });
   it('needs two stars to open the next lesson', () => {
     const p = emptyProgress();
     applyEvent(p, { type: 'unitPassed', t: T0, unit: STARTER_UNIT, stars: {} });

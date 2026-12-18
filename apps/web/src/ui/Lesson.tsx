@@ -437,7 +437,7 @@ export function Lesson() {
           <div className="pgw">
             <div className="plu">
               <span>{PATH_UNITS.indexOf(r.place) + 1}</span>
-              <Tp t={UNITS[r.place].t} />
+              <Lbl t={UNITS[r.place].t} />
             </div>
             <div className="prog">
               <i style={{ width: `${r.progress}%` }} />

@@ -324,7 +324,7 @@ export function PathScreen() {
           {reveal && (
             <div className="rvl" aria-live="polite">
               <span>✨</span>
-              <Tp t="nasin sin!" />
+              <Lbl t="nasin sin!" />
               <span>✨</span>
             </div>
           )}
