@@ -481,3 +481,14 @@ describe('app screens render', () => {
     expect(document.querySelector('aside.open')).toBeTruthy();
   });
 });
+
+// Joe, 2026-12-18: the unit banner's bar wasn't clear on its own, and the path didn't need its title.
+describe('path header', () => {
+  it('shows a lesson count on the unit banner and no nasin title', async () => {
+    const ctl = new Controller(await ProgressStore.open(new MemoryStorage()), seeded(1));
+    render(<App ctl={ctl} />);
+    ract(() => ctl.act({ type: 'path' }));
+    expect(screen.getByTestId('unit-banner').querySelector('.ucnt')!.textContent).toMatch(/^0\/\d+$/);
+    expect(document.querySelector('.bar h1')).toBeNull();
+  });
+});

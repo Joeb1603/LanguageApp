@@ -1,4 +1,5 @@
 import 'fake-indexeddb/auto';
+import tour from '../src/ui/Tour.tsx?raw';
 import { describe, expect, it } from 'vitest';
 import { IDBFactory } from 'fake-indexeddb';
 import { PICTURED, ALL_WORDS, LESSONS, seeded, type ProgressEvent } from '@toki/core';
@@ -288,5 +289,17 @@ describe('controller', () => {
     expect(c.scr).toBe('home');
     expect(c.p.done.size).toBe(0);
     expect(c.store.events).toHaveLength(3);
+  });
+});
+
+// Bug (Joe, 2026-12-18): the tour's button icons were near-white on pale tiles, and the tiles had
+// different widths. Tiles now have one width and dark ink unless they copy a real button's colours.
+describe('tour icon tiles', () => {
+  it('use the real buttons\' colours for the practice buttons', () => {
+    expect(tour).toContain('tico mix');
+    expect(tour).toContain('tico wk');
+  });
+  it('describe the English first question, not the old toki pona one', () => {
+    expect(tour).toContain("if you've learned any toki pona before");
   });
 });

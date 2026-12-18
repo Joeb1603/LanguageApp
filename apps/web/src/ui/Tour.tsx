@@ -635,27 +635,27 @@ const STEPS: Step[] = [
     body: (
       <ul className="tlist">
         <li>
-          <span className="tico">
+          <span className="tico mix">
             <Icon n="redo" />
             <Icon n="mix" />
           </span>
           Practise a mix of the words you know.
         </li>
         <li>
-          <span className="tico">
+          <span className="tico wk">
             <Icon n="sona" />
             <Icon n="tgt" />
           </span>
           Practise your weakest words.
         </li>
         <li>
-          <span className="tico">
+          <span className="tico dk">
             <Icon n="stats" />
           </span>
           See how well you know each word.
         </li>
         <li>
-          <span className="tico big">i</span>
+          <span className="tico dk big">i</span>
           Settings, backups, and this tour again.
         </li>
         <li>
@@ -675,19 +675,19 @@ const STEPS: Step[] = [
         <div className="tpics">
           <Pic k="pona" />
         </div>
-        <p>First, the app asks if you already know some toki pona:</p>
+        <p>Next, the app asks (in English) if you've learned any toki pona before:</p>
         <ul className="tlist">
           <li>
-            <span className="tico">
+            <span className="tico yes">
               <Icon n="up" />
             </span>
-            Yes, I know some: a quick check finds where to start.
+            Yes: a quick check, in toki pona, finds where to start.
           </li>
           <li>
-            <span className="tico">
+            <span className="tico no">
               <Icon n="down" />
             </span>
-            No, I'm new: start from the very beginning.
+            No: start with the first simple lesson.
           </li>
         </ul>
         <p style={{ marginTop: 14 }}>

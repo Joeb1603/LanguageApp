@@ -289,3 +289,12 @@ aside,aside.open{display:none}aside.open .x{display:grid;position:sticky;top:0;m
 .card.swc>.swp{position:absolute;top:8px;right:8px;width:40px;height:40px}
 @media (prefers-reduced-motion:reduce){.pbd i{transition:none}}
 .tarrow{text-align:center;font-size:26px;margin:2px 0;color:var(--mut)}
+/* Tour icon tiles: one width, so the text lines up, and colours like the real buttons */
+.tico{width:96px;min-width:96px;color:#2a1636}
+.tico.mix{background:#5bb8ff;color:#fff;box-shadow:0 4px 0 #1f78d6}
+.tico.wk{background:#a77bff;color:#fff;box-shadow:0 4px 0 #7a4fd6}
+.tico.dk{background:var(--soft);color:var(--ink)}
+.tico.yes{background:#3ec46d;color:#fff}
+.tico.no{background:#ff5a5f;color:#fff}
+.tico.rv{color:#1f78d6}
+.uprw{flex:none;display:flex;align-items:center;gap:8px}.uprw .uprog{width:56px;height:12px;background:rgba(0,0,0,.25)}.ucnt{font:700 16px Fredoka,sans-serif;min-width:30px;text-align:right}.bar .bsp{flex:1}

@@ -194,8 +194,13 @@ function UnitBanner({ k }: { k: number }) {
         <Lbl t={u ? u.t : LOCKED_UNIT.t} />
       </span>
       {u && ls.length > 0 && (
-        <span className="uprog" aria-label={`${n} / ${ls.length}`}>
-          <i style={{ width: `${(n / ls.length) * 100}%` }} />
+        <span className="uprw" aria-label={`${n} / ${ls.length}`}>
+          <span className="uprog">
+            <i style={{ width: `${(n / ls.length) * 100}%` }} />
+          </span>
+          <b className="ucnt">
+            {n}/{ls.length}
+          </b>
         </span>
       )}
     </div>
@@ -276,9 +281,8 @@ export function PathScreen() {
   return (
     <>
       <div className="bar">
-        <h1>
-          <Tp t="nasin" />
-        </h1>
+        {/* No page title: the unit banner below says where you are (Joe, 2026-12-18). */}
+        <span className="bsp" />
         <button className={`tg${p.phon ? ' on' : ''}`} aria-pressed={p.phon} onClick={() => act({ type: 'phon' })}>
           TOH-kee
           <s />
