@@ -3,7 +3,7 @@ import {
   ALL_WORDS, DAY, LESSONS, LessonRun, MIX_ID, NOUN, ORDER, PH, PICTURED, PRAC_ID, UNITS, WEAK_ID,
   applyEvent, barPercent, buildSteps, canReview, currentLesson, emptyProgress, full, isLocked, isProgressEvent,
   knownWords, lesson, lessonWords, mastered, norm, ph, recordAnswer, replay, sceneOf, seeded, shuffle, starsFor,
-  labelLearned, isQuestion, veryWeak, PATH_REVIEWS_SINCE, reviewOpenable, isSimplePath, STARTER_UNIT, PLACE_STOP, strength, testOf, typeStep, unitStars, weakestFirst, UNLOCK_STARS, REVIEW_MIN, DUE_ID, dueWords, reviewDue, type Progress, type ProgressEvent, type Step,
+  labelLearned, isQuestion, veryWeak, PATH_REVIEWS_SINCE, reviewOpenable, isSimplePath, STARTER_UNIT, isBakedReview, PATH_LEARN_SINCE, PLACE_STOP, strength, testOf, typeStep, unitStars, weakestFirst, UNLOCK_STARS, REVIEW_MIN, DUE_ID, dueWords, reviewDue, type Progress, type ProgressEvent, type Step,
 } from '../src';
 
 const T0 = Date.UTC(2026, 0, 1);
@@ -232,6 +232,22 @@ describe('progress log', () => {
 });
 
 describe('path', () => {
+  // Moving the starter unit to the front must not move existing learners (CLAUDE.md pitfall 13).
+  it('old progress keeps its place after the starter unit moved to the front', () => {
+    // Was on moku (old order: intro, interface units, then nimi open, moku, ma).
+    const p = emptyProgress();
+    for (const id of ['o-open', 'o-tawa', 'pona-ala', 'test-1', 'o-luka', 'o-pana', 'test-2', 'nimi-open'])
+      applyEvent(p, { type: 'lessonDone', t: T0, lesson: id, stars: 3 });
+    expect(currentLesson(p)).toBe('moku');
+    // Stopped after the intro: now goes to the starter unit, which comes first.
+    const q = emptyProgress();
+    applyEvent(q, { type: 'lessonDone', t: T0, lesson: 'o-open' });
+    expect(currentLesson(q)).toBe('nimi-open');
+    // Already past the starter unit in the old order: stays past it.
+    const r = emptyProgress();
+    applyEvent(r, { type: 'lessonDone', t: T0, lesson: 'li', stars: 3 });
+    expect(isSimplePath(r)).toBe(false);
+  });
   it('starts with the simple starter unit, then the intro, opening lessons one at a time', () => {
     const p = emptyProgress();
     expect(currentLesson(p)).toBe('nimi-open');
@@ -268,11 +284,14 @@ describe('path', () => {
   });
   it('finished lessons stay open even when an earlier one has one star (older progress)', () => {
     const p = emptyProgress();
+    applyEvent(p, { type: 'unitPassed', t: T0, unit: STARTER_UNIT, stars: {} });
     applyEvent(p, { type: 'lessonDone', t: T0, lesson: 'o-open' });
     applyEvent(p, { type: 'lessonDone', t: T0, lesson: 'o-tawa', stars: 1 });
     applyEvent(p, { type: 'lessonDone', t: T0, lesson: 'pona-ala', stars: 3 });
     // A one-star lesson with a finished lesson after it no longer holds the path back.
-    const next = ORDER[ORDER.indexOf('pona-ala') + 1];
+    // (The learn lesson after pona-ala is waived: pona-ala was cleared before it existed.)
+    const next = ORDER[ORDER.indexOf('pona-ala') + 2];
+    expect(lesson(next).chk).toBe(true);
     expect(currentLesson(p)).toBe(next);
     expect(isLocked('pona-ala', p)).toBe(false);
     expect(isLocked(next, p)).toBe(false);
@@ -418,6 +437,7 @@ describe('path', () => {
     }
     const N = PATH_REVIEWS_SINCE + DAY;
     const p = emptyProgress();
+    applyEvent(p, { type: 'unitPassed', t: N, unit: STARTER_UNIT, stars: {} });
     applyEvent(p, { type: 'lessonDone', t: N, lesson: 'o-open' });
     for (const w of ['tawa', 'lukin', 'sona', 'pona'])
       applyEvent(p, { type: 'answer', t: N, lesson: 'o-tawa', step: 'type', word: w, ok: true, typed: true, expected: w, given: w });
@@ -450,8 +470,31 @@ describe('path', () => {
     expect(reviewOpenable(q, 'review-2')).toBe(true);
     expect(buildSteps(lesson('review-2'), q, seeded(3), N).steps.length).toBeGreaterThan(0);
   });
+  // Joe, 2026-12-18: one recap and one learn lesson in every unit, to keep the practice going.
+  it('each unit has a learn lesson right before its checkpoint, drilling that unit\'s words', () => {
+    for (const u of UNITS.filter((x) => !x.nt)) {
+      expect(lesson(u.ls[u.ls.length - 2]).mix).toBe(5);
+      expect(u.ls.filter((id) => lesson(id).mix === 4)).toHaveLength(1);
+    }
+    const N = PATH_LEARN_SINCE + DAY;
+    const p = emptyProgress();
+    const ans = (w: string) => applyEvent(p, { type: 'answer', t: N, lesson: 'x', step: 'type', word: w, ok: true, typed: true, expected: w, given: w });
+    ['suno', 'telo', 'jan', 'moku', 'kili', 'soweli', 'tomo', 'waso', 'kasi'].forEach(ans);
+    for (const id of UNITS[STARTER_UNIT].ls.filter((id) => !isBakedReview(lesson(id)) && !lesson(id).chk))
+      applyEvent(p, { type: 'lessonDone', t: N, lesson: id, stars: 3 });
+    applyEvent(p, { type: 'lessonDone', t: N, lesson: `review-${STARTER_UNIT}`, stars: 3 });
+    expect(currentLesson(p)).toBe(`learn-${STARTER_UNIT}`);
+    const w = buildSteps(lesson(`learn-${STARTER_UNIT}`), p, seeded(4), N).lesson.w!;
+    expect(w.length).toBeGreaterThan(0);
+    for (const k of w) expect(['suno', 'telo', 'jan', 'moku', 'kili', 'soweli', 'tomo', 'waso', 'kasi']).toContain(k);
+    applyEvent(p, { type: 'lessonDone', t: N, lesson: `learn-${STARTER_UNIT}`, stars: 3 });
+    expect(currentLesson(p)).toBe(testOf(STARTER_UNIT));
+    // A learn lesson isn't a faded-words review: it doesn't start the gap.
+    expect(p.lastReview).toBe(N);
+  });
   it('needs two stars to open the next lesson', () => {
     const p = emptyProgress();
+    applyEvent(p, { type: 'unitPassed', t: T0, unit: STARTER_UNIT, stars: {} });
     applyEvent(p, { type: 'lessonDone', t: T0, lesson: 'o-open' });
     applyEvent(p, { type: 'lessonDone', t: T0, lesson: 'o-tawa', stars: 1 });
     expect(p.done.has('o-tawa')).toBe(true);
@@ -502,7 +545,7 @@ describe('lesson steps', () => {
       const r = seeded(seed);
       for (const id of ORDER) {
         // A baked-in review with nothing met yet is skipped by the path, so it has no steps.
-        if (lesson(id).mix === 4) continue;
+        if (isBakedReview(lesson(id))) continue;
         const { steps } = buildSteps(lesson(id), emptyProgress(), r, T0);
         expect(steps.length, id).toBeGreaterThan(0);
         for (const st of steps) {

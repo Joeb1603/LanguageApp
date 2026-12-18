@@ -266,3 +266,5 @@ aside,aside.open{display:none}aside.open .x{display:grid;position:sticky;top:0;m
 .pcol.reveal .unit{animation:unitin .5s ease both;animation-delay:calc(var(--i,0) * 120ms + .2s)}
 @keyframes unitin{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.rvl,.pcol.reveal .unit{animation:none}}
+/* Learn lessons baked in before each checkpoint: purple until done */
+.node.lnp.lt .ring,.node.lnp.cu .ring{background:#f3e8ff}.node.lnp.lt .ring{box-shadow:0 5px 0 #8a4bd6,0 0 0 6px #ce82ff}

@@ -69,7 +69,7 @@ export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number): { le
     else if (L.mix === 3) ws = dueWords(p, now).slice(0, 12);
     // A review on the path: words met in earlier lessons, weakest first.
     // (Opened with too few met for the path to wait on it: any known words instead.)
-    else if (L.mix === 4) {
+    else if (L.mix === 4 || L.mix === 5) {
       const pool = reviewPool(p, L.id);
       ws = weakestFirst(p.words, pool.length >= PATH_REVIEW_MIN ? pool : kw, now).slice(0, 8);
     }
@@ -90,7 +90,7 @@ export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number): { le
     const pool = kp.length >= 4 ? kp : [...new Set([...kp, ...NOUN])];
     const PK = (k: string): Step => ({ t: 'pick', k, o: sh([k, ...sh(pool.filter((x) => x !== k)).slice(0, 3)]) });
     const TY = (k: string): Step => typeStep(k);
-    if (L.mix === 2 || L.mix === 3 || L.mix === 4) {
+    if (L.mix && L.mix >= 2) {
       // Straight to typing, like shuffle. Only words the learner is really shaky on get a
       // picture question first, as a warm-up.
       // (The path's review of faded words keeps a picture warm-up for every word not mastered.)

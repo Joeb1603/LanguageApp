@@ -530,7 +530,15 @@ const STEPS: Step[] = [
           <span className="tico rv">
             <Icon n="redo" />
           </span>
-          A blue circle with this arrow is a review of words you're starting to forget. Do it first.
+          A blue circle with this arrow is a recap of words you've already met. Each part has one halfway through, and
+          another turns up if you've been away and words are fading.
+        </li>
+        <li>
+          <span className="tico">
+            <Icon n="sona" />
+            <Icon n="tgt" />
+          </span>
+          Just before each test there's a purple practice of that part's words you find hardest, so you go in ready.
         </li>
         <li>
           <span className="tico">

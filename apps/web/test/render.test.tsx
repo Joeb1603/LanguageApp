@@ -61,6 +61,7 @@ describe('app screens render', () => {
       ({ type: 'answer', t, lesson: 'o-open', step: 'type', word, ok: true, typed: true, expected: word, given: word }) as const;
     ract(() => {
       ctl.store.append([
+        { type: 'unitPassed', t: 1, unit: STARTER_UNIT, stars: {} },
         { type: 'lessonDone', t: 1, lesson: 'o-open', stars: 3 },
         // Master two words; the rest of the intro's words are known but never answered.
         right('pona', 2), right('pona', 3), right('ala', 4), right('ala', 5),
@@ -80,7 +81,11 @@ describe('app screens render', () => {
     const right = (word: string) =>
       ({ type: 'answer', t: longAgo, lesson: 'o-tawa', step: 'type', word, ok: true, typed: true, expected: word, given: word }) as const;
     ract(() => {
-      ctl.store.append([{ type: 'lessonDone', t: longAgo, lesson: 'o-open' }, { type: 'lessonDone', t: longAgo, lesson: 'o-tawa', stars: 1 }]);
+      ctl.store.append([
+        { type: 'unitPassed', t: longAgo, unit: STARTER_UNIT, stars: {} },
+        { type: 'lessonDone', t: longAgo, lesson: 'o-open' },
+        { type: 'lessonDone', t: longAgo, lesson: 'o-tawa', stars: 1 },
+      ]);
       ctl.act({ type: 'path' });
     });
     // One star: o tawa is still the lesson to do, and nothing after it is open.
@@ -153,7 +158,10 @@ describe('app screens render', () => {
   it('a one-star lesson ends with a go-again button and the two-star cue', async () => {
     const ctl = await setup();
     ract(() => {
-      ctl.store.append([{ type: 'lessonDone', t: Date.now(), lesson: 'o-open' }]);
+      ctl.store.append([
+        { type: 'unitPassed', t: Date.now(), unit: STARTER_UNIT, stars: {} },
+        { type: 'lessonDone', t: Date.now(), lesson: 'o-open' },
+      ]);
       ctl.act({ type: 'les', id: 'o-tawa' });
     });
     let guard = 0;

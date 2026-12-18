@@ -1,5 +1,5 @@
 import {
-  DUE_ID, LOCKED_UNIT, PASS_MARK, PATH_UNITS, UNITS, isSimplePath, barPercent, canReview, currentLesson, reviewOpenable, isLocked, knownWords, lesson, mastered, testOf,
+  DUE_ID, LOCKED_UNIT, PASS_MARK, PATH_UNITS, UNITS, isSimplePath, barPercent, canReview, currentLesson, isBakedReview, reviewOpenable, isLocked, knownWords, lesson, mastered, testOf,
   weakestFirst,
   type Lesson,
 } from '@toki/core';
@@ -46,7 +46,7 @@ function Node({ id, skip }: { id: string; skip?: boolean }) {
   const c = currentLesson(p);
   // While a review is due, the next new lesson waits behind it.
   // A review with nothing to ask yet (placed past it by a test) can't be opened.
-  if (isLocked(id, p) || (id === c && ctl.needsReview()) || (L.mix === 4 && !reviewOpenable(p, id)))
+  if (isLocked(id, p) || (id === c && ctl.needsReview()) || (isBakedReview(L) && !reviewOpenable(p, id)))
     return (
       <div className="node lk">
         <div className="ring">
@@ -60,7 +60,7 @@ function Node({ id, skip }: { id: string; skip?: boolean }) {
   const cl = id === c ? 'cu' : dn ? 'dn' : 'lt';
   const ts = p.tests[id];
   return (
-    <button className={`node ${cl}${L.mix ? ' rvp' : ''}`} onClick={() => act({ type: 'les', id })}>
+    <button className={`node ${cl}${L.mix === 5 ? ' lnp' : L.mix ? ' rvp' : ''}`} onClick={() => act({ type: 'les', id })}>
       <div className="ring">
         <Ricon L={L} />
         {dn && <span className="ok" dangerouslySetInnerHTML={{ __html: I.ok }} />}

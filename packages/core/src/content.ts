@@ -54,8 +54,8 @@ export interface Lesson {
   /** Checkpoint words and sentences. */
   w2?: string[];
   s2?: string[];
-  /** Review mode: 1 = shuffle review, 2 = weakest words, 3 = faded words due on the path, 4 = review baked into the path. */
-  mix?: 1 | 2 | 3 | 4;
+  /** Review mode: 1 = shuffle review, 2 = weakest words, 3 = faded words due on the path, 4 = review baked into the path, 5 = learn lesson baked in before a unit's checkpoint. */
+  mix?: 1 | 2 | 3 | 4 | 5;
   /** Practice lesson: no stars, no "new word" steps. */
   prac?: boolean;
 }
@@ -126,6 +126,10 @@ export const UNITS: Unit[] = BASE_UNITS.map((u, j) => {
     byId.set(rv.id, rv);
     ls2.splice(Math.ceil(ls2.length / 2), 0, rv.id);
   }
+  // A learn lesson right before the checkpoint: this unit's weakest words, to go into the test ready.
+  const ln: Lesson = { id: `learn-${j}`, t: 'o sona e nimi', ic: 'sona', mix: 5, unit: j, w: [] };
+  byId.set(ln.id, ln);
+  ls2.push(ln.id);
   return { ...u, ls: [...ls2, test.id] };
 });
 
