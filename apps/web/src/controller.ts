@@ -1,5 +1,5 @@
 import {
-  DUE_ID, LessonRun, knownWords, MIX_ID, ORDER, PATH_UNITS, isSimplePath, currentLesson, reviewDue, PICTURED, PRAC_ID, UNITS, WEAK_ID, isQuestion, lesson, testOf, type Lesson, type Progress, type ProgressEvent, type Rng,
+  DUE_ID, LessonRun, applyEvent, replay, knownWords, MIX_ID, ORDER, PATH_UNITS, isSimplePath, currentLesson, reviewDue, PICTURED, PRAC_ID, UNITS, WEAK_ID, isQuestion, lesson, testOf, type Lesson, type Progress, type ProgressEvent, type Rng,
 } from '@toki/core';
 import type { ProgressStore } from './store';
 
@@ -63,11 +63,20 @@ export class Controller {
    * Events of a placement quiz taken while getting started. They're saved only once it's finished;
    * leaving it part way forgets them, so getting started begins again.
    */
-  private held: ProgressEvent[] | null = null;
+  private held: { ev: ProgressEvent[]; p: Progress } | null = null;
 
   private log(ev: ProgressEvent[]) {
-    if (this.held) this.held.push(...ev);
-    else this.store.append(ev);
+    if (!this.held) return this.store.append(ev);
+    // Unsaved, but applied to a working copy so the quiz's later checkpoints see it.
+    this.held.ev.push(...ev);
+    ev.forEach((e) => applyEvent(this.held!.p, e));
+  }
+
+  /** Placement is over: keep everything held while getting started. */
+  private keepHeld() {
+    if (!this.held) return;
+    this.store.append([...this.held.ev, { type: 'onboarded', t: this.now() }]);
+    this.held = null;
   }
   version = 0;
   private subs = new Set<() => void>();
@@ -91,7 +100,7 @@ export class Controller {
   }
 
   get p(): Progress {
-    return this.store.progress;
+    return this.held ? this.held.p : this.store.progress;
   }
 
   subscribe = (f: () => void) => {
@@ -107,6 +116,8 @@ export class Controller {
       // Progress was replaced (a backup was imported): its words aren't news.
       this.snapshotKnown();
       this.run = null;
+      this.held = null;
+      this.placeRes = {};
       this.scr = this.p.started ? 'path' : 'tour';
       this.tourAtEnd = false;
     }
@@ -139,12 +150,14 @@ export class Controller {
   /** Placement: the checkpoint of the unit at path position `k` (or the next one that has one). */
   private placeFrom(k: number) {
     while (k < PATH_UNITS.length && UNITS[PATH_UNITS[k]].nt) k++;
-    if (k >= PATH_UNITS.length) {
+    const j = k < PATH_UNITS.length ? PATH_UNITS[k] : -1;
+    const n = this.runSerial;
+    if (j >= 0) this.startLesson(lesson(testOf(j)!), j);
+    // Past the last checkpoint, or nothing to ask: the quiz is over.
+    if (this.runSerial === n) {
       this.scr = 'res';
-      return;
+      this.keepHeld();
     }
-    const j = PATH_UNITS[k];
-    this.startLesson(lesson(testOf(j)!), j);
   }
 
   act(a: Action) {
@@ -154,7 +167,7 @@ export class Controller {
       case 'home':
       case 'path':
       case 'stats':
-        if (!this.p.started) {
+        if (!this.store.progress.started) {
           // Left before getting started was finished: back to the tour's question, nothing kept.
           this.held = null;
           this.run = null;
@@ -189,11 +202,12 @@ export class Controller {
       case 'test':
         this.notes = false;
         this.placeRes = {};
-        this.held = this.p.started ? null : [];
+        this.held = this.store.progress.started ? null : { ev: [], p: replay(this.store.events) };
         this.placeFrom(0);
         break;
       case 'new':
         if (this.p.started) this.store.append([{ type: 'reset', t: now, scope: 'progress' }]);
+        this.held = null;
         this.store.append([{ type: 'onboarded', t: now }]);
         // The starter unit's first lesson: easy picture words, nothing about the interface yet.
         this.startLesson(lesson(ORDER[0]));
@@ -245,11 +259,9 @@ export class Controller {
         if (r.place >= 0) {
           this.placeRes[r.place] = r.pass;
           if (r.pass) this.placeFrom(PATH_UNITS.indexOf(r.place) + 1);
-          else this.scr = 'res';
-          // Placement finished: getting started is done, so keep it all.
-          if (this.scr === 'res' && this.held) {
-            this.store.append([...this.held, { type: 'onboarded', t: now }]);
-            this.held = null;
+          else {
+            this.scr = 'res';
+            this.keepHeld();
           }
         } else this.scr = 'done';
         break;

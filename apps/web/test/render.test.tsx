@@ -784,6 +784,9 @@ describe('getting started is all or nothing', () => {
     ract(() => ctl.act({ type: 'test' }));
     quiz(ctl, 1);
     expect(ctl.scr).toBe('les');
+    // Unsaved, but the quiz itself sees its answers (code review).
+    expect(Object.keys(ctl.p.words).length).toBeGreaterThan(0);
+    expect(store.events).toHaveLength(0);
     ract(() => ctl.act({ type: 'path' }));
     expect(store.events).toHaveLength(0);
     expect(ctl.p.started).toBe(false);
