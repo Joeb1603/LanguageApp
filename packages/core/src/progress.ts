@@ -27,6 +27,8 @@ export type ProgressEvent =
   | { type: 'unitPassed'; t: number; unit: number; stars: Record<string, number> }
   | { type: 'pin'; t: number; word: string; on: boolean }
   | { type: 'setting'; t: number; key: 'phon' | 'mute'; value: boolean }
+  /** The learner finished getting started (the tour's question, and placement if they took it). */
+  | { type: 'onboarded'; t: number }
   /** progress: forget learning progress; all: also pins and settings. */
   | { type: 'reset'; t: number; scope: 'progress' | 'all' };
 
@@ -115,6 +117,9 @@ export function applyEvent(p: Progress, e: ProgressEvent): Progress {
       if (lesson(e.lesson).intro) p.intro = true;
       break;
     }
+    case 'onboarded':
+      p.started = true;
+      break;
     case 'testScore': {
       const o = p.tests[e.lesson];
       if (e.tot > 0 && (!o || e.sc / e.tot > o.sc / o.tot)) p.tests[e.lesson] = { sc: e.sc, tot: e.tot };
@@ -189,6 +194,8 @@ export function isProgressEvent(x: unknown): x is ProgressEvent {
       return (e.key === 'phon' || e.key === 'mute') && typeof e.value === 'boolean';
     case 'reset':
       return e.scope === 'progress' || e.scope === 'all';
+    case 'onboarded':
+      return true;
     default:
       return false;
   }

@@ -205,8 +205,8 @@ describe('controller', () => {
     }
   }
 
-  it('first run opens on the welcome screen, later runs on the path', async () => {
-    expect((await make()).scr).toBe('home');
+  it('first run opens on the tour, later runs on the path', async () => {
+    expect((await make()).scr).toBe('tour');
     expect((await make([ev('telo')])).scr).toBe('path');
   });
 
@@ -283,10 +283,10 @@ describe('controller', () => {
     expect(c.store.events.map((e) => e.type)).toEqual(['setting', 'pin']);
   });
 
-  it('reset returns to the welcome screen with nothing learned', async () => {
+  it('reset starts again from the tour with nothing learned', async () => {
     const c = await make([ev('telo'), { type: 'lessonDone', t: 1, lesson: 'nimi-open', stars: 3 }]);
     c.act({ type: 'reset' });
-    expect(c.scr).toBe('home');
+    expect(c.scr).toBe('tour');
     expect(c.p.done.size).toBe(0);
     expect(c.store.events).toHaveLength(3);
   });
