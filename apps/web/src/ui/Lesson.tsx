@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { PATH_UNITS, UNITS, norm, ph, sceneOf, type Step } from '@toki/core';
 import { AltCtx, PicBrowser, Ppk, Scene, Vg, hasAlts } from '../art/Art';
 import { D, HP, VAR } from '../art/pictures';
-import { Bl, HideContext, Hw, Icon, MuteBtn, PinB, Spk, SysIcon, Tp, phWord } from './common';
+import { Bl, HideContext, Hw, Icon, Lbl, MuteBtn, PinB, Spk, SysIcon, Tp, phWord, type DemoPin } from './common';
 import { useApp } from './context';
 import { UIP } from './Uip';
 
@@ -50,7 +50,7 @@ function SentQ({ q, typed }: { q: TypeStep; typed: string }) {
 }
 
 /** Words of the current question that can be pinned from the feedback sheet. */
-function PinRow({ st }: { st: Step }) {
+export function PinRow({ st, demo }: { st: Step; demo?: DemoPin }) {
   const ws = st.t === 'pick' || st.t === 'learn' ? [st.k] : st.t === 'type' ? [st.a] : String('s' in st ? st.s : '').split(' ').filter((x) => D[x]);
   const u = [...new Set(ws)].filter(Boolean);
   if (!u.length) return null;
@@ -59,7 +59,7 @@ function PinRow({ st }: { st: Step }) {
       {u.map((k) => (
         <span className="pw" key={k}>
           <svg className="pic sm" viewBox="0 0 100 100" aria-hidden="true" dangerouslySetInnerHTML={{ __html: D[k] || HP[k] || '' }} />
-          <PinB k={k} />
+          <PinB k={k} demo={demo} />
         </span>
       ))}
     </div>
@@ -115,7 +115,7 @@ function Sheet({ st }: { st: Step }) {
     <div className={`sheet ${f.ok === true ? 'ok' : f.ok === false ? 'no' : 'q'}`}>
       <h3>
         <Icon n={f.ok === true ? 'yes' : f.ok === false ? 'no' : 'bulb'} />
-        <Tp t={h} />
+        <Lbl t={h} />
       </h3>
       {/* Joe, 2026-12-18: say the right answer again when you get it right too, with its hint and sound line. */}
       {f.ok === true && f.txt && (
@@ -190,7 +190,7 @@ function TypeFoot({ hide, typed, setTyped }: { hide: Set<string> | null; typed: 
 const NewTag = () => (
   <span className="tag">
     <Icon n="star" />
-    <Tp t="nimi sin" />
+    <Lbl t="nimi sin" />
   </span>
 );
 
@@ -329,7 +329,7 @@ export function Lesson() {
         <>
           <p className="prompt">
             <Icon n="tap" />
-            <Tp t="o luka e sitelen" />
+            <Lbl t="o luka e sitelen" />
           </p>
           <div className="big" style={{ fontSize: isS ? 30 : 44 }}>
             <Tp t={target} nh />
@@ -367,17 +367,25 @@ export function Lesson() {
           {st.rv && (
             <span className="tag rv">
               <Icon n="redo" />
-              <Tp t="o lukin sin" />
+              <Lbl t="o lukin sin" />
             </span>
           )}
           <p className="prompt">
             <Icon n="pen" />
-            <Tp t="o pana e nimi" />
+            <Lbl t="o pana e nimi" />
           </p>
-          <div className="card tc swc">
-            <Scene items={st.sc} />
-            {swap}
-          </div>
+          {/* One picture: browse that word's pictures, like an intro or hint card (Joe, 2026-12-18).
+              A scene of several keeps the swap button. */}
+          {st.sc.length === 1 && hasAlts(st.sc[0].k) ? (
+            <div className="card tc pbq">
+              <PicBrowser k={st.sc[0].k} start={alt ? alt(st.sc[0].k) : 0} />
+            </div>
+          ) : (
+            <div className="card tc swc">
+              <Scene items={st.sc} />
+              {swap}
+            </div>
+          )}
           <SentQ q={st} typed={typed} />
           {!FB && <TypeFoot hide={hide} typed={typed} setTyped={setTyped} />}
         </>
@@ -388,7 +396,7 @@ export function Lesson() {
         <>
           <p className="prompt">
             <Icon n="tiles" />
-            <Tp t="o pali e toki" />
+            <Lbl t="o pali e toki" />
           </p>
           <div className="card swc">
             <Scene items={sceneOf(st.s)} />

@@ -308,3 +308,5 @@ aside,aside.open{display:none}aside.open .x{display:grid;position:sticky;top:0;m
 .tmeet{display:flex;flex-direction:column;align-items:center;gap:6px}.tmeet .pic{width:120px;height:120px;background:var(--card);border-radius:20px;padding:8px}
 .act.tact{border-top:0;padding:0;margin:14px 0}.act.tact .tglow{display:block}.tglowchk .btn:not(.q){animation:tglow 1.2s ease-in-out infinite}
 .tbrowse{display:flex;flex-direction:column;align-items:center;gap:8px}.tbrowse .card.tpb{width:220px;padding:10px}.tpb.tarr .pba.r{animation:tglow 1.4s ease-in-out infinite;border-radius:50%}
+.sheet.tsheet{position:static;border-radius:20px;margin:12px 0;animation:none}.tglowpin .pin{animation:tglow 1.4s ease-in-out infinite}
+.tans{display:flex;flex-direction:column;gap:12px;margin:10px 0}.tans .btn{flex-direction:column;align-items:flex-start;text-align:left;gap:2px;padding:14px 18px}.tans .btn b{font:700 22px Fredoka,sans-serif}.tans .btn small{font:600 15px Nunito,sans-serif;opacity:.95}

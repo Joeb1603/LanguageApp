@@ -65,6 +65,8 @@ export interface Unit {
   ls: string[];
   /** No checkpoint (the intro unit). */
   nt?: boolean;
+  /** The simple starter unit: no recap or learn lesson. */
+  simple?: boolean;
 }
 
 const BASE: Lesson[] = [
@@ -88,7 +90,8 @@ const BASE_UNITS: Unit[] = [
   { t: 'o open', ls: ['o-open'], nt: true },
   { t: 'o tawa', ls: ['o-tawa', 'pona-ala'] },
   { t: 'o luka o pana', ls: ['o-luka', 'o-pana'] },
-  { t: 'nimi open', ls: ['nimi-open', 'moku', 'ma'] },
+  // The starter unit is kept simple: its word lessons and its checkpoint, no recap or learn lesson.
+  { t: 'nimi open', ls: ['nimi-open', 'moku', 'ma'], simple: true },
   { t: 'ijo li seme', ls: ['li', 'suli-lili', 'pona-ike'] },
   { t: 'pali e ijo', ls: ['e', 'lukin', 'mi-sina'] },
 ];
@@ -121,6 +124,7 @@ export const UNITS: Unit[] = BASE_UNITS.map((u, j) => {
   byId.set(test.id, test);
   // A review baked into the path midway through the unit: earlier words, weakest first.
   const ls2 = [...u.ls];
+  if (u.simple) return { ...u, ls: [...ls2, test.id] };
   if (ls2.length >= 2) {
     const rv: Lesson = { id: `review-${j}`, t: 'o lukin sin', ic: 'again', mix: 4, unit: j, w: [] };
     byId.set(rv.id, rv);

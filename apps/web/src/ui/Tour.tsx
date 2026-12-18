@@ -6,12 +6,13 @@
  * arrow. After it, the app is toki pona only; the settings panel can show it again.
  */
 import { useEffect, useState, type ReactNode } from 'react';
-import { ph } from '@toki/core';
+import { ph, type Step as LessonStep } from '@toki/core';
 import { AltCtx, Pic, PicBrowser, Svg100, Vg } from '../art/Art';
 import { D } from '../art/pictures';
 import { canSpeak, say } from '../speech';
-import { Icon, Stars, SysIcon } from './common';
-import { AnswerRow } from './Lesson';
+import { Icon, Lbl, Stars, SysIcon } from './common';
+import { AnswerRow, PinRow } from './Lesson';
+import { HintCard } from './HintPop';
 import { useApp } from './context';
 
 type Done = () => void;
@@ -35,6 +36,8 @@ const Word = ({ w, dots = true }: { w: string; dots?: boolean }) => (
 );
 
 function WordStep({ done, ok }: { done: Done; ok: boolean }) {
+  const [pinned, setPinned] = useState(false);
+  const pin = { on: pinned, toggle: () => setPinned((x) => !x) };
   return (
     <>
       <p>In lessons, words with dots under them have a hint.</p>
@@ -42,13 +45,7 @@ function WordStep({ done, ok }: { done: Done; ok: boolean }) {
         {/* The hint card as it looks in lessons, popping up above the word (Joe, 2026-12-18).
             Its space is kept, so the word doesn't jump when it appears. */}
         <div className={`pop tpop${ok ? '' : ' hide'}`} data-testid={ok ? 'tour-hint' : undefined} aria-hidden={!ok}>
-          <div className="hv">
-            <Pic k="suno" />
-          </div>
-          <span className="w">
-            <b>suno</b>
-            <i>{ph('suno')}</i>
-          </span>
+          <HintCard k="suno" demoPin={pin} />
         </div>
         <Glow on={!ok}>
           <button className="tword" aria-label="hint word" onClick={done}>
@@ -170,7 +167,7 @@ export function SwapStep({ done, ok }: { done: Done; ok: boolean }) {
   const ks = ['waso', 'tomo', 'suno', 'telo'];
   return (
     <>
-      <p>Not sure what a picture shows? Tap here for different pictures.</p>
+      <p>When a question shows several pictures and you're not sure what one shows, tap the purple button for different pictures.</p>
       <div className="tbox">
         <div className="tdemo tight">
           <span className="tword static">
@@ -204,7 +201,7 @@ export function SwapStep({ done, ok }: { done: Done; ok: boolean }) {
       <Callout ok={ok}>
         {ok ? 'Same words, new pictures. Tap it again to see more.' : 'Tap the purple button'}
       </Callout>
-      <p className="tsub">It's next to the word in a question, or in the corner of its picture.</p>
+      <p className="tsub">When a question shows just one picture, swipe it instead, like the card in the last step.</p>
     </>
   );
 }
@@ -229,7 +226,7 @@ export function BrowseStep({ done, ok }: { done: Done; ok: boolean }) {
 
 function TypeStep({ done, ok }: { done: Done; ok: boolean }) {
   const [v, setV] = useState('');
-  const [fb, setFb] = useState<null | boolean>(null);
+  const [fb, setFb] = useState<null | boolean | 'idk'>(null);
   const check = () => {
     const good = v.trim().toLowerCase() === 'suno';
     setFb(good);
@@ -267,11 +264,45 @@ function TypeStep({ done, ok }: { done: Done; ok: boolean }) {
             />
           </label>
         </Glow>
-        <AnswerRow can={!!v.trim()} onIdk={() => setFb(null)} submit />
+        <AnswerRow can={!!v.trim()} onIdk={() => setFb('idk')} submit />
       </form>
       {fb === null && !ok && <Callout>{v ? 'Now tap the yellow check button' : 'Tap the box and type suno'}</Callout>}
+      {fb === 'idk' && <div className="tfb">? shows you the answer: suno. Now type it and check.</div>}
       {fb === true && <div className="tfb ok">✓ Right! You'll hear the word too.</div>}
       {fb === false && <div className="tfb no">Not quite: type suno. A wrong answer turns the bottom red and shows the right one.</div>}
+    </>
+  );
+}
+
+/** Marking a hard word: the real answer panel's 🎯 button, on a demo answer. */
+export function PinStep({ done, ok }: { done: Done; ok: boolean }) {
+  const [on, setOn] = useState(false);
+  const pin = {
+    on,
+    toggle: () => {
+      setOn((x) => !x);
+      done();
+    },
+  };
+  return (
+    <>
+      <p>After each answer, a panel shows the word with a 🎯 button. Struggling with a word? Tap 🎯 to mark it.</p>
+      <div className="sheet ok tsheet">
+        <h3>
+          <Icon n="yes" />
+          <Lbl t="pona!" />
+        </h3>
+        <div className={!ok ? 'tglowpin' : undefined}>
+          <PinRow st={{ t: 'pick', k: 'kili' } as LessonStep} demo={pin} />
+        </div>
+      </div>
+      <Callout ok={ok}>
+        {ok
+          ? on
+            ? 'Marked! Marked words always come up in your 🧠🎯 learn rounds until you unmark them.'
+            : 'Unmarked. Tap 🎯 again to mark it.'
+          : 'Tap the 🎯 button'}
+      </Callout>
     </>
   );
 }
@@ -295,7 +326,7 @@ function IdkStep({ done, ok }: { done: Done; ok: boolean }) {
 export function TilesStep({ done, ok }: { done: Done; ok: boolean }) {
   const words = ['jan', 'li', 'moku'];
   const [arr, setArr] = useState<number[]>([]);
-  const [fb, setFb] = useState<null | boolean>(null);
+  const [fb, setFb] = useState<null | boolean | 'idk'>(null);
   const full = arr.length === words.length;
   const right = arr.map((j) => words[j]).join(' ') === words.join(' ');
   // Placing blocks only builds the answer; the tick checks it, as in a real lesson.
@@ -338,11 +369,12 @@ export function TilesStep({ done, ok }: { done: Done; ok: boolean }) {
       {hint && !full && <Callout>{hint}</Callout>}
       {/* The real buttons from under a lesson question. */}
       <div className={`act tact${!ok && full ? ' tglowchk' : ''}`}>
-        <AnswerRow can={full} onIdk={() => setFb(null)} onCheck={check} />
+        <AnswerRow can={full} onIdk={() => setFb('idk')} onCheck={check} />
       </div>
       <div className="tdemo col">
         {hint && full && <Callout>{hint}</Callout>}
         {fb === false && <Callout ok={false}>Wrong order: tap a block above to take it back.</Callout>}
+        {fb === 'idk' && <Callout>? shows you the answer: jan li moku. Build it and check.</Callout>}
         {ok && fb && <Callout ok>Right! The same check button is under every question.</Callout>}
       </div>
     </>
@@ -579,6 +611,7 @@ const STEPS: Step[] = [
   { h: 'Choosing a picture', task: (d, ok) => <PickStep done={d} ok={ok} /> },
   { h: 'Typing an answer', task: (d, ok) => <TypeStep done={d} ok={ok} /> },
   { h: "When you don't know", task: (d, ok) => <IdkStep done={d} ok={ok} /> },
+  { h: 'Marking a hard word', task: (d, ok) => <PinStep done={d} ok={ok} /> },
   { h: 'Building a sentence', task: (d, ok) => <TilesStep done={d} ok={ok} /> },
   {
     h: 'Many things, or one thing',
@@ -681,15 +714,15 @@ const STEPS: Step[] = [
           <span className="tico rv">
             <Icon n="redo" />
           </span>
-          A blue circle with this arrow is a recap of words you've already met. Each part has one halfway through, and
-          another turns up if you've been away and words are fading.
+          A blue circle with this arrow is a recap of words you've already met. Each part after the first has one halfway
+          through, and another turns up if you've been away and words are fading.
         </li>
         <li>
           <span className="tico">
             <Icon n="sona" />
             <Icon n="tgt" />
           </span>
-          Just before each test there's a purple practice of that part's words you find hardest, so you go in ready.
+          From the second part on, just before each test there's a purple practice of that part's words you find hardest, so you go in ready.
         </li>
         <li>
           <span className="tico">
@@ -759,27 +792,24 @@ const STEPS: Step[] = [
 
 /** On the first run the tour ends by asking, in English, where to start (Joe: no English after the tour). */
 function FirstQuestion() {
-  const { ctl } = useApp();
+  const { ctl, act } = useApp();
   if (!ctl.tourFirstRun) return null;
+  // One button per answer, with what it does written on it (Joe: no separate icons and buttons).
   return (
     <>
       <p className="tq1">
         <b>Have you learned any toki pona before?</b>
       </p>
-      <ul className="tlist">
-        <li>
-          <span className="tico yes">
-            <Icon n="up" />
-          </span>
-          Yes: a quick check, in toki pona, finds where to start.
-        </li>
-        <li>
-          <span className="tico no">
-            <Icon n="down" />
-          </span>
-          No: start with the first simple lesson.
-        </li>
-      </ul>
+      <div className="tans">
+        <button className="btn yes" onClick={() => act({ type: 'tourDone', then: 'ask' })}>
+          <b>Yes</b>
+          <small>A quick check, in toki pona, finds where to start.</small>
+        </button>
+        <button className="btn no" onClick={() => act({ type: 'tourDone', then: 'new' })}>
+          <b>No</b>
+          <small>Start with the first simple lesson.</small>
+        </button>
+      </div>
     </>
   );
 }
@@ -824,16 +854,7 @@ export function Tour() {
             Back
           </button>
         )}
-        {last && ctl.tourFirstRun ? (
-          <>
-            <button className="btn yes" onClick={() => act({ type: 'tourDone', then: 'ask' })}>
-              Yes
-            </button>
-            <button className="btn no" onClick={() => act({ type: 'tourDone', then: 'new' })}>
-              No
-            </button>
-          </>
-        ) : (
+        {last && ctl.tourFirstRun ? null : (
           <button
             className={`btn${ready ? ' tready' : ''}`}
             disabled={!ready}

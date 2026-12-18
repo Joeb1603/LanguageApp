@@ -36,10 +36,10 @@ function Node({ id, skip }: { id: string; skip?: boolean }) {
         <div className="ring">
           <Ricon L={L} />
         </div>
-        <Tp t={L.t} />
+        <Lbl t={L.t} />
         <span className="go sk">
           <Icon n="skip" />
-          <Tp t="o tawa" />
+          <Lbl t="o tawa" />
         </span>
       </button>
     );
@@ -52,7 +52,7 @@ function Node({ id, skip }: { id: string; skip?: boolean }) {
         <div className="ring">
           <Ricon L={L} />
         </div>
-        <Tp t={L.t} />
+        <Lbl t={L.t} />
       </div>
     );
   // A lesson finished with one star stays current (coral, "o open!") until it earns two.
@@ -65,7 +65,7 @@ function Node({ id, skip }: { id: string; skip?: boolean }) {
         <Ricon L={L} />
         {dn && <span className="ok" dangerouslySetInnerHTML={{ __html: I.ok }} />}
       </div>
-      <Tp t={L.t} />
+      <Lbl t={L.t} />
       {!!p.stars[id] && (
         <span className="strs">
           <Stars n={p.stars[id]} />
@@ -74,7 +74,8 @@ function Node({ id, skip }: { id: string; skip?: boolean }) {
       {L.chk && ts && <span className={`tsc${ts.sc / ts.tot >= PASS_MARK ? ' g' : ' rd'}`}>{`${ts.sc} / ${ts.tot}`}</span>}
       {id === c && (
         <span className="go">
-          <Icon n="play" />o open!
+          <Icon n="play" />
+          <Lbl t="o open!" />
         </span>
       )}
     </button>
@@ -89,9 +90,10 @@ function ReviewNode() {
       <div className="ring">
         <Pic k="again" />
       </div>
-      <Tp t={lesson(DUE_ID).t} />
+      <Lbl t={lesson(DUE_ID).t} />
       <span className="go rv">
-        <Icon n="redo" />o open!
+        <Icon n="redo" />
+        <Lbl t="o open!" />
       </span>
     </button>
   );

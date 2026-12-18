@@ -3,8 +3,9 @@ import { act as ract, cleanup, fireEvent, render, screen } from '@testing-librar
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { PATH_UNITS, STARTER_UNIT, seeded } from '@toki/core';
 import { App } from '../src/App';
-import { BrowseStep, SwapStep, TilesStep } from '../src/ui/Tour';
+import { BrowseStep, PinStep, SwapStep, TilesStep } from '../src/ui/Tour';
 import { ALT } from '../src/art/alts';
+import { hasAlts } from '../src/art/Art';
 import { D } from '../src/art/pictures';
 import { say } from '../src/speech';
 
@@ -66,7 +67,7 @@ describe('app screens render', () => {
     // No English outside the tour: someone who hasn't started gets the tour's start question.
     expect(ctl.scr).toBe('tour');
     expect(document.body.textContent).toContain('Have you learned any toki pona before?');
-    fireEvent.click(screen.getByRole('button', { name: 'No' }));
+    fireEvent.click(screen.getByRole('button', { name: /^No/ }));
     expect(ctl.scr).toBe('les');
     // The first lesson is the starter unit's, with easy picture words.
     expect(ctl.run!.id).toBe('nimi-open');
@@ -371,6 +372,9 @@ describe('app screens render', () => {
     fireEvent.click(screen.getByLabelText('hint word'));
     // Joe, 2026-12-18: tapping shows the real hint card (picture above the word), not just text.
     expect(screen.getByTestId('tour-hint').querySelector('.hv svg')).toBeTruthy();
+    // It's the real hint card (code review): suno's pictures can be browsed, and it has a pin.
+    expect(screen.getByTestId('tour-hint').querySelector('.pbr')).toBeTruthy();
+    expect(screen.getByTestId('tour-hint').querySelector('.pin')).toBeTruthy();
     expect((next() as HTMLButtonElement).disabled).toBe(false);
     // Skipping on a first run still asks where to start (code review): it jumps to the last step.
     fireEvent.click(screen.getByText('Skip tour'));
@@ -379,7 +383,10 @@ describe('app screens render', () => {
     expect(screen.queryByText('Skip tour')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     fireEvent.click(screen.getByRole('button', { name: /Next|Start learning/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Yes' }));
+    // Joe, 2026-12-18: one Yes and one No, not icons plus buttons.
+    expect(screen.getAllByRole('button', { name: /^Yes/ })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: /^No/ })).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: /^Yes/ }));
     expect(ctl.scr).toBe('ask');
     expect(seen).toBe(1);
     ract(() => ctl.act({ type: 'home' }));
@@ -591,3 +598,73 @@ describe('path pinning order', () => {
     expect(mix.compareDocumentPosition(banner) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });
+
+// Joe, 2026-12-18: the tour should show how to mark a hard word with the target button.
+describe('tour pin step', () => {
+  it("uses the answer panel's real pin button, without changing real progress", async () => {
+    let done = 0;
+    const ctl = new Controller(await ProgressStore.open(new MemoryStorage()), seeded(1));
+    render(
+      <AppContext.Provider value={ctl}>
+        <PinStep done={() => done++} ok={false} />
+      </AppContext.Provider>,
+    );
+    const pin = document.querySelector('.sheet .pinr .pin') as HTMLButtonElement;
+    expect(pin.getAttribute('aria-pressed')).toBe('false');
+    fireEvent.click(pin);
+    expect(done).toBe(1);
+    expect(pin.getAttribute('aria-pressed')).toBe('true');
+    expect(ctl.p.pins.size).toBe(0);
+  });
+});
+
+// Joe, 2026-12-18: a one-picture question should be swiped like a card, not randomly swapped.
+describe('one-picture typing question', () => {
+  it('shows the picture browser, not the swap button', async () => {
+    const store = await ProgressStore.open(new MemoryStorage());
+    const t = Date.now() - 864e5;
+    store.append([{ type: 'answer', t, lesson: 'nimi-open', step: 'pick', word: 'waso', ok: true, typed: false, expected: 'waso', given: 'waso' }]);
+    const ctl = new Controller(store, seeded(2));
+    render(<App ctl={ctl} />);
+    ract(() => ctl.act({ type: 'les', id: 'nimi-open' }));
+    // Answer through the lesson until a one-picture typing question comes up.
+    let g = 0;
+    const one = () => {
+      const st = ctl.run?.step;
+      return st?.t === 'type' && st.sc.length === 1 && hasAlts(st.sc[0].k);
+    };
+    while (!one() && ctl.scr === 'les' && g++ < 80) {
+      const st = ctl.run!.step!;
+      if (st.t === 'pick') ract(() => ctl.act({ type: 'answer', kind: 'opt', value: st.k }));
+      else if (st.t === 'type') ract(() => ctl.act({ type: 'answer', kind: 'chk', value: st.a }));
+      else if (st.t === 'pickS') ract(() => ctl.act({ type: 'answer', kind: 'opt', value: st.s }));
+      else if (st.t === 'build') ract(() => ctl.act({ type: 'answer', kind: 'idk' }));
+      ract(() => ctl.act({ type: 'go' }));
+    }
+    expect(one()).toBe(true);
+    expect(document.querySelector('.card.tc .pbr')).toBeTruthy();
+    expect(document.querySelector('.card.tc .swp')).toBeNull();
+  });
+});
+
+// Joe, 2026-12-18: in the starter unit the only toki pona should be the words being learned.
+describe('icon-first lesson text', () => {
+  it("a new learner's instructions, feedback and path badges are icons only", async () => {
+    const ctl = new Controller(await ProgressStore.open(new MemoryStorage()), seeded(1));
+    render(<App ctl={ctl} />);
+    ract(() => ctl.act({ type: 'path' }));
+    const visible = () => [...document.querySelectorAll('#app *')].filter((e) => !e.closest('.sr')).map((e) => e.childNodes).flatMap((n) => [...n]).filter((n) => n.nodeType === 3).map((n) => n.textContent!.trim()).join(' ');
+    expect(visible()).not.toContain('o open!');
+    ract(() => ctl.act({ type: 'les', id: 'nimi-open' }));
+    while (ctl.run!.step!.t === 'learn') ract(() => ctl.act({ type: 'go' }));
+    expect(visible()).not.toMatch(/o luka e sitelen|o pana e nimi/);
+    expect(document.querySelector('.prompt')!.querySelector('[data-h]')).toBeNull();
+    expect(document.querySelector('.prompt .sr')).toBeTruthy();
+    const st = ctl.run!.step!;
+    if (st.t === 'pick') ract(() => ctl.act({ type: 'answer', kind: 'opt', value: st.k }));
+    else if (st.t === 'type') ract(() => ctl.act({ type: 'answer', kind: 'chk', value: st.a }));
+    expect(visible()).not.toContain('pona!');
+    expect(document.querySelector('.sheet h3')!.querySelector('[data-h]')).toBeNull();
+  });
+});
+

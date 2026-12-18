@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from 'react';
 import { Hsvg, Pic, PicBrowser, hasAlts } from '../art/Art';
 import { HPAT } from '../art/pictures';
-import { PinB, Spk, phWord } from './common';
+import { PinB, Spk, phWord, type DemoPin } from './common';
 import { useApp } from './context';
 
 export interface Hint {
@@ -15,10 +15,8 @@ export interface Hint {
 /** The picture hint that pops up over a tapped word. */
 /** onMove: the learner is browsing the hint's pictures (keeps it open). */
 export function HintPop({ hint, app, onMove }: { hint: Hint; app: HTMLElement; onMove?: () => void }) {
-  const { p } = useApp();
   const ref = useRef<HTMLDivElement>(null);
   const { k, s, rect: r } = hint;
-  const pat = HPAT[k];
 
   useLayoutEffect(() => {
     const d = ref.current;
@@ -35,7 +33,18 @@ export function HintPop({ hint, app, onMove }: { hint: Hint; app: HTMLElement; o
 
   return (
     <div id="pop" className="pop" ref={ref} style={{ left: -9999, top: 0 }}>
-      <PinB k={k} />
+      <HintCard k={k} s={s} onMove={onMove} />
+    </div>
+  );
+}
+
+/** What a hint shows: the word's picture (or pictures), the word, its sound line and speaker, and its pin. */
+export function HintCard({ k, s, onMove, demoPin }: { k: string; s?: string; onMove?: () => void; demoPin?: DemoPin }) {
+  const { p } = useApp();
+  const pat = HPAT[k];
+  return (
+    <>
+      <PinB k={k} demo={demoPin} />
       {pat ? (
         <div className="hv pt">
           {pat.map((x, i) => (x === k ? <b key={i}>{x}</b> : <Hsvg key={i} k={x} />))}
@@ -51,6 +60,6 @@ export function HintPop({ hint, app, onMove }: { hint: Hint; app: HTMLElement; o
         {p.phon && <i>{phWord(k)}</i>}
       </span>
       <Spk t={k} />
-    </div>
+    </>
   );
 }

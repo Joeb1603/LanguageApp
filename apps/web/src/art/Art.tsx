@@ -83,9 +83,9 @@ export function Vg({ k, v }: { k: string; v?: number }) {
  * A word's pictures to browse: arrows, dots and swiping. Starts on the main picture (the one
  * the word is met with). `onMove` is told when the learner browses.
  */
-export function PicBrowser({ k, small, onMove }: { k: string; small?: boolean; onMove?: () => void }) {
+export function PicBrowser({ k, small, onMove, start = 0 }: { k: string; small?: boolean; onMove?: () => void; start?: number }) {
   const n = altCount(k);
-  const [i, setI] = useState(0);
+  const [i, setI] = useState(() => ((start % n) + n) % n);
   const x0 = useRef<number | null>(null);
   const go = (d: number) => {
     setI((j) => (j + d + n) % n);

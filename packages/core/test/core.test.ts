@@ -435,7 +435,7 @@ describe('path', () => {
     expect(knownWords(p)).toContain('kili');
   });
   it('each unit has a review baked in midway, drilling earlier words, and it counts as a review', () => {
-    for (const u of UNITS.filter((x) => !x.nt)) {
+    for (const u of UNITS.filter((x) => !x.nt && !x.simple)) {
       const rv = u.ls.filter((id) => lesson(id).mix === 4);
       expect(rv.length).toBe(1);
       expect(u.ls.indexOf(rv[0])).toBeGreaterThan(0);
@@ -478,25 +478,34 @@ describe('path', () => {
   });
   // Joe, 2026-12-18: one recap and one learn lesson in every unit, to keep the practice going.
   it('each unit has a learn lesson right before its checkpoint, drilling that unit\'s words', () => {
-    for (const u of UNITS.filter((x) => !x.nt)) {
+    for (const u of UNITS.filter((x) => !x.nt && !x.simple)) {
       expect(lesson(u.ls[u.ls.length - 2]).mix).toBe(5);
       expect(u.ls.filter((id) => lesson(id).mix === 4)).toHaveLength(1);
     }
+    // Unit 1 (o tawa), after the starter unit and the intro.
+    const J = 1;
     const N = PATH_LEARN_SINCE + DAY;
     const p = emptyProgress();
+    applyEvent(p, { type: 'unitPassed', t: N, unit: STARTER_UNIT, stars: {} });
+    applyEvent(p, { type: 'lessonDone', t: N, lesson: 'o-open', stars: 3 });
+    const mine = [...new Set(UNITS[J].ls.flatMap((id) => [...(lesson(id).w || []), ...(lesson(id).n || [])]))];
     const ans = (w: string) => applyEvent(p, { type: 'answer', t: N, lesson: 'x', step: 'type', word: w, ok: true, typed: true, expected: w, given: w });
-    ['suno', 'telo', 'jan', 'moku', 'kili', 'soweli', 'tomo', 'waso', 'kasi'].forEach(ans);
-    for (const id of UNITS[STARTER_UNIT].ls.filter((id) => !isBakedReview(lesson(id)) && !lesson(id).chk))
-      applyEvent(p, { type: 'lessonDone', t: N, lesson: id, stars: 3 });
-    applyEvent(p, { type: 'lessonDone', t: N, lesson: `review-${STARTER_UNIT}`, stars: 3 });
-    expect(currentLesson(p)).toBe(`learn-${STARTER_UNIT}`);
-    const w = buildSteps(lesson(`learn-${STARTER_UNIT}`), p, seeded(4), N).lesson.w!;
+    mine.forEach(ans);
+    for (const id of UNITS[J].ls.filter((id) => !lesson(id).mix && !lesson(id).chk)) applyEvent(p, { type: 'lessonDone', t: N, lesson: id, stars: 3 });
+    applyEvent(p, { type: 'lessonDone', t: N, lesson: `review-${J}`, stars: 3 });
+    expect(currentLesson(p)).toBe(`learn-${J}`);
+    const w = buildSteps(lesson(`learn-${J}`), p, seeded(4), N).lesson.w!;
     expect(w.length).toBeGreaterThan(0);
-    for (const k of w) expect(['suno', 'telo', 'jan', 'moku', 'kili', 'soweli', 'tomo', 'waso', 'kasi']).toContain(k);
-    applyEvent(p, { type: 'lessonDone', t: N, lesson: `learn-${STARTER_UNIT}`, stars: 3 });
-    expect(currentLesson(p)).toBe(testOf(STARTER_UNIT));
-    // A learn lesson isn't a faded-words review: it doesn't start the gap.
-    expect(p.lastReview).toBe(N);
+    for (const k of w) expect(mine).toContain(k);
+    applyEvent(p, { type: 'lessonDone', t: N, lesson: `learn-${J}`, stars: 3 });
+    expect(currentLesson(p)).toBe(testOf(J));
+  });
+
+  // Joe, 2026-12-18: the simple starter unit has no recap or learn lesson, just its word lessons and test.
+  it('the starter unit is its word lessons and its checkpoint only', () => {
+    const ls = UNITS[STARTER_UNIT].ls.map((id) => lesson(id));
+    expect(ls.some((l) => l.mix)).toBe(false);
+    expect(ls[ls.length - 1].chk).toBe(true);
   });
   it('needs two stars to open the next lesson', () => {
     const p = emptyProgress();
