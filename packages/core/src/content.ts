@@ -54,8 +54,8 @@ export interface Lesson {
   /** Checkpoint words and sentences. */
   w2?: string[];
   s2?: string[];
-  /** Review mode: 1 = shuffle review, 2 = weakest words, 3 = faded words due on the path, 4 = review baked into the path. */
-  mix?: 1 | 2 | 3 | 4;
+  /** Review mode: 1 = shuffle review, 2 = weakest words, 3 = faded words due on the path, 4 = review baked into the path, 5 = learn lesson baked in before a unit's checkpoint. */
+  mix?: 1 | 2 | 3 | 4 | 5;
   /** Practice lesson: no stars, no "new word" steps. */
   prac?: boolean;
 }
@@ -126,6 +126,10 @@ export const UNITS: Unit[] = BASE_UNITS.map((u, j) => {
     byId.set(rv.id, rv);
     ls2.splice(Math.ceil(ls2.length / 2), 0, rv.id);
   }
+  // A learn lesson right before the checkpoint: this unit's weakest words, to go into the test ready.
+  const ln: Lesson = { id: `learn-${j}`, t: 'o sona e nimi', ic: 'sona', mix: 5, unit: j, w: [] };
+  byId.set(ln.id, ln);
+  ls2.push(ln.id);
   return { ...u, ls: [...ls2, test.id] };
 });
 
@@ -142,8 +146,17 @@ export function lesson(id: string): Lesson {
   return l;
 }
 
-/** Every course lesson in path order (checkpoints included, reviews excluded). */
-export const ORDER: string[] = UNITS.flatMap((u) => u.ls);
+/**
+ * Units in path order, by index into UNITS. The index is a unit's id (saved in unitPassed
+ * events and lesson ids), so units are reordered here, never in UNITS. The simple starter unit
+ * of easy picture words comes first; the interface-word units follow.
+ */
+export const PATH_UNITS: number[] = [3, 0, 1, 2, 4, 5];
+/** The starter unit: the path shows only it until it's passed. */
+export const STARTER_UNIT = PATH_UNITS[0];
+
+/** Every course lesson in path order (checkpoints and baked-in reviews included). */
+export const ORDER: string[] = PATH_UNITS.flatMap((j) => UNITS[j].ls);
 
 /** All words a lesson introduces, particle included. */
 export const lessonWords = (l: Lesson): string[] => [...(l.w || []), ...(l.n || []), ...(l.p ? [l.p] : [])];

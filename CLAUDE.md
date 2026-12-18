@@ -15,7 +15,8 @@ Read this first. It records how work lands here and the lessons from every bug J
 - Lessons are toki pona only. The one exception is the English tour (`ui/Tour.tsx`, shown once, reopened from settings). Settings are English too. Nothing translates a word, except the tour's open example (open / start / first), which Joe approved.
 - Buttons are icon-first. A label shows once its pictured words have been answered right (`labelLearned`). The first screens and the previews that teach interface words always show their words (`<Bl show>`).
 - Gold on the path means done. The current lesson is coral. A review is blue.
-- Each unit has a review (`review-N`, mix 4) baked in midway, drilling earlier words weakest first. The faded-words review (`review-due`) still appears after a break, but never right before a baked-in one, and both start the 12-hour gap.
+- Each unit has a recap (`review-N`, mix 4, blue) baked in midway, drilling earlier words weakest first, and a learn lesson (`learn-N`, mix 5, purple) right before its checkpoint, drilling that unit's weakest words. Both only ask words actually met. The faded-words review (`review-due`) still appears after a break, but never right before a baked-in one. Clearing a recap or the faded-words review starts the 12-hour gap. Adding baked-in lessons needs a cutoff (`PATH_REVIEWS_SINCE`, `PATH_LEARN_SINCE`) so learners past them keep their place.
+- The path starts with a simple starter unit of easy picture words (`STARTER_UNIT`, first in `PATH_UNITS`). Until it's passed, the path shows only that unit (`isSimplePath`): no review buttons, stats or later units. Passing it opens the full path once, with a reveal. Units are reordered in `PATH_UNITS`, never in `UNITS`, because a unit's index is its id in saved events.
 - ROADMAP.md lists ideas that are not built yet. Don't build them without Joe saying so.
 
 ## Pitfalls (from Joe's bug reports)

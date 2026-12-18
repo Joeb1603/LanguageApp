@@ -300,6 +300,10 @@ function PathStep({ done, ok }: { done: Done; ok: boolean }) {
       <p>
         After the tour you'll see the path, your map of lessons. The coral circle is your next lesson.
       </p>
+      <p>
+        The first part is kept simple: just easy words with pictures, and only that part shows on the path. Pass its test
+        and the whole path opens up. The parts after it teach the words on the buttons.
+      </p>
       <div className="tdemo col">
         <Glow on={!ok}>
           <button className="node cu tnode" aria-label="next lesson" onClick={done}>
@@ -526,7 +530,15 @@ const STEPS: Step[] = [
           <span className="tico rv">
             <Icon n="redo" />
           </span>
-          A blue circle with this arrow is a review of words you're starting to forget. Do it first.
+          A blue circle with this arrow is a recap of words you've already met. Each part has one halfway through, and
+          another turns up if you've been away and words are fading.
+        </li>
+        <li>
+          <span className="tico">
+            <Icon n="sona" />
+            <Icon n="tgt" />
+          </span>
+          Just before each test there's a purple practice of that part's words you find hardest, so you go in ready.
         </li>
         <li>
           <span className="tico">

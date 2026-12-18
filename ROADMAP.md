@@ -57,6 +57,26 @@ Rework the units into three stages, bringing the most-used words in early:
 2. **Basic conversation words**: mi, sina, toki, jan, li, e, wile, ala.
 3. **Topics.**
 
+### Alternative pictures
+
+Meet each word with its current main picture first, then rotate in alternatives later. Mockup: `mockup/alt-pictures-mockup.jpg` in the project files.
+
+- **Intro card:** swipe, or tap the dots, to browse a word's alternative pictures.
+- **Words with several meanings** (for example open: open, start, first) keep a picture set per meaning, each with its own alternatives. Context sentences only use that meaning's set.
+- **Swap button:** a purple ↻ on questions swaps all the pictures.
+- **Hints** only appear on dotted words being read, never on the word being asked.
+- **Interface symbols** stay fixed.
+- **Tour additions:**
+  - An English "One word, many things" card. toki pona has about 120 words, so duck, owl and songbird are all waso.
+  - A step where you tap the ↻ swap button ("Not sure what a picture shows? Tap here for different pictures.").
+
+### Letter hints
+
+- In typing questions, ? reveals one letter per tap, and each letter lowers the credit for the answer.
+- Revealing every letter counts the same as today's ?.
+- The placement quiz keeps a plain ?.
+- Add a tour step for it.
+
 ## Phase 2: optional accounts and sync
 
 - Accounts stay optional. The app keeps working fully offline with no sign-in.

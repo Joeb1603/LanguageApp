@@ -1,4 +1,4 @@
-import { ALL_WORDS, PICTURED, UNITS, UNLOCK_STARS, currentLesson, barPercent, canReview, lesson, mastered } from '@toki/core';
+import { ALL_WORDS, PATH_UNITS, PICTURED, UNITS, UNLOCK_STARS, currentLesson, barPercent, canReview, lesson, mastered } from '@toki/core';
 import { Pic, Ppk, RawSvg, Scene, Svg100, Vg, Hsvg } from '../art/Art';
 import { BRAIN, D, TPB, VAR, WAVE } from '../art/pictures';
 import { Bl, Icon, PinB, Spk, Stars, SysIcon, Tp } from './common';
@@ -84,7 +84,7 @@ export function PlaceResults() {
         <div className="land" style={{ height: 40 }} />
       </div>
       <div className="body">
-        {UNITS.map((u, j) =>
+        {PATH_UNITS.map((j) => [UNITS[j], j] as const).map(([u, j]) =>
           j in R ? (
             <div key={j} className={`urow ${R[j] ? 'g' : 'rd'}`}>
               <Icon n={R[j] ? 'yes' : 'no'} />

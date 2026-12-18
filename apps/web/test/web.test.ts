@@ -191,14 +191,13 @@ describe('controller', () => {
     expect((await make([ev('telo')])).scr).toBe('path');
   });
 
-  it('new learners start with the intro, then the path', async () => {
+  it('new learners start with the starter unit, then the path', async () => {
     const c = await make();
     c.act({ type: 'ask' });
     c.act({ type: 'new' });
-    expect(c.run!.id).toBe('o-open');
+    expect(c.run!.id).toBe('nimi-open');
     finish(c);
     expect(c.scr).toBe('done');
-    expect(c.p.intro).toBe(true);
     c.act({ type: 'path' });
     expect(c.scr).toBe('path');
   });
@@ -206,20 +205,21 @@ describe('controller', () => {
   it('placement runs checkpoints until one fails and shows results', async () => {
     const c = await make();
     c.act({ type: 'test' });
-    expect(c.run!.id).toBe('test-1');
-    expect(c.run!.place).toBe(1);
+    // The starter unit's checkpoint comes first.
+    expect(c.run!.id).toBe('test-3');
+    expect(c.run!.place).toBe(3);
     const one = c.run;
     while (c.run === one) {
       answer(c);
       c.act({ type: 'go' });
     }
-    // unit 1 passed, so unit 2's checkpoint follows
-    expect(c.run!.id).toBe('test-2');
-    finish(c, 99); // unit 2 failed
+    // starter passed, so the next unit with a checkpoint (o open 1) follows
+    expect(c.run!.id).toBe('test-1');
+    finish(c, 99); // failed
     expect(c.scr).toBe('res');
-    expect(c.placeRes).toEqual({ 1: true, 2: false });
-    expect(c.p.done.has('o-tawa')).toBe(true);
-    expect(c.p.done.has('o-luka')).toBe(false);
+    expect(c.placeRes).toEqual({ 3: true, 1: false });
+    expect(c.p.done.has('moku')).toBe(true);
+    expect(c.p.done.has('o-tawa')).toBe(false);
   });
 
   it('missed words can be practised from the summary', async () => {

@@ -1,4 +1,4 @@
-import { LESSONS, ORDER, PICTURED, lessonWords } from './content';
+import { LESSONS, ORDER, PICTURED, STARTER_UNIT, UNITS, lessonWords, unitOf, type Lesson } from './content';
 import type { Progress } from './progress';
 import { fade, weakestFirst } from './strength';
 import { clean } from './text';
@@ -9,25 +9,51 @@ import { clean } from './text';
  */
 function passed(p: Progress): Set<string> {
   const out = new Set<string>();
+  const starter = new Set(UNITS[STARTER_UNIT].ls);
   let later = false;
+  // The starter unit used to come after the interface units. Lessons done there don't pass it,
+  // so a learner who hadn't reached it in the old order still gets it; only lessons after it
+  // in the old order (its own, and later units) do.
+  let laterOld = false;
   for (let i = ORDER.length - 1; i >= 0; i--) {
     const id = ORDER[i];
-    if (p.cleared.has(id) || later || reviewWaived(p, i)) out.add(id);
-    if (p.done.has(id)) later = true;
+    if (starter.has(id) ? laterOld : later) out.add(id);
+    if (p.done.has(id)) {
+      later = true;
+      if (starter.has(id) || unitOf(id) > STARTER_UNIT) laterOld = true;
+    }
+    if (p.cleared.has(id) || reviewWaived(p, i)) out.add(id);
   }
   return out;
 }
+
+/** The path shows only the starter unit until it's passed (all its lessons, test included). */
+export const isSimplePath = (p: Progress): boolean => {
+  const c = currentLesson(p);
+  if (c === null || !UNITS[STARTER_UNIT].ls.includes(c)) return false;
+  // Learners who reached the interface units before the starter unit moved first keep the
+  // full path (with the starter unit as their current lesson).
+  return !ORDER.some((id) => !UNITS[STARTER_UNIT].ls.includes(id) && !LESSONS.get(id)?.intro && p.done.has(id));
+};
 
 /** When reviews were baked into the path. Learners already past that point keep their place. */
 export const PATH_REVIEWS_SINCE = Date.UTC(2026, 11, 18, 9, 45);
 /** A baked-in review needs at least this many words to ask; with fewer it's skipped. */
 export const PATH_REVIEW_MIN = 3;
 
-/** A baked-in review the path doesn't wait for: its lesson was cleared before reviews existed, or there's too little to ask. */
+/** When learn lessons were baked in before each checkpoint. */
+export const PATH_LEARN_SINCE = Date.UTC(2026, 11, 18, 11, 0);
+
+/** A recap (mix 4) or learn lesson (mix 5) baked into the path. */
+export const isBakedReview = (L: Lesson | undefined): boolean => L?.mix === 4 || L?.mix === 5;
+
+/** A baked-in review the path doesn't wait for: its lesson was cleared before it existed, or there's too little to ask. */
 function reviewWaived(p: Progress, i: number): boolean {
-  if (LESSONS.get(ORDER[i])?.mix !== 4) return false;
+  const L = LESSONS.get(ORDER[i]);
+  if (!isBakedReview(L)) return false;
+  const since = L!.mix === 5 ? PATH_LEARN_SINCE : PATH_REVIEWS_SINCE;
   const before = ORDER[i - 1];
-  if (before && p.cleared.has(before) && (p.clearedAt[before] ?? 0) < PATH_REVIEWS_SINCE) return true;
+  if (before && p.cleared.has(before) && (p.clearedAt[before] ?? 0) < since) return true;
   return reviewPool(p, ORDER[i]).length < PATH_REVIEW_MIN;
 }
 
@@ -35,11 +61,16 @@ function reviewWaived(p: Progress, i: number): boolean {
 export const reviewOpenable = (p: Progress, id: string): boolean =>
   reviewPool(p, id).length >= PATH_REVIEW_MIN || knownWords(p).length > 0;
 
-/** Words a baked-in review can ask: from lessons before it, and actually met (answered at least once). */
+/**
+ * Words a baked-in review can ask, actually met (answered at least once): a recap takes them
+ * from every lesson before it, a learn lesson from its own unit's lessons.
+ */
 export function reviewPool(p: Progress, id: string): string[] {
-  const before = new Set(ORDER.slice(0, Math.max(0, ORDER.indexOf(id))));
+  const L0 = LESSONS.get(id);
+  let before = ORDER.slice(0, Math.max(0, ORDER.indexOf(id)));
+  if (L0?.mix === 5 && L0.unit !== undefined) before = before.filter((l) => UNITS[L0.unit!].ls.includes(l));
   const out = new Set<string>();
-  for (const l of before) {
+  for (const l of new Set(before)) {
     if (!p.done.has(l)) continue;
     const L = LESSONS.get(l);
     if (L && !L.mix && !L.prac) lessonWords(L).forEach((w) => PICTURED.has(w) && p.words[w] && out.add(w));
@@ -102,7 +133,7 @@ export const REVIEW_GAP = 12 * 60 * 60 * 1000;
 export const reviewDue = (p: Progress, now: number): boolean => {
   const c = currentLesson(p);
   // Not when the next thing on the path is already a review.
-  if (c === null || LESSONS.get(c)?.mix === 4) return false;
+  if (c === null || isBakedReview(LESSONS.get(c))) return false;
   return now - p.lastReview >= REVIEW_GAP && dueWords(p, now).length >= REVIEW_MIN;
 };
 
