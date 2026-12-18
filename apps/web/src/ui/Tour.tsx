@@ -5,13 +5,13 @@
  * shows how to put the app on the Home Screen. Tips sit next to what they point at, with an
  * arrow. After it, the app is toki pona only; the settings panel can show it again.
  */
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ph, type Step as LessonStep } from '@toki/core';
 import { AltCtx, Pic, PicBrowser, Svg100, Vg } from '../art/Art';
 import { D } from '../art/pictures';
 import { canSpeak, say } from '../speech';
-import { Icon, Lbl, Stars, SysIcon } from './common';
-import { AnswerRow, PinRow } from './Lesson';
+import { Icon, Stars, SysIcon } from './common';
+import { AnswerRow, Sheet, TypeCard } from './Lesson';
 import { HintCard } from './HintPop';
 import { useApp } from './context';
 
@@ -43,9 +43,13 @@ function WordStep({ done, ok }: { done: Done; ok: boolean }) {
       <p>In lessons, words with dots under them have a hint.</p>
       <div className="tdemo col">
         {/* The hint card as it looks in lessons, popping up above the word (Joe, 2026-12-18).
-            Its space is kept, so the word doesn't jump when it appears. */}
-        <div className={`pop tpop${ok ? '' : ' hide'}`} data-testid={ok ? 'tour-hint' : undefined} aria-hidden={!ok}>
-          <HintCard k="suno" demoPin={pin} />
+            The word starts near the top and slides down as the card opens, so both fit on a phone. */}
+        <div className={`tpopw${ok ? ' on' : ''}`} aria-hidden={!ok}>
+          <div>
+            <div className="pop tpop" data-testid={ok ? 'tour-hint' : undefined}>
+              <HintCard k="suno" demoPin={pin} />
+            </div>
+          </div>
         </div>
         <Glow on={!ok}>
           <button className="tword" aria-label="hint word" onClick={done}>
@@ -156,7 +160,9 @@ function PickStep({ done, ok }: { done: Done; ok: boolean }) {
         ))}
       </div>
       {sel && sel !== 'suno' && <Callout ok={false}>Not that one. You saw suno two steps ago.</Callout>}
-      {ok && <Callout ok>Right! In lessons the bottom of the screen turns green.</Callout>}
+      {/* The real answer panel, as it slides up in a lesson. */}
+      {ok && <Sheet st={{ t: 'pick', k: 'suno' } as LessonStep} demo={{ f: { ok: true, txt: 'suno', v: 'suno' } }} />}
+      {ok && <div className="tfb ok">Right! In a lesson this green panel slides up, then → takes you to the next question.</div>}
     </>
   );
 }
@@ -235,9 +241,8 @@ function TypeStep({ done, ok }: { done: Done; ok: boolean }) {
   return (
     <>
       <p>Some questions ask you to type the word for a picture.</p>
-      <div className="tpics small">
-        <Pic k="suno" />
-      </div>
+      {/* The real typing question, as in a lesson. */}
+      <TypeCard k="suno" />
       {/* The real typing box and buttons from a lesson. */}
       <form
         className={`act tf tact${!ok && v ? ' tglowchk' : ''}`}
@@ -301,9 +306,7 @@ export function LetterStep({ done, ok }: { done: Done; ok: boolean }) {
   return (
     <>
       <p>Stuck on a word you have to type? Tap ? and it fills in one letter at a time.</p>
-      <div className="tpics small">
-        <Pic k="kili" />
-      </div>
+      <TypeCard k="kili" />
       <form
         className={`act tf tact${hint === 'Now tap the yellow check button' ? ' tglowchk' : ''}`}
         onSubmit={(e) => {
@@ -352,14 +355,8 @@ export function PinStep({ done, ok }: { done: Done; ok: boolean }) {
   return (
     <>
       <p>After each answer, a panel shows the word with a 🎯 button. Struggling with a word? Tap 🎯 to mark it.</p>
-      <div className="sheet ok tsheet">
-        <h3>
-          <Icon n="yes" />
-          <Lbl t="pona!" />
-        </h3>
-        <div className={!ok ? 'tglowpin' : undefined}>
-          <PinRow st={{ t: 'pick', k: 'kili' } as LessonStep} demo={pin} />
-        </div>
+      <div className={!ok ? 'tglowpin' : undefined}>
+        <Sheet st={{ t: 'pick', k: 'kili' } as LessonStep} demo={{ f: { ok: true, txt: 'kili', v: 'kili' }, pin }} />
       </div>
       <Callout ok={ok}>
         {ok
@@ -438,7 +435,9 @@ export function TilesStep({ done, ok }: { done: Done; ok: boolean }) {
       </div>
       <div className="tdemo col">
         {hint && full && <Callout>{hint}</Callout>}
-        {fb === false && <Callout ok={false}>Wrong order: tap a block above to take it back.</Callout>}
+        {fb === false && (
+          <Callout ok={false}>{`Wrong order: tap ${words[arr[arr.findIndex((j, i) => j !== i)]]} in the line above to take it back`}</Callout>
+        )}
         {fb === 'idk' && <Callout>? shows you the answer: jan li moku. Build it and check.</Callout>}
         {ok && fb && <Callout ok>Right! The same check button is under every question.</Callout>}
       </div>
@@ -602,7 +601,7 @@ interface Step {
   skip?: () => boolean;
 }
 
-const STEPS: Step[] = [
+export const STEPS: Step[] = [
   {
     h: 'Welcome!',
     body: (
@@ -889,6 +888,38 @@ export function Tour() {
   const s = steps[i];
   const ok = done.has(i);
   const ready = !s.task || ok;
+  // Keep the newest hint bubble or feedback on screen: on a small phone a step's demo can push it
+  // below the bottom buttons (Joe, 2026-12-18). Only the step's own scroller moves.
+  const body = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const b = body.current;
+    if (!b) return;
+    let t = 0;
+    const check = () => {
+      const tips = [...b.querySelectorAll<HTMLElement>('.tcall, .tfb')].filter((x) => x.offsetParent);
+      const tip = tips[tips.length - 1];
+      if (!tip) return;
+      const over = tip.getBoundingClientRect().bottom + 12 - b.getBoundingClientRect().bottom;
+      // Not smooth: a smooth scroll was cancelled by the step's own entrance animation.
+      if (over > 0) b.scrollTop += over;
+    };
+    // At most one check per moment: some demos animate, so waiting for quiet could wait forever.
+    const later = () => {
+      if (t) return;
+      t = window.setTimeout(() => {
+        t = 0;
+        check();
+      }, 450);
+    };
+    later();
+    // New hints and feedback appear as the learner tries the step.
+    const mo = typeof MutationObserver === 'undefined' ? null : new MutationObserver(later);
+    mo?.observe(b, { childList: true, subtree: true, characterData: true });
+    return () => {
+      clearTimeout(t);
+      mo?.disconnect();
+    };
+  }, [i]);
   return (
     <div className="tour" lang="en">
       <div className="tbar">
@@ -904,7 +935,7 @@ export function Tour() {
         )}
       </div>
       {/* Keyed by step so each page starts scrolled to the top. */}
-      <div className="tbody" key={i}>
+      <div className="tbody" key={i} ref={body}>
         <h2>{s.h}</h2>
         {s.task ? s.task(() => setDone((d) => new Set(d).add(i)), ok) : s.body}
       </div>

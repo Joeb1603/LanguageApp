@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import appSrc from '../src/App.tsx?raw';
+import tourSrc from '../src/ui/Tour.tsx?raw';
 import { act as ract, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { PATH_UNITS, STARTER_UNIT, seeded } from '@toki/core';
 import { App } from '../src/App';
-import { BrowseStep, LetterStep, PinStep, SwapStep, TilesStep } from '../src/ui/Tour';
+import { STEPS, BrowseStep, LetterStep, PinStep, SwapStep, TilesStep } from '../src/ui/Tour';
 import { ALT } from '../src/art/alts';
 import { hasAlts } from '../src/art/Art';
 import { D } from '../src/art/pictures';
@@ -818,6 +819,46 @@ describe('getting started is all or nothing', () => {
     ract(() => ctl.act({ type: 'tourDone', then: 'new' }));
     expect(ctl.scr).toBe('les');
     expect(new Controller(store, seeded(1)).scr).toBe('path');
+  });
+});
+
+// Joe, 2026-12-18, many times over: tour demos must be the real lesson parts, shown, not described.
+describe('every hands-on tour step uses the real lesson parts', () => {
+  // A class from the real lesson screen that each hands-on step must contain.
+  const REAL: Record<string, string> = {
+    'Getting a hint': 'button.tword',
+    // Without speech on the device (as in tests) the step says so instead.
+    'Hearing a word': '.spk, .tsub',
+    'How to say it': '.tg',
+    'Choosing a picture': '.opt',
+    'Typing an answer': '.prompt + .card.tc .pbr',
+    'One letter at a time': '.prompt + .card.tc .pbr',
+    "When you don't know": '.btn.q',
+    'Marking a hard word': '.sheet .pin',
+    'Building a sentence': '.tile',
+    'Seeing the other pictures': '.pbr',
+    'Different pictures': '.swp',
+  };
+  const tasks = STEPS.filter((s) => s.task);
+  it('every task step is listed here, so a new one gets checked', () => {
+    for (const s of tasks) if (s.h !== 'The path') expect(Object.keys(REAL)).toContain(s.h);
+  });
+  for (const [h, sel] of Object.entries(REAL)) {
+    it(h, async () => {
+      const ctl = new Controller(await ProgressStore.open(new MemoryStorage()), seeded(1));
+      const st = STEPS.find((s) => s.h === h)!;
+      render(<AppContext.Provider value={ctl}>{st.task!(() => undefined, false)}</AppContext.Provider>);
+      expect(document.querySelector(sel)).toBeTruthy();
+    });
+  }
+  it('a right answer shows the real green answer panel', async () => {
+    const ctl = new Controller(await ProgressStore.open(new MemoryStorage()), seeded(1));
+    const st = STEPS.find((s) => s.h === 'Choosing a picture')!;
+    render(<AppContext.Provider value={ctl}>{st.task!(() => undefined, true)}</AppContext.Provider>);
+    expect(document.querySelector('.sheet.ok .ans.okw')).toBeTruthy();
+  });
+  it('no lone pictures standing in for a lesson screen', () => {
+    expect(tourSrc).not.toContain('tpics small');
   });
 });
 

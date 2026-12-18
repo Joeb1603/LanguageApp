@@ -310,3 +310,9 @@ aside,aside.open{display:none}aside.open .x{display:grid;position:sticky;top:0;m
 .tbrowse{display:flex;flex-direction:column;align-items:center;gap:8px}.tbrowse .card.tpb{width:220px;padding:10px}.tpb.tarr .pba.r{animation:tglow 1.4s ease-in-out infinite;border-radius:50%}
 .sheet.tsheet{position:static;border-radius:20px;margin:12px 0;animation:none}.tglowpin .pin{animation:tglow 1.4s ease-in-out infinite}
 .tans{display:flex;flex-direction:column;gap:12px;margin:10px 0}.tans .btn{flex-direction:column;align-items:flex-start;text-align:left;gap:2px;padding:14px 18px}.tans .btn b{font:700 22px Fredoka,sans-serif}.tans .btn small{font:600 15px Nunito,sans-serif;opacity:.95}
+.tpopw{display:grid;grid-template-rows:0fr;width:100%;transition:grid-template-rows .45s cubic-bezier(.2,.9,.3,1)}.tpopw>div{overflow:hidden;min-height:0;display:flex;justify-content:center}.tpopw.on{grid-template-rows:1fr}.tpopw .pop.tpop{animation:none;margin:4px 0 14px}.tpopw:not(.on) .pop.tpop{visibility:hidden}
+@media (prefers-reduced-motion:reduce){.tpopw{transition:none}}
+/* Contrast (Joe, 2026-12-18): these light or coloured backgrounds inherited the near-white ink in dark mode. */
+.tag.rv,.go.sk,.go.rv,.tfb.ok,.tcell,.tkey{color:#2a1636}.tkey{background:#e9f3ff;border-color:#b9d3f0}
+
+.tico.strs{background:#2a1636}

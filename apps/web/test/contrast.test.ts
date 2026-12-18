@@ -1,0 +1,92 @@
+// Contrast check for the stylesheet (Joe, 2026-12-18: white text on pale chips, twice).
+// Every rule that paints a solid background is checked against its text colour, in light and dark:
+// the colour it sets, or else the page's ink it would inherit. Light backgrounds must set their own text colour.
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+
+const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+
+type Theme = 0 | 1; // 0 light, 1 dark
+const vars: Record<string, [string, string]> = {};
+for (const m of css.matchAll(/--([\w-]+):(light-dark\((#[0-9a-f]{3,6}),(#[0-9a-f]{3,6})\)|#[0-9a-f]{3,6})/gi)) {
+  vars[m[1]] = m[3] ? [m[3], m[4]] : [m[2], m[2]];
+}
+
+function hex(v: string, th: Theme): string | null {
+  v = v.trim().replace(/\s*!important$/, '');
+  const lv = v.match(/^light-dark\((#[0-9a-f]{3,6}),\s*(#[0-9a-f]{3,6})\)$/i);
+  if (lv) return lv[th + 1];
+  const vr = v.match(/^var\(--([\w-]+)\)$/);
+  if (vr) return vars[vr[1]]?.[th] ?? null;
+  return /^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(v) ? v : null;
+}
+
+function lum(h: string): number {
+  let s = h.slice(1);
+  if (s.length === 3) s = [...s].map((c) => c + c).join('');
+  const [r, g, b] = [0, 2, 4].map((i) => {
+    const c = parseInt(s.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+const ratio = (a: string, b: string) => {
+  const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
+  return (x + 0.05) / (y + 0.05);
+};
+
+/** Top-level rules (inside @media too), as [selector, declarations]. */
+function rules(): [string, Record<string, string>][] {
+  const out: [string, Record<string, string>][] = [];
+  for (const m of css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}@]+)\{([^{}]*)\}/g)) {
+    const d: Record<string, string> = {};
+    for (const part of m[2].split(';')) {
+      const i = part.indexOf(':');
+      if (i > 0) d[part.slice(0, i).trim()] = part.slice(i + 1).trim();
+    }
+    out.push([m[1].trim(), d]);
+  }
+  return out;
+}
+
+/**
+ * Backgrounds that never hold text (bars, dots, rings, picture tiles), so inheriting the ink is fine.
+ * Anything with words or icons in it must not be listed here: give it its own colour instead.
+ */
+const NO_TEXT = new Set([
+  '.prog i', '.dots i.y', '.dots i.n', '.dots i.c', '.ur>.pic', '.pop .hv', '.card', '.sb', '.sb i', '.sb.m i',
+  '.sbar i.g', '.sbar b', '.mg', '.chip .vg', '.mbar', '.opt', '.gw .pic,.gw .sp', '.chip .pic', '.node.dn .ring',
+  '.node.cu .ring', '.node.lt .ring,.node.lk .ring', '.node.sk .ring', '.node.rv .ring', '.tdots span.dn',
+  '.tdots span.on', '.node.rvp.lt .ring,.node.rvp.cu .ring', '.uprog i', '.node.lnp.lt .ring,.node.lnp.cu .ring',
+  '.pbd i.on', '.tmeet .pic', '.res.g .bdg .ic',
+]);
+
+describe('stylesheet contrast', () => {
+  it('text on every solid background is readable in light and dark', () => {
+    const all = rules();
+    // A selector's text colour can be set in another rule for the same selector (the last one wins).
+    const colorOf = (sel: string) =>
+      all.filter(([s, d]) => d.color && (s === sel || s.split(',').map((x) => x.trim()).includes(sel))).pop()?.[1].color;
+    const bad: string[] = [];
+    for (const [sel, d] of all) {
+      const bgv = d['background-color'] ?? d.background;
+      if (!bgv || sel.startsWith(':root') || sel.includes('::')) continue;
+      // ...or by a less specific rule for the same element (.btn.mixc for .btn.mixc.wk).
+      let own: string | undefined = d.color ?? colorOf(sel);
+      for (let base = sel; !own && /^(\.[\w-]+){2,}$/.test(base); ) {
+        base = base.replace(/\.[\w-]+$/, '');
+        own = colorOf(base);
+      }
+      // A colour set on purpose next to the background is a design choice; the bug is inheriting the ink.
+      if (own || NO_TEXT.has(sel)) continue;
+      const cv = 'var(--ink)';
+      for (const th of [0, 1] as Theme[]) {
+        const bg = hex(bgv, th);
+        const fg = hex(cv, th);
+        if (!bg || !fg) continue;
+        if (ratio(bg, fg) < 3) bad.push(`${sel} (${th ? 'dark' : 'light'}): ${fg} on ${bg}`);
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+});

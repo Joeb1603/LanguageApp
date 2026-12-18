@@ -71,3 +71,8 @@ async function main() {
 }
 
 main();
+
+if (import.meta.env.DEV) {
+  // Screen audit for checking changes in the browser (see CLAUDE.md, "Before a PR").
+  void import('./dev/audit').then(({ audit }) => Object.assign(window, { __audit: audit }));
+}
