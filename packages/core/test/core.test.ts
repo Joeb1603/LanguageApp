@@ -577,7 +577,7 @@ describe('lesson steps', () => {
           if (st.t === 'pick') {
             expect(st.o).toContain(st.k);
             expect(new Set(st.o).size).toBe(st.o.length);
-            expect(st.o.length).toBe(4);
+            expect(st.o.length).toBeGreaterThanOrEqual(3); // fewer than 4 while few words are met
             st.o.forEach((k) => expect(PICTURED.has(k), k).toBe(true));
           }
           if (st.t === 'pickS') expect(st.o).toContain(st.s);
@@ -932,5 +932,36 @@ describe('play-through fixes', () => {
       applyEvent(p, { type: 'answer', t: T0, lesson: 'x', step: 'type', word: w, ok: true, typed: true, expected: w, given: w });
     expect(currentLesson(p)).toBeNull();
     expect(reviewDue(p, T0 + 200 * DAY)).toBe(true);
+  });
+});
+
+// Joe, 2026-12-18: waso showed up in the first lesson (a wrong choice, never taught) and wasn't on its end screen.
+describe('words in a lesson', () => {
+  it("the first lesson's choices are only its own words", () => {
+    for (let n = 1; n < 20; n++) {
+      const run = new LessonRun(lesson('nimi-open'), emptyProgress(), seeded(n), T0);
+      for (const st of run.steps) if (st.t === 'pick') for (const o of st.o) expect(['suno', 'telo', 'jan']).toContain(o);
+    }
+  });
+  it('later choices are words already met', () => {
+    const p = emptyProgress();
+    play(new LessonRun(lesson('nimi-open'), p, seeded(1), T0), p, () => true);
+    const run = new LessonRun(lesson('moku'), p, seeded(2), T0);
+    for (const st of run.steps) if (st.t === 'pick') for (const o of st.o) expect(['suno', 'telo', 'jan', 'moku', 'kili', 'soweli']).toContain(o);
+  });
+  it('the end screen lists every word asked, older ones mixed in included', () => {
+    const p = emptyProgress();
+    for (const id of ['nimi-open', 'moku']) play(new LessonRun(lesson(id), p, seeded(1), T0), p, () => true);
+    const run = new LessonRun(lesson('ma'), p, seeded(3), T0);
+    const asked = new Set<string>();
+    let guard = 0;
+    while (!run.finished && ++guard < 500) {
+      const st = run.step!;
+      if (st.t === 'pick') (asked.add(st.k), run.answer('opt', st.k, T0));
+      else if (st.t === 'type') (asked.add(st.a), run.answer('chk', st.a, T0));
+      else run.answer('idk', '', T0);
+      run.next();
+    }
+    for (const w of asked) expect(run.seen).toContain(w);
   });
 });

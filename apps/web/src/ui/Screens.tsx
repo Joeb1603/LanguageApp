@@ -321,8 +321,10 @@ export function Done() {
   const r = run!;
   if (r.lesson.chk) return <TestDone />;
   const W = r.lesson.w || r.lesson.n || [];
-  const bad = W.filter((w) => r.bad.has(w));
-  const good = W.filter((w) => !r.bad.has(w));
+  // Every word asked, the lesson's own first, then older ones mixed in (Joe, 2026-12-18: waso was left out).
+  const all = [...W, ...r.seen.filter((w) => !W.includes(w))];
+  const bad = all.filter((w) => r.bad.has(w));
+  const good = all.filter((w) => !r.bad.has(w));
   // A course lesson with too few stars to open the next one: offer it again, and say why.
   const low = !r.lesson.prac && r.stars > 0 && r.stars < UNLOCK_STARS && currentLesson(p) === r.id;
   // The shuffle and weakest-words rounds can go again straight away, with fresh words.

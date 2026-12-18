@@ -5,7 +5,8 @@
 html,body,#root{height:100%;margin:0}
 body{background:var(--sky);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow:hidden}
 button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
-button:focus-visible,input:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+/* Blue, never coral (coral means wrong: Joe saw the green panel's → ringed in red after Enter). Phones get none: the ring is for keyboard users on a computer. */
+@media (hover:hover){button:focus-visible,input:focus-visible{outline:3px solid var(--sky);outline-offset:2px}}
 .stage{height:100%;display:flex;align-items:center;justify-content:center;gap:48px;padding:24px}
 #app{width:400px;height:min(860px,100%);background:var(--bg);border-radius:36px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 30px 60px -20px rgba(20,10,40,.45);position:relative}
 aside{width:340px;color:var(--hd);font-size:16px}

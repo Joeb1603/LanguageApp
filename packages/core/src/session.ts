@@ -61,6 +61,8 @@ export class LessonRun {
   bad = new Set<string>();
   /** Any question has been asked. */
   asked = false;
+  /** Every word asked, in order: the lesson's own and any older ones mixed in (Joe, 2026-12-18: waso was asked but missing at the end). */
+  seen: string[] = [];
   /** First-try misses. */
   nmiss = 0;
   /** Checkpoint tallies. */
@@ -173,11 +175,11 @@ export class LessonRun {
     };
     this.asked = true;
     if (ok !== true && !st.re) this.nmiss++;
-    if (ok !== true) {
-      const LW = this.lesson.w || this.lesson.n || [];
-      const s = st.t === 'build' || st.t === 'pickS' ? st.s : '';
-      (wk ? [wk] : s.split(' ').filter((x) => LW.includes(x))).forEach((x) => this.bad.add(x));
-    }
+    const LW = this.lesson.w || this.lesson.n || [];
+    const s = st.t === 'build' || st.t === 'pickS' ? st.s : '';
+    const asked = wk ? [wk] : s.split(' ').filter((x) => LW.includes(x));
+    asked.forEach((x) => !this.seen.includes(x) && this.seen.push(x));
+    if (ok !== true) asked.forEach((x) => this.bad.add(x));
     this.fb = { ok, txt, v };
 
     if (this.lesson.chk) {

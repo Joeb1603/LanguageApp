@@ -95,3 +95,5 @@ Joe found the same kinds of mistakes again and again on 2026-12-18. Each line be
 50. **Claims the app can't keep.** The Home Screen step said progress carries over; on iPhone a Home Screen web app has its own storage.
 51. **A tour promise the demo didn't keep.** The typing step said "you'll hear the word too", but tour demos never spoke. Tour demos read answers out like lessons (`useSpeak`: from the tap, which iPhones need, and respecting mute), and a test checks it.
 52. **A guided step that let you do anything.** The tour's sentence step took the blocks in any order, and its tips sat apart from them. Guided steps enable only the next block, with its tip right under it (`BuildTiles` `guide`).
+53. **A choice the learner was never taught.** waso showed in the first lesson as a wrong picture choice, then wasn't on the end screen. Wrong choices are words already met (`knownWords`), and the end screen lists every word asked (`LessonRun.seen`).
+54. **A red focus ring.** After Enter, the green panel's → was ringed in coral, which reads as wrong. Focus rings are blue, on computers only; a test keeps coral out of `:focus` rules.

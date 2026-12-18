@@ -115,10 +115,21 @@ export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number): { le
   }
 
   const W = L.w || L.n || [];
+  // Wrong choices are words the learner has met, never new ones (Joe, 2026-12-18: an unlearned waso showed up
+  // as a choice in the first lesson, then wasn't on its end screen). With few words met, there are fewer choices.
+  const met = new Set(knownWords(p));
   const pk = (k: string): Step => ({
     t: 'pick',
     k,
-    o: sh([k, ...sh(W.filter((x) => x !== k)).slice(0, 2), ...sh(NOUN.filter((x) => !W.includes(x)))].slice(0, 4)),
+    o: sh(
+      [
+        k,
+        ...sh(W.filter((x) => x !== k)).slice(0, 2),
+        ...sh(NOUN.filter((x) => !W.includes(x) && met.has(x))),
+        // Never fewer than three choices: only then a word not met yet.
+        ...sh(NOUN.filter((x) => !W.includes(x) && !met.has(x))),
+      ].slice(0, Math.max(3, Math.min(4, 1 + Math.min(2, W.length - 1) + NOUN.filter((x) => !W.includes(x) && met.has(x)).length))),
+    ),
   });
   const redo = !L.intro && p.done.has(L.id);
   // Words are shown first, except on a redo, in practice, or for unit 0 lessons after the intro.
