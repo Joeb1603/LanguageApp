@@ -56,6 +56,27 @@ describe('app screens render', () => {
     expect(ctl.run!.id).toBe('nimi-open');
   });
 
+  it('explains how to move Safari progress to the iPhone Home Screen app', async () => {
+    const storage = Object.getOwnPropertyDescriptor(navigator, 'storage');
+    Object.defineProperty(navigator, 'storage', {
+      configurable: true,
+      value: { persisted: async () => false },
+    });
+    try {
+      const ctl = await setup();
+      ract(() => ctl.act({ type: 'notes' }));
+      await screen.findByText(/so export a backup now and then\./);
+      const notes = document.querySelector('#notes.open')!;
+      const copy = notes.textContent!.replace(/\s+/g, ' ');
+      expect(copy).not.toContain('or add the app to your Home Screen');
+      expect(copy).toContain('Tap Export in Safari, then open the Home Screen app and tap Import in Settings.');
+      expect(copy).toContain('Import replaces any progress already in the Home Screen app.');
+    } finally {
+      if (storage) Object.defineProperty(navigator, 'storage', storage);
+      else Reflect.deleteProperty(navigator, 'storage');
+    }
+  });
+
   it('the placement test can be taken later from settings', async () => {
     const ctl = await setup();
     ract(() => ctl.act({ type: 'notes' }));

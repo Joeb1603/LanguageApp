@@ -84,12 +84,15 @@ export function Settings({ open }: { open: boolean }) {
       <ol>
         <li>
           <b>Your progress</b> is saved on this device only, as a history of your answers. No account is needed.
-          {info.persisted === false && ' Your browser may clear it if space runs low, so export a backup now and then, or add the app to your Home Screen.'}
+          {info.persisted === false && ' Your browser may clear it if space runs low, so export a backup now and then.'}
           {info.persisted === true && ' Your browser has agreed to keep it.'}
         </li>
         <li>
-          <b>Backups.</b> Export saves a file with your whole history. Import replaces the progress on this device with a backup, for example
-          from another device.
+          <b>Backups.</b> Export saves a backup of your whole history. Import restores a backup instead of merging it with existing progress.
+        </li>
+        <li>
+          <b>Moving from Safari to the Home Screen app on iPhone?</b> Your progress stays in Safari unless you move it. Tap <b>Export</b> in
+          Safari, then open the Home Screen app and tap <b>Import</b> in Settings. Import replaces any progress already in the Home Screen app.
         </li>
         <li>
           <b>Tap any underlined word</b> for a picture hint and its sound. On buttons, press and hold.
