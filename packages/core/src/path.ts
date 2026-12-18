@@ -31,6 +31,10 @@ function reviewWaived(p: Progress, i: number): boolean {
   return reviewPool(p, ORDER[i]).length < PATH_REVIEW_MIN;
 }
 
+/** A baked-in review has something to ask: met words before it, or failing that any known words. */
+export const reviewOpenable = (p: Progress, id: string): boolean =>
+  reviewPool(p, id).length >= PATH_REVIEW_MIN || knownWords(p).length > 0;
+
 /** Words a baked-in review can ask: from lessons before it, and actually met (answered at least once). */
 export function reviewPool(p: Progress, id: string): string[] {
   const before = new Set(ORDER.slice(0, Math.max(0, ORDER.indexOf(id))));

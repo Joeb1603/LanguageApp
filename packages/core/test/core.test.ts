@@ -3,7 +3,7 @@ import {
   ALL_WORDS, DAY, LESSONS, LessonRun, MIX_ID, NOUN, ORDER, PH, PICTURED, PRAC_ID, UNITS, WEAK_ID,
   applyEvent, barPercent, buildSteps, canReview, currentLesson, emptyProgress, full, isLocked, isProgressEvent,
   knownWords, lesson, lessonWords, mastered, norm, ph, recordAnswer, replay, sceneOf, seeded, shuffle, starsFor,
-  labelLearned, isQuestion, veryWeak, PATH_REVIEWS_SINCE, PLACE_STOP, strength, testOf, typeStep, unitStars, weakestFirst, UNLOCK_STARS, REVIEW_MIN, DUE_ID, dueWords, reviewDue, type Progress, type ProgressEvent, type Step,
+  labelLearned, isQuestion, veryWeak, PATH_REVIEWS_SINCE, reviewOpenable, PLACE_STOP, strength, testOf, typeStep, unitStars, weakestFirst, UNLOCK_STARS, REVIEW_MIN, DUE_ID, dueWords, reviewDue, type Progress, type ProgressEvent, type Step,
 } from '../src';
 
 const T0 = Date.UTC(2026, 0, 1);
@@ -435,6 +435,13 @@ describe('path', () => {
     const q = emptyProgress();
     applyEvent(q, { type: 'unitPassed', t: N, unit: 1, stars: {} });
     expect(currentLesson(q)).not.toBe('review-2');
+    // With nothing known at all it has nothing to ask, and the path shows it as not openable.
+    expect(reviewOpenable(q, 'review-2')).toBe(false);
+    // Once some words are known, opened anyway, it asks those.
+    for (const w of ['tawa', 'lukin'])
+      applyEvent(q, { type: 'answer', t: N, lesson: 'test-1', step: 'type', word: w, ok: true, typed: true, expected: w, given: w });
+    expect(reviewOpenable(q, 'review-2')).toBe(true);
+    expect(buildSteps(lesson('review-2'), q, seeded(3), N).steps.length).toBeGreaterThan(0);
   });
   it('needs two stars to open the next lesson', () => {
     const p = emptyProgress();

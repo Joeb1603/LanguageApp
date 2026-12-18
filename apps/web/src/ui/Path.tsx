@@ -1,5 +1,5 @@
 import {
-  DUE_ID, LOCKED_UNIT, PASS_MARK, UNITS, barPercent, canReview, currentLesson, isLocked, knownWords, lesson, mastered, testOf,
+  DUE_ID, LOCKED_UNIT, PASS_MARK, UNITS, barPercent, canReview, currentLesson, reviewOpenable, isLocked, knownWords, lesson, mastered, testOf,
   weakestFirst,
   type Lesson,
 } from '@toki/core';
@@ -45,7 +45,8 @@ function Node({ id, skip }: { id: string; skip?: boolean }) {
     );
   const c = currentLesson(p);
   // While a review is due, the next new lesson waits behind it.
-  if (isLocked(id, p) || (id === c && ctl.needsReview()))
+  // A review with nothing to ask yet (placed past it by a test) can't be opened.
+  if (isLocked(id, p) || (id === c && ctl.needsReview()) || (L.mix === 4 && !reviewOpenable(p, id)))
     return (
       <div className="node lk">
         <div className="ring">
