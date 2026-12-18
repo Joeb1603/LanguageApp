@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { PATH_UNITS, UNITS, currentLesson, full, isSimplePath, ORDER } from '@toki/core';
+import { PATH_UNITS, UNITS, currentLesson, full, ORDER } from '@toki/core';
 import type { Controller } from './controller';
 import { say, stopSpeaking, canSpeak } from './speech';
 import { AppContext } from './ui/context';
@@ -82,8 +82,9 @@ export function App({ ctl }: { ctl: Controller }) {
       const k = c ?? ORDER[ORDER.length - 1];
       const u = UNITS.findIndex((x) => x.ls.includes(k));
       const el = app.current?.querySelector(`[data-u="${u}"]`);
-      // Not when the path has just opened up: its reveal sits at the top.
-      if (el && u !== PATH_UNITS[0] && !(ctl.simpleAtOpen && !isSimplePath(p))) el.scrollIntoView({ block: 'start' });
+      // Not on the visit that shows the path opening up: its reveal sits at the top.
+      if (ctl.revealing) ctl.revealing = false;
+      else if (el && u !== PATH_UNITS[0]) el.scrollIntoView({ block: 'start' });
     }
     lastScr.current = ctl.scr;
   });

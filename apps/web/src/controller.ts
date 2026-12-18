@@ -38,6 +38,8 @@ export class Controller {
   knownAtOpen = new Set<string>();
   /** The path was the simple starter-unit path when this progress loaded (see the reveal in Path). */
   simpleAtOpen = false;
+  /** The path on screen is showing its one-time reveal (so it isn't scrolled away). */
+  revealing = false;
   private snapshotKnown() {
     this.simpleAtOpen = isSimplePath(this.p);
     this.knownAtOpen = new Set(Object.keys(this.p.words).filter((w) => (this.p.words[w]?.r ?? 0) > 0));

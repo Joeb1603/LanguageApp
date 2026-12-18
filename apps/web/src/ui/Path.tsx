@@ -226,7 +226,7 @@ const REVEAL_KEY = 'toki-pona-path-open';
  * The path stays simple (the starter unit only) until the starter unit is passed. Passing it
  * opens the whole path, once, with a small reveal.
  */
-function useReveal(simple: boolean, simpleAtOpen: boolean): boolean {
+function useReveal(simple: boolean, ctl: { simpleAtOpen: boolean; revealing: boolean }): boolean {
   const [show] = useState(() => {
     if (simple) return false;
     try {
@@ -234,7 +234,8 @@ function useReveal(simple: boolean, simpleAtOpen: boolean): boolean {
     } catch {
       return false;
     }
-    return simpleAtOpen;
+    ctl.revealing = ctl.simpleAtOpen;
+    return ctl.simpleAtOpen;
   });
   useEffect(() => {
     if (simple) return;
@@ -252,7 +253,7 @@ export function PathScreen() {
   const c = currentLesson(p);
   const due = ctl.needsReview();
   const simple = isSimplePath(p);
-  const reveal = useReveal(simple, ctl.simpleAtOpen);
+  const reveal = useReveal(simple, ctl);
   const shown = simple ? [0] : PATH_UNITS.map((_, k) => k);
   // The unit in view, for the pinned banner: the last one whose top has scrolled past the banner.
   const col = useRef<HTMLDivElement>(null);
