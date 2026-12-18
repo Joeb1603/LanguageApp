@@ -302,3 +302,4 @@ aside,aside.open{display:none}aside.open .x{display:grid;position:sticky;top:0;m
 .tq1{margin-top:16px;font-size:19px}
 .ans.okw{display:flex;align-items:center;gap:10px;font:700 26px Fredoka,sans-serif}
 .tlist+.tsub{margin-top:14px}
+.pcol>.mixrow{top:0;z-index:6;margin:0 0 8px}.pcol>.ubar{top:var(--mixh,0px)}

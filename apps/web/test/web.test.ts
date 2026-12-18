@@ -232,7 +232,7 @@ describe('controller', () => {
       answer(c);
       c.act({ type: 'go' });
     }
-    // starter passed, so the next unit with a checkpoint (o open 1) follows
+    // starter passed, so the next unit with a checkpoint (o tawa) follows
     expect(c.run!.id).toBe('test-1');
     finish(c, 99); // failed
     expect(c.scr).toBe('res');

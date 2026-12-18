@@ -742,7 +742,7 @@ function FirstQuestion() {
 export function Tour() {
   const { act, ctl } = useApp();
   const [steps] = useState(() => STEPS.filter((s) => !s.skip?.()));
-  const [i, setI] = useState(0);
+  const [i, setI] = useState(() => (ctl.tourAtEnd ? steps.length - 1 : 0));
   const [done, setDone] = useState<Set<number>>(new Set());
   const last = i === steps.length - 1;
   const s = steps[i];
@@ -757,7 +757,7 @@ export function Tour() {
           ))}
         </div>
         {!last && (
-          <button className="tskip" onClick={() => act({ type: 'tourDone' })}>
+          <button className="tskip" onClick={() => (ctl.tourFirstRun ? setI(steps.length - 1) : act({ type: 'tourDone' }))}>
             Skip tour
           </button>
         )}

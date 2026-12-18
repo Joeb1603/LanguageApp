@@ -7,8 +7,8 @@ export type Screen = 'home' | 'ask' | 'res' | 'path' | 'les' | 'ov' | 'stats' | 
 
 export type Action =
   | { type: 'home' | 'ask' | 'path' | 'stats' | 'notes' }
-  /** Show the English tour. */
-  | { type: 'tour' }
+  /** Show the English tour; at 'end' opens it at its last step, the start question. */
+  | { type: 'tour'; at?: 'end' }
   /** Finish or skip the tour. On a first run its last step asks, in English, whether you've learned
    *  any toki pona: then goes on to the toki pona question (ask) or the first lesson (new). */
   | { type: 'tourDone'; then?: 'ask' | 'new' }
@@ -49,10 +49,12 @@ export class Controller {
   }
   /** Where the tour returns to. */
   private tourBack: Screen = 'home';
-  /** The tour was opened from the welcome screen by someone who hasn't started: it ends by asking where to start. */
+  /** Someone who hasn't started yet: the tour ends by asking, in English, where to start. */
   get tourFirstRun(): boolean {
-    return this.tourBack === 'home' && !this.p.started;
+    return !this.p.started;
   }
+  /** Open the tour at its last step (the start question), not its first. */
+  tourAtEnd = false;
   /** Placement results per unit index. */
   placeRes: Record<number, boolean> = {};
   version = 0;
@@ -146,6 +148,7 @@ export class Controller {
       case 'tour':
         this.notes = false;
         this.tourBack = this.scr === 'tour' ? this.tourBack : this.scr;
+        this.tourAtEnd = a.at === 'end';
         this.scr = 'tour';
         break;
       case 'tourDone':

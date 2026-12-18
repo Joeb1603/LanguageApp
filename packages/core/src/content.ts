@@ -86,8 +86,8 @@ const BASE: Lesson[] = [
 
 const BASE_UNITS: Unit[] = [
   { t: 'o open', ls: ['o-open'], nt: true },
-  { t: 'o open 1', ls: ['o-tawa', 'pona-ala'] },
-  { t: 'o open 2', ls: ['o-luka', 'o-pana'] },
+  { t: 'o tawa', ls: ['o-tawa', 'pona-ala'] },
+  { t: 'o luka o pana', ls: ['o-luka', 'o-pana'] },
   { t: 'nimi open', ls: ['nimi-open', 'moku', 'ma'] },
   { t: 'ijo li seme', ls: ['li', 'suli-lili', 'pona-ike'] },
   { t: 'pali e ijo', ls: ['e', 'lukin', 'mi-sina'] },

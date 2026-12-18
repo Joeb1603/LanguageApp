@@ -11,7 +11,7 @@ const Sun = () => (
 );
 
 export function Home() {
-  const { act } = useApp();
+  const { act, p } = useApp();
   return (
     <>
       <div className="hero tall">
@@ -31,7 +31,8 @@ export function Home() {
         </div>
       </div>
       <div className="act">
-        <button className="btn" onClick={() => act({ type: 'ask' })}>
+        {/* No English outside the tour: someone who hasn't started answers the start question there. */}
+        <button className="btn" onClick={() => act(p.started ? { type: 'ask' } : { type: 'tour', at: 'end' })}>
           <Bl show i="wave" t="toki!" />
         </button>
       </div>
