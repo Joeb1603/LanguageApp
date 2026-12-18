@@ -300,6 +300,6 @@ describe('tour icon tiles', () => {
     expect(tour).toContain('tico wk');
   });
   it('describe the English first question, not the old toki pona one', () => {
-    expect(tour).toContain("if you've learned any toki pona before");
+    expect(tour).toContain('Have you learned any toki pona before?');
   });
 });

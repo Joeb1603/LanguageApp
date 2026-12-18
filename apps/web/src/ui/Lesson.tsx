@@ -117,6 +117,13 @@ function Sheet({ st }: { st: Step }) {
         <Icon n={f.ok === true ? 'yes' : f.ok === false ? 'no' : 'bulb'} />
         <Tp t={h} />
       </h3>
+      {/* Joe, 2026-12-18: say the right answer again when you get it right too, with its hint and sound line. */}
+      {f.ok === true && f.txt && (
+        <div className="ans okw">
+          <Tp t={f.txt} />
+          <Spk t={f.txt} />
+        </div>
+      )}
       {f.ok !== true &&
         (cmp || (
           <div className="ans">

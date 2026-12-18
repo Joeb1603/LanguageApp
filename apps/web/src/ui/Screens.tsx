@@ -31,39 +31,8 @@ export function Home() {
         </div>
       </div>
       <div className="act">
-        <button className="btn" onClick={() => act({ type: 'first' })}>
+        <button className="btn" onClick={() => act({ type: 'ask' })}>
           <Bl show i="wave" t="toki!" />
-        </button>
-      </div>
-    </>
-  );
-}
-
-/**
- * Asked in English, so nobody new to toki pona meets a toki pona question first. New learners
- * go straight to the first simple lesson; others get the toki pona question and placement.
- */
-export function First() {
-  const { act } = useApp();
-  return (
-    <>
-      <div className="bar">
-        <button className="ib" aria-label="back" onClick={() => act({ type: 'home' })}>
-          <Icon n="back" />
-        </button>
-      </div>
-      <div className="body cen">
-        <div className="card ask">
-          <RawSvg html={TPB} />
-        </div>
-        <p className="sent en">Have you learned any toki pona before?</p>
-      </div>
-      <div className="act">
-        <button className="btn yes" onClick={() => act({ type: 'ask' })}>
-          Yes
-        </button>
-        <button className="btn no" onClick={() => act({ type: 'new' })}>
-          No, I'm new
         </button>
       </div>
     </>

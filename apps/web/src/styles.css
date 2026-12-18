@@ -298,3 +298,7 @@ aside,aside.open{display:none}aside.open .x{display:grid;position:sticky;top:0;m
 .tico.no{background:#ff5a5f;color:#fff}
 .tico.rv{color:#1f78d6}
 .uprw{flex:none;display:flex;align-items:center;gap:8px}.uprw .uprog{width:56px;height:12px;background:rgba(0,0,0,.25)}.ucnt{font:700 16px Fredoka,sans-serif;min-width:30px;text-align:right}.bar .bsp{flex:1}
+.tmean{display:block;font-size:13px;color:var(--mut);margin-top:2px}
+.tq1{margin-top:16px;font-size:19px}
+.ans.okw{display:flex;align-items:center;gap:10px;font:700 26px Fredoka,sans-serif}
+.tlist+.tsub{margin-top:14px}

@@ -269,14 +269,27 @@ function IdkStep({ done, ok }: { done: Done; ok: boolean }) {
   );
 }
 
-function TilesStep({ done, ok }: { done: Done; ok: boolean }) {
+export function TilesStep({ done, ok }: { done: Done; ok: boolean }) {
   const words = ['jan', 'li', 'moku'];
   const [arr, setArr] = useState<number[]>([]);
-  const add = (i: number) => {
-    const next = [...arr, i];
-    setArr(next);
-    if (next.map((j) => words[j]).join(' ') === words.join(' ')) done();
+  const [fb, setFb] = useState<null | boolean>(null);
+  const full = arr.length === words.length;
+  const right = arr.map((j) => words[j]).join(' ') === words.join(' ');
+  // Placing blocks only builds the answer; the tick checks it, as in a real lesson.
+  const check = () => {
+    setFb(right);
+    if (right) done();
   };
+  const edit = (next: number[]) => {
+    setArr(next);
+    setFb(null);
+  };
+  let hint: string | null = null;
+  if (!ok && fb === null) {
+    if (!arr.length) hint = 'Tap jan first';
+    else if (!full) hint = `Now tap ${words[arr.length]}`;
+    else hint = 'Now tap the tick to check';
+  }
   return (
     <>
       <p>
@@ -284,7 +297,7 @@ function TilesStep({ done, ok }: { done: Done; ok: boolean }) {
       </p>
       <div className="tline">
         {arr.map((i) => (
-          <button key={i} className="tile" onClick={() => setArr(arr.filter((x) => x !== i))}>
+          <button key={i} className="tile" onClick={() => edit(arr.filter((x) => x !== i))}>
             {words[i]}
           </button>
         ))}
@@ -293,15 +306,23 @@ function TilesStep({ done, ok }: { done: Done; ok: boolean }) {
         {[2, 0, 1].map(
           (i) =>
             !arr.includes(i) && (
-              <button key={i} className={`tile${!ok ? ' tpulse' : ''}`} onClick={() => add(i)}>
+              <button key={i} className={`tile${!ok && !full ? ' tpulse' : ''}`} onClick={() => edit([...arr, i])}>
                 {words[i]}
               </button>
             ),
         )}
       </div>
-      {arr.length === words.length && !ok && <Callout ok={false}>Wrong order: tap a block above to take it back.</Callout>}
-      {!arr.length && <Callout>Tap jan first</Callout>}
-      {ok && <Callout ok>Then you'd tap the tick, just like typing.</Callout>}
+      {hint && !full && <Callout>{hint}</Callout>}
+      <div className="tdemo col">
+        <Glow on={!ok && full}>
+          <button className="btn tchk" disabled={!full} aria-label="check" onClick={check}>
+            <Icon n="chk" />
+          </button>
+        </Glow>
+        {hint && full && <Callout>{hint}</Callout>}
+        {fb === false && <Callout ok={false}>Wrong order: tap a block above to take it back.</Callout>}
+        {ok && fb && <Callout ok>Right! The tick checks your answer, like typing.</Callout>}
+      </div>
     </>
   );
 }
@@ -525,18 +546,22 @@ const STEPS: Step[] = [
             <div className="tcell">
               <Vg k="soweli" />
               <small className="tw">soweli</small>
+              <small className="tmean">animals, in general</small>
             </div>
             <div className="tcell one">
               <Pic k="waso" />
               <small className="tw">waso</small>
+              <small className="tmean">a bird</small>
             </div>
           </div>
         </div>
         <p>
-          When a word's picture shows <b>several different things</b>, the word covers all of them, not just one.
+          When a word's picture shows <b>several different things</b>, the word covers all of them, not just one.{' '}
+          <b>soweli</b> shows a few animals, so it means animals in general.
         </p>
         <p>
-          When it shows <b>one thing</b>, the word is about that kind of thing.
+          When it shows <b>one thing</b>, the word is about that kind of thing. <b>waso</b> shows one bird, so it means a bird
+          (any kind, as the next card shows).
         </p>
       </>
     ),
@@ -675,24 +700,10 @@ const STEPS: Step[] = [
         <div className="tpics">
           <Pic k="pona" />
         </div>
-        <p>Next, the app asks (in English) if you've learned any toki pona before:</p>
-        <ul className="tlist">
-          <li>
-            <span className="tico yes">
-              <Icon n="up" />
-            </span>
-            Yes: a quick check, in toki pona, finds where to start.
-          </li>
-          <li>
-            <span className="tico no">
-              <Icon n="down" />
-            </span>
-            No: start with the first simple lesson.
-          </li>
-        </ul>
-        <p style={{ marginTop: 14 }}>
+        <p>
           From here on, everything is in toki pona. Take your time, use the hints, and tap ? whenever you're unsure.
         </p>
+        <FirstQuestion />
         <p className="tsub">
           You can see this tour again from the <b>i</b> button.
         </p>
@@ -701,8 +712,35 @@ const STEPS: Step[] = [
   },
 ];
 
+/** On the first run the tour ends by asking, in English, where to start (Joe: no English after the tour). */
+function FirstQuestion() {
+  const { ctl } = useApp();
+  if (!ctl.tourFirstRun) return null;
+  return (
+    <>
+      <p className="tq1">
+        <b>Have you learned any toki pona before?</b>
+      </p>
+      <ul className="tlist">
+        <li>
+          <span className="tico yes">
+            <Icon n="up" />
+          </span>
+          Yes: a quick check, in toki pona, finds where to start.
+        </li>
+        <li>
+          <span className="tico no">
+            <Icon n="down" />
+          </span>
+          No: start with the first simple lesson.
+        </li>
+      </ul>
+    </>
+  );
+}
+
 export function Tour() {
-  const { act } = useApp();
+  const { act, ctl } = useApp();
   const [steps] = useState(() => STEPS.filter((s) => !s.skip?.()));
   const [i, setI] = useState(0);
   const [done, setDone] = useState<Set<number>>(new Set());
@@ -741,13 +779,24 @@ export function Tour() {
             Back
           </button>
         )}
-        <button
-          className={`btn${ready ? ' tready' : ''}`}
-          disabled={!ready}
-          onClick={() => (last ? act({ type: 'tourDone' }) : setI(i + 1))}
-        >
-          {last ? 'Start learning' : ready ? 'Next' : 'Try it first'}
-        </button>
+        {last && ctl.tourFirstRun ? (
+          <>
+            <button className="btn yes" onClick={() => act({ type: 'tourDone', then: 'ask' })}>
+              Yes
+            </button>
+            <button className="btn no" onClick={() => act({ type: 'tourDone', then: 'new' })}>
+              No
+            </button>
+          </>
+        ) : (
+          <button
+            className={`btn${ready ? ' tready' : ''}`}
+            disabled={!ready}
+            onClick={() => (last ? act({ type: 'tourDone' }) : setI(i + 1))}
+          >
+            {last ? 'Start learning' : ready ? 'Next' : 'Try it first'}
+          </button>
+        )}
       </div>
     </div>
   );
