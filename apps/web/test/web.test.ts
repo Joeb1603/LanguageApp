@@ -3,6 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { IDBFactory } from 'fake-indexeddb';
 import { PICTURED, ALL_WORDS, LESSONS, seeded, type ProgressEvent } from '@toki/core';
 import { D, HP, VAR, IC } from '../src/art/pictures';
+import { ALT } from '../src/art/alts';
+import { altCount } from '../src/art/Art';
+import { SEN } from '../src/ui/common';
 import { Controller } from '../src/controller';
 import { IdbStorage } from '../src/storage/idb';
 import { MemoryStorage } from '../src/storage/memory';
@@ -20,6 +23,19 @@ describe('artwork', () => {
   });
   it('every word on the path has a picture or a hint', () => {
     for (const w of ALL_WORDS) expect(D[w] || HP[w], w).toBeTruthy();
+  });
+  // Joe, 2026-12-18: alternative pictures, so a word stands for an idea, not one drawing.
+  it('alternative pictures: every pictured word has some, each set starts with its main picture', () => {
+    for (const [k, list] of Object.entries(ALT)) {
+      expect(list[0], k).toBe(k);
+      expect(new Set(list).size, k).toBe(list.length);
+      list.forEach((x) => expect(D[x], `${k}: ${x}`).toBeTruthy());
+    }
+    for (const k of PICTURED) expect(altCount(k), k).toBeGreaterThan(1);
+    // A word with several meanings has a set per meaning, so each grid picture has its own.
+    for (const [k, v] of Object.entries(VAR)) v.forEach((x) => expect(ALT[x], `${k}: ${x}`).toBeTruthy());
+    // A phrase that picks one meaning (o open = start) can browse that meaning's set.
+    for (const m of Object.values(SEN)) Object.values(m).forEach((x) => expect(ALT[x], x).toBeTruthy());
   });
   it('icons are complete svg elements', () => {
     for (const [k, s] of Object.entries(IC)) expect(s, k).toMatch(/^<svg[^>]*>[\s\S]*<\/svg>$/);

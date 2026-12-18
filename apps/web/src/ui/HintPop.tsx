@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from 'react';
-import { Hsvg, Pic } from '../art/Art';
+import { Hsvg, Pic, PicBrowser, hasAlts } from '../art/Art';
 import { HPAT } from '../art/pictures';
 import { PinB, Spk, phWord } from './common';
 import { useApp } from './context';
@@ -13,7 +13,8 @@ export interface Hint {
 }
 
 /** The picture hint that pops up over a tapped word. */
-export function HintPop({ hint, app }: { hint: Hint; app: HTMLElement }) {
+/** onMove: the learner is browsing the hint's pictures (keeps it open). */
+export function HintPop({ hint, app, onMove }: { hint: Hint; app: HTMLElement; onMove?: () => void }) {
   const { p } = useApp();
   const ref = useRef<HTMLDivElement>(null);
   const { k, s, rect: r } = hint;
@@ -40,7 +41,10 @@ export function HintPop({ hint, app }: { hint: Hint; app: HTMLElement }) {
           {pat.map((x, i) => (x === k ? <b key={i}>{x}</b> : <Hsvg key={i} k={x} />))}
         </div>
       ) : (
-        <div className="hv">{s ? <Pic k={s} /> : <Hsvg k={k} />}</div>
+        <div className="hv">
+          {/* A word with alternatives can be browsed; in a phrase, only the meaning it has there. */}
+          {hasAlts(s || k) ? <PicBrowser k={s || k} small onMove={onMove} /> : s ? <Pic k={s} /> : <Hsvg k={k} />}
+        </div>
       )}
       <span className="w">
         <b>{k}</b>

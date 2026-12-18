@@ -3,6 +3,9 @@ import { act as ract, cleanup, fireEvent, render, screen } from '@testing-librar
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { PATH_UNITS, STARTER_UNIT, seeded } from '@toki/core';
 import { App } from '../src/App';
+import { SwapStep } from '../src/ui/Tour';
+import { ALT } from '../src/art/alts';
+import { D } from '../src/art/pictures';
 import { say } from '../src/speech';
 
 vi.mock('../src/speech', async (orig) => ({ ...(await orig<typeof import('../src/speech')>()), say: vi.fn() }));
@@ -211,6 +214,113 @@ describe('app screens render', () => {
     expect(document.querySelector('.need')).toBeTruthy();
     fireEvent.click(screen.getByLabelText('again'));
     expect(ctl.run!.lesson.id).toBe('o-tawa');
+  });
+
+
+  // Joe, 2026-12-18: alternative pictures. A word is met with its main picture, later questions
+  // rotate the others in, and the purple swap button changes every picture in a question.
+  describe('alternative pictures', () => {
+    /** Answers until a step matches, returning whether it was found. */
+    const until = (ctl: Controller, ok: (st: NonNullable<Controller['run']>['step']) => boolean) => {
+      let g = 0;
+      while (g++ < 80 && ctl.run?.step && !ok(ctl.run.step)) {
+        const st = ctl.run.step!;
+        if (st.t === 'pick') ract(() => ctl.act({ type: 'answer', kind: 'opt', value: st.k }));
+        else if (st.t === 'type') ract(() => ctl.act({ type: 'answer', kind: 'chk', value: st.a }));
+        else if (st.t === 'pickS') ract(() => ctl.act({ type: 'answer', kind: 'opt', value: st.s }));
+        else if (st.t === 'build') ract(() => ctl.act({ type: 'answer', kind: 'idk' }));
+        ract(() => ctl.act({ type: 'go' }));
+      }
+      return !!ctl.run?.step && ok(ctl.run.step);
+    };
+    /** Picture k's markup as the DOM serialises it. */
+    const body = (k: string) => {
+      const e = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      e.innerHTML = D[k];
+      return e.innerHTML;
+    };
+
+    it('the intro card starts on the main picture and browses the others', async () => {
+      const ctl = await setup();
+      ract(() => ctl.act({ type: 'les', id: 'ma' }));
+      expect(until(ctl, (st) => st?.t === 'learn' && st.k === 'waso')).toBe(true);
+      const pic = () => document.querySelector('.pbr > .pic')!.innerHTML;
+      expect(pic()).toBe(body('waso'));
+      expect(document.querySelectorAll('.pbd i')).toHaveLength(ALT.waso.length);
+      fireEvent.click(screen.getByLabelText('sitelen kama'));
+      expect(pic()).toBe(body(ALT.waso[1]));
+      fireEvent.click(screen.getByLabelText('sitelen pini'));
+      fireEvent.click(screen.getByLabelText('sitelen pini'));
+      expect(pic()).toBe(body(ALT.waso[ALT.waso.length - 1]));
+    });
+
+    it('a word new in this lesson keeps its main picture; the swap button still changes it', async () => {
+      const ctl = await setup();
+      ract(() => ctl.act({ type: 'les', id: 'ma' }));
+      expect(until(ctl, (st) => st?.t === 'pick' && st.k === 'waso')).toBe(true);
+      const opt = () => screen.getByLabelText('waso').querySelector('svg')!.innerHTML;
+      expect(opt()).toBe(body('waso'));
+      fireEvent.click(screen.getByLabelText('sitelen ante'));
+      expect(opt()).toBe(body(ALT.waso[1]));
+    });
+
+    it('in later lessons pictures of met words rotate, and swapping moves them all on', async () => {
+      const store = await ProgressStore.open(new MemoryStorage());
+      const t = Date.now();
+      const ws = ['tomo', 'waso', 'kasi'];
+      store.append([
+        { type: 'lessonDone', t, lesson: 'ma' },
+        ...ws.map((w) => ({ type: 'answer' as const, t, lesson: 'ma', step: 'type' as const, word: w, ok: true, typed: true, expected: w, given: w })),
+      ]);
+      const ctl = new Controller(store, seeded(5));
+      render(<App ctl={ctl} />);
+      // A redo of the lesson: no intro cards, straight to questions.
+      ract(() => ctl.act({ type: 'les', id: 'ma' }));
+      const seen = new Set<string>();
+      for (let n = 0; n < 12 && until(ctl, (st) => st?.t === 'pick'); n++) {
+        const st = ctl.run!.step as Extract<NonNullable<Controller['run']>['step'], { t: 'pick' }>;
+        const pics = () => st.o.map((k) => screen.getByLabelText(k).innerHTML);
+        const before = pics();
+        if (ws.includes(st.k)) seen.add(screen.getByLabelText(st.k).innerHTML.includes(body(st.k)) ? 'main' : 'other');
+        fireEvent.click(screen.getByLabelText('sitelen ante'));
+        // Every option with alternatives changed.
+        pics().forEach((p, i) => expect(p, st.o[i]).not.toBe(before[i]));
+        ract(() => ctl.act({ type: 'answer', kind: 'opt', value: st.k }));
+        ract(() => ctl.act({ type: 'go' }));
+      }
+      // Across questions a met word doesn't always show its main picture.
+      expect(seen.has('other')).toBe(true);
+    });
+
+    it("the tour's swap step: tapping the purple button changes the pictures and completes it", () => {
+      let done = 0;
+      render(<SwapStep done={() => done++} ok={false} />);
+      const pics = () => [...document.querySelectorAll('.tgrid .pic')].map((e) => e.innerHTML);
+      const before = pics();
+      expect(before[0]).toBe(body('waso'));
+      fireEvent.click(screen.getByLabelText('swap pictures'));
+      expect(done).toBe(1);
+      pics().forEach((p, i) => expect(p).not.toBe(before[i]));
+    });
+
+    it('a hint on a word with a narrower meaning browses only that meaning', async () => {
+      const ctl = await setup();
+      const pop = { k: 'open', s: 'start' };
+      // The hint for open in "o open" (start): the start set, not door or first.
+      ract(() => ctl.act({ type: 'home' }));
+      const el = document.createElement('span');
+      el.dataset.h = pop.k;
+      el.dataset.s = pop.s;
+      el.textContent = 'open';
+      document.querySelector('#app')!.appendChild(el);
+      fireEvent.click(el);
+      const pic = () => document.querySelector('#pop .pbr > .pic')!.innerHTML;
+      expect(pic()).toBe(body('start'));
+      expect(document.querySelectorAll('#pop .pbd i')).toHaveLength(ALT.start.length);
+      fireEvent.click(screen.getByLabelText('sitelen kama'));
+      expect(pic()).toBe(body(ALT.start[1]));
+      expect(document.querySelector('#pop')).toBeTruthy();
+    });
   });
 
   it('new learners get the hands-on tour: Next waits for each task, and finishing goes home', async () => {
