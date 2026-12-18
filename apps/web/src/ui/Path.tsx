@@ -1,5 +1,5 @@
 import {
-  DUE_ID, LOCKED_UNIT, PASS_MARK, PATH_UNITS, UNITS, isSimplePath, barPercent, canReview, currentLesson, isBakedReview, reviewOpenable, isLocked, knownWords, lesson, mastered, testOf,
+  DUE_ID, LOCKED_UNIT, PASS_MARK, PATH_UNITS, UNITS, isSimplePath, barPercent, currentLesson, isBakedReview, reviewOpenable, isLocked, knownWords, lesson, mastered, testOf,
   weakestFirst,
   type Lesson,
 } from '@toki/core';
@@ -132,7 +132,7 @@ function Side() {
   const weak = weakestFirst(p.words, kw, now).slice(0, 5);
   return (
     <div className="side">
-      {canReview(p) && (
+      {!isSimplePath(p) && (
         <div className="sbx">
           <ReviewButtons />
         </div>
@@ -315,7 +315,8 @@ export function PathScreen() {
       <div className={`body pathb${simple ? ' simple' : ''}`}>
         <div className={`pcol${reveal ? ' reveal' : ''}`} ref={col}>
           {/* The practice buttons pin first and the unit banner pins under them (Joe, 2026-12-18). */}
-          {!simple && canReview(p) && (
+          {/* Shown once the starter unit is passed, icon-only until their words are learned (Joe, 2026-12-18). */}
+          {!simple && (
             <div className="mixrow" ref={mixRef}>
               <ReviewButtons />
             </div>
