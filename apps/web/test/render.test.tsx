@@ -5,7 +5,7 @@ import { act as ract, cleanup, fireEvent, render, screen } from '@testing-librar
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { PATH_UNITS, STARTER_UNIT, seeded } from '@toki/core';
 import { App } from '../src/App';
-import { STEPS, BrowseStep, LetterStep, PinStep, SwapStep, TilesStep } from '../src/ui/Tour';
+import { STEPS, wrongHint, BrowseStep, LetterStep, PinStep, SwapStep, TilesStep } from '../src/ui/Tour';
 import { ALT } from '../src/art/alts';
 import { hasAlts } from '../src/art/Art';
 import { D } from '../src/art/pictures';
@@ -856,6 +856,18 @@ describe('every hands-on tour step uses the real lesson parts', () => {
     const st = STEPS.find((s) => s.h === 'Choosing a picture')!;
     render(<AppContext.Provider value={ctl}>{st.task!(() => undefined, true)}</AppContext.Provider>);
     expect(document.querySelector('.sheet.ok .ans.okw')).toBeTruthy();
+  });
+  it("the answer panel's 🎯 in a tour demo saves nothing", async () => {
+    const store = await ProgressStore.open(new MemoryStorage());
+    const ctl = new Controller(store, seeded(1));
+    const st = STEPS.find((s) => s.h === 'Choosing a picture')!;
+    render(<AppContext.Provider value={ctl}>{st.task!(() => undefined, true)}</AppContext.Provider>);
+    fireEvent.click(document.querySelector('.sheet .pin')!);
+    expect(store.events).toHaveLength(0);
+  });
+  it('the take-back hint names every block to take back', () => {
+    expect(wrongHint(['li', 'moku', 'jan'], ['jan', 'li', 'moku'])).toBe('Wrong order: tap li, moku and jan in the line to take them back');
+    expect(wrongHint(['jan', 'moku', 'li'], ['jan', 'li', 'moku'])).toBe('Wrong order: tap moku and li in the line to take them back');
   });
   it('no lone pictures standing in for a lesson screen', () => {
     expect(tourSrc).not.toContain('tpics small');
