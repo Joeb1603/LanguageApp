@@ -905,8 +905,13 @@ describe('letter hints', () => {
     r.next();
     expect(r.hinted).toBe(0);
   });
-  it('placement keeps a plain ?', () => {
-    expect(typeRun(0).hintLetter()).toBeNull();
+  // Joe, 2026-12-18: placement gets letter hints too, but a hinted answer is not known there.
+  it('placement gives letter hints, and a hinted answer counts as not known', () => {
+    const r = typeRun(0);
+    const st = r.step as { a: string };
+    expect(r.hintLetter()).toBe(st.a[0]);
+    r.answer('chk', st.a);
+    expect(r.fb!.ok).toBeNull();
   });
 });
 

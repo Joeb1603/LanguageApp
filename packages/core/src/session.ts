@@ -110,7 +110,9 @@ export class LessonRun {
    */
   hintLetter(typed = ''): string | null {
     const st = this.step;
-    if (!st || st.t !== 'type' || this.fb || this.place >= 0) return null;
+    // The placement quiz too (Joe, 2026-12-18: be consistent). A hinted answer counts as not known there,
+    // and toward the PLACE_STOP run, so hints can't place anyone too far ahead.
+    if (!st || st.t !== 'type' || this.fb) return null;
     const t = typed.toLowerCase();
     let ok = 0;
     while (ok < t.length && ok < st.a.length && t[ok] === st.a[ok]) ok++;
