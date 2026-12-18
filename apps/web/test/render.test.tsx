@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import appSrc from '../src/App.tsx?raw';
 import { act as ract, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { PATH_UNITS, STARTER_UNIT, seeded } from '@toki/core';
@@ -692,6 +693,26 @@ describe('starter test result', () => {
     expect(btn).toBeTruthy();
     fireEvent.click(btn);
     expect(ctl.scr).toBe('les');
+  });
+});
+
+// Bug (Joe, 2026-12-18): after the starter unit the path had no top bar or practice buttons.
+describe('path after the starter unit', () => {
+  it('shows the practice buttons, stats and settings, and never scrolls the app frame', async () => {
+    const ctl = new Controller(await ProgressStore.open(new MemoryStorage()), seeded(1));
+    const T = Date.now() - 3600e3;
+    ctl.store.append([{ type: 'unitPassed', t: T, unit: STARTER_UNIT, stars: {} }]);
+    render(<App ctl={ctl} />);
+    ract(() => ctl.act({ type: 'les', id: 'o-open' }));
+    ract(() => ctl.act({ type: 'path' }));
+    expect(document.querySelector('.mixrow .btn.mixc')).toBeTruthy();
+    expect(document.querySelector('.bar [aria-label="sona"]')).toBeTruthy();
+    expect(document.querySelector('.bar [aria-label="settings"]')).toBeTruthy();
+    expect(document.getElementById('app')!.scrollTop).toBe(0);
+  });
+
+  it('the app never calls scrollIntoView', () => {
+    expect(appSrc).not.toContain('scrollIntoView');
   });
 });
 

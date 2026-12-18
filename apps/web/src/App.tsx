@@ -85,7 +85,14 @@ export function App({ ctl }: { ctl: Controller }) {
       const el = app.current?.querySelector(`[data-u="${u}"]`);
       // Not on the visit that shows the path opening up: its reveal sits at the top.
       if (ctl.revealing) ctl.revealing = false;
-      else if (el && u !== PATH_UNITS[0]) el.scrollIntoView({ block: 'start' });
+      else if (el && u !== PATH_UNITS[0]) {
+        // Scroll only the path's own scroller. Scrolling the element into view also moved the whole frame,
+        // pushing the top bar out of sight (Joe, 2026-12-18).
+        const sc = el.closest('.body');
+        // Land just under the pinned practice buttons and unit banner.
+        const pins = sc ? [...sc.querySelectorAll<HTMLElement>('.pcol > .mixrow, .pcol > .ubar')].reduce((h, x) => h + x.offsetHeight + 8, 0) : 0;
+        if (sc) sc.scrollTop += el.getBoundingClientRect().top - sc.getBoundingClientRect().top - pins;
+      }
     }
     lastScr.current = ctl.scr;
   });

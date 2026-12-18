@@ -45,3 +45,6 @@ Read this first. It records how work lands here and the lessons from every bug J
 21. **No interface toki pona before its words are learned.** The starter unit showed "o pana e nimi", "pona!" and "o open!" as text. Use `Lbl` for any interface words, not `Tp`.
 22. **The starter unit stays simple.** A recap and learn lesson appeared in it. Baked-in lessons skip units marked `simple`.
 23. **Retrying mistakes is always offered.** The test result screen hid "practise these" until the practice buttons' words were known, so the starter unit had no way to retry. Don't tie a core action to whether its label is learned: show it icon-only instead.
+24. **Never `scrollIntoView` inside the app frame.** It also scrolls `#app` (overflow hidden), which pushed the path's top bar (stats, settings, TOH-kee) out of sight with no way back. Scroll the screen's own `.body` instead.
+25. **Unlock features by progress, not by known labels.** The practice buttons waited for `canReview` (their words known), so after the starter unit they never appeared. Show them once the full path opens, icon-only (`Lbl`).
+
