@@ -275,6 +275,7 @@ describe('path', () => {
     const p = emptyProgress();
     applyEvent(p, { type: 'lessonDone', t: T0, lesson: 'o-open' });
     applyEvent(p, { type: 'lessonDone', t: T0, lesson: 'o-tawa', stars: 3 });
+    applyEvent(p, { type: 'lessonDone', t: T0, lesson: 'review-1', stars: 3 });
     for (const w of ['sona', 'tawa', 'lukin', 'pona', 'ala'])
       applyEvent(p, { type: 'answer', t: T0, lesson: 'o-tawa', step: 'type', word: w, ok: true, typed: true, expected: w, given: w });
     const later = T0 + 200 * DAY;
@@ -401,6 +402,29 @@ describe('path', () => {
     applyEvent(p, { type: 'lessonDone', t: T0, lesson: 'moku', stars: 3 });
     expect(knownWords(p)).toContain('kili');
   });
+  it('each unit has a review baked in midway, drilling earlier words, and it counts as a review', () => {
+    for (const u of UNITS.filter((x) => !x.nt)) {
+      const rv = u.ls.filter((id) => lesson(id).mix === 4);
+      expect(rv.length).toBe(1);
+      expect(u.ls.indexOf(rv[0])).toBeGreaterThan(0);
+      expect(lesson(u.ls[u.ls.length - 1]).chk).toBe(true);
+    }
+    const p = emptyProgress();
+    applyEvent(p, { type: 'lessonDone', t: T0, lesson: 'o-open' });
+    applyEvent(p, { type: 'lessonDone', t: T0, lesson: 'o-tawa', stars: 3 });
+    const steps = buildSteps(lesson('review-1'), p, seeded(3), T0);
+    expect(steps.lesson.w!.length).toBeGreaterThan(0);
+    for (const w of steps.lesson.w!) expect(PICTURED.has(w)).toBe(true);
+    expect(steps.steps.some((s) => s.t === 'type')).toBe(true);
+    // No faded-words review right before a baked-in one, and finishing it starts the gap.
+    expect(reviewDue(p, T0 + 200 * DAY)).toBe(false);
+    applyEvent(p, { type: 'lessonDone', t: T0 + DAY, lesson: 'review-1', stars: 3 });
+    expect(p.lastReview).toBe(T0 + DAY);
+    // Even after placement past it with nothing answered, it has words to ask.
+    const q = emptyProgress();
+    applyEvent(q, { type: 'unitPassed', t: T0, unit: 1, stars: {} });
+    expect(buildSteps(lesson('review-2'), q, seeded(3), T0).steps.length).toBeGreaterThan(0);
+  });
   it('needs two stars to open the next lesson', () => {
     const p = emptyProgress();
     applyEvent(p, { type: 'lessonDone', t: T0, lesson: 'o-open' });
@@ -409,8 +433,10 @@ describe('path', () => {
     expect(currentLesson(p)).toBe('o-tawa');
     expect(isLocked('pona-ala', p)).toBe(true);
     applyEvent(p, { type: 'lessonDone', t: T0, lesson: 'o-tawa', stars: UNLOCK_STARS });
-    expect(currentLesson(p)).toBe('pona-ala');
-    expect(isLocked('pona-ala', p)).toBe(false);
+    // Next comes the review baked into the unit.
+    expect(currentLesson(p)).toBe('review-1');
+    expect(isLocked('review-1', p)).toBe(false);
+    expect(isLocked('pona-ala', p)).toBe(true);
   });
   it('asks for a review once several known words have faded, and answering clears it', () => {
     const p = emptyProgress();

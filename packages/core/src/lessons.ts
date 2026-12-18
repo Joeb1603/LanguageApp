@@ -1,9 +1,9 @@
 /** Builds the list of steps (questions and teaching screens) for a lesson. */
-import { NOUN, PICTURED, sceneOf, type Lesson, type SceneItem } from './content';
+import { NOUN, ORDER, PICTURED, lesson as getLesson, lessonWords, sceneOf, type Lesson, type SceneItem } from './content';
 import { dueWords, knownWords } from './path';
 import type { Progress } from './progress';
 import { shuffle, type Rng } from './rng';
-import { mastered, strength, type WordStat } from './strength';
+import { mastered, strength, weakestFirst, type WordStat } from './strength';
 
 export type Step =
   /** Show a new word with its picture. kn: already known (no "new word" tag). */
@@ -67,6 +67,16 @@ export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number): { le
     if (L.mix === 1) ws = sh(kw).slice(0, 10);
     // The most faded words, weakest first. One review reopens the path (see REVIEW_GAP).
     else if (L.mix === 3) ws = dueWords(p, now).slice(0, 12);
+    // A review on the path: words from earlier lessons, weakest first. With none answered yet
+    // (placed further on by a test), the pictured words of the lessons just before it.
+    else if (L.mix === 4) {
+      ws = weakestFirst(p.words, kw, now).slice(0, 8);
+      if (ws.length < 3) {
+        const before = ORDER.slice(0, Math.max(0, ORDER.indexOf(L.id)));
+        const near = [...new Set(before.flatMap((id) => lessonWords(getLesson(id))).filter((k) => PICTURED.has(k)))];
+        ws = [...new Set([...ws, ...near.reverse()])].slice(0, 8);
+      }
+    }
     else {
       const sc = (k: string) => strength(p.words[k], now) ?? 0;
       const seen = sh(kw.filter((k) => p.words[k] && (p.words[k].w > 0 || !mast(k))))
@@ -84,11 +94,11 @@ export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number): { le
     const pool = kp.length >= 4 ? kp : [...new Set([...kp, ...NOUN])];
     const PK = (k: string): Step => ({ t: 'pick', k, o: sh([k, ...sh(pool.filter((x) => x !== k)).slice(0, 3)]) });
     const TY = (k: string): Step => typeStep(k);
-    if (L.mix === 2 || L.mix === 3) {
+    if (L.mix === 2 || L.mix === 3 || L.mix === 4) {
       // Straight to typing, like shuffle. Only words the learner is really shaky on get a
       // picture question first, as a warm-up.
       // (The path's review of faded words keeps a picture warm-up for every word not mastered.)
-      const warm = L.mix === 2 ? (k: string) => veryWeak(p.words[k], now) : (k: string) => !mast(k);
+      const warm = L.mix === 3 ? (k: string) => !mast(k) : (k: string) => veryWeak(p.words[k], now);
       sh(ws.filter(warm)).slice(0, 5).forEach((k) => st.push(PK(k)));
       sh(ws).forEach((k) => st.push(TY(k)));
       return { lesson: L, steps: st };

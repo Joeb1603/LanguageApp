@@ -97,6 +97,8 @@ export function applyEvent(p: Progress, e: ProgressEvent): Progress {
         p.lastReview = Math.max(p.lastReview, e.t);
         break;
       }
+      // A review on the path counts as a review too, so a faded-words one doesn't follow straight after.
+      if (lesson(e.lesson).mix === 4) p.lastReview = Math.max(p.lastReview, e.t);
       finish(p, e.lesson);
       p.taught.add(e.lesson);
       if (!e.stars || e.stars >= UNLOCK_STARS) p.cleared.add(e.lesson);

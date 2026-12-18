@@ -58,7 +58,7 @@ function Node({ id, skip }: { id: string; skip?: boolean }) {
   const cl = id === c ? 'cu' : dn ? 'dn' : 'lt';
   const ts = p.tests[id];
   return (
-    <button className={`node ${cl}`} onClick={() => act({ type: 'les', id })}>
+    <button className={`node ${cl}${L.mix ? ' rvp' : ''}`} onClick={() => act({ type: 'les', id })}>
       <div className="ring">
         <Ricon L={L} />
         {dn && <span className="ok" dangerouslySetInnerHTML={{ __html: I.ok }} />}
@@ -212,7 +212,7 @@ export function PathScreen() {
                       {due && id === c && <ReviewNode />}
                       <div className="nwi">
                         <Node id={id} skip={id === skipTo} />
-                        {!lesson(id).chk && (
+                        {!lesson(id).chk && !lesson(id).mix && (
                           <button className="qb" aria-label="seme" onClick={() => act({ type: 'ov', id })}>
                             ?
                           </button>

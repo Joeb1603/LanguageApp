@@ -70,8 +70,12 @@ export function dueWords(p: Progress, now: number): string[] {
 /** After a path review, the path doesn't ask for another for this long (a long break can leave many words faded). */
 export const REVIEW_GAP = 12 * 60 * 60 * 1000;
 
-export const reviewDue = (p: Progress, now: number): boolean =>
-  currentLesson(p) !== null && now - p.lastReview >= REVIEW_GAP && dueWords(p, now).length >= REVIEW_MIN;
+export const reviewDue = (p: Progress, now: number): boolean => {
+  const c = currentLesson(p);
+  // Not when the next thing on the path is already a review.
+  if (c === null || LESSONS.get(c)?.mix === 4) return false;
+  return now - p.lastReview >= REVIEW_GAP && dueWords(p, now).length >= REVIEW_MIN;
+};
 
 /** Pictured words from finished course lessons. Review modes only ever use these. */
 export function knownWords(p: Progress): string[] {

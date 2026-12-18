@@ -14,6 +14,7 @@ Read this first. It records how work lands here and the lessons from every bug J
 - Lessons are toki pona only. The one exception is the English tour (`ui/Tour.tsx`, shown once, reopened from settings). Settings are English too. Nothing translates a word, except the tour's open example (open / start / first), which Joe approved.
 - Buttons are icon-first. A label shows once its pictured words have been answered right (`labelLearned`). The first screens and the previews that teach interface words always show their words (`<Bl show>`).
 - Gold on the path means done. The current lesson is coral. A review is blue.
+- Each unit has a review (`review-N`, mix 4) baked in midway, drilling earlier words weakest first. The faded-words review (`review-due`) still appears after a break, but never right before a baked-in one, and both start the 12-hour gap.
 - ROADMAP.md lists ideas that are not built yet. Don't build them without Joe saying so.
 
 ## Pitfalls (from Joe's bug reports)

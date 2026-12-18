@@ -31,7 +31,7 @@ export function unitStars(unit: number, right: string[], wrong: string[]): Recor
   const score = (r: number, m: number) => (m === 0 && r > 0 ? 3 : r > m ? 2 : 1);
   for (const id of UNITS[unit].ls) {
     const L = getLesson(id);
-    if (L.chk || L.intro) continue;
+    if (L.chk || L.intro || L.mix) continue;
     // Only words the checkpoint asks about count. A lesson with none of them (the e
     // lesson teaches a particle) is judged on the whole checkpoint instead.
     const W = [...(L.w || []), ...(L.n || [])];

@@ -240,3 +240,5 @@ aside,aside.open{display:none}aside.open .x{display:grid;position:sticky;top:0;m
 .tkey{display:inline-block;background:var(--card);border:2px solid var(--line);border-radius:10px;padding:1px 8px;font-weight:800;white-space:nowrap}
 .tinstall{width:100%;margin:6px 0 4px}
 .tour .tbody{padding-bottom:72px}
+/* Reviews baked into the path: blue until done */
+.node.rvp.lt .ring,.node.rvp.cu .ring{background:#e3f2ff}.node.rvp.lt .ring{box-shadow:0 5px 0 #1f78d6,0 0 0 6px #5bb8ff}
