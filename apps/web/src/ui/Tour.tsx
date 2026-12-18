@@ -929,7 +929,10 @@ export function Tour() {
       const tips = [...b.querySelectorAll<HTMLElement>('.tcall, .tfb')].filter((x) => x.offsetParent);
       const tip = tips[tips.length - 1];
       if (!tip) return;
-      const over = tip.getBoundingClientRect().bottom + 12 - b.getBoundingClientRect().bottom;
+      // Clear of the "Now tap Next" bubble too, which floats over the bottom of the page.
+      const nx = document.querySelector('.tour .tnext');
+      const limit = Math.min(b.getBoundingClientRect().bottom, nx ? nx.getBoundingClientRect().top : Infinity);
+      const over = tip.getBoundingClientRect().bottom + 12 - limit;
       // Not smooth: a smooth scroll was cancelled by the step's own entrance animation.
       if (over > 0) b.scrollTop += over;
     };

@@ -322,3 +322,5 @@ aside,aside.open{display:none}aside.open .x{display:grid;position:sticky;top:0;m
 /* iOS keyboards float a bar (^ v ✓) over the page just above them: keep ? and ✓ clear of it (Joe, 2026-12-18). */
 #app.kbbar .act{padding-bottom:64px}
 .tback{padding-left:0;margin-right:6px}
+/* The 🎯 sits above the picture browser that follows it, so it can be tapped (found by __audit()). */
+.card.pc>.pin,.pop>.pin{z-index:2}

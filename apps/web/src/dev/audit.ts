@@ -52,10 +52,13 @@ export function audit(): string[] {
   const foot = document.querySelector('.tour .tfoot');
   if (foot) {
     const top = foot.getBoundingClientRect().top;
-    for (const el of document.querySelectorAll('.tour .tcall, .tour .tfb, .tour .tbody > *')) {
+    for (const el of document.querySelectorAll('.tour .tbody .tcall, .tour .tfb, .tour .tbody > *')) {
       if (!visible(el)) continue;
       const r = el.getBoundingClientRect();
       if (el.matches('.tcall, .tfb') && r.bottom > top) out.push(`behind the bottom buttons: ${name(el)}`);
+      const nx = document.querySelector('.tour .tnext')?.getBoundingClientRect();
+      if (nx && el.matches('.tcall, .tfb') && r.bottom > nx.top && r.top < nx.bottom && r.right > nx.left && r.left < nx.right)
+        out.push(`under the "Now tap Next" bubble: ${name(el)}`);
       if (r.right > innerWidth + 1 || r.left < -1) out.push(`off the side of the screen: ${name(el)}`);
     }
   }

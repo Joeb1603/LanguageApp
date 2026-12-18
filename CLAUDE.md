@@ -76,4 +76,6 @@ Joe found the same kinds of mistakes again and again on 2026-12-18. Each line be
 35. **An outcome that doesn't say if it counted.** The hinted answer got a purple "ni li:" panel. Panels are green or coral only.
 36. **Placeholders are interface words too.** "o sitelen..." showed in the starter unit. Use `labelLearned` for placeholders and any text a learner reads.
 37. **iPhone keyboards float a bar over the page** (^ v ✓) that covered ? and ✓. While typing on iOS the buttons get extra room (`kbbar`).
+38. **A 🎯 that couldn't be tapped.** On hint and intro cards the picture browser after it sat on top (found by the tightened `__audit()`). Overlaid buttons need a z-index above what follows them.
+39. **"Now tap Next" over the step's own tip.** The Next bubble floats over the bottom of the page; the tour scrolls tips clear of it, and the audit checks.
 

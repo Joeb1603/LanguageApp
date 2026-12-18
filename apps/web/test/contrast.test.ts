@@ -90,3 +90,12 @@ describe('stylesheet contrast', () => {
     expect(bad).toEqual([]);
   });
 });
+
+// Found by __audit() (2026-12-18): the 🎯 on hint and intro cards sat under the picture browser after it
+// and couldn't be tapped.
+describe('the 🎯 on picture cards is above the picture browser', () => {
+  it('has a z-index', () => {
+    expect(css).toMatch(/\.card\.pc>\.pin,\.pop>\.pin\{z-index:2\}/);
+  });
+});
+
