@@ -123,7 +123,8 @@ export function Sheet({ st, demo }: { st: Step; demo?: { f: { ok: boolean | null
       {/* Joe, 2026-12-18: say the right answer again when you get it right too, with its hint and sound line. */}
       {f.ok === true && f.txt && (
         <div className="ans okw">
-          <Tp t={f.txt} />
+          {/* In a tour demo the word opens no hint: the global hint card would save a real 🎯. */}
+          <Tp t={f.txt} nh={!!demo} />
           <Spk t={f.txt} />
         </div>
       )}

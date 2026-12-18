@@ -864,6 +864,8 @@ describe('every hands-on tour step uses the real lesson parts', () => {
     render(<AppContext.Provider value={ctl}>{st.task!(() => undefined, true)}</AppContext.Provider>);
     fireEvent.click(document.querySelector('.sheet .pin')!);
     expect(store.events).toHaveLength(0);
+    // Nor can its word open the global hint card, whose 🎯 is real (Codex).
+    expect(document.querySelector('.sheet [data-h]')).toBeNull();
   });
   it('the take-back hint names every block to take back', () => {
     expect(wrongHint(['li', 'moku', 'jan'], ['jan', 'li', 'moku'])).toBe('Wrong order: tap li, moku and jan in the line to take them back');
