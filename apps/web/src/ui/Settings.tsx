@@ -78,6 +78,9 @@ export function Settings({ open }: { open: boolean }) {
       <button className="btn" style={{ marginBottom: 12 }} onClick={() => act({ type: 'tour' })}>
         Show the tour again
       </button>
+      <button className="btn" style={{ marginBottom: 12 }} onClick={() => act({ type: 'test' })}>
+        Take the placement test
+      </button>
       <ol>
         <li>
           <b>Your progress</b> is saved on this device only, as a history of your answers. No account is needed.

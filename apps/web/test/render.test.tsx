@@ -28,11 +28,30 @@ async function setup() {
 }
 
 describe('app screens render', () => {
+  it('answering yes to the English question goes on to the toki pona question', async () => {
+    const ctl = await setup();
+    ract(() => ctl.act({ type: 'first' }));
+    fireEvent.click(document.querySelector('.btn.yes')!);
+    expect(ctl.scr).toBe('ask');
+    expect(document.body.textContent).toContain('sina sona ala sona e toki pona?');
+  });
+
+  it('the placement test can be taken later from settings', async () => {
+    const ctl = await setup();
+    ract(() => ctl.act({ type: 'notes' }));
+    fireEvent.click(screen.getByText('Take the placement test'));
+    expect(ctl.notes).toBe(false);
+    expect(ctl.scr).toBe('les');
+    expect(ctl.run!.place).toBe(STARTER_UNIT);
+  });
+
   it('walks from welcome into the starter unit and through a lesson', async () => {
     const ctl = await setup();
     expect(document.querySelector('[data-scr="home"]')).toBeTruthy();
     fireEvent.click(document.querySelector('.act .btn')!);
-    expect(ctl.scr).toBe('ask');
+    // Joe, 2026-12-18: asked in English first, so a new learner never meets a toki pona question first.
+    expect(ctl.scr).toBe('first');
+    expect(document.body.textContent).toContain('Have you learned any toki pona before?');
     fireEvent.click(document.querySelector('.btn.no')!);
     expect(ctl.scr).toBe('les');
     // The first lesson is the starter unit's, with easy picture words.
