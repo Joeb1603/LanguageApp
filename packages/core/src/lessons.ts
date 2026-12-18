@@ -1,6 +1,6 @@
 /** Builds the list of steps (questions and teaching screens) for a lesson. */
-import { NOUN, ORDER, PICTURED, lesson as getLesson, lessonWords, sceneOf, type Lesson, type SceneItem } from './content';
-import { dueWords, knownWords } from './path';
+import { NOUN, PICTURED, sceneOf, type Lesson, type SceneItem } from './content';
+import { dueWords, knownWords, reviewPool } from './path';
 import type { Progress } from './progress';
 import { shuffle, type Rng } from './rng';
 import { mastered, strength, weakestFirst, type WordStat } from './strength';
@@ -67,16 +67,8 @@ export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number): { le
     if (L.mix === 1) ws = sh(kw).slice(0, 10);
     // The most faded words, weakest first. One review reopens the path (see REVIEW_GAP).
     else if (L.mix === 3) ws = dueWords(p, now).slice(0, 12);
-    // A review on the path: words from earlier lessons, weakest first. With none answered yet
-    // (placed further on by a test), the pictured words of the lessons just before it.
-    else if (L.mix === 4) {
-      ws = weakestFirst(p.words, kw, now).slice(0, 8);
-      if (ws.length < 3) {
-        const before = ORDER.slice(0, Math.max(0, ORDER.indexOf(L.id)));
-        const near = [...new Set(before.flatMap((id) => lessonWords(getLesson(id))).filter((k) => PICTURED.has(k)))];
-        ws = [...new Set([...ws, ...near.reverse()])].slice(0, 8);
-      }
-    }
+    // A review on the path: words met in earlier lessons, weakest first.
+    else if (L.mix === 4) ws = weakestFirst(p.words, reviewPool(p, L.id), now).slice(0, 8);
     else {
       const sc = (k: string) => strength(p.words[k], now) ?? 0;
       const seen = sh(kw.filter((k) => p.words[k] && (p.words[k].w > 0 || !mast(k))))

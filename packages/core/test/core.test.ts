@@ -3,7 +3,7 @@ import {
   ALL_WORDS, DAY, LESSONS, LessonRun, MIX_ID, NOUN, ORDER, PH, PICTURED, PRAC_ID, UNITS, WEAK_ID,
   applyEvent, barPercent, buildSteps, canReview, currentLesson, emptyProgress, full, isLocked, isProgressEvent,
   knownWords, lesson, lessonWords, mastered, norm, ph, recordAnswer, replay, sceneOf, seeded, shuffle, starsFor,
-  labelLearned, isQuestion, veryWeak, PLACE_STOP, strength, testOf, typeStep, unitStars, weakestFirst, UNLOCK_STARS, REVIEW_MIN, DUE_ID, dueWords, reviewDue, type Progress, type ProgressEvent, type Step,
+  labelLearned, isQuestion, veryWeak, PATH_REVIEWS_SINCE, PLACE_STOP, strength, testOf, typeStep, unitStars, weakestFirst, UNLOCK_STARS, REVIEW_MIN, DUE_ID, dueWords, reviewDue, type Progress, type ProgressEvent, type Step,
 } from '../src';
 
 const T0 = Date.UTC(2026, 0, 1);
@@ -409,21 +409,32 @@ describe('path', () => {
       expect(u.ls.indexOf(rv[0])).toBeGreaterThan(0);
       expect(lesson(u.ls[u.ls.length - 1]).chk).toBe(true);
     }
+    const N = PATH_REVIEWS_SINCE + DAY;
     const p = emptyProgress();
-    applyEvent(p, { type: 'lessonDone', t: T0, lesson: 'o-open' });
-    applyEvent(p, { type: 'lessonDone', t: T0, lesson: 'o-tawa', stars: 3 });
-    const steps = buildSteps(lesson('review-1'), p, seeded(3), T0);
-    expect(steps.lesson.w!.length).toBeGreaterThan(0);
-    for (const w of steps.lesson.w!) expect(PICTURED.has(w)).toBe(true);
+    applyEvent(p, { type: 'lessonDone', t: N, lesson: 'o-open' });
+    for (const w of ['tawa', 'lukin', 'sona', 'pona'])
+      applyEvent(p, { type: 'answer', t: N, lesson: 'o-tawa', step: 'type', word: w, ok: true, typed: true, expected: w, given: w });
+    applyEvent(p, { type: 'lessonDone', t: N, lesson: 'o-tawa', stars: 3 });
+    expect(currentLesson(p)).toBe('review-1');
+    expect(isLocked('pona-ala', p)).toBe(true);
+    const steps = buildSteps(lesson('review-1'), p, seeded(3), N);
+    // Only words actually met, never ones merely listed in an earlier lesson.
+    expect(new Set(steps.lesson.w)).toEqual(new Set(['tawa', 'lukin', 'sona', 'pona']));
     expect(steps.steps.some((s) => s.t === 'type')).toBe(true);
-    // No faded-words review right before a baked-in one, and finishing it starts the gap.
-    expect(reviewDue(p, T0 + 200 * DAY)).toBe(false);
-    applyEvent(p, { type: 'lessonDone', t: T0 + DAY, lesson: 'review-1', stars: 3 });
-    expect(p.lastReview).toBe(T0 + DAY);
-    // Even after placement past it with nothing answered, it has words to ask.
+    // No faded-words review right before a baked-in one.
+    expect(reviewDue(p, N + 200 * DAY)).toBe(false);
+    // One star doesn't clear it or start the gap; clearing it does, replaying it doesn't.
+    applyEvent(p, { type: 'lessonDone', t: N + DAY, lesson: 'review-1', stars: 1 });
+    expect(p.lastReview).toBe(0);
+    applyEvent(p, { type: 'lessonDone', t: N + 2 * DAY, lesson: 'review-1', stars: 3 });
+    expect(p.lastReview).toBe(N + 2 * DAY);
+    expect(currentLesson(p)).toBe('pona-ala');
+    applyEvent(p, { type: 'lessonDone', t: N + 9 * DAY, lesson: 'review-1', stars: 3 });
+    expect(p.lastReview).toBe(N + 2 * DAY);
+    // Placed past it with too few words met: the path doesn't wait for it.
     const q = emptyProgress();
-    applyEvent(q, { type: 'unitPassed', t: T0, unit: 1, stars: {} });
-    expect(buildSteps(lesson('review-2'), q, seeded(3), T0).steps.length).toBeGreaterThan(0);
+    applyEvent(q, { type: 'unitPassed', t: N, unit: 1, stars: {} });
+    expect(currentLesson(q)).not.toBe('review-2');
   });
   it('needs two stars to open the next lesson', () => {
     const p = emptyProgress();
@@ -433,10 +444,8 @@ describe('path', () => {
     expect(currentLesson(p)).toBe('o-tawa');
     expect(isLocked('pona-ala', p)).toBe(true);
     applyEvent(p, { type: 'lessonDone', t: T0, lesson: 'o-tawa', stars: UNLOCK_STARS });
-    // Next comes the review baked into the unit.
-    expect(currentLesson(p)).toBe('review-1');
-    expect(isLocked('review-1', p)).toBe(false);
-    expect(isLocked('pona-ala', p)).toBe(true);
+    // Cleared before baked-in reviews existed (T0), so the path doesn't send them back to one.
+    expect(currentLesson(p)).toBe('pona-ala');
   });
   it('asks for a review once several known words have faded, and answering clears it', () => {
     const p = emptyProgress();
@@ -478,6 +487,8 @@ describe('lesson steps', () => {
     for (let seed = 0; seed < 30; seed++) {
       const r = seeded(seed);
       for (const id of ORDER) {
+        // A baked-in review with nothing met yet is skipped by the path, so it has no steps.
+        if (lesson(id).mix === 4) continue;
         const { steps } = buildSteps(lesson(id), emptyProgress(), r, T0);
         expect(steps.length, id).toBeGreaterThan(0);
         for (const st of steps) {

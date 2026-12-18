@@ -242,3 +242,19 @@ aside,aside.open{display:none}aside.open .x{display:grid;position:sticky;top:0;m
 .tour .tbody{padding-bottom:72px}
 /* Reviews baked into the path: blue until done */
 .node.rvp.lt .ring,.node.rvp.cu .ring{background:#e3f2ff}.node.rvp.lt .ring{box-shadow:0 5px 0 #1f78d6,0 0 0 6px #5bb8ff}
+/* Unit banner (pinned) and dividers */
+.ubar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:18px;color:#fff;box-shadow:0 5px 0 rgba(0,0,0,.22);margin:0 0 4px}
+.ubar .unum{background:rgba(255,255,255,.25);color:#fff}
+.unum{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;font:700 18px Fredoka,sans-serif;color:#fff}
+.uic{flex:none;width:36px;height:36px;display:grid;place-items:center}
+.uic svg{width:100%;height:100%}
+.unm{flex:1;min-width:0;font:600 20px Fredoka,sans-serif;text-shadow:0 1px 0 rgba(0,0,0,.15)}
+.unm .w i{color:rgba(255,255,255,.88)}.unm .w{align-items:flex-start}
+.uprog{flex:none;width:64px;height:10px;border-radius:6px;background:rgba(0,0,0,.2);overflow:hidden}
+.uprog i{display:block;height:100%;background:#fff;border-radius:6px}
+.udiv{display:flex;align-items:center;gap:12px;margin:8px 0 18px}
+.udiv::before,.udiv::after{content:'';flex:1;height:2px;border-radius:2px;background:rgba(255,255,255,.14)}
+.udl{display:flex;align-items:center;gap:8px;font:600 17px Fredoka,sans-serif;color:rgba(255,255,255,.8)}
+.udl .uic{width:28px;height:28px}
+.udl .unum{width:28px;height:28px;font-size:15px}
+.unit{padding:4px 0 10px}
