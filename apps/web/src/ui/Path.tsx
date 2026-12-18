@@ -170,13 +170,17 @@ function Side() {
 }
 
 /** Unit colours, in path order. */
-const UCOL = ['#58cc02', '#1cb0f6', '#ce82ff', '#ff9600', '#ff4b8b', '#00c2a8', '#ffc800'];
+export const UCOL = ['#58cc02', '#1cb0f6', '#ce82ff', '#ff9600', '#ff4b8b', '#00c2a8', '#ffc800'];
 const ucol = (k: number) => UCOL[k % UCOL.length];
-/** Text on a unit colour: dark ink on the light ones (yellow, green), white on the rest (QA: white on yellow was 1.6). */
-const uink = (k: number) => {
+/** Text on a unit colour: whichever of dark ink or white reads better on it (QA: white on yellow was 1.6, on blue 2.4). */
+export const uink = (k: number) => {
   const h = ucol(k);
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
-  return 0.299 * r + 0.587 * g + 0.114 * b > 0.62 ? '#2a1636' : '#fff';
+  const L = [1, 3, 5]
+    .map((i) => parseInt(h.slice(i, i + 2), 16) / 255)
+    .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  const lum = 0.2126 * L[0] + 0.7152 * L[1] + 0.0722 * L[2];
+  // Against white (1.05 / (lum + 0.05)) versus against #2a1636 (luminance about 0.014).
+  return 1.05 / (lum + 0.05) >= (lum + 0.05) / 0.064 ? '#fff' : '#2a1636';
 };
 /** The unit at path position k, or undefined for the locked "more to come" unit after the last. */
 const unitAt = (k: number) => (k < PATH_UNITS.length ? UNITS[PATH_UNITS[k]] : undefined);

@@ -294,7 +294,8 @@ function TestDone() {
             In the bottom bar, where it's always on screen (QA: under the word list it sat below the fold). */}
         {mw.some((w) => PICTURED.has(w)) && (
           <button className="btn prac" onClick={() => act({ type: 'tprac' })}>
-            <Bl i="redo" t={canReview(p) ? 'o pali sin e nimi' : 'o lukin sin'} />
+            {/* The target, not ↻: beside "try the test again" two ↻ buttons looked the same (play-through, 2026-12-18). */}
+            <Bl i="tgt" t={canReview(p) ? 'o pali sin e nimi' : 'o lukin sin'} />
           </button>
         )}
         {!ok && (
@@ -403,7 +404,7 @@ export function Done() {
       <div className="act">
         {r.asked && bad.some((w) => PICTURED.has(w)) && (
           <button className="btn prac" onClick={() => act({ type: 'prac' })}>
-            <Bl i="redo" t={canReview(p) ? 'o pali sin e nimi' : 'o lukin sin'} />
+            <Bl i="tgt" t={canReview(p) ? 'o pali sin e nimi' : 'o lukin sin'} />
           </button>
         )}
         {again && (

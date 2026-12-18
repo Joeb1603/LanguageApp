@@ -5,6 +5,7 @@ import { act as ract, cleanup, fireEvent, render, screen } from '@testing-librar
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { PATH_UNITS, STARTER_UNIT, currentLesson, emptyProgress, seeded } from '@toki/core';
 import { App } from '../src/App';
+import { UCOL, uink } from '../src/ui/Path';
 import { STEPS, wrongHint, BrowseStep, LetterStep, PinStep, SwapStep, TilesStep } from '../src/ui/Tour';
 import { ALT } from '../src/art/alts';
 import { hasAlts } from '../src/art/Art';
@@ -551,6 +552,16 @@ describe('play-through fixes', () => {
     // White on the yellow unit colour was 1.6:1: light unit colours get dark ink.
     for (const b of document.querySelectorAll<HTMLElement>('[data-testid=unit-banner]'))
       if (b.style.background.includes('255, 200, 0')) expect(b.style.color).not.toBe('rgb(255, 255, 255)');
+  });
+  it('unit numbers and titles read clearly on every unit colour', () => {
+    const lum = (h: string) => {
+      const L = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * L[0] + 0.7152 * L[1] + 0.0722 * L[2];
+    };
+    for (let k = 0; k < 7; k++) {
+      const [bg, fg] = [lum(UCOL[k]), lum(uink(k) === '#fff' ? '#ffffff' : uink(k))].sort((a, b) => b - a);
+      expect((bg + 0.05) / (fg + 0.05)).toBeGreaterThanOrEqual(3);
+    }
   });
   it("a lesson's overview has a start button", async () => {
     const store = await ProgressStore.open(new MemoryStorage());

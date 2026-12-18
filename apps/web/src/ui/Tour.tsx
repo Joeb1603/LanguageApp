@@ -247,6 +247,7 @@ export function BrowseStep({ done, ok }: { done: Done; ok: boolean }) {
 }
 
 function TypeStep({ done, ok }: { done: Done; ok: boolean }) {
+  const next = useContext(TourNext);
   const [v, setV] = useState('');
   const [fb, setFb] = useState<null | boolean | 'idk'>(null);
   const check = () => {
@@ -298,7 +299,7 @@ function TypeStep({ done, ok }: { done: Done; ok: boolean }) {
       )}
       {fb === true && (
         <>
-          <Sheet st={{ t: 'type', k: 'suno' } as unknown as LessonStep} demo={{ f: { ok: true, txt: 'suno', v: 'suno' } }} />
+          <Sheet st={{ t: 'type', k: 'suno' } as unknown as LessonStep} demo={{ f: { ok: true, txt: 'suno', v: 'suno' }, onGo: next }} />
           <Callout ok>Right! You'll hear the word too.</Callout>
         </>
       )}
@@ -308,6 +309,7 @@ function TypeStep({ done, ok }: { done: Done; ok: boolean }) {
 
 /** Letter hints: in a typing question, each ? fills in one more letter (the real lesson box and buttons). */
 export function LetterStep({ done, ok }: { done: Done; ok: boolean }) {
+  const next = useContext(TourNext);
   const A = 'kili';
   const [v, setV] = useState('');
   const [n, setN] = useState(0);
@@ -365,7 +367,10 @@ export function LetterStep({ done, ok }: { done: Done; ok: boolean }) {
       {hint && <Callout>{hint}</Callout>}
       {/* A hinted answer is a miss, so it gets the coral panel, as in a lesson (QA, 2026-12-18: it was green here). */}
       {(ok || fb !== null) && (
-        <Sheet st={{ t: 'type', k: A } as unknown as LessonStep} demo={{ f: { ok: fb === false ? false : null, txt: A, v: fb === false ? v : '' } }} />
+        <Sheet
+          st={{ t: 'type', k: A } as unknown as LessonStep}
+          demo={{ f: { ok: fb === false ? false : null, txt: A, v: fb === false ? v : '' }, onGo: fb === false ? () => setFb(null) : next }}
+        />
       )}
       {(ok || fb === true) && (
         <Callout ok={false}>A hint means you didn't quite know it, so it counts as a miss: the panel is coral, and kili comes back later for more practice.</Callout>
@@ -410,24 +415,30 @@ export function PinStep({ done, ok }: { done: Done; ok: boolean }) {
 }
 
 function IdkStep({ done, ok }: { done: Done; ok: boolean }) {
+  const next = useContext(TourNext);
+  // Its 🎯 is a demo: nothing is saved during the tour.
+  const [pinned, setPinned] = useState(false);
   // The real pick question with its wide ? button, and the real panel it brings up (QA, 2026-12-18: a bare ?).
   return (
     <>
       <p>
-        Don't know an answer? That's fine, and it's useful: the app then knows what to teach you. You haven't met <b>moku</b> yet, so tap
-        the <b>?</b> at the bottom.
+        Don't know an answer? Tap <b>?</b>: it helps the app know what to teach you. You haven't met <b>moku</b> yet, so tap the glowing{' '}
+        <b>?</b> under the pictures.
       </p>
-      <div className="tpick">
+      <div className="tpick tsm">
         <PickCard target="moku" opts={['telo', 'moku', 'waso', 'tomo']} fb={ok ? { v: '' } : null} onPick={() => undefined} />
       </div>
       {ok ? (
         <>
-          <Sheet st={{ t: 'pick', k: 'moku' } as unknown as LessonStep} demo={{ f: { ok: null, txt: 'moku', v: '' } }} />
-          <Callout ok>The panel shows the answer. It counts as a miss, so moku comes back a bit later.</Callout>
+          <Sheet
+            st={{ t: 'pick', k: 'moku' } as unknown as LessonStep}
+            demo={{ f: { ok: null, txt: 'moku', v: '' }, pin: { on: pinned, toggle: () => setPinned((x) => !x) }, onGo: next }}
+          />
+          <Callout>The panel shows the answer. It counts as a miss, so moku comes back a bit later.</Callout>
         </>
       ) : (
         <>
-          <Callout dir="down">Tap ? when you don't know</Callout>
+          {/* No bubble here: the text says what to tap, and the ? glows. A bubble pushed it under the tour's buttons. */}
           <div className="act tact">
             <Glow on>
               <button className="btn gh q wide tq" aria-label="I don't know" onClick={done}>
