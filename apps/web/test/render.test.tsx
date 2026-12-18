@@ -372,7 +372,11 @@ describe('app screens render', () => {
     const ctl = new Controller(store, seeded(3), Date.now, { showTour: true, onTourDone: () => seen++ });
     render(<App ctl={ctl} />);
     expect(ctl.scr).toBe('tour');
-    const next = () => screen.getByRole('button', { name: /Next|Try it first|Start learning/ });
+    const next = () => screen.getByRole('button', { name: /Next|Try it first|Start learning|Continue in the browser/ });
+    // Joe, 2026-12-18: in a browser the Home Screen step comes first, so nobody does the tour twice.
+    expect(document.querySelector('.tour h2')!.textContent).toMatch(/Home Screen/);
+    expect(next().textContent).toBe('Continue in the browser');
+    fireEvent.click(next()); // home screen
     fireEvent.click(next()); // welcome
     fireEvent.click(next()); // what toki pona is
     // Joe, 2026-12-18: then how the app works: pictures, no translations, with suno as the example.
@@ -636,14 +640,26 @@ describe('tour sentence step', () => {
       </AppContext.Provider>
     );
     const { rerender } = render(wrap(false));
-    const tile = (w: string) => [...document.querySelectorAll('.tiles .tile')].find((b) => b.textContent === w)!;
+    const tile = (w: string) => [...document.querySelectorAll('.tiles .tile')].find((b) => b.textContent === w) as HTMLButtonElement;
+    const placed = (w: string) => [...document.querySelectorAll('.line .tile')].find((b) => b.textContent === w) as HTMLButtonElement;
+    // The bubble sits right under the block to tap (inside its wrapper).
+    const tipUnder = (b: HTMLElement) => b.parentElement!.matches('.tgw') && b.nextElementSibling!.matches('.tcall');
     // The same ? + check row as under a lesson question (Joe: no lookalike tick).
     const tick = () => document.querySelector('.act.tact .row .btn:not(.q)') as HTMLButtonElement;
     expect(document.querySelector('.act.tact .row .btn.q')).toBeTruthy();
     expect(tick().disabled).toBe(true);
-    expect(document.querySelectorAll('.tcall')).toHaveLength(1);
-    fireEvent.click(tile('jan'));
-    fireEvent.click(tile('li'));
+    // Joe, 2026-12-18: one block at a time, in order, tip under it; the others wait.
+    for (const w of ['jan', 'li', 'moku']) {
+      expect(document.querySelectorAll('.tcall')).toHaveLength(1);
+      expect(tipUnder(tile(w))).toBe(true);
+      for (const o of ['jan', 'li', 'moku']) if (o !== w && !document.querySelector(`.line .tile`)?.textContent?.includes(o)) expect(tile(o).disabled).toBe(o !== w);
+      fireEvent.click(tile(w));
+    }
+    // Then take moku back and put it back.
+    expect(tick().disabled).toBe(true);
+    expect(tipUnder(placed('moku'))).toBe(true);
+    fireEvent.click(placed('moku'));
+    expect(tipUnder(tile('moku'))).toBe(true);
     fireEvent.click(tile('moku'));
     expect(done).toBe(0); // placing blocks doesn't finish it
     expect(tick().disabled).toBe(false);
@@ -652,6 +668,10 @@ describe('tour sentence step', () => {
     expect(done).toBe(1);
     rerender(wrap(true));
     expect(document.querySelectorAll('.tcall')).toHaveLength(1);
+    // Back on a finished step: the built sentence, not an empty line (Codex, PR 27).
+    cleanup();
+    render(wrap(true));
+    expect([...document.querySelectorAll('.line .tile')].map((b) => b.textContent).join(' ')).toBe('jan li moku');
   });
 });
 
@@ -950,7 +970,7 @@ describe('every hands-on tour step uses the real lesson parts', () => {
     'One letter at a time': '.prompt + .card.tc .pbr',
     "When you don't know": '.tpick:has(.prompt + .big + .opts) ~ .act .btn.q.wide',
     'Marking a hard word': '.sheet .pin',
-    'Building a sentence': '.line + .tiles .tile',
+    'Building a sentence': '.card.swc + .line + .tiles .tile',
     'Seeing the other pictures': '.pbr',
     'Different pictures': '.prompt + .big .swp',
   };

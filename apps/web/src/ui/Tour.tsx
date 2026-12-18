@@ -6,8 +6,8 @@
  * arrow. After it, the app is toki pona only; the settings panel can show it again.
  */
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { ph, type Step as LessonStep } from '@toki/core';
-import { AltCtx, Pic, PicBrowser, Svg100, Vg } from '../art/Art';
+import { ph, sceneOf, type Step as LessonStep } from '@toki/core';
+import { AltCtx, Pic, PicBrowser, Scene, Svg100, Vg } from '../art/Art';
 import { D } from '../art/pictures';
 import { canSpeak, say } from '../speech';
 import { Icon, Stars, SysIcon } from './common';
@@ -489,47 +489,49 @@ export function TilesStep({ done, ok }: { done: Done; ok: boolean }) {
   const words = ['jan', 'li', 'moku'];
   // The blocks as shuffled in a lesson: moku jan li.
   const tiles = ['moku', 'jan', 'li'];
-  const [arr, setArr] = useState<number[]>([]);
-  const [fb, setFb] = useState<null | boolean | 'idk'>(null);
+  const MOKU = tiles.indexOf('moku');
+  // Coming back to a finished step shows the built sentence (Codex, PR 27: it showed an empty line, every block locked).
+  const [arr, setArr] = useState<number[]>(() => (ok ? words.map((w) => tiles.indexOf(w)) : []));
+  // Once all three are placed, it has you take moku back and put it back, then check.
+  const [tookBack, setTookBack] = useState(ok);
   const full = arr.length === words.length;
-  const right = arr.map((j) => tiles[j]).join(' ') === words.join(' ');
-  // Placing blocks only builds the answer; the tick checks it, as in a real lesson.
-  const check = () => {
-    setFb(right);
-    if (right) {
-      speak(words.join(' '));
-      done();
-    }
-  };
-  const edit = (next: number[]) => {
-    setArr(next);
-    setFb(null);
-  };
-  let hint: string | null = null;
-  if (!ok && fb === null) {
-    if (!arr.length) hint = 'Tap jan first';
-    else if (!full) hint = `Now tap ${words[arr.length]}`;
-    else hint = 'Now tap the yellow check button';
+  // One block at a time, in order, each with its tip right under it (Joe, 2026-12-18).
+  let guide: { i: number; line?: boolean; tip: string } | null = null;
+  if (!ok) {
+    if (!full && !(tookBack && arr.length === 2)) guide = { i: tiles.indexOf(words[arr.length]), tip: arr.length ? `Now ${words[arr.length]}` : 'Tap jan' };
+    else if (full && !tookBack) guide = { i: MOKU, line: true, tip: 'Tap moku to take it back' };
+    else if (!full) guide = { i: MOKU, tip: 'Put moku back' };
   }
+  const check = () => {
+    speak(words.join(' '));
+    done();
+  };
   return (
     <>
       <p>
-        Later you build sentences: tap the word blocks in order. Tap a placed block to take it back. Build: <b>jan li moku</b>
+        Later you build sentences: tap the word blocks in order. Build <b>jan li moku</b>.
       </p>
-      {/* The real answer line and blocks from a lesson (QA, 2026-12-18: a copy where used blocks vanished). */}
-      <BuildTiles tiles={tiles} arr={arr} pulse={!ok && !full} onTile={(i) => edit([...arr, i])} onUntile={(i) => edit(arr.filter((x) => x !== i))} />
-      {hint && !full && <Callout>{hint}</Callout>}
+      {/* The real sentence question from a lesson: its picture, answer line and blocks. */}
+      <div className="card swc tbuild">
+        <Scene items={sceneOf('jan li moku')} />
+      </div>
+      <BuildTiles
+        tiles={tiles}
+        arr={arr}
+        guide={guide}
+        onTile={(i) => setArr([...arr, i])}
+        onUntile={(i) => {
+          setArr(arr.filter((x) => x !== i));
+          setTookBack(true);
+        }}
+      />
       {/* The real buttons from under a lesson question. */}
-      <div className={`act tact${!ok && full ? ' tglowchk' : ''}`}>
-        <AnswerRow can={full} onIdk={() => setFb('idk')} onCheck={check} />
+      <div className={`act tact${!ok && full && tookBack ? ' tglowchk' : ''}`}>
+        <AnswerRow can={!ok && full && tookBack} onIdk={() => undefined} onCheck={check} />
       </div>
       <div className="tdemo col">
-        {hint && full && <Callout>{hint}</Callout>}
-        {fb === false && (
-          <Callout ok={false}>{wrongHint(arr.map((j) => tiles[j]), words)}</Callout>
-        )}
-        {fb === 'idk' && <Callout>? shows you the answer: jan li moku. Build it and check.</Callout>}
-        {ok && fb && <Callout ok>Right! The same check button is under every question.</Callout>}
+        {!ok && full && tookBack && <Callout>Now tap the yellow check button</Callout>}
+        {ok && <Callout ok>Right! Tapping a placed block takes it back, and the same check button is under every question.</Callout>}
       </div>
     </>
   );
@@ -680,8 +682,9 @@ function HomeScreenStep() {
       {/* QA, 2026-12-18: this said progress carries over, but on iPhone the Home Screen app keeps its own, apart from Safari. */}
       <p className="tsub">
         {phone === 'iphone'
-          ? "Then open toki pona from your Home Screen and learn there. On iPhone it keeps its own progress, separate from Safari's, so it's best to add it before you start."
-          : 'Then open toki pona from your Home Screen. Your progress comes with it.'}
+          ? "Then open toki pona from your Home Screen and start there. On iPhone it keeps its own progress, separate from Safari's."
+          : 'Then open toki pona from your Home Screen and start there.'}{' '}
+        Rather stay in the browser? Tap <b>Continue in the browser</b>.
       </p>
     </>
   );
@@ -696,9 +699,14 @@ interface Step {
   foot?: () => ReactNode;
   /** Leave the step out (the Home Screen guide when already installed). */
   skip?: () => boolean;
+  /** The Next button's label, when it isn't "Next". */
+  next?: string;
 }
 
 export const STEPS: Step[] = [
+  // First, in a browser only: on iPhone the Home Screen app keeps its own progress, so adding it after the tour
+  // meant doing the tour twice (Joe, 2026-12-18).
+  { h: 'First, add it to your Home Screen', body: <HomeScreenStep />, skip: isInstalled, next: 'Continue in the browser' },
   {
     h: 'Welcome!',
     body: (
@@ -931,7 +939,6 @@ export const STEPS: Step[] = [
       </ul>
     ),
   },
-  { h: 'Add it to your Home Screen', body: <HomeScreenStep />, skip: isInstalled },
   {
     h: "You're ready!",
     body: (
@@ -1054,9 +1061,9 @@ export function Tour() {
       ) : (
       <div className="act two tfoot">
         {/* Points at the button to press next, on the first page and once a task is done. */}
-        {ready && (i === 0 || (s.task && ok)) && (
+        {ready && (s.h === 'Welcome!' || (s.task && ok)) && (
           <div className={`tnext${i === 0 ? ' solo' : ''}`}>
-            <Callout dir="down">{i === 0 ? 'Tap here to go on' : 'Now tap Next'}</Callout>
+            <Callout dir="down">{s.h === 'Welcome!' ? 'Tap here to go on' : 'Now tap Next'}</Callout>
           </div>
         )}
         {i > 0 && (
@@ -1070,7 +1077,7 @@ export function Tour() {
             disabled={!ready}
             onClick={() => (last ? act({ type: 'tourDone' }) : setI(i + 1))}
           >
-            {last ? 'Start learning' : ready ? 'Next' : 'Try it first'}
+            {last ? 'Start learning' : ready ? (s.next ?? 'Next') : 'Try it first'}
           </button>
         )}
       </div>
