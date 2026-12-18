@@ -29,6 +29,16 @@ async function main() {
   // engaged sites are usually granted this; it's harmless if refused.
   navigator.storage?.persist?.().catch(() => undefined);
   registerSW({ immediate: true });
+  // Keep Chrome's install offer so the tour's Home Screen step can show an "Install now" button.
+  // Chrome's own offer is left alone (no preventDefault), so it still appears as usual.
+  addEventListener('beforeinstallprompt', (e) => {
+    (window as Window & { tpInstall?: Event }).tpInstall = e;
+    dispatchEvent(new Event('tp-install'));
+  });
+  addEventListener('appinstalled', () => {
+    (window as Window & { tpInstall?: Event }).tpInstall = undefined;
+    dispatchEvent(new Event('tp-install'));
+  });
 
   const store = await ProgressStore.open(await openStorage());
   // New learners start with the short English tour, once.

@@ -1,10 +1,12 @@
 /**
- * A hands-on English tour for new learners, written for people who rarely use apps: each
- * step asks them to try one control, and "Next" lights up once they have. It explains how
- * the app works and never says what a toki pona word means (the practice word "lomu" is
- * made up). After it, the app is toki pona only; the settings panel can show it again.
+ * A hands-on English tour for new learners, written for people who rarely use apps. It
+ * starts with what toki pona is, then has them try each control with real, easy words
+ * ("Next" lights up once they have), shows a real lesson example, explains the path, and
+ * shows how to put the app on the Home Screen. Tips sit next to what they point at, with an
+ * arrow. After it, the app is toki pona only; the settings panel can show it again.
  */
 import { useEffect, useState, type ReactNode } from 'react';
+import { ph } from '@toki/core';
 import { Pic, Svg100, Vg } from '../art/Art';
 import { D } from '../art/pictures';
 import { canSpeak, say } from '../speech';
@@ -16,37 +18,40 @@ type Done = () => void;
 /** A big pulsing ring around the thing to tap. */
 const Glow = ({ on, children }: { on: boolean; children: ReactNode }) => <span className={`tglow${on ? ' on' : ''}`}>{children}</span>;
 
-function TryHint({ ok, todo, done }: { ok: boolean; todo: string; done: string }) {
-  return <p className={`ttry${ok ? ' ok' : ''}`}>{ok ? `✓ ${done}` : `👉 ${todo}`}</p>;
-}
+/** A speech bubble with an arrow pointing at what it's about: up (it's above) or down (below). */
+export const Callout = ({ dir = 'up', ok, children }: { dir?: 'up' | 'down'; ok?: boolean; children: ReactNode }) => (
+  <div className={`tcall ${dir}${ok ? ' ok' : ''}`} role="note">
+    {children}
+  </div>
+);
+
+/** A real word as it looks in lessons: the word, its sound line, and a dotted underline. */
+const Word = ({ w, dots = true }: { w: string; dots?: boolean }) => (
+  <>
+    <b className={dots ? '' : 'nd'}>{w}</b>
+    <i>{ph(w)}</i>
+  </>
+);
 
 function WordStep({ done, ok }: { done: Done; ok: boolean }) {
-  const [tip, setTip] = useState(false);
   return (
     <>
-      <p>Words with dots under them have a hint.</p>
-      <div className="tdemo">
+      <p>In lessons, words with dots under them have a hint.</p>
+      <div className="tdemo col">
         <Glow on={!ok}>
-          <button
-            className="tword"
-            aria-label="practice word"
-            onClick={() => {
-              setTip(true);
-              done();
-            }}
-          >
-            <b>lomu</b>
-            <i>LOH-moo</i>
+          <button className="tword" aria-label="hint word" onClick={done}>
+            <Word w="suno" />
           </button>
         </Glow>
-        {tip && (
+        {ok ? (
           <div className="ttip">
-            <Icon n="bulb" />
-            <span>A hint, usually a picture, appears here.</span>
+            <Pic k="suno" />
+            <span>The hint shows a picture of the word.</span>
           </div>
+        ) : (
+          <Callout>Tap the word</Callout>
         )}
       </div>
-      <TryHint ok={ok} todo="Tap the word above." done="That's how you get a hint. (lomu is a made-up practice word.)" />
     </>
   );
 }
@@ -70,25 +75,27 @@ function SoundStep({ done, ok }: { done: Done; ok: boolean }) {
       <p>The blue speaker button reads a word out loud.</p>
       <div className="tdemo">
         <span className="tword static">
-          <b>lomu</b>
-          <i>LOH-moo</i>
+          <Word w="suno" dots={false} />
         </span>
-        <Glow on={!ok}>
-          <button
-            className="spk"
-            aria-label="play sound"
-            onClick={() => {
-              // The demo plays even if the app is muted, so the learner hears what it does.
-              say('lomu', false);
-              done();
-            }}
-          >
-            <SysIcon n="spk" />
-          </button>
-        </Glow>
+        <div className="tdemo col tight">
+          <Glow on={!ok}>
+            <button
+              className="spk"
+              aria-label="play sound"
+              onClick={() => {
+                // The demo plays even if the app is muted, so the learner hears what it does.
+                say('suno', false);
+                done();
+              }}
+            >
+              <SysIcon n="spk" />
+            </button>
+          </Glow>
+          {!ok && <Callout>Tap the speaker</Callout>}
+        </div>
       </div>
-      <TryHint ok={ok} todo="Tap the speaker button." done="Turn your volume up if you heard nothing." />
-      <p className="tsub">The speaker at the top of a lesson turns sound on and off.</p>
+      {ok && <Callout ok>Heard nothing? Turn your volume up.</Callout>}
+      <p className="tsub">The speaker at the top of a lesson turns all sound on and off.</p>
     </>
   );
 }
@@ -97,8 +104,12 @@ function SayLineStep({ done, ok }: { done: Done; ok: boolean }) {
   const [show, setShow] = useState(true);
   return (
     <>
-      <p>The grey line under a word shows how to say it. A switch at the top turns it on or off.</p>
+      <p>The grey line under a word shows how to say it, spelled the English way.</p>
       <div className="tdemo col">
+        <span className="tword static">
+          <b className="nd">suno</b>
+          {show && <i>{ph('suno')}</i>}
+        </span>
         <Glow on={!ok}>
           <button
             className={`tg${show ? ' on' : ''}`}
@@ -113,12 +124,37 @@ function SayLineStep({ done, ok }: { done: Done; ok: boolean }) {
             <s />
           </button>
         </Glow>
-        <span className="tword static">
-          <b>lomu</b>
-          {show && <i>LOH-moo</i>}
-        </span>
+        <Callout ok={ok}>{ok ? 'Tap again to bring the line back.' : 'This switch is at the top of the path. Tap it.'}</Callout>
       </div>
-      <TryHint ok={ok} todo="Tap the switch." done="Tap it again any time to bring the line back." />
+    </>
+  );
+}
+
+function PickStep({ done, ok }: { done: Done; ok: boolean }) {
+  const [sel, setSel] = useState<string | null>(null);
+  const ks = ['kili', 'telo', 'tomo', 'suno'];
+  return (
+    <>
+      <p>
+        Many questions show a word and some pictures. Tap the picture that fits. Try it: which one is <b>suno</b>?
+      </p>
+      <div className="tgrid">
+        {ks.map((k) => (
+          <button
+            key={k}
+            className={`opt${sel === k ? (k === 'suno' ? ' sel ok' : ' sel no') : ''}${!ok ? ' tpulse' : ''}`}
+            aria-label={`picture ${ks.indexOf(k) + 1}`}
+            onClick={() => {
+              setSel(k);
+              if (k === 'suno') done();
+            }}
+          >
+            <Pic k={k} />
+          </button>
+        ))}
+      </div>
+      {sel && sel !== 'suno' && <Callout ok={false}>Not that one. You saw suno two steps ago.</Callout>}
+      {ok && <Callout ok>Right! In lessons the bottom of the screen turns green.</Callout>}
     </>
   );
 }
@@ -127,15 +163,16 @@ function TypeStep({ done, ok }: { done: Done; ok: boolean }) {
   const [v, setV] = useState('');
   const [fb, setFb] = useState<null | boolean>(null);
   const check = () => {
-    const good = v.trim().toLowerCase() === 'lomu';
+    const good = v.trim().toLowerCase() === 'suno';
     setFb(good);
     if (good) done();
   };
   return (
     <>
-      <p>
-        Some questions ask you to type. Type <b>lomu</b> in the box, then tap the check button.
-      </p>
+      <p>Some questions ask you to type the word for a picture.</p>
+      <div className="tpics small">
+        <Pic k="suno" />
+      </div>
       <form
         className="tform"
         onSubmit={(e) => {
@@ -151,7 +188,7 @@ function TypeStep({ done, ok }: { done: Done; ok: boolean }) {
               setV(e.target.value);
               setFb(null);
             }}
-            placeholder="tap here to type"
+            placeholder="tap here"
             aria-label="practice answer"
             autoCapitalize="off"
             autoCorrect="off"
@@ -164,8 +201,9 @@ function TypeStep({ done, ok }: { done: Done; ok: boolean }) {
           </button>
         </Glow>
       </form>
-      {fb === true && <div className="tfb ok">✓ Right answers turn the bottom green and you hear the word.</div>}
-      {fb === false && <div className="tfb no">Not quite: type lomu exactly. Wrong answers turn the bottom red and show the right one.</div>}
+      {fb === null && !ok && <Callout>{v ? 'Now tap the tick to check' : 'Tap the box and type suno'}</Callout>}
+      {fb === true && <div className="tfb ok">✓ Right! You'll hear the word too.</div>}
+      {fb === false && <div className="tfb no">Not quite: type suno. A wrong answer turns the bottom red and shows the right one.</div>}
     </>
   );
 }
@@ -174,56 +212,30 @@ function IdkStep({ done, ok }: { done: Done; ok: boolean }) {
   return (
     <>
       <p>Don't know an answer? That's fine, and it's useful: the app then knows what to teach you.</p>
-      <div className="tdemo">
+      <div className="tdemo col">
         <Glow on={!ok}>
           <button className="btn gh q tq" aria-label="I don't know" onClick={done}>
             ?
           </button>
         </Glow>
+        <Callout ok={ok}>{ok ? 'The app shows you the answer, then asks again a bit later.' : "Tap ? when you don't know"}</Callout>
       </div>
-      <TryHint ok={ok} todo="Tap the question mark." done="The app shows you the answer, and asks again a little later." />
-    </>
-  );
-}
-
-function PickStep({ done, ok }: { done: Done; ok: boolean }) {
-  const [sel, setSel] = useState<string | null>(null);
-  const ks = ['kili', 'telo', 'tomo', 'suno'];
-  return (
-    <>
-      <p>Other questions show pictures. Tap the picture you think fits.</p>
-      <div className="tgrid">
-        {ks.map((k) => (
-          <button
-            key={k}
-            className={`opt${sel === k ? ' sel' : ''}${!ok ? ' tpulse' : ''}`}
-            aria-label={`picture ${ks.indexOf(k) + 1}`}
-            onClick={() => {
-              setSel(k);
-              done();
-            }}
-          >
-            <Pic k={k} />
-          </button>
-        ))}
-      </div>
-      <TryHint ok={ok} todo="Tap any picture." done="In a lesson, the word above the pictures tells you which one." />
     </>
   );
 }
 
 function TilesStep({ done, ok }: { done: Done; ok: boolean }) {
-  const words = ['lomu', 'sa', 'nalo'];
+  const words = ['jan', 'li', 'moku'];
   const [arr, setArr] = useState<number[]>([]);
   const add = (i: number) => {
     const next = [...arr, i];
     setArr(next);
-    if (next.length === words.length) done();
+    if (next.map((j) => words[j]).join(' ') === words.join(' ')) done();
   };
   return (
     <>
       <p>
-        To make a sentence, tap word blocks in order. Tap a placed block to take it back. Make: <b>lomu sa nalo</b> (made-up words)
+        Later you build sentences: tap the word blocks in order. Tap a placed block to take it back. Build: <b>jan li moku</b>
       </p>
       <div className="tline">
         {arr.map((i) => (
@@ -231,20 +243,54 @@ function TilesStep({ done, ok }: { done: Done; ok: boolean }) {
             {words[i]}
           </button>
         ))}
-        {!arr.length && <span className="tsub">your sentence goes here</span>}
       </div>
       <div className="tiles">
-        {words.map(
-          (w, i) =>
+        {[2, 0, 1].map(
+          (i) =>
             !arr.includes(i) && (
               <button key={i} className={`tile${!ok ? ' tpulse' : ''}`} onClick={() => add(i)}>
-                {w}
+                {words[i]}
               </button>
             ),
         )}
       </div>
-      <TryHint ok={ok} todo="Tap the three blocks." done="Then you'd tap the check button, just like typing." />
+      {arr.length === words.length && !ok && <Callout ok={false}>Wrong order: tap a block above to take it back.</Callout>}
+      {!arr.length && <Callout>Tap jan first</Callout>}
+      {ok && <Callout ok>Then you'd tap the tick, just like typing.</Callout>}
     </>
+  );
+}
+
+/** A real lesson card, to show what a word with several pictures looks like. */
+function OpenExample() {
+  return (
+    <div className="tbox">
+      <div className="tboxh">A real lesson example</div>
+      <div className="tdemo tight">
+        <span className="tword static">
+          <Word w="open" />
+        </span>
+        {canSpeak && (
+          <button className="spk" aria-label="play open" onClick={() => say('open', false)}>
+            <SysIcon n="spk" />
+          </button>
+        )}
+      </div>
+      <div className="tpair three">
+        <div className="tcell">
+          <Pic k="open" />
+          <small>to open</small>
+        </div>
+        <div className="tcell">
+          <Svg100 className="pic" body={D.start} />
+          <small>to start</small>
+        </div>
+        <div className="tcell">
+          <Svg100 className="pic" body={D.first} />
+          <small>first</small>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -252,9 +298,9 @@ function PathStep({ done, ok }: { done: Done; ok: boolean }) {
   return (
     <>
       <p>
-        The path is your map. The <b>glowing circle</b> is your next lesson.
+        After the tour you'll see the path, your map of lessons. The coral circle is your next lesson.
       </p>
-      <div className="tdemo">
+      <div className="tdemo col">
         <Glow on={!ok}>
           <button className="node cu tnode" aria-label="next lesson" onClick={done}>
             <div className="ring">
@@ -262,8 +308,98 @@ function PathStep({ done, ok }: { done: Done; ok: boolean }) {
             </div>
           </button>
         </Glow>
+        <Callout ok={ok}>{ok ? 'That starts a lesson. In a lesson, the ✕ at the top left takes you back.' : 'Tap the circle'}</Callout>
       </div>
-      <TryHint ok={ok} todo="Tap the circle." done="That starts a lesson. The ✕ at the top left of a lesson leaves it." />
+    </>
+  );
+}
+
+/** Running as an installed app (from the Home Screen) rather than in a browser tab. */
+export const isInstalled = (): boolean =>
+  (typeof matchMedia === 'function' && matchMedia('(display-mode: standalone)').matches) ||
+  (navigator as Navigator & { standalone?: boolean }).standalone === true;
+
+type Phone = 'iphone' | 'android';
+const guessPhone = (): Phone => (/Android/i.test(navigator.userAgent) ? 'android' : 'iphone');
+
+/** Chrome's install offer, caught in main.tsx, if the browser made one. */
+interface InstallPrompt extends Event {
+  prompt(): Promise<void>;
+}
+type WithInstall = Window & { tpInstall?: InstallPrompt };
+const installPrompt = (): InstallPrompt | undefined => (window as WithInstall).tpInstall;
+
+/** The install offer, kept up to date: it can arrive late, and it can only be used once. */
+function useInstallPrompt(): [InstallPrompt | undefined, () => void] {
+  const [bip, setBip] = useState(installPrompt);
+  useEffect(() => {
+    const on = () => setBip(installPrompt());
+    addEventListener('tp-install', on);
+    return () => removeEventListener('tp-install', on);
+  }, []);
+  const use = () => {
+    if (!bip) return;
+    (window as WithInstall).tpInstall = undefined;
+    setBip(undefined);
+    bip.prompt().catch(() => undefined);
+  };
+  return [bip, use];
+}
+
+const Key = ({ children }: { children: ReactNode }) => <span className="tkey">{children}</span>;
+
+function HomeScreenStep() {
+  const [phone, setPhone] = useState<Phone>(guessPhone);
+  const [bip, install] = useInstallPrompt();
+  const steps: Record<Phone, ReactNode[]> = {
+    iphone: [
+      <>
+        In Safari, tap the <Key>☰</Key> menu button on the left of the address bar.
+        <span className="tsub"> On older iPhones, skip to the next step: the Share button is at the bottom of the screen.</span>
+      </>,
+      <>
+        Tap <Key>⇧ Share</Key>.
+      </>,
+      <>
+        Tap <Key>⌄ View More</Key>.
+      </>,
+      <>
+        Tap <Key>⊞ Add to Home Screen</Key>, then <b>Add</b>.
+      </>,
+    ],
+    android: [
+      <>
+        In Chrome, tap the <Key>⋮</Key> menu at the top right.
+      </>,
+      <>
+        Tap <Key>Install app</Key> or <Key>Add to Home screen</Key>.
+      </>,
+      <>
+        Tap <b>Install</b>.
+      </>,
+    ],
+  };
+  return (
+    <>
+      <p>Put toki pona on your Home Screen so it opens like an app, full screen, and works offline.</p>
+      {bip && (
+        <button className="btn tinstall" onClick={install}>
+          Install now
+        </button>
+      )}
+      <div className="ttabs" role="tablist">
+        {(['iphone', 'android'] as const).map((k) => (
+          <button key={k} role="tab" aria-selected={phone === k} className={phone === k ? 'on' : ''} onClick={() => setPhone(k)}>
+            {k === 'iphone' ? 'iPhone' : 'Android'}
+          </button>
+        ))}
+      </div>
+      <ol className="tsteps">
+        {steps[phone].map((s, j) => (
+          <li key={j}>{s}</li>
+        ))}
+      </ol>
+      <p className="tsub">Then open toki pona from your Home Screen. Your progress stays on this phone either way.</p>
     </>
   );
 }
@@ -273,6 +409,8 @@ interface Step {
   /** Steps with a task: Next waits until it's done. */
   task?: (done: Done, ok: boolean) => ReactNode;
   body?: ReactNode;
+  /** Leave the step out (the Home Screen guide when already installed). */
+  skip?: () => boolean;
 }
 
 const STEPS: Step[] = [
@@ -284,8 +422,40 @@ const STEPS: Step[] = [
           <Pic k="suno" />
         </div>
         <p>You'll learn toki pona only in toki pona. There are no translations, just pictures.</p>
-        <p>This short tour shows you every button. It's the only English in the app.</p>
-        <p className="tsub">Tap the big button at the bottom to go on.</p>
+        <p>This short tour shows you how everything works. It's the only English in the app.</p>
+      </>
+    ),
+  },
+  {
+    h: 'What is toki pona?',
+    body: (
+      <>
+        <p>
+          toki pona is a small language made by the Canadian linguist <b>Sonja Lang</b>, who first shared it online in <b>2001</b>.
+        </p>
+        <p>
+          It has only about <b>120 words</b>. Each one covers a broad idea, and you combine them to say more. It has 14 sounds,
+          with simple spelling, and no tricky grammar.
+        </p>
+        <p>
+          The name means something like "good language". Its idea is to keep things simple: think about what really matters, and
+          notice the good in small things.
+        </p>
+        <details className="tmore">
+          <summary>Read more</summary>
+          <p>
+            Lang made it partly to simplify her own thoughts during a hard time. It draws on languages such as English, Finnish,
+            Tok Pisin and Dutch, and on ideas from Taoism.
+          </p>
+          <p>
+            Her book <i>Toki Pona: The Language of Good</i> came out in 2014. A dictionary of how speakers use the words followed in
+            2021. Today there are thousands of speakers online, sharing chat, songs, stories and art.
+          </p>
+          <p>
+            Because there are so few words, many things are said by describing them. Learners often say it's one of the quickest
+            languages to start speaking.
+          </p>
+        </details>
       </>
     ),
   },
@@ -300,40 +470,38 @@ const STEPS: Step[] = [
     h: 'Many things, or one thing',
     body: (
       <>
-        <div className="tpair">
-          <div className="tcell">
-            <Vg k="soweli" />
-          </div>
-          <div className="tcell one">
-            <Pic k="waso" />
+        <div className="tbox">
+          <div className="tboxh">From real lessons</div>
+          <div className="tpair">
+            <div className="tcell">
+              <Vg k="soweli" />
+              <small className="tw">soweli</small>
+            </div>
+            <div className="tcell one">
+              <Pic k="waso" />
+              <small className="tw">waso</small>
+            </div>
           </div>
         </div>
         <p>
-          When a word's picture shows <b>several different things</b>, the word covers all of them.
+          When a word's picture shows <b>several different things</b>, the word covers all of them, not just one.
         </p>
         <p>
-          When it shows <b>one thing</b>, the word means just that kind of thing.
+          When it shows <b>one thing</b>, the word is about that kind of thing.
         </p>
       </>
     ),
   },
   {
-    h: 'One word, several pictures',
+    h: 'One word, several meanings',
     body: (
       <>
-        <div className="tpair three">
-          <div className="tcell">
-            <Pic k="open" />
-          </div>
-          <div className="tcell">
-            <Svg100 className="pic" body={D.start} />
-          </div>
-          <div className="tcell">
-            <Svg100 className="pic" body={D.first} />
-          </div>
-        </div>
-        <p>Some words come with a few different pictures. It's still one word, with related meanings.</p>
-        <p>Think about what links the pictures. That link is the word.</p>
+        <OpenExample />
+        <p>
+          Some words come with a few different pictures. <b>open</b> can mean to open, to start, or the first. They're linked:
+          opening something starts it.
+        </p>
+        <p>In lessons there's no English under the pictures. Look for what links them.</p>
       </>
     ),
   },
@@ -406,6 +574,7 @@ const STEPS: Step[] = [
       </ul>
     ),
   },
+  { h: 'Add it to your Home Screen', body: <HomeScreenStep />, skip: isInstalled },
   {
     h: "You're ready!",
     body: (
@@ -428,7 +597,9 @@ const STEPS: Step[] = [
             No, I'm new: start from the very beginning.
           </li>
         </ul>
-        <p style={{ marginTop: 14 }}>From here on, everything is in toki pona. Take your time, use the hints, and tap ? whenever you're unsure.</p>
+        <p style={{ marginTop: 14 }}>
+          From here on, everything is in toki pona. Take your time, use the hints, and tap ? whenever you're unsure.
+        </p>
         <p className="tsub">
           You can see this tour again from the <b>i</b> button.
         </p>
@@ -439,17 +610,18 @@ const STEPS: Step[] = [
 
 export function Tour() {
   const { act } = useApp();
+  const [steps] = useState(() => STEPS.filter((s) => !s.skip?.()));
   const [i, setI] = useState(0);
   const [done, setDone] = useState<Set<number>>(new Set());
-  const last = i === STEPS.length - 1;
-  const s = STEPS[i];
+  const last = i === steps.length - 1;
+  const s = steps[i];
   const ok = done.has(i);
   const ready = !s.task || ok;
   return (
     <div className="tour" lang="en">
       <div className="tbar">
-        <div className="tdots" aria-label={`step ${i + 1} of ${STEPS.length}`}>
-          {STEPS.map((_, j) => (
+        <div className="tdots" aria-label={`step ${i + 1} of ${steps.length}`}>
+          {steps.map((_, j) => (
             <span key={j} className={j === i ? 'on' : j < i ? 'dn' : ''} />
           ))}
         </div>
@@ -464,7 +636,13 @@ export function Tour() {
         <h2>{s.h}</h2>
         {s.task ? s.task(() => setDone((d) => new Set(d).add(i)), ok) : s.body}
       </div>
-      <div className="act two">
+      <div className="act two tfoot">
+        {/* Points at the button to press next, on the first page and once a task is done. */}
+        {ready && (i === 0 || (s.task && ok)) && (
+          <div className={`tnext${i === 0 ? ' solo' : ''}`}>
+            <Callout dir="down">{i === 0 ? 'Tap here to go on' : 'Now tap Next'}</Callout>
+          </div>
+        )}
         {i > 0 && (
           <button className="btn gh" onClick={() => setI(i - 1)}>
             Back

@@ -3,7 +3,7 @@ import {
   ALL_WORDS, DAY, LESSONS, LessonRun, MIX_ID, NOUN, ORDER, PH, PICTURED, PRAC_ID, UNITS, WEAK_ID,
   applyEvent, barPercent, buildSteps, canReview, currentLesson, emptyProgress, full, isLocked, isProgressEvent,
   knownWords, lesson, lessonWords, mastered, norm, ph, recordAnswer, replay, sceneOf, seeded, shuffle, starsFor,
-  labelLearned, isQuestion, PLACE_STOP, strength, testOf, typeStep, unitStars, weakestFirst, UNLOCK_STARS, REVIEW_MIN, DUE_ID, dueWords, reviewDue, type Progress, type ProgressEvent, type Step,
+  labelLearned, isQuestion, veryWeak, PLACE_STOP, strength, testOf, typeStep, unitStars, weakestFirst, UNLOCK_STARS, REVIEW_MIN, DUE_ID, dueWords, reviewDue, type Progress, type ProgressEvent, type Step,
 } from '../src';
 
 const T0 = Date.UTC(2026, 0, 1);
@@ -369,6 +369,23 @@ describe('path', () => {
       t.next();
     }
     expect(n).toBe(total);
+  });
+  it('the learn round goes straight to typing, with a picture first only for very weak words', () => {
+    const p = emptyProgress();
+    applyEvent(p, { type: 'lessonDone', t: T0, lesson: 'o-open' });
+    applyEvent(p, { type: 'lessonDone', t: T0, lesson: 'nimi-open', stars: 3 });
+    const ans = (word: string, ok: boolean) =>
+      applyEvent(p, { type: 'answer', t: T0, lesson: 'nimi-open', step: 'type', word, ok, typed: true, expected: word, given: ok ? word : 'x' });
+    ans('suno', true);
+    ans('suno', true);
+    ans('telo', true);
+    ans('telo', false); // last answer wrong: very weak
+    const steps = buildSteps(lesson(WEAK_ID), p, seeded(2), T0).steps;
+    const picked = steps.flatMap((s) => (s.t === 'pick' ? [s.k] : []));
+    expect(picked).toContain('telo');
+    expect(picked).not.toContain('suno');
+    expect(steps.filter((s) => s.t === 'type').length).toBeGreaterThan(0);
+    expect(veryWeak(undefined, T0)).toBe(true);
   });
   it('needs two stars to open the next lesson', () => {
     const p = emptyProgress();
