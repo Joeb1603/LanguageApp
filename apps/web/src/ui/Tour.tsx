@@ -459,7 +459,8 @@ export function Tour() {
           </button>
         )}
       </div>
-      <div className="tbody">
+      {/* Keyed by step so each page starts scrolled to the top. */}
+      <div className="tbody" key={i}>
         <h2>{s.h}</h2>
         {s.task ? s.task(() => setDone((d) => new Set(d).add(i)), ok) : s.body}
       </div>
