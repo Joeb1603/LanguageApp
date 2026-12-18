@@ -511,11 +511,13 @@ describe('app screens render', () => {
     render(<App ctl={ctl} />);
     ract(() => ctl.act({ type: 'path' }));
     expect(document.querySelectorAll('section.unit').length).toBe(PATH_UNITS.length + 1);
-    expect(document.querySelector('.rvl')).toBeTruthy();
+    // The reveal animates the new units in (no banner: QA found its '✨ ✨' read like a dead button).
+    expect(document.querySelector('.pcol.reveal')).toBeTruthy();
+    expect(document.querySelector('.rvl')).toBeNull();
     // Only once.
     cleanup();
     render(<App ctl={ctl} />);
-    expect(document.querySelector('.rvl')).toBeNull();
+    expect(document.querySelector('.pcol.reveal')).toBeNull();
   });
   it('opens stats and the settings panel', async () => {
     const store = await ProgressStore.open(new MemoryStorage());

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { PATH_UNITS, UNITS, currentLesson, full, ORDER } from '@toki/core';
+import { full } from '@toki/core';
 import type { Controller } from './controller';
 import { hasAlts } from './art/Art';
 import { say, stopSpeaking, canSpeak } from './speech';
@@ -78,22 +78,20 @@ export function App({ ctl }: { ctl: Controller }) {
     app.current?.querySelector('.body')?.scrollTo(0, 0);
   }, [ctl.runSerial, ctl.run?.i, fb]);
 
-  // Opening the path scrolls to the unit you're on.
+  // Opening the path scrolls to what's next: the review, the current lesson, or the path's end.
+  // (QA, 2026-12-18: after placement it opened at the top, thousands of pixels above the current lesson.)
   useEffect(() => {
     if (ctl.scr === 'path' && lastScr.current !== 'path') {
-      const c = currentLesson(p);
-      const k = c ?? ORDER[ORDER.length - 1];
-      const u = UNITS.findIndex((x) => x.ls.includes(k));
-      const el = app.current?.querySelector(`[data-u="${u}"]`);
-      // Not on the visit that shows the path opening up: its reveal sits at the top.
       if (ctl.revealing) ctl.revealing = false;
-      else if (el && u !== PATH_UNITS[0]) {
+      const sc = app.current?.querySelector<HTMLElement>('.body');
+      const el = sc?.querySelector<HTMLElement>('.node.rv, .node.cu, [data-testid=path-end]');
+      if (sc && el) {
         // Scroll only the path's own scroller. Scrolling the element into view also moved the whole frame,
         // pushing the top bar out of sight (Joe, 2026-12-18).
-        const sc = el.closest('.body');
-        // Land just under the pinned practice buttons and unit banner.
-        const pins = sc ? [...sc.querySelectorAll<HTMLElement>('.pcol > .mixrow, .pcol > .ubar')].reduce((h, x) => h + x.offsetHeight + 8, 0) : 0;
-        if (sc) sc.scrollTop += el.getBoundingClientRect().top - sc.getBoundingClientRect().top - pins;
+        // Land just under the pinned practice buttons and unit banner, with room above the node.
+        const pins = [...sc.querySelectorAll<HTMLElement>('.pcol > .mixrow, .pcol > .ubar')].reduce((h, x) => h + x.offsetHeight + 8, 0);
+        const y = el.getBoundingClientRect().top - sc.getBoundingClientRect().top - pins - 24;
+        if (y > 0) sc.scrollTop += y;
       }
     }
     lastScr.current = ctl.scr;
