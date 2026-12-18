@@ -105,7 +105,8 @@ export const PARTICLES = new Set(['o', 'e', 'li', 'la', 'pi', 'en']);
 
 /**
  * Whether a label can be shown: every word in it has been learned, i.e. answered right at least
- * once, or (a word with no picture) met in a finished lesson. Only grammar particles are free.
+ * once, or (a word with no picture) taught in a lesson the learner actually did (`p.taught`: a lesson
+ * covered by passing a test doesn't count, since its words were never shown). Only grammar particles are free.
  * Until then the button shows only its icon, so the interface's words arrive through lessons.
  * (QA, 2026-12-18: words with no picture, like ijo, seme, kule and nanpa, used to count as learned,
  * so unit titles showed before they were taught.)
@@ -115,7 +116,15 @@ export function labelLearned(p: Progress, t: string): boolean {
     .split(' ')
     .map(clean)
     .filter(Boolean)
-    .every((w) => PARTICLES.has(w) || (p.words[w]?.r ?? 0) > 0 || (!PICTURED.has(w) && p.known.has(w)));
+    .every((w) => PARTICLES.has(w) || (p.words[w]?.r ?? 0) > 0 || (!PICTURED.has(w) && taughtWord(p, w)));
+}
+
+function taughtWord(p: Progress, w: string): boolean {
+  for (const id of p.taught) {
+    const l = LESSONS.get(id);
+    if (l && !l.mix && !l.prac && lessonWords(l).includes(w)) return true;
+  }
+  return false;
 }
 
 /** A word counts as faded once its memory has dropped below this (1 = just answered). */

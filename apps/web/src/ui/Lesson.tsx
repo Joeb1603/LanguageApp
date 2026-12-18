@@ -147,8 +147,8 @@ export function Sheet({
             {p.phon && <i>{ph(f.txt)}</i>}
           </div>
         ))}
-      {/* A demo panel never pins for real, even when its step gives no demo 🎯 (the tour's ? step did). */}
-      <PinRow st={st} demo={demo ? (demo.pin ?? { on: false, toggle: () => undefined }) : undefined} />
+      {/* A demo panel never pins for real: without a demo 🎯 it shows none (the tour's ? step pinned for real). */}
+      {(!demo || demo.pin) && <PinRow st={st} demo={demo?.pin} />}
       <button className="btn" onClick={() => (demo ? demo.onGo?.() : act({ type: 'go' }))} autoFocus={!demo}>
         <Bl i="arrow" t="tawa" />
       </button>

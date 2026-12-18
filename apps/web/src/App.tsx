@@ -82,10 +82,11 @@ export function App({ ctl }: { ctl: Controller }) {
   // (QA, 2026-12-18: after placement it opened at the top, thousands of pixels above the current lesson.)
   useEffect(() => {
     if (ctl.scr === 'path' && lastScr.current !== 'path') {
-      if (ctl.revealing) ctl.revealing = false;
       const sc = app.current?.querySelector<HTMLElement>('.body');
       const el = sc?.querySelector<HTMLElement>('.node.rv, .node.cu, [data-testid=path-end]');
-      if (sc && el) {
+      // Not on the visit that shows the path opening up: the new units animate in from the top.
+      if (ctl.revealing) ctl.revealing = false;
+      else if (sc && el) {
         // Scroll only the path's own scroller. Scrolling the element into view also moved the whole frame,
         // pushing the top bar out of sight (Joe, 2026-12-18).
         // Land just under the pinned practice buttons and unit banner, with room above the node.

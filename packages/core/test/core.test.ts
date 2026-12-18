@@ -917,6 +917,9 @@ describe('play-through fixes', () => {
     const p = emptyProgress();
     // ijo and seme have no picture and haven't been taught: "ijo li seme" showed as words to a brand-new learner.
     expect(labelLearned(p, 'ijo li seme')).toBe(false);
+    // Passing that unit's test (placement, skip ahead) finishes its lessons without showing ijo or seme.
+    applyEvent(p, { type: 'unitPassed', t: T0, unit: UNITS.findIndex((u) => u.t === 'ijo li seme'), stars: {} });
+    expect(labelLearned(p, 'ijo li seme')).toBe(false);
     for (const w of ['ijo', 'seme'])
       applyEvent(p, { type: 'answer', t: T0, lesson: 'x', step: 'type', word: w, ok: true, typed: true, expected: w, given: w });
     expect(labelLearned(p, 'ijo li seme')).toBe(true);
