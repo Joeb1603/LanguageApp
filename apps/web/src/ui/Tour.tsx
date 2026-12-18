@@ -6,14 +6,15 @@
  * arrow. After it, the app is toki pona only; the settings panel can show it again.
  */
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { ph, sceneOf, type Step as LessonStep } from '@toki/core';
+import { ALL_WORDS, PATH_UNITS, UNLOCK_STARS, ph, replay, sceneOf, type ProgressEvent, type Step as LessonStep } from '@toki/core';
 import { AltCtx, Pic, PicBrowser, Scene, Svg100, Vg } from '../art/Art';
 import { D } from '../art/pictures';
 import { canSpeak, say } from '../speech';
 import { Icon, Stars, SysIcon } from './common';
 import { AnswerRow, BuildTiles, PickCard, Sheet, TypeCard } from './Lesson';
 import { HintCard } from './HintPop';
-import { useApp } from './context';
+import { AppContext, useApp } from './context';
+import { UnitBanner, UnitSection } from './Path';
 
 type Done = () => void;
 
@@ -601,26 +602,97 @@ function OpenExample() {
   );
 }
 
-function PathStep({ done, ok }: { done: Done; ok: boolean }) {
+/**
+ * The path, explained one circle at a time on a real piece of it (Joe, 2026-12-18, from the approved mockup):
+ * the unit "o tawa" from the real path components, with demo progress. Each step dims every circle but one,
+ * with its tip beside it.
+ */
+const PATH_K = PATH_UNITS.indexOf(1);
+const PATH_DEMO: ProgressEvent[] = [
+  ...['nimi-open', 'moku', 'ma', 'test-3', 'o-open'].map((lesson): ProgressEvent => ({ type: 'lessonDone', t: 1, lesson, stars: 3 })),
+  { type: 'lessonDone', t: 2, lesson: 'o-tawa', stars: UNLOCK_STARS },
+  { type: 'lessonDone', t: 3, lesson: 'review-1', stars: 3 },
+  // Its labels show as words, as they would for someone this far along.
+  ...ALL_WORDS.map((w): ProgressEvent => ({ type: 'answer', t: 1, lesson: 'x', step: 'type', word: w, ok: true, typed: true, expected: w, given: w })),
+];
+type Spot = { at: string; tip: ReactNode };
+const SPOTS: Spot[] = [
+  { at: 'pona-ala', tip: 'This coral circle is your next lesson. Tap it.' },
+  {
+    at: 'o-tawa',
+    tip: `Finished lessons turn gold with a tick. Stars show how well you did: ${UNLOCK_STARS} stars open the next lesson. Redo one any time for more.`,
+  },
+  { at: 'review-1', tip: '↻ circles are quick recaps of older words, so you don\'t forget them.' },
+  { at: 'learn-1', tip: '🧠🎯 circles practise the words you find hardest, just before the test.' },
+  { at: 'test-1', tip: '🏁 is the unit test. Pass it to finish the unit and open the next one. You can try it early to skip ahead.' },
+  { at: 'o-luka', tip: 'Grey circles are locked until you get there. Your first unit is just easy picture words.' },
+];
+
+export function PathWalk({ i, done }: { i: number; done?: Done }) {
+  const { ctl } = useApp();
+  const spot = SPOTS[i];
+  // Read at tap time, so a reused instance never answers for an earlier step (review, PR 30).
+  const now = useRef({ spot, done });
+  now.current = { spot, done };
+  // The real controller, seeing demo progress: taps do nothing here except the step's own task.
+  const [demo] = useState(() =>
+    Object.create(ctl, {
+      p: { value: replay(PATH_DEMO) },
+      knownAtOpen: { value: new Set(ALL_WORDS) },
+      demo: { value: true },
+      needsReview: { value: () => false },
+      act: { value: (a: { type: string; id?: string }) => a.type === 'les' && a.id === now.current.spot.at && now.current.done?.() },
+    }),
+  );
+  const box = useRef<HTMLDivElement>(null);
+  const tip = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const b = box.current;
+    const t = tip.current;
+    const nw = b?.querySelector<HTMLElement>(`.nw[data-id="${spot.at}"]`);
+    if (!b || !t || !nw) return;
+    // Only the lit circle can be reached; the rest is dimmed scenery.
+    b.querySelectorAll<HTMLElement>('.nw').forEach((x) => {
+      const on = x === nw;
+      x.classList.toggle('spot', on);
+      x.toggleAttribute('inert', !on);
+      x.setAttribute('aria-hidden', on ? 'false' : 'true');
+    });
+    // Placed again when the screen turns or resizes (Codex, PR 30).
+    const place = () => {
+      const ring = nw.querySelector<HTMLElement>('.ring') ?? nw;
+      // Scroll the mini path (not the page: pitfall 24) so the circle sits low, with room for its tip above.
+      const br0 = b.getBoundingClientRect();
+      const r0 = ring.getBoundingClientRect();
+      b.scrollTop += r0.top + r0.height / 2 - (br0.top + b.clientHeight * 0.66);
+      const br = b.getBoundingClientRect();
+      const r = ring.getBoundingClientRect();
+      // The tip sits above the circle, as wide as fits, its arrow pointing down at the circle's middle.
+      const w = Math.min(300, b.clientWidth - 16);
+      const cx = r.left + r.width / 2 - br.left;
+      const left = Math.max(8, Math.min(b.clientWidth - w - 8, cx - w / 2));
+      t.style.width = `${w}px`;
+      t.style.left = `${left}px`;
+      t.style.setProperty('--ax', `${cx - left}px`);
+      t.style.top = `${Math.max(b.scrollTop + 8, r.top - br.top + b.scrollTop - t.offsetHeight - 14)}px`;
+    };
+    place();
+    window.addEventListener('resize', place);
+    return () => window.removeEventListener('resize', place);
+  });
   return (
     <>
-      <p>
-        After the tour you'll see the path, your map of lessons. The <b>coral circle</b> is your next lesson. Tap this one.
-      </p>
-      <div className="tdemo col">
-        <Glow on={!ok}>
-          <button className="node cu tnode" aria-label="next lesson" onClick={done}>
-            <div className="ring">
-              <Pic k="suno" />
-            </div>
-          </button>
-        </Glow>
-        <Callout ok={ok}>
-          {ok
-            ? 'That starts a lesson (the ✕ at its top left takes you back). The first part of the path is just easy picture words: pass its test and the rest opens up.'
-            : 'Tap the coral circle'}
-        </Callout>
-      </div>
+      <p>This is your map of lessons. Follow it from top to bottom.</p>
+      <AppContext.Provider value={demo}>
+        <div className="tpath tspot" ref={box} data-testid="path-walk">
+          <UnitBanner k={PATH_K} />
+          <UnitSection k={PATH_K} divider={false} />
+          <UnitSection k={PATH_K + 1} />
+          <div className="tcall down tside" role="note" ref={tip} data-spot={spot.at}>
+            {spot.tip}
+          </div>
+        </div>
+      </AppContext.Provider>
     </>
   );
 }
@@ -894,7 +966,9 @@ export const STEPS: Step[] = [
       </>
     ),
   },
-  { h: 'The path', task: (d, ok) => <PathStep done={d} ok={ok} /> },
+  // One step per kind of circle (Joe, 2026-12-18): the first has you tap the next lesson.
+  { h: 'The path', task: (d) => <PathWalk i={0} done={d} /> },
+  ...SPOTS.slice(1).map((_, j): Step => ({ h: 'The path', body: <PathWalk i={j + 1} /> })),
   {
     h: 'Signs on the path',
     body: (

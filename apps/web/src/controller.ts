@@ -41,6 +41,8 @@ export class Controller {
   notes = false;
   /** Words answered right when this progress was loaded; labels learned after get a "sin!" badge. */
   knownAtOpen = new Set<string>();
+  /** A tour demo seeing made-up progress: nothing it shows is remembered as seen. */
+  readonly demo: boolean = false;
   /** The path was the simple starter-unit path when this progress loaded (see the reveal in Path). */
   simpleAtOpen = false;
   /** The path on screen is showing its one-time reveal (so it isn't scrolled away). */

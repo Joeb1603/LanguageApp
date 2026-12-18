@@ -112,7 +112,8 @@ export function Lbl({ t }: { t: string }) {
   if (ok && fresh.current === null) fresh.current = learnedNow && !seenLabels().has(t);
   const isNew = !!fresh.current;
   useEffect(() => {
-    if (!ok) return;
+    // A tour demo's labels aren't really learned: don't spend their first ✨ sin! (Codex, PR 30).
+    if (!ok || ctl.demo) return;
     const s = seenLabels();
     if (s.has(t)) return;
     s.add(t);
