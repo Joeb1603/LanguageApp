@@ -4,7 +4,7 @@ import { act as ract, cleanup, fireEvent, render, screen } from '@testing-librar
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { PATH_UNITS, STARTER_UNIT, seeded } from '@toki/core';
 import { App } from '../src/App';
-import { BrowseStep, PinStep, SwapStep, TilesStep } from '../src/ui/Tour';
+import { BrowseStep, LetterStep, PinStep, SwapStep, TilesStep } from '../src/ui/Tour';
 import { ALT } from '../src/art/alts';
 import { hasAlts } from '../src/art/Art';
 import { D } from '../src/art/pictures';
@@ -713,6 +713,45 @@ describe('path after the starter unit', () => {
 
   it('the app never calls scrollIntoView', () => {
     expect(appSrc).not.toContain('scrollIntoView');
+// Joe, 2026-12-18: ? in a typing question fills in one letter at a time.
+describe('letter hints', () => {
+  it('? fills the typing box one letter at a time in a lesson', async () => {
+    const ctl = new Controller(await ProgressStore.open(new MemoryStorage()), seeded(2));
+    render(<App ctl={ctl} />);
+    ract(() => ctl.act({ type: 'les', id: 'nimi-open' }));
+    for (let g = 0; g < 60 && ctl.run!.step && ctl.run!.step.t !== 'type'; g++) {
+      const st = ctl.run!.step!;
+      if (st.t === 'pick') ract(() => ctl.act({ type: 'answer', kind: 'opt', value: st.k }));
+      else if (st.t === 'pickS') ract(() => ctl.act({ type: 'answer', kind: 'opt', value: st.s }));
+      ract(() => ctl.act({ type: 'go' }));
+    }
+    const st = ctl.run!.step!;
+    expect(st.t).toBe('type');
+    const a = (st as { a: string }).a;
+    const q = document.querySelector('.act.tf .btn.q') as HTMLButtonElement;
+    fireEvent.click(q);
+    expect((document.getElementById('ans') as HTMLInputElement).value).toBe(a.slice(0, 1));
+    expect(ctl.run!.fb).toBeNull();
+    fireEvent.click(q);
+    expect((document.getElementById('ans') as HTMLInputElement).value).toBe(a.slice(0, 2));
+  });
+
+  it('the tour lets you try it', async () => {
+    const done = vi.fn();
+    const ctl = new Controller(await ProgressStore.open(new MemoryStorage()), seeded(1));
+    render(
+      <AppContext.Provider value={ctl}>
+        <LetterStep done={done} ok={false} />
+      </AppContext.Provider>,
+    );
+    const q = document.querySelector('.btn.q') as HTMLButtonElement;
+    fireEvent.click(q);
+    fireEvent.click(q);
+    const inp = document.querySelector('input.in') as HTMLInputElement;
+    expect(inp.value).toBe('ki');
+    fireEvent.change(inp, { target: { value: 'kili' } });
+    fireEvent.submit(inp.closest('form')!);
+    expect(done).toHaveBeenCalled();
   });
 });
 

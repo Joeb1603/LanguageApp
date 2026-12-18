@@ -845,3 +845,49 @@ describe('long run', () => {
     expect(Object.values(p.words).some((o) => mastered(o, t))).toBe(true);
   });
 });
+
+// Joe, 2026-12-18: ? in typing questions gives one letter at a time, and any hint counts as a miss.
+describe('letter hints', () => {
+  const typeRun = (place = -1) => {
+    for (let n = 1; n < 200; n++) {
+      const r = new LessonRun(lesson('moku'), emptyProgress(), seeded(n), Date.now(), place);
+      for (let g = 0; g < 40 && r.step && r.step.t !== 'type'; g++) {
+        const st = r.step;
+        if (st.t === 'pick') r.answer('opt', st.k);
+        else if (st.t === 'pickS') r.answer('opt', st.s);
+        else if (st.t === 'build') r.answer('idk');
+        r.next();
+      }
+      if (r.step && r.step.t === 'type') return r;
+    }
+    throw new Error('no typing question');
+  };
+  it('reveals one letter per tap, then shows the answer', () => {
+    const r = typeRun();
+    const a = (r.step as { a: string }).a;
+    expect(r.hintLetter()).toBe(a.slice(0, 1));
+    for (let k = 2; k <= a.length; k++) expect(r.hintLetter()).toBe(a.slice(0, k));
+    expect(r.hintLetter()).toBeNull();
+  });
+  it('a hinted right answer counts as not known, and the word comes back', () => {
+    const r = typeRun();
+    const a = (r.step as { a: string }).a;
+    const len = r.steps.length;
+    r.hintLetter();
+    const [ev] = r.answer('chk', a);
+    expect(ev.type === 'answer' && ev.ok).toBeNull();
+    expect(r.bad.has(a)).toBe(true);
+    expect(r.steps.length).toBeGreaterThan(len);
+  });
+  it('the hint resets on the next question', () => {
+    const r = typeRun();
+    r.hintLetter();
+    r.answer('idk');
+    r.next();
+    expect(r.hinted).toBe(0);
+  });
+  it('placement keeps a plain ?', () => {
+    expect(typeRun(0).hintLetter()).toBeNull();
+  });
+});
+

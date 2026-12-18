@@ -267,9 +267,76 @@ function TypeStep({ done, ok }: { done: Done; ok: boolean }) {
         <AnswerRow can={!!v.trim()} onIdk={() => setFb('idk')} submit />
       </form>
       {fb === null && !ok && <Callout>{v ? 'Now tap the yellow check button' : 'Tap the box and type suno'}</Callout>}
-      {fb === 'idk' && <div className="tfb">? shows you the answer: suno. Now type it and check.</div>}
+      {fb === 'idk' && <div className="tfb">In typing questions, ? gives you a letter. More on that soon. Now type suno and check.</div>}
       {fb === true && <div className="tfb ok">✓ Right! You'll hear the word too.</div>}
       {fb === false && <div className="tfb no">Not quite: type suno. A wrong answer turns the bottom red and shows the right one.</div>}
+    </>
+  );
+}
+
+/** Letter hints: in a typing question, each ? fills in one more letter (the real lesson box and buttons). */
+export function LetterStep({ done, ok }: { done: Done; ok: boolean }) {
+  const A = 'kili';
+  const [v, setV] = useState('');
+  const [n, setN] = useState(0);
+  const [fb, setFb] = useState<null | boolean>(null);
+  const letter = () => {
+    const k = Math.min(n + 1, A.length);
+    setN(k);
+    setV(A.slice(0, k));
+    setFb(null);
+  };
+  const check = () => {
+    const good = v.trim().toLowerCase() === A;
+    // Typed it without a hint: fine, but the step wants a try of ?.
+    setFb(good && !n ? null : good);
+    if (good && n > 0) done();
+  };
+  let hint: string | null = null;
+  if (!ok && fb === null) {
+    if (!n) hint = 'Tap ? for the first letter';
+    else if (v.trim().toLowerCase() !== A) hint = 'Tap ? again for another letter, or type the rest';
+    else hint = 'Now tap the yellow check button';
+  }
+  return (
+    <>
+      <p>Stuck on a word you have to type? ? fills in one letter at a time.</p>
+      <div className="tpics small">
+        <Pic k="kili" />
+      </div>
+      <form
+        className={`act tf tact${hint === 'Now tap the yellow check button' ? ' tglowchk' : ''}`}
+        onSubmit={(e) => {
+          e.preventDefault();
+          check();
+        }}
+      >
+        <label className="inw">
+          <Icon n="pen" />
+          <input
+            className="in"
+            value={v}
+            onChange={(e) => {
+              setV(e.target.value);
+              setFb(null);
+            }}
+            aria-label="practice answer"
+            autoCapitalize="off"
+            autoCorrect="off"
+            spellCheck={false}
+          />
+        </label>
+        <Glow on={!ok && !n}>
+          <AnswerRow can={!!v.trim()} onIdk={letter} submit />
+        </Glow>
+      </form>
+      {hint && <Callout>{hint}</Callout>}
+      {(ok || fb === true) && (
+        <div className="tfb ok">
+          kili! A hint means you didn't quite know it, so it counts as a miss and the word comes back later for more practice.
+        </div>
+      )}
+      {fb === false && <div className="tfb no">Not quite: the word is kili.</div>}
     </>
   );
 }
@@ -611,6 +678,7 @@ const STEPS: Step[] = [
   { h: 'Choosing a picture', task: (d, ok) => <PickStep done={d} ok={ok} /> },
   { h: 'Typing an answer', task: (d, ok) => <TypeStep done={d} ok={ok} /> },
   { h: "When you don't know", task: (d, ok) => <IdkStep done={d} ok={ok} /> },
+  { h: 'One letter at a time', task: (d, ok) => <LetterStep done={d} ok={ok} /> },
   { h: 'Marking a hard word', task: (d, ok) => <PinStep done={d} ok={ok} /> },
   { h: 'Building a sentence', task: (d, ok) => <TilesStep done={d} ok={ok} /> },
   {

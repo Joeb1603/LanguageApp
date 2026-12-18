@@ -55,6 +55,8 @@ export class LessonRun {
   fb: Feedback | null = null;
   /** Tile indices placed in a build question. */
   arr: number[] = [];
+  /** Letters of the answer revealed with ? in this typing question (letter hints). */
+  hinted = 0;
   /** Words answered wrong at least once. */
   bad = new Set<string>();
   /** Any question has been asked. */
@@ -97,6 +99,22 @@ export class LessonRun {
   }
 
   /**
+   * Letter hints: in a typing question (not placement), ? reveals the answer one letter at a
+   * time. Returns the revealed start of the answer, or null when ? should just show the answer
+   * (placement, other questions, or every letter already shown). Any hint makes the answer
+   * count as not known (Joe): the word comes back later and earns no credit.
+   */
+  hintLetter(): string | null {
+    const st = this.step;
+    if (!st || st.t !== 'type' || this.fb || this.place >= 0) return null;
+    if (this.hinted >= st.a.length) return null;
+    this.hinted++;
+    // Spaces come free with the letter before them.
+    while (this.hinted < st.a.length && st.a[this.hinted] === ' ') this.hinted++;
+    return st.a.slice(0, this.hinted);
+  }
+
+  /**
    * Answers the current question. kind 'idk' is the ? button. For pick questions `value`
    * is the chosen option; for typing it is the text typed; build questions use `arr`.
    * Returns the events to log (none if the answer was empty).
@@ -115,6 +133,8 @@ export class LessonRun {
         txt = full(st);
         // The sentence, or the word alone; "ni li <word>" (this is <word>) also counts for a lone word.
         ok = idk ? null : v === st.a || v === norm(txt) || (st.q === '_' && v === norm(`ni li ${st.a}`));
+        // Helped by letter hints: shown the answer, not known (Joe: ? always counts as a miss).
+        if (this.hinted > 0 && ok === true) ok = null;
         break;
       }
       case 'build': {
@@ -210,6 +230,7 @@ export class LessonRun {
   next() {
     this.fb = null;
     this.arr = [];
+    this.hinted = 0;
     this.i++;
     if (this.place >= 0 && !this.finished && this.placementOver()) {
       this.stoppedEarly = true;
