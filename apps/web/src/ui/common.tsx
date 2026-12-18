@@ -124,7 +124,10 @@ export function Lbl({ t }: { t: string }) {
   }, [ok, t]);
   // A label that holds the answer being typed shows its icon only, not "o ??? e nimi" (QA, 2026-12-18).
   const hide = useContext(HideContext);
-  if (!ok || (hide && t.split(' ').some((w) => hide.has(clean(w))))) return <span className="sr">{t}</span>;
+  // Screen readers mustn't hear the hidden answer either (Codex, PR 24).
+  if (hide && t.split(' ').some((w) => hide.has(clean(w))))
+    return <span className="sr">{t.split(' ').map((w) => (hide.has(clean(w)) ? '???' : w)).join(' ')}</span>;
+  if (!ok) return <span className="sr">{t}</span>;
   return (
     <>
       <Tp t={t} />

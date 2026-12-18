@@ -17,6 +17,7 @@ import { Controller } from '../src/controller';
 import { MemoryStorage } from '../src/storage/memory';
 import { ProgressStore } from '../src/store';
 import { AppContext } from '../src/ui/context';
+import { HideContext, Lbl } from '../src/ui/common';
 
 beforeAll(() => {
   window.matchMedia ||= ((q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} })) as never;
@@ -549,6 +550,8 @@ describe('play-through fixes', () => {
     render(<App ctl={ctl} />);
     ract(() => ctl.act({ type: 'path' }));
     expect(screen.getByTestId('path-end').querySelector('.btn')).toBeTruthy();
+    // Not counted as a unit by the sticky banner (Codex, PR 24).
+    expect(screen.getByTestId('path-end').classList.contains('unit')).toBe(false);
     // White on the yellow unit colour was 1.6:1: light unit colours get dark ink.
     for (const b of document.querySelectorAll<HTMLElement>('[data-testid=unit-banner]'))
       if (b.style.background.includes('255, 200, 0')) expect(b.style.color).not.toBe('rgb(255, 255, 255)');
@@ -562,6 +565,17 @@ describe('play-through fixes', () => {
       const [bg, fg] = [lum(UCOL[k]), lum(uink(k) === '#fff' ? '#ffffff' : uink(k))].sort((a, b) => b - a);
       expect((bg + 0.05) / (fg + 0.05)).toBeGreaterThanOrEqual(3);
     }
+  });
+  it('a label holding the hidden answer masks it for screen readers too', async () => {
+    const ctl = new Controller(await ProgressStore.open(new MemoryStorage()), seeded(1));
+    render(
+      <AppContext.Provider value={ctl}>
+        <HideContext.Provider value={new Set(['pana'])}>
+          <Lbl t="o pana e nimi" />
+        </HideContext.Provider>
+      </AppContext.Provider>,
+    );
+    expect(document.body.textContent).toBe('o ??? e nimi');
   });
   it("a lesson's overview has a start button", async () => {
     const store = await ProgressStore.open(new MemoryStorage());

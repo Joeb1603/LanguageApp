@@ -335,7 +335,7 @@ aside,aside.open{display:none}aside.open .x{display:grid;position:sticky;top:0;m
 /* The 🎯 sits above the picture browser that follows it, so it can be tapped (found by __audit()). */
 .card.pc>.pin,.pop>.pin{z-index:2}
 /* The end of the path: something to do once every unit is done (QA, 2026-12-18). */
-.unit.pend{display:flex;flex-direction:column;align-items:center;gap:14px;padding:18px 0 8px}
+.pend{display:flex;flex-direction:column;align-items:center;gap:14px;padding:18px 0 8px}
 .pendc{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%;max-width:340px;padding:16px;border-radius:22px;background:var(--card);color:var(--ink)}
 .pendc>.pic{width:72px;height:72px}.pendc .btn{width:100%}
 /* A locked lesson's ? is quieter than an open one's (QA, 2026-12-18). */

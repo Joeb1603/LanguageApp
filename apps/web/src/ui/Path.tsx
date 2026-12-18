@@ -363,7 +363,8 @@ export function PathScreen() {
           })}
           {/* Path finished: the faded-words review still comes, and there's always practice to do (QA, 2026-12-18). */}
           {!simple && c === null && (
-            <section className="unit pend" data-testid="path-end">
+            // Not a .unit: the sticky banner counts units by position (Codex, PR 24).
+            <section className="pend" data-testid="path-end">
               {due && <ReviewNode />}
               <div className="pendc">
                 <Pic k="pona" />
