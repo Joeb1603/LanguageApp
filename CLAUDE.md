@@ -20,7 +20,8 @@ Joe found the same kinds of mistakes again and again on 2026-12-18. Each line be
 4. **Fits on a phone.** Check every changed screen and tour step at 375 × 812 in the browser pane and run `__audit()` in the page (dev builds only): it lists low-contrast text and tour bubbles hidden behind the bottom buttons. The tour scrolls its newest bubble into view; keep demos short enough that the instruction is visible on arrival.
 5. **No English outside the tour; no interface toki pona before it's learned** (`Lbl`, not `Tp`). Tests: "icon-first lesson text", the start-question tests.
 6. **Don't hide a feature by accident.** A button or screen shown "once X is known" must still appear when a learner reaches it some other way (starter unit, placement). Tests: "path after the starter unit", "starter test result".
-7. **Every bug Joe reports:** a regression test, a pitfall below, and this list if it's a new kind.
+7. **Check the code you think you're checking.** The Vite dev server on Windows can miss file changes. Before a browser check, confirm the page serves your edit (`fetch('/src/ui/Tour.tsx?t=' + Date.now())` and look for it); restart the server if not.
+8. **Every bug Joe reports:** a regression test, a pitfall below, and this list if it's a new kind.
 
 ## Product rules
 
