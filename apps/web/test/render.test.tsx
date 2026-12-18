@@ -538,6 +538,30 @@ describe('app screens render', () => {
   });
 });
 
+// QA, 2026-12-18: stats listed words in course order with a full green bar at 0 / 29.
+describe('stats', () => {
+  it('lists met words weakest first, then the rest, under a bar that fills with mastery', async () => {
+    const store = await ProgressStore.open(new MemoryStorage());
+    const t = Date.now();
+    const ans = (word: string, ok: boolean, i: number) =>
+      ({ type: 'answer', t: t + i, lesson: 'x', step: 'type', word, ok, typed: true, expected: word, given: ok ? word : '' }) as const;
+    store.append([
+      { type: 'onboarded', t },
+      ans('telo', true, 1),
+      ans('telo', true, 2),
+      ans('telo', true, 3),
+      ans('suno', false, 4),
+    ]);
+    const ctl = new Controller(store, seeded(1));
+    render(<App ctl={ctl} />);
+    ract(() => ctl.act({ type: 'stats' }));
+    const rows = [...document.querySelectorAll('.srow .sw .w b, .srow .sw b.nd')].map((e) => e.textContent);
+    expect(rows.indexOf('suno')).toBeLessThan(rows.indexOf('telo'));
+    expect(document.querySelectorAll('.srow')[2].className).toContain('nv');
+    expect(parseFloat((document.querySelector('.mbar b') as HTMLElement).style.width)).toBeLessThan(10);
+  });
+});
+
 // Joe, 2026-12-18: the unit banner's bar wasn't clear on its own, and the path didn't need its title.
 describe('path header', () => {
   it('shows a lesson count on the unit banner and no nasin title', async () => {
@@ -876,7 +900,7 @@ describe('every hands-on tour step uses the real lesson parts', () => {
     'One letter at a time': '.prompt + .card.tc .pbr',
     "When you don't know": '.tpick:has(.prompt + .big + .opts) ~ .act .btn.q.wide',
     'Marking a hard word': '.sheet .pin',
-    'Building a sentence': '.tile',
+    'Building a sentence': '.line + .tiles .tile',
     'Seeing the other pictures': '.pbr',
     'Different pictures': '.prompt + .big .swp',
   };

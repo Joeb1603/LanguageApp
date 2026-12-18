@@ -11,7 +11,7 @@ import { AltCtx, Pic, PicBrowser, Svg100, Vg } from '../art/Art';
 import { D } from '../art/pictures';
 import { canSpeak, say } from '../speech';
 import { Icon, Stars, SysIcon } from './common';
-import { AnswerRow, PickCard, Sheet, TypeCard } from './Lesson';
+import { AnswerRow, BuildTiles, PickCard, Sheet, TypeCard } from './Lesson';
 import { HintCard } from './HintPop';
 import { useApp } from './context';
 
@@ -22,7 +22,8 @@ const Glow = ({ on, children }: { on: boolean; children: ReactNode }) => <span c
 
 /** A speech bubble with an arrow pointing at what it's about: up (it's above) or down (below). */
 export const Callout = ({ dir = 'up', ok, children }: { dir?: 'up' | 'down'; ok?: boolean; children: ReactNode }) => (
-  <div className={`tcall ${dir}${ok ? ' ok' : ''}`} role="note">
+  // ok: green; ok={false}: coral, a wrong answer (QA, 2026-12-18: wrong tips were the same yellow as instructions); unset: yellow.
+  <div className={`tcall ${dir}${ok ? ' ok' : ok === false ? ' no' : ''}`} role="note">
     {children}
   </div>
 );
@@ -450,10 +451,12 @@ export function wrongHint(placed: string[], want: string[]): string {
 
 export function TilesStep({ done, ok }: { done: Done; ok: boolean }) {
   const words = ['jan', 'li', 'moku'];
+  // The blocks as shuffled in a lesson: moku jan li.
+  const tiles = ['moku', 'jan', 'li'];
   const [arr, setArr] = useState<number[]>([]);
   const [fb, setFb] = useState<null | boolean | 'idk'>(null);
   const full = arr.length === words.length;
-  const right = arr.map((j) => words[j]).join(' ') === words.join(' ');
+  const right = arr.map((j) => tiles[j]).join(' ') === words.join(' ');
   // Placing blocks only builds the answer; the tick checks it, as in a real lesson.
   const check = () => {
     setFb(right);
@@ -474,23 +477,8 @@ export function TilesStep({ done, ok }: { done: Done; ok: boolean }) {
       <p>
         Later you build sentences: tap the word blocks in order. Tap a placed block to take it back. Build: <b>jan li moku</b>
       </p>
-      <div className="tline">
-        {arr.map((i) => (
-          <button key={i} className="tile" onClick={() => edit(arr.filter((x) => x !== i))}>
-            {words[i]}
-          </button>
-        ))}
-      </div>
-      <div className="tiles">
-        {[2, 0, 1].map(
-          (i) =>
-            !arr.includes(i) && (
-              <button key={i} className={`tile${!ok && !full ? ' tpulse' : ''}`} onClick={() => edit([...arr, i])}>
-                {words[i]}
-              </button>
-            ),
-        )}
-      </div>
+      {/* The real answer line and blocks from a lesson (QA, 2026-12-18: a copy where used blocks vanished). */}
+      <BuildTiles tiles={tiles} arr={arr} pulse={!ok && !full} onTile={(i) => edit([...arr, i])} onUntile={(i) => edit(arr.filter((x) => x !== i))} />
       {hint && !full && <Callout>{hint}</Callout>}
       {/* The real buttons from under a lesson question. */}
       <div className={`act tact${!ok && full ? ' tglowchk' : ''}`}>
@@ -499,7 +487,7 @@ export function TilesStep({ done, ok }: { done: Done; ok: boolean }) {
       <div className="tdemo col">
         {hint && full && <Callout>{hint}</Callout>}
         {fb === false && (
-          <Callout ok={false}>{wrongHint(arr.map((j) => words[j]), words)}</Callout>
+          <Callout ok={false}>{wrongHint(arr.map((j) => tiles[j]), words)}</Callout>
         )}
         {fb === 'idk' && <Callout>? shows you the answer: jan li moku. Build it and check.</Callout>}
         {ok && fb && <Callout ok>Right! The same check button is under every question.</Callout>}

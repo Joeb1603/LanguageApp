@@ -1,4 +1,16 @@
-import { ALL_WORDS, PATH_UNITS, PICTURED, UNITS, UNLOCK_STARS, currentLesson, barPercent, canReview, isLocked, lesson, mastered } from '@toki/core';
+import {
+  ALL_WORDS,
+  PATH_UNITS,
+  PICTURED,
+  UNITS,
+  UNLOCK_STARS,
+  currentLesson,
+  barPercent,
+  canReview,
+  isLocked,
+  lesson,
+  mastered,
+} from '@toki/core';
 import { Pic, Ppk, RawSvg, Scene, Svg100, Vg, Hsvg } from '../art/Art';
 import { BRAIN, D, TPB, VAR, WAVE } from '../art/pictures';
 import { Bl, Icon, Lbl, PinB, Spk, Stars, SysIcon, Tp } from './common';
@@ -172,35 +184,40 @@ export function Stats() {
           <Lbl t="sona" />
         </h1>
         <span className="mst">
-          <i className="mbar" />
+          <i className="mbar">
+            <b style={{ width: `${(nm / ALL_WORDS.length) * 100}%` }} />
+          </i>
           {`${nm} / ${ALL_WORDS.length}`}
         </span>
       </div>
       <div className="body">
-        {ALL_WORDS.map((k) => {
-          const o = p.words[k];
-          const m = mastered(o, now);
-          return (
-            <div className={`srow${o ? '' : ' nv'}`} key={k}>
-              <Pic k={k} />
-              <div className="sw">
-                <Tp t={k} />
-                <div className={`sb${m ? ' m' : ''}`}>
-                  <i style={{ width: `${barPercent(o, now)}%` }} />
+        {/* Weakest first, then words not met yet (QA, 2026-12-18; pitfall 2). */}
+        {[...ALL_WORDS]
+          .sort((a, b) => (p.words[a] ? 0 : 1) - (p.words[b] ? 0 : 1) || barPercent(p.words[a], now) - barPercent(p.words[b], now))
+          .map((k) => {
+            const o = p.words[k];
+            const m = mastered(o, now);
+            return (
+              <div className={`srow${o ? '' : ' nv'}`} key={k}>
+                <Pic k={k} />
+                <div className="sw">
+                  <Tp t={k} />
+                  <div className={`sb${m ? ' m' : ''}`}>
+                    <i style={{ width: `${barPercent(o, now)}%` }} />
+                  </div>
                 </div>
+                <div className="sc">
+                  {o && (
+                    <>
+                      <span className="g">✓ {o.r}</span>
+                      <span className="rd">✗ {o.w}</span>
+                    </>
+                  )}
+                </div>
+                <PinB k={k} />
               </div>
-              <div className="sc">
-                {o && (
-                  <>
-                    <span className="g">✓ {o.r}</span>
-                    <span className="rd">✗ {o.w}</span>
-                  </>
-                )}
-              </div>
-              <PinB k={k} />
-            </div>
-          );
-        })}
+            );
+          })}
       </div>
     </>
   );

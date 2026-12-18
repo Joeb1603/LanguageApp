@@ -226,6 +226,46 @@ export function TypeCard({ k, start = 0 }: { k: string; start?: number }) {
 }
 
 /** The ? and check buttons under a question. The tour uses this too, so its demos look like lessons. */
+/** A sentence question's answer line and word blocks. The tour's sentence step uses it too. */
+export function BuildTiles({
+  tiles,
+  arr,
+  onTile,
+  onUntile,
+  pulse,
+}: {
+  tiles: string[];
+  arr: number[];
+  onTile: (i: number) => void;
+  onUntile: (i: number) => void;
+  /** Tour only: the blocks still to place pulse. */
+  pulse?: boolean;
+}) {
+  return (
+    <>
+      <div className="line">
+        {arr.map((i) => (
+          <button key={i} className="tile" onClick={() => onUntile(i)}>
+            {tiles[i]}
+          </button>
+        ))}
+      </div>
+      <div className="tiles">
+        {tiles.map((w, i) => (
+          <button
+            key={i}
+            className={`tile${arr.includes(i) ? ' u' : pulse ? ' tpulse' : ''}`}
+            data-say={w}
+            onClick={() => !arr.includes(i) && onTile(i)}
+          >
+            {w}
+          </button>
+        ))}
+      </div>
+    </>
+  );
+}
+
 export function AnswerRow({ can, onIdk, onCheck, submit }: { can: boolean; onIdk: () => void; onCheck?: () => void; submit?: boolean }) {
   return (
     <div className="row">
@@ -479,20 +519,7 @@ export function Lesson() {
             <Scene items={sceneOf(st.s)} />
             {swap}
           </div>
-          <div className="line">
-            {r.arr.map((i) => (
-              <button key={i} className="tile" onClick={() => act({ type: 'untile', i })}>
-                {st.tiles[i]}
-              </button>
-            ))}
-          </div>
-          <div className="tiles">
-            {st.tiles.map((w, i) => (
-              <button key={i} className={`tile${r.arr.includes(i) ? ' u' : ''}`} data-say={w} onClick={() => act({ type: 'tile', i })}>
-                {w}
-              </button>
-            ))}
-          </div>
+          <BuildTiles tiles={st.tiles} arr={r.arr} onTile={(i) => act({ type: 'tile', i })} onUntile={(i) => act({ type: 'untile', i })} />
         </>
       );
       f = (
