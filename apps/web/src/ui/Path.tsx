@@ -191,7 +191,7 @@ const uicon = (k: number) => {
 };
 
 /** The card pinned to the top of the path: the unit in view (by path position), its name once learned, and how far along it is. */
-function UnitBanner({ k }: { k: number }) {
+export function UnitBanner({ k }: { k: number }) {
   const { p } = useApp();
   const u = unitAt(k);
   const ls = u ? u.ls : [];
@@ -265,6 +265,40 @@ function useReveal(simple: boolean, ctl: { simpleAtOpen: boolean; revealing: boo
   return show;
 }
 
+/** One unit of the path: its divider and its lesson circles. The tour's path step shows real ones too. */
+export function UnitSection({ k, divider = true }: { k: number; divider?: boolean }) {
+  const { ctl, p, act } = useApp();
+  const c = currentLesson(p);
+  const due = ctl.needsReview();
+  const j = PATH_UNITS[k];
+  const u = UNITS[j];
+  const tid = testOf(j);
+  // The unit's checkpoint doubles as "skip ahead" while the learner is still inside the unit.
+  // Not while a review is due: the faded words come first.
+  const skipTo = !due && !u.nt && c && c !== tid && u.ls.includes(c) && tid && !p.done.has(tid) ? tid : null;
+  return (
+    <section className="unit" data-u={j} style={{ ['--i' as string]: k }}>
+      {k > 0 && divider && <UnitDivider k={k} />}
+      <div className="nodes">
+        {u.ls.map((id) => (
+          // The review sits right above the next new lesson, which waits behind it.
+          <div className={`nw${due && id === c ? ' hasrv' : ''}`} key={id} data-id={id}>
+            {due && id === c && <ReviewNode />}
+            <div className="nwi">
+              <Node id={id} skip={id === skipTo} />
+              {!lesson(id).chk && !lesson(id).mix && (
+                <button className={`qb${isLocked(id, p) ? ' lk' : ''}`} aria-label="seme" onClick={() => act({ type: 'ov', id })}>
+                  ?
+                </button>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export function PathScreen() {
   const { ctl, p, act } = useApp();
   const c = currentLesson(p);
@@ -332,35 +366,9 @@ export function PathScreen() {
             </div>
           )}
           <UnitBanner k={vu} />
-          {shown.map((k) => {
-            const j = PATH_UNITS[k];
-            const u = UNITS[j];
-            const tid = testOf(j);
-            // The unit's checkpoint doubles as "skip ahead" while the learner is still inside the unit.
-            // Not while a review is due: the faded words come first.
-            const skipTo = !due && !u.nt && c && c !== tid && u.ls.includes(c) && tid && !p.done.has(tid) ? tid : null;
-            return (
-              <section className="unit" data-u={j} key={j} style={{ ['--i' as string]: k }}>
-                {k > 0 && <UnitDivider k={k} />}
-                <div className="nodes">
-                  {u.ls.map((id) => (
-                    // The review sits right above the next new lesson, which waits behind it.
-                    <div className={`nw${due && id === c ? ' hasrv' : ''}`} key={id}>
-                      {due && id === c && <ReviewNode />}
-                      <div className="nwi">
-                        <Node id={id} skip={id === skipTo} />
-                        {!lesson(id).chk && !lesson(id).mix && (
-                          <button className={`qb${isLocked(id, p) ? ' lk' : ''}`} aria-label="seme" onClick={() => act({ type: 'ov', id })}>
-                            ?
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </section>
-            );
-          })}
+          {shown.map((k) => (
+            <UnitSection k={k} key={k} />
+          ))}
           {/* Path finished: the faded-words review still comes, and there's always practice to do (QA, 2026-12-18). */}
           {!simple && c === null && (
             // Not a .unit: the sticky banner counts units by position (Codex, PR 24).

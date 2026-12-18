@@ -1110,3 +1110,33 @@ describe('lesson end screen', () => {
     expect(ctl.run!.lesson.w).toEqual(w);
   });
 });
+
+// Joe, 2026-12-18 (approved mockup): the path explained one circle at a time, on a real piece of the path.
+describe('tour path walk', () => {
+  it('lights one real circle per step, with its tip, and the first has you tap the next lesson', async () => {
+    const ctl = new Controller(await ProgressStore.open(new MemoryStorage()), seeded(1));
+    const steps = STEPS.filter((s) => s.h === 'The path');
+    expect(steps.length).toBe(6);
+    const spots: string[] = [];
+    for (const [j, st] of steps.entries()) {
+      let done = 0;
+      render(<AppContext.Provider value={ctl}>{st.task ? st.task(() => done++, false) : st.body}</AppContext.Provider>);
+      const walk = screen.getByTestId('path-walk');
+      // The real path parts: its banner and unit sections.
+      expect(walk.querySelector('[data-testid=unit-banner]')).toBeTruthy();
+      expect(walk.querySelectorAll('section.unit .nw').length).toBeGreaterThan(4);
+      const lit = walk.querySelectorAll('.nw.spot');
+      expect(lit).toHaveLength(1);
+      const tip = walk.querySelector<HTMLElement>('.tcall.tside')!;
+      expect(tip.dataset.spot).toBe(lit[0].getAttribute('data-id'));
+      spots.push(tip.dataset.spot!);
+      if (j === 0) {
+        expect(lit[0].querySelector('.node.cu')).toBeTruthy(); // the coral next lesson
+        fireEvent.click(lit[0].querySelector('.node')!);
+        expect(done).toBe(1);
+      }
+      cleanup();
+    }
+    expect(new Set(spots).size).toBe(6);
+  });
+});

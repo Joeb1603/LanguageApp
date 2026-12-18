@@ -360,3 +360,8 @@ aside,aside.open{display:none}aside.open .x{display:grid;position:sticky;top:0;m
 .sheet.hp{background:#6b3fa0;color:#fff}.sheet.hp h3{display:flex;align-items:center;gap:10px}
 .sheet.hp .qbdg{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#fff;color:#6b3fa0;font:800 22px Fredoka,sans-serif}
 .sheet.hp .back{margin-left:auto;display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#ffffff2e}.sheet.hp .back .ic{width:22px;height:22px}
+/* The tour's path walk: a real piece of the path, one circle lit at a time with its tip beside it. */
+.tpath{position:relative;height:430px;overflow:hidden;border-radius:22px;background:var(--soft);padding:10px 8px;margin:10px 0}.tpath::before,.tpath::after{content:"";display:block;height:120px}
+.tpath .ubar{position:static}
+.tspot .nw:not(.spot),.tspot .ubar,.tspot .udiv{opacity:.3;transition:opacity .3s}.tspot .nw.spot{opacity:1}.tspot .nw .qb{visibility:hidden}
+.tcall.tside{position:absolute;margin:0;font-size:15px;z-index:3}.tcall.tside::before{left:var(--ax,50%)}
