@@ -42,6 +42,9 @@ export function unitStars(unit: number, right: string[], wrong: string[]): Recor
   return out;
 }
 
+/** Placement stops after this many misses in a row. */
+export const PLACE_STOP = 3;
+
 export class LessonRun {
   readonly id: string;
   readonly lesson: Lesson;
@@ -63,6 +66,10 @@ export class LessonRun {
   sc = 0;
   okw: string[] = [];
   mw: string[] = [];
+  /** Misses (wrong or ?) in a row. */
+  missRun = 0;
+  /** Placement stopped early: the learner had clearly reached their level. */
+  stoppedEarly = false;
   /** Set when the lesson ends. */
   pass = false;
   stars = 0;
@@ -151,8 +158,12 @@ export class LessonRun {
       this.tot++;
       if (ok === true) {
         this.sc++;
+        this.missRun = 0;
         this.okw.push(wk || txt);
-      } else this.mw.push(wk || txt);
+      } else {
+        this.missRun++;
+        this.mw.push(wk || txt);
+      }
       return [ev];
     }
 
@@ -198,6 +209,20 @@ export class LessonRun {
     this.fb = null;
     this.arr = [];
     this.i++;
+    if (this.place >= 0 && !this.finished && this.placementOver()) {
+      this.stoppedEarly = true;
+      this.i = this.steps.length;
+    }
+  }
+
+  /**
+   * Placement only: stop asking once the learner has clearly hit their level, after
+   * PLACE_STOP misses in a row, or when even all-right answers from here couldn't pass.
+   */
+  private placementOver(): boolean {
+    if (this.missRun >= PLACE_STOP) return true;
+    const left = this.steps.slice(this.i).filter(isQuestion).length;
+    return this.tot > 0 && (this.sc + left) / (this.tot + left) < PASS_MARK;
   }
 
   /** Checkpoint score as a share. */

@@ -3,7 +3,7 @@ import {
   ALL_WORDS, DAY, LESSONS, LessonRun, MIX_ID, NOUN, ORDER, PH, PICTURED, PRAC_ID, UNITS, WEAK_ID,
   applyEvent, barPercent, buildSteps, canReview, currentLesson, emptyProgress, full, isLocked, isProgressEvent,
   knownWords, lesson, lessonWords, mastered, norm, ph, recordAnswer, replay, sceneOf, seeded, shuffle, starsFor,
-  labelLearned, strength, testOf, typeStep, unitStars, weakestFirst, UNLOCK_STARS, REVIEW_MIN, DUE_ID, dueWords, reviewDue, type Progress, type ProgressEvent, type Step,
+  labelLearned, isQuestion, PLACE_STOP, strength, testOf, typeStep, unitStars, weakestFirst, UNLOCK_STARS, REVIEW_MIN, DUE_ID, dueWords, reviewDue, type Progress, type ProgressEvent, type Step,
 } from '../src';
 
 const T0 = Date.UTC(2026, 0, 1);
@@ -300,6 +300,35 @@ describe('path', () => {
     applyEvent(p, { type: 'answer', t: T0, lesson: 'o-tawa', step: 'pick', word: 'lukin', ok: true, typed: false, expected: 'lukin', given: 'lukin' });
     expect(labelLearned(p, 'o lukin')).toBe(true);
     expect(labelLearned(p, 'o lukin sin')).toBe(false);
+  });
+  it('placement stops after three ? in a row instead of asking every question', () => {
+    const p = emptyProgress();
+    const run = new LessonRun(lesson(testOf(1)!), p, seeded(5), T0, 1);
+    const total = run.steps.filter(isQuestion).length;
+    let asked = 0;
+    while (!run.finished) {
+      if (isQuestion(run.step!)) {
+        run.answer('idk', '', T0);
+        asked++;
+      }
+      run.next();
+    }
+    expect(asked).toBeLessThanOrEqual(PLACE_STOP);
+    expect(asked).toBeLessThan(total);
+    expect(run.stoppedEarly).toBe(true);
+    run.complete(T0);
+    expect(run.pass).toBe(false);
+    // A normal unit test still asks everything.
+    const t = new LessonRun(lesson(testOf(1)!), p, seeded(5), T0);
+    let n = 0;
+    while (!t.finished) {
+      if (isQuestion(t.step!)) {
+        t.answer('idk', '', T0);
+        n++;
+      }
+      t.next();
+    }
+    expect(n).toBe(total);
   });
   it('needs two stars to open the next lesson', () => {
     const p = emptyProgress();
