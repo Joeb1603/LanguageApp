@@ -66,7 +66,7 @@ export class LessonRun {
   sc = 0;
   okw: string[] = [];
   mw: string[] = [];
-  /** Misses (wrong or ?) in a row. */
+  /** "I don't know" (?) answers in a row. */
   missRun = 0;
   /** Placement stopped early: the learner had clearly reached their level. */
   stoppedEarly = false;
@@ -161,7 +161,9 @@ export class LessonRun {
         this.missRun = 0;
         this.okw.push(wk || txt);
       } else {
-        this.missRun++;
+        // Only ? counts towards stopping placement; a slip in an answer the learner knows doesn't.
+        if (ok === null) this.missRun++;
+        else this.missRun = 0;
         this.mw.push(wk || txt);
       }
       return [ev];
@@ -217,7 +219,8 @@ export class LessonRun {
 
   /**
    * Placement only: stop asking once the learner has clearly hit their level, after
-   * PLACE_STOP misses in a row, or when even all-right answers from here couldn't pass.
+   * PLACE_STOP ? answers in a row, or when even all-right answers from here couldn't pass.
+   * A stopped checkpoint is not passed: the learner is placed at that unit.
    */
   private placementOver(): boolean {
     if (this.missRun >= PLACE_STOP) return true;
@@ -236,8 +239,9 @@ export class LessonRun {
   complete(now = Date.now()): ProgressEvent[] {
     const L = this.lesson;
     const ev: ProgressEvent[] = [];
-    this.pass = !L.chk || this.ratio >= PASS_MARK;
-    if (L.chk) ev.push({ type: 'testScore', t: now, lesson: this.id, sc: this.sc, tot: this.tot });
+    this.pass = !L.chk || (!this.stoppedEarly && this.ratio >= PASS_MARK);
+    // A partial score isn't a test score: keep it out of the record.
+    if (L.chk && !this.stoppedEarly) ev.push({ type: 'testScore', t: now, lesson: this.id, sc: this.sc, tot: this.tot });
     if (L.chk && this.pass) ev.push({ type: 'unitPassed', t: now, unit: L.unit!, stars: unitStars(L.unit!, this.okw, this.mw) });
     if (this.pass && !L.chk && !L.prac) {
       this.stars = this.asked ? starsFor(this.nmiss) : 0;
