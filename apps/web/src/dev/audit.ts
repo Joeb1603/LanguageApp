@@ -91,6 +91,18 @@ export function audit(): string[] {
     const r = el.getBoundingClientRect();
     if (visible(el) && (r.bottom > innerHeight + 1 || r.top < 0)) out.push(`answer panel not fully on screen: ${name(el)}`);
   }
+  // A tip aimed at a control must point at it (Joe, 2026-12-18: "Tap ?" pointed at the check button).
+  for (const el of document.querySelectorAll<HTMLElement>('.tcall[data-aim]')) {
+    const t = el.closest('.tbody, body')!.querySelector<HTMLElement>(el.dataset.aim!);
+    if (!t) {
+      out.push(`tip aimed at nothing (${el.dataset.aim}): ${name(el)}`);
+      continue;
+    }
+    const ax = el.getBoundingClientRect().left + parseFloat(getComputedStyle(el).getPropertyValue('--ax') || '0');
+    const r = t.getBoundingClientRect();
+    // On the control's centre, give or take 6px (Codex, PR 29: 22px off still landed on the button).
+    if (Math.abs(ax - (r.left + r.width / 2)) > 6) out.push(`tip's arrow is off ${el.dataset.aim}'s centre: ${name(el)}`);
+  }
   if (innerHeight > 760) out.push(`note: also check at 375 × 700 (an iPhone's screen minus its status and home bars)`);
   return out;
 }

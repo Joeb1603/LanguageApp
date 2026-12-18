@@ -796,14 +796,14 @@ describe('no interface words before they are learned, placeholders included', ()
 // Joe, 2026-12-18: after letter hints the purple "ni li:" panel didn't say whether it counted.
 // ? and hints are misses, so they get the coral panel, with the answer.
 describe('a hinted or ? answer looks like a miss', () => {
-  it('coral panel, no "ni li:"', async () => {
+  it('purple helped panel (Joe, 2026-12-18: not red), no "ni li:"', async () => {
     const ctl = new Controller(await ProgressStore.open(new MemoryStorage()), seeded(1));
     render(<App ctl={ctl} />);
     ract(() => ctl.act({ type: 'les', id: `test-${STARTER_UNIT}` }));
     while (ctl.run!.step!.t === 'learn') ract(() => ctl.act({ type: 'go' }));
     ract(() => ctl.act({ type: 'answer', kind: 'idk' }));
-    expect(document.querySelector('.sheet.no')).toBeTruthy();
-    expect(document.querySelector('.sheet.q')).toBeNull();
+    expect(document.querySelector('.sheet.hp')).toBeTruthy();
+    expect(document.querySelector('.sheet.hp .back')).toBeTruthy(); // ↻: it comes back
     expect(document.body.textContent).not.toContain('ni li:');
   });
 });
@@ -987,11 +987,11 @@ describe('every hands-on tour step uses the real lesson parts', () => {
     });
   }
   // QA, 2026-12-18: the letter step showed a hinted answer green, but in lessons a hint is a miss (coral).
-  it('a hinted answer in the letter step gets the coral panel, as in lessons', async () => {
+  it('a hinted answer in the letter step gets the purple helped panel, as in lessons', async () => {
     const ctl = new Controller(await ProgressStore.open(new MemoryStorage()), seeded(1));
     const st = STEPS.find((s) => s.h === 'One letter at a time')!;
     render(<AppContext.Provider value={ctl}>{st.task!(() => undefined, true)}</AppContext.Provider>);
-    expect(document.querySelector('.sheet.no')).toBeTruthy();
+    expect(document.querySelector('.sheet.hp')).toBeTruthy();
     expect(document.querySelector('.sheet.ok')).toBeNull();
   });
   // Joe, 2026-12-18: the typing step said "you'll hear the word too", and nothing played.

@@ -5,7 +5,7 @@
  * shows how to put the app on the Home Screen. Tips sit next to what they point at, with an
  * arrow. After it, the app is toki pona only; the settings panel can show it again.
  */
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { ph, sceneOf, type Step as LessonStep } from '@toki/core';
 import { AltCtx, Pic, PicBrowser, Scene, Svg100, Vg } from '../art/Art';
 import { D } from '../art/pictures';
@@ -21,12 +21,43 @@ type Done = () => void;
 const Glow = ({ on, children }: { on: boolean; children: ReactNode }) => <span className={`tglow${on ? ' on' : ''}`}>{children}</span>;
 
 /** A speech bubble with an arrow pointing at what it's about: up (it's above) or down (below). */
-export const Callout = ({ dir = 'up', ok, children }: { dir?: 'up' | 'down'; ok?: boolean; children: ReactNode }) => (
-  // ok: green; ok={false}: coral, a wrong answer (QA, 2026-12-18: wrong tips were the same yellow as instructions); unset: yellow.
-  <div className={`tcall ${dir}${ok ? ' ok' : ok === false ? ' no' : ''}`} role="note">
-    {children}
-  </div>
-);
+/**
+ * A tour tip. ok: green; ok={false}: coral, a wrong answer (QA, 2026-12-18: wrong tips were the same yellow as
+ * instructions); unset: yellow. `aim`: a selector for the control it's about, inside the same step; the bubble
+ * moves under it and its arrow points at it (Joe, 2026-12-18: "Tap ?" pointed at the check button).
+ */
+export function Callout({ dir = 'up', ok, aim, children }: { dir?: 'up' | 'down'; ok?: boolean; aim?: string; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const box = el?.parentElement;
+    const t = aim && el?.closest('.tbody, .tdemo-root, body')?.querySelector<HTMLElement>(aim);
+    if (!el || !box || !t) return;
+    const place = () => {
+      el.style.marginLeft = '';
+      // Measured from the box's content edge, where the margin starts (Codex, PR 29: padding put it 22px off).
+      const pr = box.getBoundingClientRect();
+      const cs = getComputedStyle(box);
+      const x0 = pr.left + parseFloat(cs.paddingLeft) + box.clientLeft;
+      const room = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      const tr = t.getBoundingClientRect();
+      const w = el.offsetWidth;
+      const cx = tr.left + tr.width / 2 - x0;
+      // The bubble's left, kept inside its box, as near to centred on the target as fits.
+      const left = Math.max(0, Math.min(room - w, cx - w / 2));
+      el.style.marginLeft = `${left}px`;
+      el.style.setProperty('--ax', `${Math.max(16, Math.min(w - 16, cx - left))}px`);
+    };
+    place();
+    window.addEventListener('resize', place);
+    return () => window.removeEventListener('resize', place);
+  });
+  return (
+    <div ref={ref} className={`tcall ${dir}${ok ? ' ok' : ok === false ? ' no' : ''}${aim ? ' aim' : ''}`} role="note" data-aim={aim}>
+      {children}
+    </div>
+  );
+}
 
 /** A real word as it looks in lessons: the word, its sound line, and a dotted underline. */
 const Word = ({ w, dots = true }: { w: string; dots?: boolean }) => (
@@ -301,7 +332,7 @@ function TypeStep({ done, ok }: { done: Done; ok: boolean }) {
         </Glow>
         <AnswerRow can={!!v.trim()} onIdk={() => setFb('idk')} submit />
       </form>
-      {fb === null && !ok && <Callout>{v ? 'Now tap the yellow check button' : 'Tap the box and type suno'}</Callout>}
+      {fb === null && !ok && <Callout aim={v ? '.tact .btn:not(.q)' : '.tact .in'}>{v ? 'Now tap the yellow check button' : 'Tap the box and type suno'}</Callout>}
       {fb === 'idk' && <Callout>In typing questions, ? gives you a letter. More on that soon. Now type suno and check.</Callout>}
       {/* The real answer panels (QA, 2026-12-18: a red box described the coral panel instead of showing it). */}
       {fb === false && (
@@ -349,7 +380,7 @@ export function LetterStep({ done, ok }: { done: Done; ok: boolean }) {
   let hint: string | null = null;
   if (!ok && fb === null) {
     if (!n) hint = 'Tap ? for the first letter';
-    else if (v.trim().toLowerCase() !== A) hint = 'Tap ? again for another letter, or type the rest';
+    else if (v.trim().toLowerCase() !== A) hint = 'Tap ? again, or type the rest';
     else hint = 'Now tap the yellow check button';
   }
   return (
@@ -380,8 +411,8 @@ export function LetterStep({ done, ok }: { done: Done; ok: boolean }) {
         </label>
         <AnswerRow can={!!v.trim()} onIdk={letter} submit />
       </form>
-      {hint && <Callout>{hint}</Callout>}
-      {/* A hinted answer is a miss, so it gets the coral panel, as in a lesson (QA, 2026-12-18: it was green here). */}
+      {hint && <Callout aim={hint === 'Now tap the yellow check button' ? '.tact .btn:not(.q)' : '.tact .btn.q'}>{hint}</Callout>}
+      {/* A hinted answer is a miss, so it gets the purple helped panel, as in a lesson (QA, 2026-12-18: it was green here). */}
       {(ok || fb !== null) && (
         <Sheet
           st={{ t: 'type', k: A } as unknown as LessonStep}
@@ -389,7 +420,7 @@ export function LetterStep({ done, ok }: { done: Done; ok: boolean }) {
         />
       )}
       {(ok || fb === true) && (
-        <Callout ok={false}>A hint means you didn't quite know it, so it counts as a miss: the panel is coral, and kili comes back later for more practice.</Callout>
+        <Callout>A hint means you didn't quite know it: the panel turns purple with ↻, which means kili comes back later for more practice.</Callout>
       )}
     </>
   );
@@ -451,7 +482,7 @@ function IdkStep({ done, ok }: { done: Done; ok: boolean }) {
             st={{ t: 'pick', k: 'moku' } as unknown as LessonStep}
             demo={{ f: { ok: null, txt: 'moku', v: '' }, pin: { on: pinned, toggle: () => setPinned((x) => !x) }, onGo: next }}
           />
-          <Callout>The panel shows the answer. It counts as a miss, so moku comes back a bit later.</Callout>
+          <Callout>The purple panel shows the answer. ↻ means moku comes back a bit later for more practice.</Callout>
         </>
       ) : (
         <>
@@ -530,7 +561,7 @@ export function TilesStep({ done, ok }: { done: Done; ok: boolean }) {
         <AnswerRow can={!ok && full && tookBack} onIdk={() => undefined} onCheck={check} />
       </div>
       <div className="tdemo col">
-        {!ok && full && tookBack && <Callout>Now tap the yellow check button</Callout>}
+        {!ok && full && tookBack && <Callout aim=".tact .btn:not(.q)">Now tap the yellow check button</Callout>}
         {ok && <Callout ok>Right! Tapping a placed block takes it back, and the same check button is under every question.</Callout>}
       </div>
     </>
