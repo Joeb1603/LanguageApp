@@ -11,7 +11,7 @@ import { AltCtx, Pic, PicBrowser, Svg100, Vg } from '../art/Art';
 import { D } from '../art/pictures';
 import { canSpeak, say } from '../speech';
 import { Icon, Stars, SysIcon } from './common';
-import { AnswerRow, Sheet, TypeCard } from './Lesson';
+import { AnswerRow, PickCard, Sheet, TypeCard } from './Lesson';
 import { HintCard } from './HintPop';
 import { useApp } from './context';
 
@@ -141,36 +141,41 @@ const TourNext = createContext<() => void>(() => undefined);
 
 function PickStep({ done, ok }: { done: Done; ok: boolean }) {
   const [sel, setSel] = useState<string | null>(null);
-  const next = useContext(TourNext);
-  // The panel's 🎯 is a demo here: nothing is saved during the tour.
-  const [pinned, setPinned] = useState(false);
-  const pin = { on: pinned, toggle: () => setPinned((x) => !x) };
-  const ks = ['kili', 'telo', 'tomo', 'suno'];
   return (
     <>
       <p>
-        Many questions show a word and some pictures. Tap the picture that fits. Try it: which one is <b>suno</b>?
+        Many questions show a word and some pictures: tap the one that fits. You're not being tested yet, so tap the <b>sun</b>.
       </p>
-      <div className="tgrid">
-        {ks.map((k) => (
-          <button
-            key={k}
-            className={`opt${sel === k ? (k === 'suno' ? ' sel ok' : ' sel no') : ''}${!ok ? ' tpulse' : ''}`}
-            aria-label={`picture ${ks.indexOf(k) + 1}`}
-            onClick={() => {
-              setSel(k);
-              if (k === 'suno') done();
-            }}
-          >
-            <Pic k={k} />
-          </button>
-        ))}
+      {/* The real pick question; its answer panel docks at the bottom (STEPS' foot), as in a lesson. */}
+      <div className="tpick">
+        <PickCard
+          target="suno"
+          opts={['kili', 'telo', 'tomo', 'suno']}
+          fb={ok ? { v: 'suno' } : null}
+          wrong={sel && sel !== 'suno' ? sel : undefined}
+          mark={ok ? undefined : 'suno'}
+          onPick={(k) => {
+            setSel(k);
+            if (k === 'suno') done();
+          }}
+        />
       </div>
-      {sel && sel !== 'suno' && <Callout ok={false}>Not that one. You saw suno two steps ago.</Callout>}
-      {/* The real answer panel, as it slides up in a lesson. */}
-      {ok && <Sheet st={{ t: 'pick', k: 'suno' } as LessonStep} demo={{ f: { ok: true, txt: 'suno', v: 'suno' }, pin, onGo: next }} />}
-      {ok && <div className="tfb ok">Right! In a lesson this green panel slides up, then → takes you to the next question.</div>}
+      {!ok && sel && sel !== 'suno' && <Callout ok={false}>That's not the sun. Tap the glowing picture.</Callout>}
+      {ok && <Callout ok>Right! The green panel below slides up in lessons too. Tap → in it to go on.</Callout>}
     </>
+  );
+}
+
+/** The real answer panel for the picture step, docked where the tour's buttons are, as in a lesson. */
+function PickSheet() {
+  const next = useContext(TourNext);
+  // Its 🎯 is a demo: nothing is saved during the tour.
+  const [pinned, setPinned] = useState(false);
+  return (
+    <Sheet
+      st={{ t: 'pick', k: 'suno', o: [] } as unknown as LessonStep}
+      demo={{ f: { ok: true, txt: 'suno', v: 'suno' }, pin: { on: pinned, toggle: () => setPinned((x) => !x) }, onGo: next, dock: true }}
+    />
   );
 }
 
@@ -292,8 +297,12 @@ export function LetterStep({ done, ok }: { done: Done; ok: boolean }) {
   const [v, setV] = useState('');
   const [n, setN] = useState(0);
   const [fb, setFb] = useState<null | boolean>(null);
+  // Same rule as lessons: the right start of what's typed stays, plus the next letter.
   const letter = () => {
-    const k = Math.min(n + 1, A.length);
+    const t = v.toLowerCase();
+    let good = 0;
+    while (good < t.length && good < A.length && t[good] === A[good]) good++;
+    const k = Math.min(good + 1, A.length);
     setN(k);
     setV(A.slice(0, k));
     setFb(null);
@@ -613,6 +622,8 @@ interface Step {
   /** Steps with a task: Next waits until it's done. */
   task?: (done: Done, ok: boolean) => ReactNode;
   body?: ReactNode;
+  /** Once the task is done, shown in place of the tour's buttons (a lesson's answer panel). */
+  foot?: () => ReactNode;
   /** Leave the step out (the Home Screen guide when already installed). */
   skip?: () => boolean;
 }
@@ -688,7 +699,7 @@ export const STEPS: Step[] = [
   { h: 'Getting a hint', task: (d, ok) => <WordStep done={d} ok={ok} /> },
   { h: 'Hearing a word', task: (d, ok) => <SoundStep done={d} ok={ok} /> },
   { h: 'How to say it', task: (d, ok) => <SayLineStep done={d} ok={ok} /> },
-  { h: 'Choosing a picture', task: (d, ok) => <PickStep done={d} ok={ok} /> },
+  { h: 'Choosing a picture', task: (d, ok) => <PickStep done={d} ok={ok} />, foot: () => <PickSheet /> },
   { h: 'Typing an answer', task: (d, ok) => <TypeStep done={d} ok={ok} /> },
   { h: "When you don't know", task: (d, ok) => <IdkStep done={d} ok={ok} /> },
   { h: 'One letter at a time', task: (d, ok) => <LetterStep done={d} ok={ok} /> },
@@ -918,7 +929,10 @@ export function Tour() {
       const tips = [...b.querySelectorAll<HTMLElement>('.tcall, .tfb')].filter((x) => x.offsetParent);
       const tip = tips[tips.length - 1];
       if (!tip) return;
-      const over = tip.getBoundingClientRect().bottom + 12 - b.getBoundingClientRect().bottom;
+      // Clear of the "Now tap Next" bubble too, which floats over the bottom of the page.
+      const nx = document.querySelector('.tour .tnext');
+      const limit = Math.min(b.getBoundingClientRect().bottom, nx ? nx.getBoundingClientRect().top : Infinity);
+      const over = tip.getBoundingClientRect().bottom + 12 - limit;
       // Not smooth: a smooth scroll was cancelled by the step's own entrance animation.
       if (over > 0) b.scrollTop += over;
     };
@@ -943,6 +957,12 @@ export function Tour() {
   return (
     <div className="tour" lang="en">
       <div className="tbar">
+        {/* The docked answer panel takes the buttons' place, so Back moves up here. */}
+        {s.foot && ok && (
+          <button className="tskip tback" onClick={() => setI(i - 1)}>
+            Back
+          </button>
+        )}
         <div className="tdots" aria-label={`step ${i + 1} of ${steps.length}`}>
           {steps.map((_, j) => (
             <span key={j} className={j === i ? 'on' : j < i ? 'dn' : ''} />
@@ -961,6 +981,9 @@ export function Tour() {
           {s.task ? s.task(() => setDone((d) => new Set(d).add(i)), ok) : s.body}
         </TourNext.Provider>
       </div>
+      {s.foot && ok ? (
+        <TourNext.Provider value={() => ready && !last && setI(i + 1)}>{s.foot()}</TourNext.Provider>
+      ) : (
       <div className="act two tfoot">
         {/* Points at the button to press next, on the first page and once a task is done. */}
         {ready && (i === 0 || (s.task && ok)) && (
@@ -983,6 +1006,7 @@ export function Tour() {
           </button>
         )}
       </div>
+      )}
     </div>
   );
 }

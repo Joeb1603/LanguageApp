@@ -865,9 +865,10 @@ describe('letter hints', () => {
   it('reveals one letter per tap, then shows the answer', () => {
     const r = typeRun();
     const a = (r.step as { a: string }).a;
-    expect(r.hintLetter()).toBe(a.slice(0, 1));
-    for (let k = 2; k <= a.length; k++) expect(r.hintLetter()).toBe(a.slice(0, k));
-    expect(r.hintLetter()).toBeNull();
+    let shown = r.hintLetter('');
+    expect(shown).toBe(a.slice(0, 1));
+    for (let k = 2; k <= a.length; k++) expect((shown = r.hintLetter(shown!))).toBe(a.slice(0, k));
+    expect(r.hintLetter(shown!)).toBeNull();
   });
   it('a hinted right answer counts as not known, and the word comes back', () => {
     const r = typeRun();
@@ -878,6 +879,22 @@ describe('letter hints', () => {
     expect(ev.type === 'answer' && ev.ok).toBeNull();
     expect(r.bad.has(a)).toBe(true);
     expect(r.steps.length).toBeGreaterThan(len);
+  });
+  // Joe, 2026-12-18: "te" then ? went back to "t". Keep the right start of what's typed, plus a letter.
+  it('builds on the right start of what is typed', () => {
+    const r = typeRun();
+    const a = (r.step as { a: string }).a;
+    expect(r.hintLetter(a.slice(0, 2))).toBe(a.slice(0, 3));
+    expect(r.hintLetter(a.slice(0, 1) + 'x')).toBe(a.slice(0, 2));
+    expect(r.hintLetter('x')).toBe(a.slice(0, 1));
+    expect(r.hintLetter(a.toUpperCase())).toBeNull();
+  });
+  it('after a whole word, ? adds a letter of the next one, not just the space', () => {
+    const r = typeRun();
+    const st = r.step as { a: string };
+    st.a = 'telo pona';
+    expect(r.hintLetter('telo')).toBe('telo p');
+    expect(r.hintLetter('telo ')).toBe('telo p');
   });
   it('the hint resets on the next question', () => {
     const r = typeRun();

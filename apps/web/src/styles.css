@@ -316,3 +316,11 @@ aside,aside.open{display:none}aside.open .x{display:grid;position:sticky;top:0;m
 .tag.rv,.go.sk,.go.rv,.tfb.ok,.tcell,.tkey{color:#2a1636}.tkey{background:#e9f3ff;border-color:#b9d3f0}
 
 .tico.strs{background:#2a1636}
+/* The tour's pick question: the real one, small enough that its docked answer panel leaves it in view. */
+.tpick .big{font-size:36px!important;margin:4px 0}.tpick .opts{max-width:236px;margin:0 auto;gap:10px}.tpick .prompt{margin:6px 0 0}
+.opt.tmark{animation:tglow 1.4s ease-in-out infinite}
+/* iOS keyboards float a bar (^ v ✓) over the page just above them: keep ? and ✓ clear of it (Joe, 2026-12-18). */
+#app.kbbar .act{padding-bottom:64px}
+.tback{padding-left:0;margin-right:6px}
+/* The 🎯 sits above the picture browser that follows it, so it can be tapped (found by __audit()). */
+.card.pc>.pin,.pop>.pin{z-index:2}

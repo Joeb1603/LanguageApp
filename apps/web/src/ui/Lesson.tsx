@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { PATH_UNITS, UNITS, norm, ph, sceneOf, type Step } from '@toki/core';
+import { PATH_UNITS, UNITS, labelLearned, norm, ph, sceneOf, type Step } from '@toki/core';
 import { AltCtx, PicBrowser, Ppk, Scene, Vg, hasAlts } from '../art/Art';
 import { D, HP, VAR } from '../art/pictures';
 import { Bl, HideContext, Hw, Icon, Lbl, MuteBtn, PinB, Spk, SysIcon, Tp, phWord, type DemoPin } from './common';
@@ -70,10 +70,19 @@ export function PinRow({ st, demo }: { st: Step; demo?: DemoPin }) {
  * Feedback after an answer: right, wrong (with a comparison), or the answer after "?".
  * The tour shows it too, with a demo answer (`demo`): then it sits in place, and its 🎯 and → are the tour's.
  */
-export function Sheet({ st, demo }: { st: Step; demo?: { f: { ok: boolean | null; txt: string; v: string }; pin?: DemoPin; onGo?: () => void } }) {
+export function Sheet({
+  st,
+  demo,
+}: {
+  st: Step;
+  /** dock: sit at the bottom of the screen in place of the buttons, as in a lesson. */
+  demo?: { f: { ok: boolean | null; txt: string; v: string }; pin?: DemoPin; onGo?: () => void; dock?: boolean };
+}) {
   const { p, run, act } = useApp();
   const f = demo ? demo.f : run!.fb!;
-  const h = f.ok === true ? 'pona!' : f.ok === false ? 'ala!' : 'ni li:';
+  // Two outcomes only: green counts, coral doesn't. ? and letter hints (ok null) are misses too, so they
+  // look like one, with the answer shown (Joe, 2026-12-18: the purple "ni li:" panel didn't say which).
+  const h = f.ok === true ? 'pona!' : 'ala!';
   let cmp: React.ReactNode = null;
   if (f.ok === false && f.v) {
     cmp =
@@ -115,9 +124,9 @@ export function Sheet({ st, demo }: { st: Step; demo?: { f: { ok: boolean | null
       );
   }
   return (
-    <div className={`sheet ${f.ok === true ? 'ok' : f.ok === false ? 'no' : 'q'}${demo ? ' tsheet' : ''}`}>
+    <div className={`sheet ${f.ok === true ? 'ok' : 'no'}${demo && !demo.dock ? ' tsheet' : ''}`}>
       <h3>
-        <Icon n={f.ok === true ? 'yes' : f.ok === false ? 'no' : 'bulb'} />
+        <Icon n={f.ok === true ? 'yes' : 'no'} />
         <Lbl t={h} />
       </h3>
       {/* Joe, 2026-12-18: say the right answer again when you get it right too, with its hint and sound line. */}
@@ -143,6 +152,57 @@ export function Sheet({ st, demo }: { st: Step; demo?: { f: { ok: boolean | null
         <Bl i="arrow" t="tawa" />
       </button>
     </div>
+  );
+}
+
+/**
+ * A pick question: its instruction, the word and the pictures to choose from. The tour shows it too:
+ * `wrong` marks a wrong pick without ending the question, `mark` makes one picture glow.
+ */
+export function PickCard({
+  target,
+  opts,
+  isS = false,
+  fb,
+  wrong,
+  mark,
+  swap,
+  onPick,
+}: {
+  target: string;
+  opts: string[];
+  isS?: boolean;
+  fb: { v: string } | null;
+  wrong?: string;
+  mark?: string;
+  swap?: React.ReactNode;
+  onPick: (k: string) => void;
+}) {
+  return (
+    <>
+      <p className="prompt">
+        <Icon n="tap" />
+        <Lbl t="o luka e sitelen" />
+      </p>
+      <div className="big" style={{ fontSize: isS ? 30 : 44 }}>
+        <Tp t={target} nh />
+        <Spk t={target} />
+        {swap}
+      </div>
+      <div className={`opts${isS ? ' one' : ''}`}>
+        {opts.map((k) => (
+          <button
+            key={k}
+            className={`opt${fb ? (k === target ? ' r' : k === fb.v ? ' x' : '') : k === wrong ? ' x' : ''}${k === mark ? ' tmark' : ''}`}
+            disabled={!!fb}
+            aria-label={k}
+            onClick={() => onPick(k)}
+          >
+            <Scene items={isS ? sceneOf(k) : [{ k }]} />
+          </button>
+        ))}
+      </div>
+    </>
   );
 }
 
@@ -180,11 +240,11 @@ export function AnswerRow({ can, onIdk, onCheck, submit }: { can: boolean; onIdk
 }
 
 function TypeFoot({ hide, typed, setTyped }: { hide: Set<string> | null; typed: string; setTyped: (v: string) => void }) {
-  const { ctl, act } = useApp();
+  const { ctl, act, p } = useApp();
   // Letter hints: each ? fills in one more letter; once every letter is shown, ? shows the answer.
   // Any hint counts as not knowing the word (LessonRun.hintLetter).
   const letter = () => {
-    act({ type: 'letter' });
+    act({ type: 'letter', typed });
     const r = ctl.run;
     const st = r?.step;
     if (r && !r.fb && st && st.t === 'type' && r.hinted > 0) {
@@ -208,7 +268,8 @@ function TypeFoot({ hide, typed, setTyped }: { hide: Set<string> | null; typed: 
           id="ans"
           value={typed}
           onChange={(e) => setTyped(e.target.value)}
-          placeholder={hide && hide.has('sitelen') ? 'o ???...' : 'o sitelen...'}
+          // Interface words only once learned, like every label (Joe: the starter unit showed "o sitelen...").
+          placeholder={hide && hide.has('sitelen') ? 'o ???...' : labelLearned(p, 'o sitelen') ? 'o sitelen...' : '…'}
           autoCapitalize="none"
           autoCorrect="off"
           spellCheck={false}
@@ -360,30 +421,14 @@ export function Lesson() {
       const isS = st.t === 'pickS';
       const target = isS ? st.s : st.k;
       b = (
-        <>
-          <p className="prompt">
-            <Icon n="tap" />
-            <Lbl t="o luka e sitelen" />
-          </p>
-          <div className="big" style={{ fontSize: isS ? 30 : 44 }}>
-            <Tp t={target} nh />
-            <Spk t={target} />
-            {swap}
-          </div>
-          <div className={`opts${isS ? ' one' : ''}`}>
-            {st.o.map((k) => (
-              <button
-                key={k}
-                className={`opt${FB ? (k === target ? ' r' : k === FB.v ? ' x' : '') : ''}`}
-                disabled={!!FB}
-                aria-label={k}
-                onClick={() => act({ type: 'answer', kind: 'opt', value: k })}
-              >
-                <Scene items={isS ? sceneOf(k) : [{ k }]} />
-              </button>
-            ))}
-          </div>
-        </>
+        <PickCard
+          target={target}
+          opts={st.o}
+          isS={isS}
+          fb={FB ?? null}
+          swap={swap}
+          onPick={(k) => act({ type: 'answer', kind: 'opt', value: k })}
+        />
       );
       if (!FB)
         f = (
