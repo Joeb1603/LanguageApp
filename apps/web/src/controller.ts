@@ -1,5 +1,5 @@
 import {
-  LessonRun, MIX_ID, PICTURED, PRAC_ID, UNITS, WEAK_ID, isQuestion, lesson, testOf, type Lesson, type Progress, type Rng,
+  DUE_ID, LessonRun, MIX_ID, currentLesson, reviewDue, PICTURED, PRAC_ID, UNITS, WEAK_ID, isQuestion, lesson, testOf, type Lesson, type Progress, type Rng,
 } from '@toki/core';
 import type { ProgressStore } from './store';
 
@@ -14,6 +14,8 @@ export type Action =
   | { type: 'les'; id: string }
   | { type: 'ov'; id: string }
   | { type: 'mix' | 'weak' }
+  /** The review the path asks for when words have faded. */
+  | { type: 'due' }
   /** Practise the words missed in the lesson just finished. */
   | { type: 'prac' | 'tprac' }
   | { type: 'retake' }
@@ -34,6 +36,11 @@ export class Controller {
   placeRes: Record<number, boolean> = {};
   version = 0;
   private subs = new Set<() => void>();
+
+  /** The path wants a review of faded words before the next new lesson. */
+  needsReview(): boolean {
+    return reviewDue(this.p, this.now());
+  }
 
   constructor(
     readonly store: ProgressStore,
@@ -111,7 +118,8 @@ export class Controller {
         this.startLesson(lesson('o-open'));
         break;
       case 'les':
-        this.startLesson(lesson(a.id));
+        // Words may have faded while the path was open: the review comes first.
+        this.startLesson(lesson(a.id === currentLesson(this.p) && this.needsReview() ? DUE_ID : a.id));
         break;
       case 'ov':
         this.ov = a.id;
@@ -122,6 +130,9 @@ export class Controller {
         break;
       case 'weak':
         this.startLesson(lesson(WEAK_ID));
+        break;
+      case 'due':
+        this.startLesson(lesson(DUE_ID));
         break;
       case 'prac':
         if (r) this.startLesson({ ...lesson(PRAC_ID), w: [...r.bad].filter((w) => PICTURED.has(w)) });

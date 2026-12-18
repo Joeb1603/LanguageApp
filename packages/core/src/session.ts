@@ -106,7 +106,8 @@ export class LessonRun {
         v = norm(value);
         if (!idk && !v) return [];
         txt = full(st);
-        ok = idk ? null : v === st.a || v === norm(txt);
+        // The sentence, or the word alone; "ni li <word>" (this is <word>) also counts for a lone word.
+        ok = idk ? null : v === st.a || v === norm(txt) || (st.q === '_' && v === norm(`ni li ${st.a}`));
         break;
       }
       case 'build': {
@@ -217,6 +218,8 @@ export class LessonRun {
       this.stars = this.asked ? starsFor(this.nmiss) : 0;
       ev.push({ type: 'lessonDone', t: now, lesson: this.id, ...(this.stars ? { stars: this.stars } : {}) });
     }
+    // A finished path review is logged too, so the path knows when it last asked for one.
+    if (L.mix === 3) ev.push({ type: 'lessonDone', t: now, lesson: this.id });
     return ev;
   }
 }

@@ -1,20 +1,67 @@
-import { LESSONS, ORDER, PICTURED, lesson, lessonWords } from './content';
+import { LESSONS, ORDER, PICTURED, lessonWords } from './content';
 import type { Progress } from './progress';
+import { fade, weakestFirst } from './strength';
 
-/** The next lesson on the path (first one not finished), or null when everything is done. */
+/**
+ * The next lesson on the path: the first one not cleared (finished with enough stars, or
+ * passed by its checkpoint), or null when everything is done. A lesson finished with one
+ * star stays current so the learner redoes it before moving on.
+ */
+/**
+ * Lessons the path has moved past: cleared (two stars, or a passed checkpoint), or followed by a
+ * finished lesson. The second case keeps progress from before the two-star rule where it was.
+ */
+function passed(p: Progress): Set<string> {
+  const out = new Set<string>();
+  let later = false;
+  for (let i = ORDER.length - 1; i >= 0; i--) {
+    const id = ORDER[i];
+    if (p.cleared.has(id) || later) out.add(id);
+    if (p.done.has(id)) later = true;
+  }
+  return out;
+}
+
 export function currentLesson(p: Progress): string | null {
-  for (const id of ORDER) if (!p.done.has(id)) return id;
+  const ok = passed(p);
+  for (const id of ORDER) if (!ok.has(id)) return id;
   return null;
 }
 
-/** A lesson is locked when an unpassed checkpoint comes before it. */
+/** A lesson is locked until the path has moved past every lesson before it. Finished lessons stay open. */
 export function isLocked(id: string, p: Progress): boolean {
+  if (p.done.has(id)) return false;
+  const ok = passed(p);
   for (const j of ORDER) {
     if (j === id) return false;
-    if (lesson(j).chk && !p.done.has(j)) return true;
+    if (!ok.has(j)) return true;
   }
   return false;
 }
+
+/** A word counts as faded once its memory has dropped below this (1 = just answered). */
+export const FADE_DUE = 0.7;
+/** How many faded words put a review on the path before the next new lesson. */
+export const REVIEW_MIN = 4;
+
+/**
+ * Known words whose memory has faded since they were last answered, weakest first. Only
+ * time fades a word here (not wrong answers), so answering it again always clears it.
+ */
+export function dueWords(p: Progress, now: number): string[] {
+  const due = knownWords(p).filter((k) => {
+    const o = p.words[k];
+    return !!o?.t && fade(o, now) < FADE_DUE;
+  });
+  return weakestFirst(p.words, due, now);
+}
+
+/** Enough words have faded that the learner reviews them before the next new lesson. */
+/** After a path review, the path doesn't ask for another for this long (a long break can leave many words faded). */
+export const REVIEW_GAP = 12 * 60 * 60 * 1000;
+
+export const reviewDue = (p: Progress, now: number): boolean =>
+  currentLesson(p) !== null && now - p.lastReview >= REVIEW_GAP && dueWords(p, now).length >= REVIEW_MIN;
 
 /** Pictured words from finished course lessons. Review modes only ever use these. */
 export function knownWords(p: Progress): string[] {

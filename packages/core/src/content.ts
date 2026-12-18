@@ -54,8 +54,8 @@ export interface Lesson {
   /** Checkpoint words and sentences. */
   w2?: string[];
   s2?: string[];
-  /** Review mode: 1 = shuffle review, 2 = weakest words. */
-  mix?: 1 | 2;
+  /** Review mode: 1 = shuffle review, 2 = weakest words, 3 = faded words due on the path. */
+  mix?: 1 | 2 | 3;
   /** Practice lesson: no stars, no "new word" steps. */
   prac?: boolean;
 }
@@ -99,6 +99,8 @@ export const LOCKED_UNIT = { t: 'kule en nanpa', ls: [{ t: 'kule', ic: 'kasi' },
 export const MIX_ID = 'review-mix';
 export const WEAK_ID = 'review-weak';
 export const PRAC_ID = 'practice';
+/** The review the path asks for when words have faded. */
+export const DUE_ID = 'review-due';
 
 const byId = new Map<string, Lesson>(BASE.map((l) => [l.id, l]));
 const uniq = <T>(a: T[]) => [...new Set(a)];
@@ -122,6 +124,7 @@ export const UNITS: Unit[] = BASE_UNITS.map((u, j) => {
 
 byId.set(MIX_ID, { id: MIX_ID, t: 'nimi ale', ic: 'again', mix: 1, prac: true, w: [] });
 byId.set(WEAK_ID, { id: WEAK_ID, t: 'o sona e nimi', ic: 'sona', mix: 2, prac: true, w: [] });
+byId.set(DUE_ID, { id: DUE_ID, t: 'o lukin sin', ic: 'again', mix: 3, prac: true, w: [] });
 byId.set(PRAC_ID, { id: PRAC_ID, t: 'o lukin sin', ic: 'again', prac: true, w: [] });
 
 export const LESSONS: ReadonlyMap<string, Lesson> = byId;

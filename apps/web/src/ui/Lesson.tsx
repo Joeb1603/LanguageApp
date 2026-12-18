@@ -44,7 +44,7 @@ function SentQ({ q, typed }: { q: TypeStep; typed: string }) {
           </span>
         ))}
       </p>
-      {p.phon && <p className="sph">{ph(q.q)}</p>}
+      {p.phon && q.q !== '_' && <p className="sph">{ph(q.q)}</p>}
     </>
   );
 }

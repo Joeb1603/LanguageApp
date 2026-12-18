@@ -1,8 +1,11 @@
 // @vitest-environment jsdom
 import { act as ract, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { seeded } from '@toki/core';
 import { App } from '../src/App';
+import { say } from '../src/speech';
+
+vi.mock('../src/speech', async (orig) => ({ ...(await orig<typeof import('../src/speech')>()), say: vi.fn() }));
 import { Controller } from '../src/controller';
 import { MemoryStorage } from '../src/storage/memory';
 import { ProgressStore } from '../src/store';
@@ -60,6 +63,47 @@ describe('app screens render', () => {
     expect(widths[0]).toBe('0%');
   });
 
+  it('a one-star lesson stays current, and faded words put a review node before the next lesson', async () => {
+    const ctl = await setup();
+    const longAgo = Date.now() - 200 * 864e5;
+    const right = (word: string) =>
+      ({ type: 'answer', t: longAgo, lesson: 'o-tawa', step: 'type', word, ok: true, typed: true, expected: word, given: word }) as const;
+    ract(() => {
+      ctl.store.append([{ type: 'lessonDone', t: longAgo, lesson: 'o-open' }, { type: 'lessonDone', t: longAgo, lesson: 'o-tawa', stars: 1 }]);
+      ctl.act({ type: 'path' });
+    });
+    // One star: o tawa is still the lesson to do, and nothing after it is open.
+    expect(document.querySelector('.node.cu')!.textContent).toContain('o tawa');
+    expect(document.querySelector('.node.rv')).toBeNull();
+    ract(() => {
+      ctl.store.append([
+        { type: 'lessonDone', t: longAgo, lesson: 'o-tawa', stars: 3 },
+        ...['sona', 'tawa', 'lukin', 'pona', 'ala'].map(right),
+      ]);
+      ctl.act({ type: 'path' });
+    });
+    // Those answers are months old, so a review comes before the next lesson, which waits.
+    const rv = document.querySelector('.node.rv')!;
+    expect(rv).toBeTruthy();
+    expect(document.querySelector('.node.cu')).toBeNull();
+    // No skipping ahead past a due review.
+    expect(document.querySelector('.node.sk')).toBeNull();
+    fireEvent.click(rv);
+    expect(ctl.scr).toBe('les');
+    expect(ctl.run!.lesson.mix).toBe(3);
+    // Finishing the review opens the path again, even if some words are still faded.
+    let guard = 0;
+    while (ctl.scr === 'les' && guard++ < 200) {
+      const st = ctl.run!.step!;
+      if (st.t === 'pick') ract(() => ctl.act({ type: 'answer', kind: 'opt', value: st.k }));
+      else if (st.t === 'type') ract(() => ctl.act({ type: 'answer', kind: 'chk', value: st.a }));
+      ract(() => ctl.act({ type: 'go' }));
+    }
+    ract(() => ctl.act({ type: 'path' }));
+    expect(document.querySelector('.node.rv')).toBeNull();
+    expect(document.querySelector('.node.cu')).toBeTruthy();
+  });
+
   it("the current unit's checkpoint node is the skip-ahead button", async () => {
     const ctl = await setup();
     // Past the intro (which has no checkpoint), into unit 1.
@@ -92,6 +136,80 @@ describe('app screens render', () => {
     expect(document.getElementById('blank')!.textContent).toBe(a);
     fireEvent.submit(input.form!);
     expect(document.querySelector('.sheet.ok')).toBeTruthy();
+  });
+
+  it('a one-star lesson ends with a go-again button and the two-star cue', async () => {
+    const ctl = await setup();
+    ract(() => {
+      ctl.store.append([{ type: 'lessonDone', t: Date.now(), lesson: 'o-open' }]);
+      ctl.act({ type: 'les', id: 'o-tawa' });
+    });
+    let guard = 0;
+    let misses = 0;
+    while (ctl.scr === 'les' && guard++ < 300) {
+      const st = ctl.run!.step!;
+      // Miss the first several questions, then get the rest right.
+      const miss = misses++ < 6;
+      if (st.t === 'pick') ract(() => ctl.act({ type: 'answer', kind: miss ? 'idk' : 'opt', value: st.k }));
+      else if (st.t === 'type') ract(() => ctl.act({ type: 'answer', kind: miss ? 'idk' : 'chk', value: st.a }));
+      else if (st.t === 'pickS') ract(() => ctl.act({ type: 'answer', kind: miss ? 'idk' : 'opt', value: st.s }));
+      else if (st.t === 'build') {
+        if (miss) ract(() => ctl.act({ type: 'answer', kind: 'idk' }));
+        else {
+          const used = new Set<number>();
+          for (const w of st.s.split(' ')) {
+            const i = st.tiles.findIndex((t, j) => t === w && !used.has(j));
+            used.add(i);
+            ract(() => ctl.act({ type: 'tile', i }));
+          }
+          ract(() => ctl.act({ type: 'answer', kind: 'chk' }));
+        }
+      }
+      ract(() => ctl.act({ type: 'go' }));
+    }
+    expect(ctl.scr).toBe('done');
+    expect(ctl.run!.stars).toBe(1);
+    expect(document.querySelector('.need')).toBeTruthy();
+    fireEvent.click(screen.getByLabelText('again'));
+    expect(ctl.run!.lesson.id).toBe('o-tawa');
+  });
+
+  it('a shuffle round ends with a button for another round', async () => {
+    const ctl = await setup();
+    ract(() => {
+      ctl.store.append([{ type: 'lessonDone', t: Date.now(), lesson: 'o-open' }, { type: 'lessonDone', t: Date.now(), lesson: 'o-tawa', stars: 3 }]);
+      ctl.act({ type: 'mix' });
+    });
+    let guard = 0;
+    while (ctl.scr === 'les' && guard++ < 200) {
+      const st = ctl.run!.step!;
+      if (st.t === 'pick') ract(() => ctl.act({ type: 'answer', kind: 'opt', value: st.k }));
+      else if (st.t === 'type') ract(() => ctl.act({ type: 'answer', kind: 'chk', value: st.a }));
+      ract(() => ctl.act({ type: 'go' }));
+    }
+    expect(ctl.scr).toBe('done');
+    fireEvent.click(screen.getByLabelText('again'));
+    expect(ctl.scr).toBe('les');
+    expect(ctl.run!.lesson.mix).toBe(1);
+  });
+
+  it('reads the word aloud when a typed answer is checked, right or wrong', async () => {
+    const ctl = await setup();
+    ract(() => ctl.act({ type: 'les', id: 'nimi-open' }));
+    while (ctl.run!.step!.t !== 'type') {
+      const st = ctl.run!.step!;
+      if (st.t === 'pick') ract(() => ctl.act({ type: 'answer', kind: 'opt', value: st.k }));
+      ract(() => ctl.act({ type: 'go' }));
+    }
+    const a = (ctl.run!.step as { a: string }).a;
+    vi.mocked(say).mockClear();
+    ract(() => ctl.act({ type: 'answer', kind: 'chk', value: 'xx' }));
+    expect(vi.mocked(say)).toHaveBeenLastCalledWith(a, false);
+    ract(() => ctl.act({ type: 'go' }));
+    while (ctl.run!.step!.t !== 'type') ract(() => ctl.act({ type: 'go' }));
+    const b = (ctl.run!.step as { a: string }).a;
+    ract(() => ctl.act({ type: 'answer', kind: 'chk', value: b }));
+    expect(vi.mocked(say)).toHaveBeenLastCalledWith(b, false);
   });
 
   it('leaves keyboard layout as soon as the answer is checked, so the sheet does not jump', async () => {

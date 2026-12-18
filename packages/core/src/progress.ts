@@ -3,7 +3,7 @@
  * (mostly answers) and derives everything else by replaying it, so the log can be
  * exported, imported, merged or synced later without losing history.
  */
-import { lesson, lessonWords, LESSONS, UNITS } from './content';
+import { DUE_ID, lesson, lessonWords, LESSONS, UNITS } from './content';
 import { recordAnswer, type WordStat } from './strength';
 
 export type StepKind = 'pick' | 'pickS' | 'type' | 'build';
@@ -30,9 +30,19 @@ export type ProgressEvent =
   /** progress: forget learning progress; all: also pins and settings. */
   | { type: 'reset'; t: number; scope: 'progress' | 'all' };
 
+/** Stars a lesson needs before the next one opens. */
+export const UNLOCK_STARS = 2;
+
 export interface Progress {
   /** Finished lesson ids, in the order they were finished. */
   done: Set<string>;
+  /**
+   * Lessons that open the next one: finished with at least UNLOCK_STARS (or with nothing to
+   * score, like the intro), or covered by passing their unit's checkpoint.
+   */
+  cleared: Set<string>;
+  /** When the last path review (faded words) was finished, or 0. */
+  lastReview: number;
   /** Words met in finished lessons. */
   known: Set<string>;
   /** Best stars per lesson. */
@@ -52,6 +62,7 @@ export interface Progress {
 export function emptyProgress(): Progress {
   return {
     done: new Set(),
+    cleared: new Set(), lastReview: 0,
     known: new Set(),
     stars: {},
     tests: {},
@@ -80,7 +91,12 @@ export function applyEvent(p: Progress, e: ProgressEvent): Progress {
     case 'lessonDone': {
       p.started = true;
       if (!LESSONS.has(e.lesson)) break;
+      if (e.lesson === DUE_ID) {
+        p.lastReview = Math.max(p.lastReview, e.t);
+        break;
+      }
       finish(p, e.lesson);
+      if (!e.stars || e.stars >= UNLOCK_STARS) p.cleared.add(e.lesson);
       if (e.stars) p.stars[e.lesson] = Math.max(p.stars[e.lesson] || 0, e.stars);
       if (lesson(e.lesson).intro) p.intro = true;
       break;
@@ -98,10 +114,14 @@ export function applyEvent(p: Progress, e: ProgressEvent): Progress {
         const st = e.stars[id];
         if (st) p.stars[id] = Math.max(p.stars[id] || 0, st);
         finish(p, id);
+        p.cleared.add(id);
       }
       // Passing the first interface unit also covers the intro.
       if (e.unit <= 1) {
-        UNITS[0].ls.forEach((id) => finish(p, id));
+        UNITS[0].ls.forEach((id) => {
+          finish(p, id);
+          p.cleared.add(id);
+        });
         p.intro = true;
       }
       break;

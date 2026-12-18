@@ -1,5 +1,6 @@
 import {
-  LOCKED_UNIT, PASS_MARK, UNITS, barPercent, canReview, currentLesson, isLocked, knownWords, lesson, mastered, testOf, weakestFirst,
+  DUE_ID, LOCKED_UNIT, PASS_MARK, UNITS, barPercent, canReview, currentLesson, isLocked, knownWords, lesson, mastered, testOf,
+  weakestFirst,
   type Lesson,
 } from '@toki/core';
 import { Hsvg, Pic } from '../art/Art';
@@ -26,7 +27,7 @@ export function Ricon({ L }: { L: Lesson }) {
  * learner: it stays tappable and says so, so the learner can test out of the unit.
  */
 function Node({ id, skip }: { id: string; skip?: boolean }) {
-  const { p, act } = useApp();
+  const { ctl, p, act } = useApp();
   const L = lesson(id);
   if (skip)
     return (
@@ -41,7 +42,9 @@ function Node({ id, skip }: { id: string; skip?: boolean }) {
         </span>
       </button>
     );
-  if (isLocked(id, p))
+  const c = currentLesson(p);
+  // While a review is due, the next new lesson waits behind it.
+  if (isLocked(id, p) || (id === c && ctl.needsReview()))
     return (
       <div className="node lk">
         <div className="ring">
@@ -50,9 +53,9 @@ function Node({ id, skip }: { id: string; skip?: boolean }) {
         <Tp t={L.t} />
       </div>
     );
-  const c = currentLesson(p);
+  // A lesson finished with one star stays current (coral, "o open!") until it earns two.
   const dn = p.done.has(id);
-  const cl = dn ? 'dn' : id === c ? 'cu' : 'lt';
+  const cl = id === c ? 'cu' : dn ? 'dn' : 'lt';
   const ts = p.tests[id];
   return (
     <button className={`node ${cl}`} onClick={() => act({ type: 'les', id })}>
@@ -72,6 +75,22 @@ function Node({ id, skip }: { id: string; skip?: boolean }) {
           <Icon n="play" />o open!
         </span>
       )}
+    </button>
+  );
+}
+
+/** The review the path asks for when learned words have faded. */
+function ReviewNode() {
+  const { act } = useApp();
+  return (
+    <button className="node rv" aria-label="review" onClick={() => act({ type: 'due' })}>
+      <div className="ring">
+        <Pic k="again" />
+      </div>
+      <Tp t={lesson(DUE_ID).t} />
+      <span className="go rv">
+        <Icon n="redo" />o open!
+      </span>
     </button>
   );
 }
@@ -147,8 +166,9 @@ function Side() {
 }
 
 export function PathScreen() {
-  const { p, act } = useApp();
+  const { ctl, p, act } = useApp();
   const c = currentLesson(p);
+  const due = ctl.needsReview();
   return (
     <>
       <div className="bar">
@@ -177,7 +197,8 @@ export function PathScreen() {
           {UNITS.map((u, j) => {
             const tid = testOf(j);
             // The unit's checkpoint doubles as "skip ahead" while the learner is still inside the unit.
-            const skipTo = !u.nt && c && c !== tid && u.ls.includes(c) && tid && !p.done.has(tid) ? tid : null;
+            // Not while a review is due: the faded words come first.
+            const skipTo = !due && !u.nt && c && c !== tid && u.ls.includes(c) && tid && !p.done.has(tid) ? tid : null;
             return (
               <section className="unit" data-u={j} key={j}>
                 <h3>
@@ -186,13 +207,17 @@ export function PathScreen() {
                 </h3>
                 <div className="nodes">
                   {u.ls.map((id) => (
-                    <div className="nw" key={id}>
-                      <Node id={id} skip={id === skipTo} />
-                      {!lesson(id).chk && (
-                        <button className="qb" aria-label="seme" onClick={() => act({ type: 'ov', id })}>
-                          ?
-                        </button>
-                      )}
+                    // The review sits right above the next new lesson, which waits behind it.
+                    <div className={`nw${due && id === c ? ' hasrv' : ''}`} key={id}>
+                      {due && id === c && <ReviewNode />}
+                      <div className="nwi">
+                        <Node id={id} skip={id === skipTo} />
+                        {!lesson(id).chk && (
+                          <button className="qb" aria-label="seme" onClick={() => act({ type: 'ov', id })}>
+                            ?
+                          </button>
+                        )}
+                      </div>
                     </div>
                   ))}
                 </div>
