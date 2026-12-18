@@ -165,7 +165,10 @@ function PickStep({ done, ok }: { done: Done; ok: boolean }) {
           mark={ok ? undefined : 'suno'}
           onPick={(k) => {
             setSel(k);
-            if (k === 'suno') done();
+            if (k === 'suno') {
+              say('suno', false);
+              done();
+            }
           }}
         />
       </div>
@@ -253,6 +256,8 @@ function TypeStep({ done, ok }: { done: Done; ok: boolean }) {
   const check = () => {
     const good = v.trim().toLowerCase() === 'suno';
     setFb(good);
+    // Spoken as in a lesson, from the tap itself so iPhones allow it (Joe, 2026-12-18: the step promised a sound that never came).
+    say('suno', false);
     if (good) done();
   };
   return (
@@ -328,6 +333,8 @@ export function LetterStep({ done, ok }: { done: Done; ok: boolean }) {
     const good = v.trim().toLowerCase() === A;
     // Typed it without a hint: fine, but the step wants a try of ?.
     setFb(good && !n ? null : good);
+    // Lessons read each answer out; so does the tour.
+    if (good || n > 0) say(A, false);
     if (good && n > 0) done();
   };
   let hint: string | null = null;
@@ -441,7 +448,14 @@ function IdkStep({ done, ok }: { done: Done; ok: boolean }) {
           {/* No bubble here: the text says what to tap, and the ? glows. A bubble pushed it under the tour's buttons. */}
           <div className="act tact">
             <Glow on>
-              <button className="btn gh q wide tq" aria-label="I don't know" onClick={done}>
+              <button
+                className="btn gh q wide tq"
+                aria-label="I don't know"
+                onClick={() => {
+                  say('moku', false);
+                  done();
+                }}
+              >
                 ?
               </button>
             </Glow>
@@ -471,7 +485,10 @@ export function TilesStep({ done, ok }: { done: Done; ok: boolean }) {
   // Placing blocks only builds the answer; the tick checks it, as in a real lesson.
   const check = () => {
     setFb(right);
-    if (right) done();
+    if (right) {
+      say(words.join(' '), false);
+      done();
+    }
   };
   const edit = (next: number[]) => {
     setArr(next);
