@@ -3,7 +3,7 @@ import {
   ALL_WORDS, DAY, LESSONS, LessonRun, MIX_ID, NOUN, ORDER, PH, PICTURED, PRAC_ID, UNITS, WEAK_ID,
   applyEvent, barPercent, buildSteps, canReview, currentLesson, emptyProgress, full, isLocked, isProgressEvent,
   knownWords, lesson, lessonWords, mastered, norm, ph, recordAnswer, replay, sceneOf, seeded, shuffle, starsFor,
-  labelLearned, strength, testOf, typeStep, unitStars, weakestFirst, UNLOCK_STARS, REVIEW_MIN, DUE_ID, dueWords, reviewDue, type Progress, type ProgressEvent, type Step,
+  labelLearned, isQuestion, PLACE_STOP, strength, testOf, typeStep, unitStars, weakestFirst, UNLOCK_STARS, REVIEW_MIN, DUE_ID, dueWords, reviewDue, type Progress, type ProgressEvent, type Step,
 } from '../src';
 
 const T0 = Date.UTC(2026, 0, 1);
@@ -300,6 +300,75 @@ describe('path', () => {
     applyEvent(p, { type: 'answer', t: T0, lesson: 'o-tawa', step: 'pick', word: 'lukin', ok: true, typed: false, expected: 'lukin', given: 'lukin' });
     expect(labelLearned(p, 'o lukin')).toBe(true);
     expect(labelLearned(p, 'o lukin sin')).toBe(false);
+  });
+  it('placement stops after three ? in a row, or once a pass is out of reach', () => {
+    const p = emptyProgress();
+    const run = new LessonRun(lesson(testOf(1)!), p, seeded(5), T0, 1);
+    const total = run.steps.filter(isQuestion).length;
+    let asked = 0;
+    while (!run.finished) {
+      if (isQuestion(run.step!)) {
+        run.answer('idk', '', T0);
+        asked++;
+      }
+      run.next();
+    }
+    expect(asked).toBeLessThanOrEqual(PLACE_STOP);
+    expect(asked).toBeLessThan(total);
+    expect(run.stoppedEarly).toBe(true);
+    const evs = run.complete(T0);
+    expect(run.pass).toBe(false);
+    expect(evs.some((e) => e.type === 'testScore' || e.type === 'unitPassed')).toBe(false);
+    // Right answers, then three ?: still stopped, and not passed on a partial score.
+    const r2 = new LessonRun(lesson(testOf(1)!), p, seeded(5), T0, 1);
+    let k = 0;
+    while (!r2.finished) {
+      const st = r2.step!;
+      if (isQuestion(st)) {
+        if (k++ < 4) {
+          if (st.t === 'pick') r2.answer('opt', st.k, T0);
+          else if (st.t === 'type') r2.answer('chk', st.a, T0);
+          else if (st.t === 'pickS') r2.answer('opt', st.s, T0);
+          else {
+            st.s.split(' ').forEach((w) => r2.placeTile(st.tiles.findIndex((t, j) => t === w && !r2.arr.includes(j))));
+            r2.answer('chk', '', T0);
+          }
+        } else r2.answer('idk', '', T0);
+      }
+      r2.next();
+    }
+    expect(k).toBeLessThanOrEqual(4 + PLACE_STOP);
+    expect(r2.stoppedEarly).toBe(true);
+    r2.complete(T0);
+    expect(r2.pass).toBe(false);
+    // Wrong answers alone don't trip the ? rule; they stop it only once a pass is out of reach.
+    const r3 = new LessonRun(lesson(testOf(1)!), p, seeded(5), T0, 1);
+    while (!r3.finished) {
+      const st = r3.step!;
+      if (isQuestion(st)) {
+        if (st.t === 'pick') r3.answer('opt', st.o.find((x) => x !== st.k)!, T0);
+        else if (st.t === 'type') r3.answer('chk', 'xx', T0);
+        else if (st.t === 'pickS') r3.answer('opt', st.o.find((x) => x !== st.s)!, T0);
+        else {
+          r3.placeTile(0);
+          r3.answer('chk', '', T0);
+        }
+      }
+      r3.next();
+    }
+    expect(r3.missRun).toBe(0);
+    expect(r3.stoppedEarly).toBe(true);
+    // A normal unit test still asks everything.
+    const t = new LessonRun(lesson(testOf(1)!), p, seeded(5), T0);
+    let n = 0;
+    while (!t.finished) {
+      if (isQuestion(t.step!)) {
+        t.answer('idk', '', T0);
+        n++;
+      }
+      t.next();
+    }
+    expect(n).toBe(total);
   });
   it('needs two stars to open the next lesson', () => {
     const p = emptyProgress();
