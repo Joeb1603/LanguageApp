@@ -6,7 +6,7 @@ import { AppContext } from './ui/context';
 import { HintPop, type Hint } from './ui/HintPop';
 import { Lesson } from './ui/Lesson';
 import { PathScreen } from './ui/Path';
-import { Ask, Done, Home, Overview, PlaceResults, Stats } from './ui/Screens';
+import { Ask, Done, First, Home, Overview, PlaceResults, Stats } from './ui/Screens';
 import { Settings } from './ui/Settings';
 import { Tour } from './ui/Tour';
 
@@ -16,6 +16,8 @@ function Screen({ ctl }: { ctl: Controller }) {
   switch (ctl.scr) {
     case 'home':
       return <Home />;
+    case 'first':
+      return <First />;
     case 'ask':
       return <Ask />;
     case 'res':

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { UNITS, norm, ph, sceneOf, type Step } from '@toki/core';
+import { PATH_UNITS, UNITS, norm, ph, sceneOf, type Step } from '@toki/core';
 import { Ppk, Scene, Vg } from '../art/Art';
 import { D, HP, VAR } from '../art/pictures';
 import { Bl, HideContext, Hw, Icon, MuteBtn, PinB, Spk, SysIcon, Tp, phWord } from './common';
@@ -384,7 +384,7 @@ export function Lesson() {
         {r.place >= 0 ? (
           <div className="pgw">
             <div className="plu">
-              <span>{r.place}</span>
+              <span>{PATH_UNITS.indexOf(r.place) + 1}</span>
               <Tp t={UNITS[r.place].t} />
             </div>
             <div className="prog">

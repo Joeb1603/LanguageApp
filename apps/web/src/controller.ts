@@ -3,10 +3,11 @@ import {
 } from '@toki/core';
 import type { ProgressStore } from './store';
 
-export type Screen = 'home' | 'ask' | 'res' | 'path' | 'les' | 'ov' | 'stats' | 'done' | 'tour';
+export type Screen = 'home' | 'first' | 'ask' | 'res' | 'path' | 'les' | 'ov' | 'stats' | 'done' | 'tour';
 
 export type Action =
-  | { type: 'home' | 'ask' | 'path' | 'stats' | 'notes' }
+  /** first: the English "learned any toki pona before?" question that leads to ask (yes) or new (no). */
+  | { type: 'home' | 'first' | 'ask' | 'path' | 'stats' | 'notes' }
   /** Show the English tour; finish (or skip) it. */
   | { type: 'tour' | 'tourDone' }
   /** "I know some": start the placement checkpoints. */
@@ -122,6 +123,7 @@ export class Controller {
     const now = this.now();
     switch (a.type) {
       case 'home':
+      case 'first':
       case 'ask':
       case 'path':
       case 'stats':
@@ -140,6 +142,7 @@ export class Controller {
         this.scr = this.tourBack;
         break;
       case 'test':
+        this.notes = false;
         this.placeRes = {};
         this.placeFrom(0);
         break;
