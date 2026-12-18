@@ -156,13 +156,25 @@ export function MuteBtn() {
 }
 
 /** Pin toggle: pinned words always join the weak-word review. */
-export function PinB({ k }: { k: string }) {
+/** For the tour: the same pin button, without touching real progress. */
+export interface DemoPin {
+  on: boolean;
+  toggle: () => void;
+}
+
+export function PinB({ k, demo }: { k: string; demo?: DemoPin }) {
   const { p, act } = useApp();
   const hide = useContext(HideContext);
   if (hide && hide.has(k)) return null;
-  const on = p.pins.has(k);
+  const on = demo ? demo.on : p.pins.has(k);
   return (
-    <button className={`pin${on ? ' on' : ''}`} data-pin={k} aria-label="pin" aria-pressed={on} onClick={() => act({ type: 'pin', word: k })}>
+    <button
+      className={`pin${on ? ' on' : ''}`}
+      data-pin={k}
+      aria-label="pin"
+      aria-pressed={on}
+      onClick={() => (demo ? demo.toggle() : act({ type: 'pin', word: k }))}
+    >
       <Icon n="tgt" />
     </button>
   );

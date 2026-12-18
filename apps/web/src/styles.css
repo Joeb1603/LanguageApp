@@ -303,3 +303,10 @@ aside,aside.open{display:none}aside.open .x{display:grid;position:sticky;top:0;m
 .ans.okw{display:flex;align-items:center;gap:10px;font:700 26px Fredoka,sans-serif}
 .tlist+.tsub{margin-top:14px}
 .pcol>.mixrow{top:0;z-index:6;margin:0 0 8px}.pcol>.ubar{top:var(--mixh,0px)}
+.pop.tpop{position:relative;margin-bottom:12px;animation:pop .25s ease both}.pop.tpop::after{content:'';position:absolute;left:50%;bottom:-11px;margin-left:-9px;border:9px solid transparent;border-bottom:0;border-top-color:var(--sun)}.pop.tpop .w{display:flex;flex-direction:column;align-items:center}.pop.tpop .w b{font:600 24px Fredoka,sans-serif}.pop.tpop .w i{font-style:normal;color:var(--mut);font-size:14px}
+.pop.tpop.hide{visibility:hidden;animation:none}
+.tmeet{display:flex;flex-direction:column;align-items:center;gap:6px}.tmeet .pic{width:120px;height:120px;background:var(--card);border-radius:20px;padding:8px}
+.act.tact{border-top:0;padding:0;margin:14px 0}.act.tact .tglow{display:block}.tglowchk .btn:not(.q){animation:tglow 1.2s ease-in-out infinite}
+.tbrowse{display:flex;flex-direction:column;align-items:center;gap:8px}.tbrowse .card.tpb{width:220px;padding:10px}.tpb.tarr .pba.r{animation:tglow 1.4s ease-in-out infinite;border-radius:50%}
+.sheet.tsheet{position:static;border-radius:20px;margin:12px 0;animation:none}.tglowpin .pin{animation:tglow 1.4s ease-in-out infinite}
+.tans{display:flex;flex-direction:column;gap:12px;margin:10px 0}.tans .btn{flex-direction:column;align-items:flex-start;text-align:left;gap:2px;padding:14px 18px}.tans .btn b{font:700 22px Fredoka,sans-serif}.tans .btn small{font:600 15px Nunito,sans-serif;opacity:.95}

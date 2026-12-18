@@ -1,7 +1,7 @@
 import { ALL_WORDS, PATH_UNITS, PICTURED, UNITS, UNLOCK_STARS, currentLesson, barPercent, canReview, lesson, mastered } from '@toki/core';
 import { Pic, Ppk, RawSvg, Scene, Svg100, Vg, Hsvg } from '../art/Art';
 import { BRAIN, D, TPB, VAR, WAVE } from '../art/pictures';
-import { Bl, Icon, PinB, Spk, Stars, SysIcon, Tp } from './common';
+import { Bl, Icon, Lbl, PinB, Spk, Stars, SysIcon, Tp } from './common';
 import { useApp } from './context';
 
 const Sun = () => (
@@ -80,7 +80,7 @@ export function PlaceResults() {
       <div className="hero">
         <Sun />
         <h2>
-          <Tp t="pona!" />
+          <Lbl t="pona!" />
         </h2>
         <div className="land" style={{ height: 40 }} />
       </div>
@@ -161,7 +161,7 @@ export function Stats() {
           <SysIcon n="x" />
         </button>
         <h1>
-          <Tp t="sona" />
+          <Lbl t="sona" />
         </h1>
         <span className="mst">
           <i className="mbar" />
@@ -276,7 +276,7 @@ function TestDone() {
               <Icon n="redo" />
               <Svg100 body={D.flag} />
             </span>
-            <Tp t="o lukin sin" />
+            <Lbl t="o lukin sin" />
           </button>
         )}
         <button className="btn" onClick={() => act({ type: 'path' })}>
@@ -310,7 +310,7 @@ export function Done() {
       <div className="hero">
         <Sun />
         <h2>
-          <Tp t="pona!" />
+          <Lbl t="pona!" />
         </h2>
         {r.stars > 0 && (
           <div className="strs big">
@@ -337,7 +337,7 @@ export function Done() {
           <>
             <span className="tag">
               <Icon n="star" />
-              <Tp t="nimi sin" />
+              <Lbl t="nimi sin" />
             </span>
             <div className="chips" style={{ width: '100%', marginTop: 12 }}>
               {W.map((w) => (

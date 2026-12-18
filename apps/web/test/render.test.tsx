@@ -3,8 +3,9 @@ import { act as ract, cleanup, fireEvent, render, screen } from '@testing-librar
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { PATH_UNITS, STARTER_UNIT, seeded } from '@toki/core';
 import { App } from '../src/App';
-import { SwapStep, TilesStep } from '../src/ui/Tour';
+import { BrowseStep, PinStep, SwapStep, TilesStep } from '../src/ui/Tour';
 import { ALT } from '../src/art/alts';
+import { hasAlts } from '../src/art/Art';
 import { D } from '../src/art/pictures';
 import { say } from '../src/speech';
 
@@ -12,6 +13,7 @@ vi.mock('../src/speech', async (orig) => ({ ...(await orig<typeof import('../src
 import { Controller } from '../src/controller';
 import { MemoryStorage } from '../src/storage/memory';
 import { ProgressStore } from '../src/store';
+import { AppContext } from '../src/ui/context';
 
 beforeAll(() => {
   window.matchMedia ||= ((q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} })) as never;
@@ -65,7 +67,7 @@ describe('app screens render', () => {
     // No English outside the tour: someone who hasn't started gets the tour's start question.
     expect(ctl.scr).toBe('tour');
     expect(document.body.textContent).toContain('Have you learned any toki pona before?');
-    fireEvent.click(screen.getByRole('button', { name: 'No' }));
+    fireEvent.click(screen.getByRole('button', { name: /^No/ }));
     expect(ctl.scr).toBe('les');
     // The first lesson is the starter unit's, with easy picture words.
     expect(ctl.run!.id).toBe('nimi-open');
@@ -302,6 +304,18 @@ describe('app screens render', () => {
       expect(seen.has('other')).toBe(true);
     });
 
+    // Joe, 2026-12-18: the tour mentioned swiping between pictures without letting you try it.
+    it("the tour's browse step uses the real picture browser, and moving it completes the step", () => {
+      let done = 0;
+      render(<BrowseStep done={() => done++} ok={false} />);
+      const pic = () => document.querySelector('.pbr .pic')!.innerHTML;
+      const before = pic();
+      expect(document.querySelectorAll('.pbr .pbd i').length).toBeGreaterThan(1);
+      fireEvent.click(screen.getByLabelText('sitelen kama'));
+      expect(done).toBe(1);
+      expect(pic()).not.toBe(before);
+    });
+
     it("the tour's swap step: tapping the purple button changes the pictures and completes it", () => {
       let done = 0;
       render(<SwapStep done={() => done++} ok={false} />);
@@ -350,8 +364,17 @@ describe('app screens render', () => {
     const next = () => screen.getByRole('button', { name: /Next|Try it first|Start learning/ });
     fireEvent.click(next()); // welcome
     fireEvent.click(next()); // what toki pona is
+    // Joe, 2026-12-18: then how the app works: pictures, no translations, with suno as the example.
+    expect(document.body.textContent).toContain('no translations');
+    fireEvent.click(next()); // how this app works
     expect((next() as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByTestId('tour-hint')).toBeNull();
     fireEvent.click(screen.getByLabelText('hint word'));
+    // Joe, 2026-12-18: tapping shows the real hint card (picture above the word), not just text.
+    expect(screen.getByTestId('tour-hint').querySelector('.hv svg')).toBeTruthy();
+    // It's the real hint card (code review): suno's pictures can be browsed, and it has a pin.
+    expect(screen.getByTestId('tour-hint').querySelector('.pbr')).toBeTruthy();
+    expect(screen.getByTestId('tour-hint').querySelector('.pin')).toBeTruthy();
     expect((next() as HTMLButtonElement).disabled).toBe(false);
     // Skipping on a first run still asks where to start (code review): it jumps to the last step.
     fireEvent.click(screen.getByText('Skip tour'));
@@ -360,7 +383,10 @@ describe('app screens render', () => {
     expect(screen.queryByText('Skip tour')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     fireEvent.click(screen.getByRole('button', { name: /Next|Start learning/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Yes' }));
+    // Joe, 2026-12-18: one Yes and one No, not icons plus buttons.
+    expect(screen.getAllByRole('button', { name: /^Yes/ })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: /^No/ })).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: /^Yes/ }));
     expect(ctl.scr).toBe('ask');
     expect(seen).toBe(1);
     ract(() => ctl.act({ type: 'home' }));
@@ -513,11 +539,19 @@ describe('path header', () => {
 
 // Joe, 2026-12-18: "tap the tick" meant nothing with no tick on screen, and two hints overlapped.
 describe('tour sentence step', () => {
-  it('shows the real tick, which checks the sentence, with one hint at a time', () => {
+  it('shows the real lesson check button, which checks the sentence, with one hint at a time', async () => {
     let done = 0;
-    const { rerender } = render(<TilesStep done={() => done++} ok={false} />);
+    const ctl = new Controller(await ProgressStore.open(new MemoryStorage()), seeded(1));
+    const wrap = (ok: boolean) => (
+      <AppContext.Provider value={ctl}>
+        <TilesStep done={() => done++} ok={ok} />
+      </AppContext.Provider>
+    );
+    const { rerender } = render(wrap(false));
     const tile = (w: string) => [...document.querySelectorAll('.tiles .tile')].find((b) => b.textContent === w)!;
-    const tick = () => screen.getByLabelText('check') as HTMLButtonElement;
+    // The same ? + check row as under a lesson question (Joe: no lookalike tick).
+    const tick = () => document.querySelector('.act.tact .row .btn:not(.q)') as HTMLButtonElement;
+    expect(document.querySelector('.act.tact .row .btn.q')).toBeTruthy();
     expect(tick().disabled).toBe(true);
     expect(document.querySelectorAll('.tcall')).toHaveLength(1);
     fireEvent.click(tile('jan'));
@@ -528,7 +562,7 @@ describe('tour sentence step', () => {
     expect(document.querySelectorAll('.tcall')).toHaveLength(1);
     fireEvent.click(tick());
     expect(done).toBe(1);
-    rerender(<TilesStep done={() => done++} ok />);
+    rerender(wrap(true));
     expect(document.querySelectorAll('.tcall')).toHaveLength(1);
   });
 });
@@ -564,3 +598,73 @@ describe('path pinning order', () => {
     expect(mix.compareDocumentPosition(banner) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });
+
+// Joe, 2026-12-18: the tour should show how to mark a hard word with the target button.
+describe('tour pin step', () => {
+  it("uses the answer panel's real pin button, without changing real progress", async () => {
+    let done = 0;
+    const ctl = new Controller(await ProgressStore.open(new MemoryStorage()), seeded(1));
+    render(
+      <AppContext.Provider value={ctl}>
+        <PinStep done={() => done++} ok={false} />
+      </AppContext.Provider>,
+    );
+    const pin = document.querySelector('.sheet .pinr .pin') as HTMLButtonElement;
+    expect(pin.getAttribute('aria-pressed')).toBe('false');
+    fireEvent.click(pin);
+    expect(done).toBe(1);
+    expect(pin.getAttribute('aria-pressed')).toBe('true');
+    expect(ctl.p.pins.size).toBe(0);
+  });
+});
+
+// Joe, 2026-12-18: a one-picture question should be swiped like a card, not randomly swapped.
+describe('one-picture typing question', () => {
+  it('shows the picture browser, not the swap button', async () => {
+    const store = await ProgressStore.open(new MemoryStorage());
+    const t = Date.now() - 864e5;
+    store.append([{ type: 'answer', t, lesson: 'nimi-open', step: 'pick', word: 'waso', ok: true, typed: false, expected: 'waso', given: 'waso' }]);
+    const ctl = new Controller(store, seeded(2));
+    render(<App ctl={ctl} />);
+    ract(() => ctl.act({ type: 'les', id: 'nimi-open' }));
+    // Answer through the lesson until a one-picture typing question comes up.
+    let g = 0;
+    const one = () => {
+      const st = ctl.run?.step;
+      return st?.t === 'type' && st.sc.length === 1 && hasAlts(st.sc[0].k);
+    };
+    while (!one() && ctl.scr === 'les' && g++ < 80) {
+      const st = ctl.run!.step!;
+      if (st.t === 'pick') ract(() => ctl.act({ type: 'answer', kind: 'opt', value: st.k }));
+      else if (st.t === 'type') ract(() => ctl.act({ type: 'answer', kind: 'chk', value: st.a }));
+      else if (st.t === 'pickS') ract(() => ctl.act({ type: 'answer', kind: 'opt', value: st.s }));
+      else if (st.t === 'build') ract(() => ctl.act({ type: 'answer', kind: 'idk' }));
+      ract(() => ctl.act({ type: 'go' }));
+    }
+    expect(one()).toBe(true);
+    expect(document.querySelector('.card.tc .pbr')).toBeTruthy();
+    expect(document.querySelector('.card.tc .swp')).toBeNull();
+  });
+});
+
+// Joe, 2026-12-18: in the starter unit the only toki pona should be the words being learned.
+describe('icon-first lesson text', () => {
+  it("a new learner's instructions, feedback and path badges are icons only", async () => {
+    const ctl = new Controller(await ProgressStore.open(new MemoryStorage()), seeded(1));
+    render(<App ctl={ctl} />);
+    ract(() => ctl.act({ type: 'path' }));
+    const visible = () => [...document.querySelectorAll('#app *')].filter((e) => !e.closest('.sr')).map((e) => e.childNodes).flatMap((n) => [...n]).filter((n) => n.nodeType === 3).map((n) => n.textContent!.trim()).join(' ');
+    expect(visible()).not.toContain('o open!');
+    ract(() => ctl.act({ type: 'les', id: 'nimi-open' }));
+    while (ctl.run!.step!.t === 'learn') ract(() => ctl.act({ type: 'go' }));
+    expect(visible()).not.toMatch(/o luka e sitelen|o pana e nimi/);
+    expect(document.querySelector('.prompt')!.querySelector('[data-h]')).toBeNull();
+    expect(document.querySelector('.prompt .sr')).toBeTruthy();
+    const st = ctl.run!.step!;
+    if (st.t === 'pick') ract(() => ctl.act({ type: 'answer', kind: 'opt', value: st.k }));
+    else if (st.t === 'type') ract(() => ctl.act({ type: 'answer', kind: 'chk', value: st.a }));
+    expect(visible()).not.toContain('pona!');
+    expect(document.querySelector('.sheet h3')!.querySelector('[data-h]')).toBeNull();
+  });
+});
+
