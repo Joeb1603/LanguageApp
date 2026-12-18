@@ -97,3 +97,44 @@ D.write = fit(D.write, 0.94, -3.4, 3.2);
 D.arm = fit(D.arm, 0.776, 13.4, 11.62);
 D.unlock = fit(D.unlock, 0.864, 5.97, 12.76);
 HP.nasin = fit(HP.nasin, 0.839, 7.46, 7.2);
+
+/* Alternative pictures. A word is met with its main picture; later questions rotate these in. */
+D.duck =
+  '<path d="M6 84q11-7 22 0t22 0t22 0t22 0v8H6z" fill="#5bb8ff"/><path d="M6 84q11-7 22 0t22 0t22 0t22 0" stroke="#3aa0ff" stroke-width="3" fill="none"/>' +
+  '<path d="M24 66c0-12 12-18 26-18h10c10 0 18 6 18 14s-8 18-26 18H36c-7 0-12-6-12-14z" fill="#ffd23f"/><path d="M40 64c6 6 16 6 22 0" stroke="#e3a417" stroke-width="3" fill="none" stroke-linecap="round"/>' +
+  '<circle cx="34" cy="40" r="13" fill="#ffd23f"/><path d="M14 42q-2-6 9-6l3 6q-8 3-12 0z" fill="#ff9f1c"/><circle cx="31" cy="37" r="2.4" fill="#2a1636"/>';
+D.owl =
+  G +
+  '<path d="M26 54c0-22 10-36 24-36s24 14 24 36-10 34-24 34-24-12-24-34z" fill="#9a6a3e"/><path d="M26 34l6-16 10 10zM74 34l-6-16-10 10z" fill="#9a6a3e"/>' +
+  '<path d="M36 62c0 12 6 20 14 20s14-8 14-20c0-7-6-10-14-10s-14 3-14 10z" fill="#e8cfa6"/><path d="M42 66l3 3 3-3M52 66l3 3 3-3M46 74l3 3 3-3" stroke="#9a6a3e" stroke-width="2" fill="none"/>' +
+  '<circle cx="40" cy="40" r="10" fill="#fff"/><circle cx="60" cy="40" r="10" fill="#fff"/><circle cx="40" cy="40" r="5" fill="#2a1636"/><circle cx="60" cy="40" r="5" fill="#2a1636"/><path d="M46 48l4 7 4-7z" fill="#ff9f1c"/><path d="M42 88v4M58 88v4" stroke="#ff9f1c" stroke-width="3" stroke-linecap="round"/>';
+D.wave =
+  '<path d="M6 60c10-22 34-34 54-24 12 6 14 20 4 24-6 2-10-4-6-8 4 6 14 2 10-8-6-14-30-14-44 0-8 8-12 20-12 30h88v16H6z" fill="#5bb8ff"/><path d="M6 76c14-6 24 6 38 0s24-6 38 0 12 2 12 2v14H6z" fill="#3aa0ff"/>' +
+  '<circle cx="70" cy="28" r="3" fill="#a9dcff"/><circle cx="78" cy="38" r="2" fill="#a9dcff"/>';
+D.rain =
+  '<path d="M24 50a14 14 0 0 1 4-27 20 20 0 0 1 38-2 15 15 0 0 1 10 29z" fill="#c3d2e0"/><path d="M28 50h48a15 15 0 0 0 4-4H24a14 14 0 0 0 4 4z" fill="#a3b4c6"/>' +
+  '<path d="M32 60q-4 8 0 10t4-4zM50 64q-4 8 0 10t4-4zM68 60q-4 8 0 10t4-4zM41 78q-4 8 0 10t4-4zM59 78q-4 8 0 10t4-4z" fill="#3aa0ff"/>';
+
+D.flats =
+  G +
+  '<rect x="24" y="14" width="52" height="78" rx="3" fill="#ff9a8b"/><rect x="24" y="14" width="52" height="8" fill="#e0715f"/>' +
+  [30, 44, 58, 72].map((y) => [31, 46, 61].map((x) => `<rect x="${x}" y="${y}" width="9" height="9" rx="1.5" fill="#bfe6ff"/>`).join('')).join('') +
+  '<rect x="44" y="80" width="12" height="12" rx="1.5" fill="#8a5230"/>';
+D.hut =
+  G +
+  '<path d="M14 52L50 20l36 32z" fill="#e3a417"/><path d="M14 52L50 20l36 32" stroke="#b9801a" stroke-width="3" fill="none" stroke-linejoin="round"/><rect x="22" y="50" width="56" height="42" fill="#f0d9a8"/><rect x="43" y="64" width="14" height="28" rx="2" fill="#8a5230"/><rect x="28" y="60" width="10" height="10" rx="1.5" fill="#bfe6ff"/><rect x="62" y="60" width="10" height="10" rx="1.5" fill="#bfe6ff"/>';
+D.sunset =
+  '<circle cx="50" cy="62" r="24" fill="#ff9f1c"/><circle cx="50" cy="62" r="17" fill="#ffc93c"/><path d="M50 26v-12M26 38l-8-8M74 38l8-8M16 62H4M84 62h12" stroke="#ff9f1c" stroke-width="5" stroke-linecap="round"/>' +
+  '<path d="M4 64h92v32H4z" fill="#3aa0ff"/><path d="M4 64h92" stroke="#1f78d6" stroke-width="2"/><path d="M34 74h32M40 82h20M45 90h10" stroke="#ffc93c" stroke-width="3" stroke-linecap="round"/>';
+
+/**
+ * Picture sets per word. The first set is the word's main meaning and its first picture the
+ * one it's met with; a word with several meanings has a set for each. Grid words (VAR) already
+ * show several things at once and aren't listed here.
+ */
+export const ALT: Record<string, string[][]> = {
+  waso: [['waso', 'duck', 'owl']],
+  tomo: [['tomo', 'flats', 'hut']],
+  suno: [['suno', 'sunset']],
+  telo: [['telo', 'wave', 'rain']],
+};

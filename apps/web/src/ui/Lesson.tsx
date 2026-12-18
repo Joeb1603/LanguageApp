@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { UNITS, norm, ph, sceneOf, type Step } from '@toki/core';
-import { Ppk, Scene, Vg } from '../art/Art';
+import { PATH_UNITS, UNITS, norm, ph, sceneOf, type Step } from '@toki/core';
+import { AltCtx, PicBrowser, Ppk, Scene, Vg, hasAlts } from '../art/Art';
 import { D, HP, VAR } from '../art/pictures';
 import { Bl, HideContext, Hw, Icon, MuteBtn, PinB, Spk, SysIcon, Tp, phWord } from './common';
 import { useApp } from './context';
@@ -191,9 +191,39 @@ const NextBtn = ({ t }: { t: string }) => {
   );
 };
 
+/** The purple button that swaps every picture in a question for another version. */
+function SwapBtn({ onSwap }: { onSwap: () => void }) {
+  return (
+    <button className="swp" aria-label="sitelen ante" onClick={onSwap}>
+      <Icon n="redo" />
+    </button>
+  );
+}
+
+/** Words whose pictures a question shows. */
+function questionWords(st: Step): string[] {
+  switch (st.t) {
+    case 'pick':
+      return [st.k, ...st.o];
+    case 'pickS':
+      return [st.s, ...st.o].flatMap((s) => sceneOf(s).map((i) => i.k));
+    case 'type':
+      return st.sc.map((i) => i.k);
+    case 'build':
+    case 'see':
+      return sceneOf(st.s).map((i) => i.k);
+    default:
+      return [];
+  }
+}
+
 export function Lesson() {
-  const { run, act } = useApp();
+  const { run, act, p } = useApp();
   const r = run!;
+  // Pictures rotate in questions once a word has been answered right; the swap button moves them on.
+  const [sw, setSw] = useState(0);
+  const rot = (k: string) => (p.words[k]?.r ?? 0) >= 1;
+  const alt = { v: r.i + sw, rot };
   const st = r.step!;
   const FB = r.fb;
   // The typed text is per question; the key on <Lesson> resets it.
@@ -201,6 +231,8 @@ export function Lesson() {
   const hide = st.t === 'type' && !FB ? new Set(st.a.split(' ')) : null;
   let b: React.ReactNode = null;
   let f: React.ReactNode = null;
+  const canSwap = !FB && questionWords(st).some((k) => hasAlts(k) && rot(k));
+  const swap = canSwap ? <SwapBtn onSwap={() => setSw((n) => n + 1)} /> : null;
 
   switch (st.t) {
     case 'learn':
@@ -208,7 +240,7 @@ export function Lesson() {
         <>
           {!st.kn && <NewTag />}
           <div className="card pc">
-            {VAR[st.k] ? <Vg k={st.k} /> : <Scene items={[{ k: st.k }]} />}
+            {VAR[st.k] ? <Vg k={st.k} /> : hasAlts(st.k) ? <PicBrowser k={st.k} /> : <Scene items={[{ k: st.k }]} />}
             <PinB k={st.k} />
           </div>
           <div className="big">
@@ -286,6 +318,7 @@ export function Lesson() {
           <div className="big" style={{ fontSize: isS ? 30 : 44 }}>
             <Tp t={target} nh />
             <Spk t={target} />
+            {swap}
           </div>
           <div className={`opts${isS ? ' one' : ''}`}>
             {st.o.map((k) => (
@@ -327,6 +360,7 @@ export function Lesson() {
           </p>
           <div className="card tc">
             <Scene items={st.sc} />
+            {swap}
           </div>
           <SentQ q={st} typed={typed} />
           {!FB && <TypeFoot hide={hide} typed={typed} setTyped={setTyped} />}
@@ -340,8 +374,9 @@ export function Lesson() {
             <Icon n="tiles" />
             <Tp t="o pali e toki" />
           </p>
-          <div className="card">
+          <div className="card tc">
             <Scene items={sceneOf(st.s)} />
+            {swap}
           </div>
           <div className="line">
             {r.arr.map((i) => (
@@ -384,7 +419,7 @@ export function Lesson() {
         {r.place >= 0 ? (
           <div className="pgw">
             <div className="plu">
-              <span>{r.place}</span>
+              <span>{PATH_UNITS.indexOf(r.place) + 1}</span>
               <Tp t={UNITS[r.place].t} />
             </div>
             <div className="prog">
@@ -398,8 +433,10 @@ export function Lesson() {
         )}
         <MuteBtn />
       </div>
-      <div className="body">{b}</div>
-      {f}
+      <AltCtx.Provider value={st.t === 'learn' || st.t === 'rule' ? null : alt}>
+        <div className="body">{b}</div>
+        {f}
+      </AltCtx.Provider>
     </HideContext.Provider>
   );
 }

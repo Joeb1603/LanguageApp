@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from 'react';
-import { Hsvg, Pic } from '../art/Art';
+import { Hsvg, Pic, PicBrowser, hasAlts } from '../art/Art';
 import { HPAT } from '../art/pictures';
 import { PinB, Spk, phWord } from './common';
 import { useApp } from './context';
@@ -40,7 +40,7 @@ export function HintPop({ hint, app }: { hint: Hint; app: HTMLElement }) {
           {pat.map((x, i) => (x === k ? <b key={i}>{x}</b> : <Hsvg key={i} k={x} />))}
         </div>
       ) : (
-        <div className="hv">{s ? <Pic k={s} /> : <Hsvg k={k} />}</div>
+        <div className="hv">{s ? <Pic k={s} /> : hasAlts(k) ? <PicBrowser k={k} small /> : <Hsvg k={k} />}</div>
       )}
       <span className="w">
         <b>{k}</b>

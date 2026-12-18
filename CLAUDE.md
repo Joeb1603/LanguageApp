@@ -12,11 +12,12 @@ Read this first. It records how work lands here and the lessons from every bug J
 
 ## Product rules
 
-- Lessons are toki pona only. The one exception is the English tour (`ui/Tour.tsx`, shown once, reopened from settings). Settings are English too. Nothing translates a word, except the tour's open example (open / start / first), which Joe approved.
+- Lessons are toki pona only. The exceptions are the English tour (`ui/Tour.tsx`, shown once, reopened from settings), the English "Have you learned any toki pona before?" question on the way in (`First` in Screens.tsx: no goes straight to the first lesson, yes goes on to the toki pona question and placement), and settings. Nothing translates a word, except the tour's open example (open / start / first), which Joe approved.
 - Buttons are icon-first. A label shows once its pictured words have been answered right (`labelLearned`). The first screens and the previews that teach interface words always show their words (`<Bl show>`).
 - Gold on the path means done. The current lesson is coral. A review is blue.
 - Each unit has a recap (`review-N`, mix 4, blue) baked in midway, drilling earlier words weakest first, and a learn lesson (`learn-N`, mix 5, purple) right before its checkpoint, drilling that unit's weakest words. Both only ask words actually met. The faded-words review (`review-due`) still appears after a break, but never right before a baked-in one. Clearing a recap or the faded-words review starts the 12-hour gap. Adding baked-in lessons needs a cutoff (`PATH_REVIEWS_SINCE`, `PATH_LEARN_SINCE`) so learners past them keep their place.
 - The path starts with a simple starter unit of easy picture words (`STARTER_UNIT`, first in `PATH_UNITS`). Until it's passed, the path shows only that unit (`isSimplePath`): no review buttons, stats or later units. Passing it opens the full path once, with a reveal. Units are reordered in `PATH_UNITS`, never in `UNITS`, because a unit's index is its id in saved events.
+- Alternative pictures (`ALT` in pictures.ts): a word is met with its main picture, and the intro card and hint card let you browse the rest. In questions a word's pictures rotate once it has been answered right, and the purple ↻ button swaps them all. A word with several meanings has a set per meaning; sentence scenes only use the main meaning's set. Grid words (`VAR`, such as jan and open) already show several things at once and don't rotate. Interface symbols never rotate. New alternatives need an SVG in `D`, a clip check (pitfall 9), and an entry in `ALT`.
 - ROADMAP.md lists ideas that are not built yet. Don't build them without Joe saying so.
 
 ## Pitfalls (from Joe's bug reports)

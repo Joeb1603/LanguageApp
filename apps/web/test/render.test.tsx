@@ -28,11 +28,64 @@ async function setup() {
 }
 
 describe('app screens render', () => {
+  it('answering yes to the English question goes on to the toki pona question', async () => {
+    const ctl = await setup();
+    ract(() => ctl.act({ type: 'first' }));
+    fireEvent.click(document.querySelector('.btn.yes')!);
+    expect(ctl.scr).toBe('ask');
+    expect(document.body.textContent).toContain('sina sona ala sona e toki pona?');
+  });
+
+  // Joe, 2026-12-18: alternative pictures, a swap button on questions, met with the main picture.
+  it('questions rotate pictures of met words and the swap button moves them on', async () => {
+    const store = await ProgressStore.open(new MemoryStorage());
+    const t = Date.now();
+    store.append([
+      { type: 'unitPassed', t, unit: STARTER_UNIT, stars: {} },
+      { type: 'answer', t, lesson: 'nimi-open', step: 'type', word: 'waso', ok: true, typed: true, expected: 'waso', given: 'waso' },
+    ]);
+    const ctl = new Controller(store, seeded(3));
+    render(<App ctl={ctl} />);
+    // A pick question for waso.
+    ract(() => ctl.act({ type: 'les', id: 'ma' }));
+    let g = 0;
+    while (g++ < 60 && !(ctl.run?.step?.t === 'pick' && ctl.run.step.k === 'waso')) {
+      const st = ctl.run!.step!;
+      if (st.t === 'pick') ract(() => ctl.act({ type: 'answer', kind: 'opt', value: st.k }));
+      else if (st.t === 'type') ract(() => ctl.act({ type: 'answer', kind: 'chk', value: st.a }));
+      ract(() => ctl.act({ type: 'go' }));
+    }
+    expect(ctl.run!.step!.t).toBe('pick');
+    const card = () => screen.getByLabelText('waso').innerHTML;
+    const seen = new Set([card()]);
+    for (let i = 0; i < 3; i++) {
+      fireEvent.click(screen.getByLabelText('sitelen ante'));
+      seen.add(card());
+    }
+    expect(seen.size).toBeGreaterThan(1);
+  });
+
+  it('a word is met with its main picture and the intro card browses the others', async () => {
+    const ctl = await setup();
+    ract(() => ctl.act({ type: 'les', id: 'ma' }));
+    let g = 0;
+    while (g++ < 30 && !(ctl.run?.step?.t === 'learn' && ctl.run.step.k === 'waso')) ract(() => ctl.act({ type: 'go' }));
+    const pic = () => document.querySelector('.pbr .pic')!.innerHTML;
+    const first = pic();
+    expect(document.querySelectorAll('.pbd i')).toHaveLength(3);
+    fireEvent.click(screen.getByLabelText('sitelen kama'));
+    expect(pic()).not.toBe(first);
+    // A new word's question has no swap button: it keeps its main picture.
+    expect(screen.queryByLabelText('sitelen ante')).toBeNull();
+  });
+
   it('walks from welcome into the starter unit and through a lesson', async () => {
     const ctl = await setup();
     expect(document.querySelector('[data-scr="home"]')).toBeTruthy();
     fireEvent.click(document.querySelector('.act .btn')!);
-    expect(ctl.scr).toBe('ask');
+    // Joe, 2026-12-18: asked in English first, so a new learner never meets a toki pona question first.
+    expect(ctl.scr).toBe('first');
+    expect(document.body.textContent).toContain('Have you learned any toki pona before?');
     fireEvent.click(document.querySelector('.btn.no')!);
     expect(ctl.scr).toBe('les');
     // The first lesson is the starter unit's, with easy picture words.

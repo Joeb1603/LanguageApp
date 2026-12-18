@@ -1,6 +1,6 @@
-import { memo } from 'react';
+import { createContext, memo, useContext, useRef, useState } from 'react';
 import type { SceneItem } from '@toki/core';
-import { D, HP, VAR } from './pictures';
+import { ALT, D, HP, VAR } from './pictures';
 
 const cache = new Map<string, { cls?: string; viewBox?: string; width?: string; inner: string }>();
 function parse(html: string) {
@@ -36,8 +36,63 @@ export const Svg100 = memo(function Svg100({ body, className }: { body: string; 
 
 export const hasPic = (k: string) => !!D[k];
 
-/** A word's main picture. */
-export const Pic = ({ k, className = 'pic' }: { k: string; className?: string }) => <Svg100 className={className} body={D[k] || ''} />;
+/** Every picture of a word: its main picture first, then the alternatives of every meaning. */
+export const altPics = (k: string): string[] => (ALT[k] ? ALT[k].flat() : [k]);
+export const hasAlts = (k: string): boolean => !VAR[k] && altPics(k).length > 1;
+
+/**
+ * Rotating pictures in a question: `v` picks which alternative each word shows, and `rot` says
+ * which words may rotate (met already; a new word keeps its main picture).
+ */
+export const AltCtx = createContext<{ v: number; rot: (k: string) => boolean } | null>(null);
+
+const hashK = (k: string) => [...k].reduce((a, c) => a + c.charCodeAt(0), 0);
+
+/** The picture key a word shows here: its main picture, or an alternative inside a question. */
+export function useAltKey(k: string, firstMeaning = false): string {
+  const c = useContext(AltCtx);
+  if (!c || !ALT[k] || !c.rot(k)) return k;
+  // In a sentence only the main meaning's pictures fit.
+  const list = firstMeaning ? ALT[k][0] : altPics(k);
+  return list[(c.v + hashK(k)) % list.length];
+}
+
+/** A word's picture (an alternative when a question rotates them). */
+export function Pic({ k, className = 'pic', firstMeaning }: { k: string; className?: string; firstMeaning?: boolean }) {
+  const a = useAltKey(k, firstMeaning);
+  return <Svg100 className={className} body={D[a] || D[k] || ''} />;
+}
+
+/** A word's pictures to browse: arrows, dots, and swiping. Starts on the main picture. */
+export function PicBrowser({ k, small }: { k: string; small?: boolean }) {
+  const list = altPics(k);
+  const [i, setI] = useState(0);
+  const x0 = useRef<number | null>(null);
+  const go = (d: number) => setI((j) => (j + d + list.length) % list.length);
+  return (
+    <div
+      className={`pbr${small ? ' sm' : ''}`}
+      onPointerDown={(e) => (x0.current = e.clientX)}
+      onPointerUp={(e) => {
+        if (x0.current !== null && Math.abs(e.clientX - x0.current) > 30) go(e.clientX < x0.current ? 1 : -1);
+        x0.current = null;
+      }}
+    >
+      <Svg100 className="pic" body={D[list[i]] || ''} />
+      <button className="pba l" aria-label="sitelen pini" onClick={() => go(-1)}>
+        ‹
+      </button>
+      <button className="pba r" aria-label="sitelen kama" onClick={() => go(1)}>
+        ›
+      </button>
+      <div className="pbd" aria-hidden="true">
+        {list.map((_, j) => (
+          <i key={j} className={j === i ? 'on' : ''} />
+        ))}
+      </div>
+    </div>
+  );
+}
 
 /** Picture grid showing several examples of a broad word (soweli: cat, dog, rabbit, pig). */
 export function Vg({ k }: { k: string }) {
@@ -70,7 +125,7 @@ export function Scene({ items }: { items: SceneItem[] }) {
     <div className="scene">
       {items.map((i, j) => (
         <div key={j} className={`it${i.f ? ' ref' : ''}`} style={{ width: `${((i.s || 1) * u).toFixed(1)}cqw` }}>
-          <Pic k={i.k} />
+          <Pic k={i.k} firstMeaning={items.length > 1} />
         </div>
       ))}
     </div>

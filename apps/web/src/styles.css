@@ -268,3 +268,19 @@ aside,aside.open{display:none}aside.open .x{display:grid;position:sticky;top:0;m
 @media (prefers-reduced-motion:reduce){.rvl,.pcol.reveal .unit{animation:none}}
 /* Learn lessons baked in before each checkpoint: purple until done */
 .node.lnp.lt .ring,.node.lnp.cu .ring{background:#f3e8ff}.node.lnp.lt .ring{box-shadow:0 5px 0 #8a4bd6,0 0 0 6px #ce82ff}
+/* Alternative pictures: browser on intro and hint cards, swap button on questions */
+.pbr{position:relative;width:100%;display:flex;justify-content:center;touch-action:pan-y;user-select:none}
+.pbr .pic{width:min(56cqw,200px);height:auto;aspect-ratio:1}
+.pbr.sm .pic{width:110px}
+.pba{position:absolute;top:50%;transform:translateY(-60%);width:36px;height:36px;border-radius:50%;border:0;background:rgba(42,22,54,.12);color:#2a1636;font:700 24px/1 Fredoka,sans-serif;cursor:pointer;display:grid;place-items:center}
+.pba.l{left:4px}.pba.r{right:4px}
+.pbr.sm .pba{width:28px;height:28px;font-size:20px}
+.pbd{position:absolute;bottom:-4px;left:0;right:0;display:flex;justify-content:center;gap:6px}
+.pbd i{width:8px;height:8px;border-radius:4px;background:rgba(42,22,54,.25);transition:width .2s}
+.pbd i.on{width:20px;background:#3aa0ff}
+.swp{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:#ce82ff;color:#fff;display:grid;place-items:center;cursor:pointer;box-shadow:0 4px 0 #8a4bd6}
+.swp .ic{width:24px;height:24px}
+.swp:active{transform:translateY(3px);box-shadow:0 1px 0 #8a4bd6}
+.card.tc{position:relative}
+.card.tc .swp{position:absolute;top:-16px;right:-12px;width:40px;height:40px;z-index:2}
+.tswh{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:10px}.tw.big{font:700 34px Fredoka,sans-serif}.tarrow{text-align:center;font-size:26px;margin:0}.tword{text-align:center;font:700 34px Fredoka,sans-serif;margin:0}
