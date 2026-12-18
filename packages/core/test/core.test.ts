@@ -387,6 +387,20 @@ describe('path', () => {
     expect(steps.filter((s) => s.t === 'type').length).toBeGreaterThan(0);
     expect(veryWeak(undefined, T0)).toBe(true);
   });
+  // Bug (Joe, 2026-12-18): a review asked kili, which he'd never been shown. Placement had
+  // passed its unit, and every word of a passed unit counted as known.
+  it('words from a unit passed by a test count as known only once asked', () => {
+    const p = emptyProgress();
+    const u = UNITS.findIndex((x) => x.ls.includes('moku'));
+    applyEvent(p, { type: 'answer', t: T0, lesson: testOf(u)!, step: 'type', word: 'soweli', ok: true, typed: true, expected: 'soweli', given: 'soweli' });
+    applyEvent(p, { type: 'unitPassed', t: T0, unit: u, stars: { moku: 1 } });
+    const kw = knownWords(p);
+    expect(kw).toContain('soweli');
+    expect(kw).not.toContain('kili');
+    // A lesson actually worked through still teaches all its words.
+    applyEvent(p, { type: 'lessonDone', t: T0, lesson: 'moku', stars: 3 });
+    expect(knownWords(p)).toContain('kili');
+  });
   it('needs two stars to open the next lesson', () => {
     const p = emptyProgress();
     applyEvent(p, { type: 'lessonDone', t: T0, lesson: 'o-open' });
@@ -400,7 +414,7 @@ describe('path', () => {
   });
   it('asks for a review once several known words have faded, and answering clears it', () => {
     const p = emptyProgress();
-    applyEvent(p, { type: 'unitPassed', t: T0, unit: 1, stars: {} });
+    for (const id of UNITS[1].ls) applyEvent(p, { type: 'lessonDone', t: T0, lesson: id, stars: 3 });
     const ws = knownWords(p).slice(0, REVIEW_MIN);
     expect(ws.length).toBe(REVIEW_MIN);
     for (const w of ws) applyEvent(p, { type: 'answer', t: T0, lesson: 'x', step: 'type', word: w, ok: true, typed: true, expected: w, given: w });

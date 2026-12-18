@@ -41,6 +41,8 @@ export interface Progress {
    * score, like the intro), or covered by passing their unit's checkpoint.
    */
   cleared: Set<string>;
+  /** Lessons actually worked through (lessonDone), as opposed to covered by passing a test. */
+  taught: Set<string>;
   /** When the last path review (faded words) was finished, or 0. */
   lastReview: number;
   /** Words met in finished lessons. */
@@ -62,7 +64,7 @@ export interface Progress {
 export function emptyProgress(): Progress {
   return {
     done: new Set(),
-    cleared: new Set(), lastReview: 0,
+    cleared: new Set(), taught: new Set(), lastReview: 0,
     known: new Set(),
     stars: {},
     tests: {},
@@ -96,6 +98,7 @@ export function applyEvent(p: Progress, e: ProgressEvent): Progress {
         break;
       }
       finish(p, e.lesson);
+      p.taught.add(e.lesson);
       if (!e.stars || e.stars >= UNLOCK_STARS) p.cleared.add(e.lesson);
       if (e.stars) p.stars[e.lesson] = Math.max(p.stars[e.lesson] || 0, e.stars);
       if (lesson(e.lesson).intro) p.intro = true;

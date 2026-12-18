@@ -85,12 +85,7 @@ export const SysIcon = ({ n }: { n: string }) => <RawSvg html={I[n]} />;
 
 /** Icon followed by a label: the icon carries the meaning. */
 const SEEN_KEY = 'toki-pona-labels';
-/** Words answered right when the app opened (see Lbl). */
-let knownAtOpen: Set<string> | null = null;
-/** For tests: forget the snapshot. */
-export const resetLabelSnapshot = () => {
-  knownAtOpen = null;
-};
+
 const seenLabels = (): Set<string> => {
   try {
     return new Set(JSON.parse(localStorage.getItem(SEEN_KEY) || '[]') as string[]);
@@ -104,17 +99,16 @@ const seenLabels = (): Set<string> => {
  * "sin!" the first time; until then the button is icon-only and the words are for screen readers.
  */
 export function Lbl({ t }: { t: string }) {
-  const { p } = useApp();
+  const { ctl, p } = useApp();
   const ok = labelLearned(p, t);
   // Decided the first time the label shows (on mount, or when its words become learned).
   const fresh = useRef<boolean | null>(null);
   // New only if one of its words was learned since the app opened. A label learned earlier but
   // first seen now (a rarely shown button, or progress from before this feature) isn't news.
-  knownAtOpen ??= new Set(Object.keys(p.words).filter((w) => (p.words[w]?.r ?? 0) > 0));
   const learnedNow = t
     .split(' ')
     .map(clean)
-    .some((w) => (p.words[w]?.r ?? 0) > 0 && !knownAtOpen!.has(w));
+    .some((w) => (p.words[w]?.r ?? 0) > 0 && !ctl.knownAtOpen.has(w));
   if (ok && fresh.current === null) fresh.current = learnedNow && !seenLabels().has(t);
   const isNew = !!fresh.current;
   useEffect(() => {

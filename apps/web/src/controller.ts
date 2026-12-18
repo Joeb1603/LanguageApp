@@ -34,6 +34,11 @@ export class Controller {
   run: LessonRun | null = null;
   ov: string | null = null;
   notes = false;
+  /** Words answered right when this progress was loaded; labels learned after get a "sin!" badge. */
+  knownAtOpen = new Set<string>();
+  private snapshotKnown() {
+    this.knownAtOpen = new Set(Object.keys(this.p.words).filter((w) => (this.p.words[w]?.r ?? 0) > 0));
+  }
   /** Where the tour returns to. */
   private tourBack: Screen = 'home';
   /** Placement results per unit index. */
@@ -54,6 +59,7 @@ export class Controller {
     private opts: { showTour?: boolean; onTourDone?: () => void } = {},
   ) {
     this.scr = store.progress.started ? 'path' : opts.showTour ? 'tour' : 'home';
+    this.snapshotKnown();
   }
 
   get p(): Progress {
@@ -70,6 +76,8 @@ export class Controller {
   /** Re-render after something outside act() changed (import). */
   refresh(resetScreen = false) {
     if (resetScreen) {
+      // Progress was replaced (a backup was imported): its words aren't news.
+      this.snapshotKnown();
       this.run = null;
       this.scr = this.p.started ? 'path' : 'home';
     }

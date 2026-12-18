@@ -4,7 +4,6 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { seeded } from '@toki/core';
 import { App } from '../src/App';
 import { say } from '../src/speech';
-import { resetLabelSnapshot } from '../src/ui/common';
 
 vi.mock('../src/speech', async (orig) => ({ ...(await orig<typeof import('../src/speech')>()), say: vi.fn() }));
 import { Controller } from '../src/controller';
@@ -18,7 +17,6 @@ beforeAll(() => {
 });
 afterEach(() => {
   cleanup();
-  resetLabelSnapshot();
   localStorage.clear();
 });
 
@@ -207,6 +205,7 @@ describe('app screens render', () => {
     expect(ctl.scr).toBe('tour');
   });
 
+  // Bug (Joe, 2026-12-18): the sin! badge came up seemingly at random, on old labels seen for the first time.
   it('the sin! badge shows only for a label learned since the app opened, once', async () => {
     const store = await ProgressStore.open(new MemoryStorage());
     const t = Date.now();
