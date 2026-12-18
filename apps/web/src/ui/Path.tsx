@@ -54,7 +54,7 @@ function Node({ id, skip }: { id: string; skip?: boolean }) {
       </div>
     );
   // A lesson finished with one star stays current (coral, "o open!") until it earns two.
-  const dn = p.cleared.has(id);
+  const dn = p.done.has(id);
   const cl = id === c ? 'cu' : dn ? 'dn' : 'lt';
   const ts = p.tests[id];
   return (
