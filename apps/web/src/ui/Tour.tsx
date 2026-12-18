@@ -631,13 +631,16 @@ const SPOTS: Spot[] = [
 export function PathWalk({ i, done }: { i: number; done?: Done }) {
   const { ctl } = useApp();
   const spot = SPOTS[i];
+  // Read at tap time, so a reused instance never answers for an earlier step (review, PR 30).
+  const now = useRef({ spot, done });
+  now.current = { spot, done };
   // The real controller, seeing demo progress: taps do nothing here except the step's own task.
   const [demo] = useState(() =>
     Object.create(ctl, {
       p: { value: replay(PATH_DEMO) },
       knownAtOpen: { value: new Set(ALL_WORDS) },
       needsReview: { value: () => false },
-      act: { value: (a: { type: string; id?: string }) => a.type === 'les' && a.id === spot.at && done?.() },
+      act: { value: (a: { type: string; id?: string }) => a.type === 'les' && a.id === now.current.spot.at && now.current.done?.() },
     }),
   );
   const box = useRef<HTMLDivElement>(null);
