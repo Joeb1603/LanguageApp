@@ -658,21 +658,27 @@ export function PathWalk({ i, done }: { i: number; done?: Done }) {
       x.toggleAttribute('inert', !on);
       x.setAttribute('aria-hidden', on ? 'false' : 'true');
     });
-    const ring = nw.querySelector<HTMLElement>('.ring') ?? nw;
-    // Scroll the mini path (not the page: pitfall 24) so the circle sits low, with room for its tip above.
-    const br0 = b.getBoundingClientRect();
-    const r0 = ring.getBoundingClientRect();
-    b.scrollTop += r0.top + r0.height / 2 - (br0.top + b.clientHeight * 0.66);
-    const br = b.getBoundingClientRect();
-    const r = ring.getBoundingClientRect();
-    // The tip sits above the circle, as wide as fits, its arrow pointing down at the circle's middle.
-    const w = Math.min(300, b.clientWidth - 16);
-    const cx = r.left + r.width / 2 - br.left;
-    const left = Math.max(8, Math.min(b.clientWidth - w - 8, cx - w / 2));
-    t.style.width = `${w}px`;
-    t.style.left = `${left}px`;
-    t.style.setProperty('--ax', `${cx - left}px`);
-    t.style.top = `${Math.max(b.scrollTop + 8, r.top - br.top + b.scrollTop - t.offsetHeight - 14)}px`;
+    // Placed again when the screen turns or resizes (Codex, PR 30).
+    const place = () => {
+      const ring = nw.querySelector<HTMLElement>('.ring') ?? nw;
+      // Scroll the mini path (not the page: pitfall 24) so the circle sits low, with room for its tip above.
+      const br0 = b.getBoundingClientRect();
+      const r0 = ring.getBoundingClientRect();
+      b.scrollTop += r0.top + r0.height / 2 - (br0.top + b.clientHeight * 0.66);
+      const br = b.getBoundingClientRect();
+      const r = ring.getBoundingClientRect();
+      // The tip sits above the circle, as wide as fits, its arrow pointing down at the circle's middle.
+      const w = Math.min(300, b.clientWidth - 16);
+      const cx = r.left + r.width / 2 - br.left;
+      const left = Math.max(8, Math.min(b.clientWidth - w - 8, cx - w / 2));
+      t.style.width = `${w}px`;
+      t.style.left = `${left}px`;
+      t.style.setProperty('--ax', `${cx - left}px`);
+      t.style.top = `${Math.max(b.scrollTop + 8, r.top - br.top + b.scrollTop - t.offsetHeight - 14)}px`;
+    };
+    place();
+    window.addEventListener('resize', place);
+    return () => window.removeEventListener('resize', place);
   });
   return (
     <>
