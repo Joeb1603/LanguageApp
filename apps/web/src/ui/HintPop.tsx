@@ -43,7 +43,7 @@ export function HintPop({ hint, app, onMove }: { hint: Hint; app: HTMLElement; o
       ) : (
         <div className="hv">
           {/* A word with alternatives can be browsed; in a phrase, only the meaning it has there. */}
-          {hasAlts(s || k) ? <PicBrowser k={s || k} small onMove={onMove} /> : s ? <Pic k={s} /> : <Hsvg k={k} />}
+          {hasAlts(s || k) ? <PicBrowser key={s || k} k={s || k} small onMove={onMove} /> : s ? <Pic k={s} /> : <Hsvg k={k} />}
         </div>
       )}
       <span className="w">

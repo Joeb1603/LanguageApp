@@ -320,6 +320,14 @@ describe('app screens render', () => {
       fireEvent.click(screen.getByLabelText('sitelen kama'));
       expect(pic()).toBe(body(ALT.start[1]));
       expect(document.querySelector('#pop')).toBeTruthy();
+      // Tapping another word while it's open starts that word on its main picture (code review).
+      const el2 = document.createElement('span');
+      el2.dataset.h = 'waso';
+      el2.textContent = 'waso';
+      document.querySelector('#app')!.appendChild(el2);
+      fireEvent.click(el2);
+      expect(pic()).toBe(body('waso'));
+      expect(document.querySelectorAll('#pop .pbd i.on')).toHaveLength(1);
     });
   });
 
