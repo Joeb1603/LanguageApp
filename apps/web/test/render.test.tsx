@@ -1114,6 +1114,7 @@ describe('lesson end screen', () => {
 // Joe, 2026-12-18 (approved mockup): the path explained one circle at a time, on a real piece of the path.
 describe('tour path walk', () => {
   it('lights one real circle per step, with its tip, and the first has you tap the next lesson', async () => {
+    localStorage.clear();
     const ctl = new Controller(await ProgressStore.open(new MemoryStorage()), seeded(1));
     const steps = STEPS.filter((s) => s.h === 'The path');
     expect(steps.length).toBe(6);
@@ -1138,5 +1139,7 @@ describe('tour path walk', () => {
       cleanup();
     }
     expect(new Set(spots).size).toBe(6);
+    // Its made-up progress leaves no trace: no label counted as seen (Codex, PR 30).
+    expect(localStorage.getItem('toki-pona-labels')).toBeNull();
   });
 });

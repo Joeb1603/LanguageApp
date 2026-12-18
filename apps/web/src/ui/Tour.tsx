@@ -639,6 +639,7 @@ export function PathWalk({ i, done }: { i: number; done?: Done }) {
     Object.create(ctl, {
       p: { value: replay(PATH_DEMO) },
       knownAtOpen: { value: new Set(ALL_WORDS) },
+      demo: { value: true },
       needsReview: { value: () => false },
       act: { value: (a: { type: string; id?: string }) => a.type === 'les' && a.id === now.current.spot.at && now.current.done?.() },
     }),
