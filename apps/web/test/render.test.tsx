@@ -3,7 +3,7 @@ import appSrc from '../src/App.tsx?raw';
 import tourSrc from '../src/ui/Tour.tsx?raw';
 import { act as ract, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { PATH_UNITS, STARTER_UNIT, seeded } from '@toki/core';
+import { PATH_UNITS, STARTER_UNIT, currentLesson, emptyProgress, seeded } from '@toki/core';
 import { App } from '../src/App';
 import { STEPS, wrongHint, BrowseStep, LetterStep, PinStep, SwapStep, TilesStep } from '../src/ui/Tour';
 import { ALT } from '../src/art/alts';
@@ -535,6 +535,31 @@ describe('app screens render', () => {
     expect(ctl.scr).toBe('stats');
     ract(() => ctl.act({ type: 'notes' }));
     expect(document.querySelector('aside.open')).toBeTruthy();
+  });
+});
+
+// QA play-through, 2026-12-18.
+describe('play-through fixes', () => {
+  it('a finished path ends with something to do, not a locked unit', async () => {
+    const store = await ProgressStore.open(new MemoryStorage());
+    const t = Date.now();
+    store.append([{ type: 'onboarded', t }, ...PATH_UNITS.map((unit) => ({ type: 'unitPassed' as const, t, unit, stars: {} }))]);
+    const ctl = new Controller(store, seeded(1));
+    render(<App ctl={ctl} />);
+    ract(() => ctl.act({ type: 'path' }));
+    expect(screen.getByTestId('path-end').querySelector('.btn')).toBeTruthy();
+    // White on the yellow unit colour was 1.6:1: light unit colours get dark ink.
+    for (const b of document.querySelectorAll<HTMLElement>('[data-testid=unit-banner]'))
+      if (b.style.background.includes('255, 200, 0')) expect(b.style.color).not.toBe('rgb(255, 255, 255)');
+  });
+  it("a lesson's overview has a start button", async () => {
+    const store = await ProgressStore.open(new MemoryStorage());
+    store.append([{ type: 'onboarded', t: Date.now() }]);
+    const ctl = new Controller(store, seeded(1));
+    render(<App ctl={ctl} />);
+    ract(() => ctl.act({ type: 'ov', id: currentLesson(emptyProgress())! }));
+    fireEvent.click(screen.getByLabelText('open'));
+    expect(ctl.scr).toBe('les');
   });
 });
 
