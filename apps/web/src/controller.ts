@@ -27,6 +27,8 @@ export type Action =
   | { type: 'answer'; kind: 'chk' | 'idk' | 'opt'; value?: string }
   | { type: 'go' }
   | { type: 'tile' | 'untile'; i: number }
+  /** Letter hint: reveal the next letter of a typing answer (see LessonRun.hintLetter). */
+  | { type: 'letter' }
   | { type: 'mute' | 'phon' }
   | { type: 'pin'; word: string }
   | { type: 'reset' };
@@ -197,6 +199,9 @@ export class Controller {
         break;
       case 'answer':
         if (r) this.store.append(r.answer(a.kind, a.value, now));
+        break;
+      case 'letter':
+        if (r && r.hintLetter() === null) this.store.append(r.answer('idk', '', now));
         break;
       case 'tile':
         r?.placeTile(a.i);

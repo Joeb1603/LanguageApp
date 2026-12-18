@@ -57,13 +57,6 @@ Rework the units into three stages, bringing the most-used words in early:
 2. **Basic conversation words**: mi, sina, toki, jan, li, e, wile, ala.
 3. **Topics.**
 
-### Letter hints
-
-- In typing questions, ? reveals one letter per tap, and each letter lowers the credit for the answer.
-- Revealing every letter counts the same as today's ?.
-- The placement quiz keeps a plain ?.
-- Add a tour step for it.
-
 ## Phase 2: optional accounts and sync
 
 - Accounts stay optional. The app keeps working fully offline with no sign-in.

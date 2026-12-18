@@ -157,7 +157,18 @@ export function AnswerRow({ can, onIdk, onCheck, submit }: { can: boolean; onIdk
 }
 
 function TypeFoot({ hide, typed, setTyped }: { hide: Set<string> | null; typed: string; setTyped: (v: string) => void }) {
-  const { act } = useApp();
+  const { ctl, act } = useApp();
+  // Letter hints: each ? fills in one more letter; once every letter is shown, ? shows the answer.
+  // Any hint counts as not knowing the word (LessonRun.hintLetter).
+  const letter = () => {
+    act({ type: 'letter' });
+    const r = ctl.run;
+    const st = r?.step;
+    if (r && !r.fb && st && st.t === 'type' && r.hinted > 0) {
+      setTyped(st.a.slice(0, r.hinted));
+      document.getElementById('ans')?.focus();
+    }
+  };
   return (
     <form
       className="act tf"
@@ -182,7 +193,7 @@ function TypeFoot({ hide, typed, setTyped }: { hide: Set<string> | null; typed: 
           aria-label="sitelen"
         />
       </label>
-      <AnswerRow can={!!norm(typed)} onIdk={() => act({ type: 'answer', kind: 'idk' })} submit />
+      <AnswerRow can={!!norm(typed)} onIdk={letter} submit />
     </form>
   );
 }
