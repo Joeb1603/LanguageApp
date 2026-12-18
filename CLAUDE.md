@@ -7,6 +7,7 @@ Read this first. It records how work lands here and the lessons from every bug J
 - Never commit to main. Branch, run `npm run check` (typecheck, tests, build), run a Claude code review, then open a PR.
 - Codex reviews each PR automatically. Fix or answer every Codex comment. After pushing fixes, comment `@codex review` and wait for a clean pass on the new head (summary shows `has_unresolved_findings: false`, or a 👍).
 - Merge with squash. Cloudflare Pages deploys main to tokipona.joe-bainbridge.com.
+- **When a feature or word is added or changed, check everywhere else it must show up, and update it in the same change:** the tour (`ui/Tour.tsx`), the interface-word lessons and their examples, hint cards and lesson overviews, button labels (`labelLearned`), the stats screens, ROADMAP.md and this file.
 - Every bug Joe reports gets **a regression test** (named or commented with the bug) and **an entry below**. Read the list before changing the area it covers.
 
 ## Product rules
@@ -14,6 +15,7 @@ Read this first. It records how work lands here and the lessons from every bug J
 - Lessons are toki pona only. The one exception is the English tour (`ui/Tour.tsx`, shown once, reopened from settings). Settings are English too. Nothing translates a word, except the tour's open example (open / start / first), which Joe approved.
 - Buttons are icon-first. A label shows once its pictured words have been answered right (`labelLearned`). The first screens and the previews that teach interface words always show their words (`<Bl show>`).
 - Gold on the path means done. The current lesson is coral. A review is blue.
+- Each unit has a review (`review-N`, mix 4) baked in midway, drilling earlier words weakest first. The faded-words review (`review-due`) still appears after a break, but never right before a baked-in one, and both start the 12-hour gap.
 - ROADMAP.md lists ideas that are not built yet. Don't build them without Joe saying so.
 
 ## Pitfalls (from Joe's bug reports)

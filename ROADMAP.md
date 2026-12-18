@@ -49,6 +49,14 @@ One number that shows how much toki pona you know right now.
 - Optionally, a small bonus for a run of correct answers, capped so a word never goes past 100.
 - Shown on the home screen and in stats, with the change since yesterday (for example "+35 ▲").
 
+### Review the course in three stages
+
+Rework the units into three stages, bringing the most-used words in early:
+
+1. **Learn the system**, with easy-to-picture words.
+2. **Basic conversation words**: mi, sina, toki, jan, li, e, wile, ala.
+3. **Topics.**
+
 ## Phase 2: optional accounts and sync
 
 - Accounts stay optional. The app keeps working fully offline with no sign-in.

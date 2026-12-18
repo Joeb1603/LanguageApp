@@ -12,10 +12,39 @@ function passed(p: Progress): Set<string> {
   let later = false;
   for (let i = ORDER.length - 1; i >= 0; i--) {
     const id = ORDER[i];
-    if (p.cleared.has(id) || later) out.add(id);
+    if (p.cleared.has(id) || later || reviewWaived(p, i)) out.add(id);
     if (p.done.has(id)) later = true;
   }
   return out;
+}
+
+/** When reviews were baked into the path. Learners already past that point keep their place. */
+export const PATH_REVIEWS_SINCE = Date.UTC(2026, 11, 18, 9, 45);
+/** A baked-in review needs at least this many words to ask; with fewer it's skipped. */
+export const PATH_REVIEW_MIN = 3;
+
+/** A baked-in review the path doesn't wait for: its lesson was cleared before reviews existed, or there's too little to ask. */
+function reviewWaived(p: Progress, i: number): boolean {
+  if (LESSONS.get(ORDER[i])?.mix !== 4) return false;
+  const before = ORDER[i - 1];
+  if (before && p.cleared.has(before) && (p.clearedAt[before] ?? 0) < PATH_REVIEWS_SINCE) return true;
+  return reviewPool(p, ORDER[i]).length < PATH_REVIEW_MIN;
+}
+
+/** A baked-in review has something to ask: met words before it, or failing that any known words. */
+export const reviewOpenable = (p: Progress, id: string): boolean =>
+  reviewPool(p, id).length >= PATH_REVIEW_MIN || knownWords(p).length > 0;
+
+/** Words a baked-in review can ask: from lessons before it, and actually met (answered at least once). */
+export function reviewPool(p: Progress, id: string): string[] {
+  const before = new Set(ORDER.slice(0, Math.max(0, ORDER.indexOf(id))));
+  const out = new Set<string>();
+  for (const l of before) {
+    if (!p.done.has(l)) continue;
+    const L = LESSONS.get(l);
+    if (L && !L.mix && !L.prac) lessonWords(L).forEach((w) => PICTURED.has(w) && p.words[w] && out.add(w));
+  }
+  return [...out];
 }
 
 /**
@@ -70,8 +99,12 @@ export function dueWords(p: Progress, now: number): string[] {
 /** After a path review, the path doesn't ask for another for this long (a long break can leave many words faded). */
 export const REVIEW_GAP = 12 * 60 * 60 * 1000;
 
-export const reviewDue = (p: Progress, now: number): boolean =>
-  currentLesson(p) !== null && now - p.lastReview >= REVIEW_GAP && dueWords(p, now).length >= REVIEW_MIN;
+export const reviewDue = (p: Progress, now: number): boolean => {
+  const c = currentLesson(p);
+  // Not when the next thing on the path is already a review.
+  if (c === null || LESSONS.get(c)?.mix === 4) return false;
+  return now - p.lastReview >= REVIEW_GAP && dueWords(p, now).length >= REVIEW_MIN;
+};
 
 /** Pictured words from finished course lessons. Review modes only ever use these. */
 export function knownWords(p: Progress): string[] {

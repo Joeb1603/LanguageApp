@@ -1,10 +1,11 @@
 import {
-  DUE_ID, LOCKED_UNIT, PASS_MARK, UNITS, barPercent, canReview, currentLesson, isLocked, knownWords, lesson, mastered, testOf,
+  DUE_ID, LOCKED_UNIT, PASS_MARK, UNITS, barPercent, canReview, currentLesson, reviewOpenable, isLocked, knownWords, lesson, mastered, testOf,
   weakestFirst,
   type Lesson,
 } from '@toki/core';
 import { Hsvg, Pic } from '../art/Art';
 import { D, I } from '../art/pictures';
+import { useEffect, useRef, useState } from 'react';
 import { Icon, Lbl, Stars, Tp } from './common';
 import { useApp } from './context';
 
@@ -44,7 +45,8 @@ function Node({ id, skip }: { id: string; skip?: boolean }) {
     );
   const c = currentLesson(p);
   // While a review is due, the next new lesson waits behind it.
-  if (isLocked(id, p) || (id === c && ctl.needsReview()))
+  // A review with nothing to ask yet (placed past it by a test) can't be opened.
+  if (isLocked(id, p) || (id === c && ctl.needsReview()) || (L.mix === 4 && !reviewOpenable(p, id)))
     return (
       <div className="node lk">
         <div className="ring">
@@ -58,7 +60,7 @@ function Node({ id, skip }: { id: string; skip?: boolean }) {
   const cl = id === c ? 'cu' : dn ? 'dn' : 'lt';
   const ts = p.tests[id];
   return (
-    <button className={`node ${cl}`} onClick={() => act({ type: 'les', id })}>
+    <button className={`node ${cl}${L.mix ? ' rvp' : ''}`} onClick={() => act({ type: 'les', id })}>
       <div className="ring">
         <Ricon L={L} />
         {dn && <span className="ok" dangerouslySetInnerHTML={{ __html: I.ok }} />}
@@ -165,10 +167,73 @@ function Side() {
   );
 }
 
+/** Unit colours, in path order. */
+const UCOL = ['#58cc02', '#1cb0f6', '#ce82ff', '#ff9600', '#ff4b8b', '#00c2a8', '#ffc800'];
+const ucol = (j: number) => UCOL[j % UCOL.length];
+/** A unit's picture: its first lesson's icon. */
+const uicon = (j: number) => (j < UNITS.length ? lesson(UNITS[j].ls[0]).ic : LOCKED_UNIT.ls[0].ic);
+
+/** The card pinned to the top of the path: the unit in view, its name once learned, and how far along it is. */
+function UnitBanner({ j }: { j: number }) {
+  const { p } = useApp();
+  const u = UNITS[j];
+  const ls = u ? u.ls : [];
+  const n = ls.filter((id) => p.cleared.has(id)).length;
+  return (
+    <div className="ubar" style={{ background: ucol(j) }} data-testid="unit-banner">
+      <span className="unum">{j}</span>
+      <span className="uic">
+        <Pic k={uicon(j)} />
+      </span>
+      <span className="unm">{u ? <Lbl t={u.t} /> : <Lbl t={LOCKED_UNIT.t} />}</span>
+      {u && ls.length > 0 && (
+        <span className="uprog" aria-label={`${n} / ${ls.length}`}>
+          <i style={{ width: `${(n / ls.length) * 100}%` }} />
+        </span>
+      )}
+    </div>
+  );
+}
+
+/** The thin line between units, with the unit's number, picture and (once learned) name in the gap. */
+function UnitDivider({ j, t }: { j: number; t: string }) {
+  return (
+    <div className="udiv">
+      <span className="udl">
+        <span className="unum" style={{ background: ucol(j) }}>
+          {j}
+        </span>
+        <span className="uic">
+          <Pic k={uicon(j)} />
+        </span>
+        <Lbl t={t} />
+      </span>
+    </div>
+  );
+}
+
 export function PathScreen() {
   const { ctl, p, act } = useApp();
   const c = currentLesson(p);
   const due = ctl.needsReview();
+  // The unit in view, for the pinned banner: the last one whose top has scrolled past the banner.
+  const col = useRef<HTMLDivElement>(null);
+  const [vu, setVu] = useState(0);
+  useEffect(() => {
+    const sc = col.current?.closest('.body');
+    if (!sc) return;
+    const on = () => {
+      const top = sc.getBoundingClientRect().top + 140;
+      let k = 0;
+      sc.querySelectorAll<HTMLElement>('section.unit').forEach((el, i) => {
+        if (el.getBoundingClientRect().top <= top) k = i;
+      });
+      setVu(k);
+    };
+    on();
+    sc.addEventListener('scroll', on, { passive: true });
+    return () => sc.removeEventListener('scroll', on);
+  }, []);
   return (
     <>
       <div className="bar">
@@ -188,7 +253,8 @@ export function PathScreen() {
         </button>
       </div>
       <div className="body pathb">
-        <div className="pcol">
+        <div className="pcol" ref={col}>
+          <UnitBanner j={vu} />
           {canReview(p) && (
             <div className="mixrow">
               <ReviewButtons />
@@ -201,10 +267,7 @@ export function PathScreen() {
             const skipTo = !due && !u.nt && c && c !== tid && u.ls.includes(c) && tid && !p.done.has(tid) ? tid : null;
             return (
               <section className="unit" data-u={j} key={j}>
-                <h3>
-                  <span>{j}</span>
-                  <Tp t={u.t} />
-                </h3>
+                {j > 0 && <UnitDivider j={j} t={u.t} />}
                 <div className="nodes">
                   {u.ls.map((id) => (
                     // The review sits right above the next new lesson, which waits behind it.
@@ -212,7 +275,7 @@ export function PathScreen() {
                       {due && id === c && <ReviewNode />}
                       <div className="nwi">
                         <Node id={id} skip={id === skipTo} />
-                        {!lesson(id).chk && (
+                        {!lesson(id).chk && !lesson(id).mix && (
                           <button className="qb" aria-label="seme" onClick={() => act({ type: 'ov', id })}>
                             ?
                           </button>
@@ -225,10 +288,7 @@ export function PathScreen() {
             );
           })}
           <section className="unit">
-            <h3>
-              <span>{UNITS.length}</span>
-              <Tp t={LOCKED_UNIT.t} />
-            </h3>
+            <UnitDivider j={UNITS.length} t={LOCKED_UNIT.t} />
             <div className="nodes">
               {LOCKED_UNIT.ls.map((l) => (
                 <div className="nw" key={l.t}>

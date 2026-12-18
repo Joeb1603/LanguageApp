@@ -41,6 +41,8 @@ export interface Progress {
    * score, like the intro), or covered by passing their unit's checkpoint.
    */
   cleared: Set<string>;
+  /** When each lesson was first cleared. */
+  clearedAt: Record<string, number>;
   /** Lessons actually worked through (lessonDone), as opposed to covered by passing a test. */
   taught: Set<string>;
   /** When the last path review (faded words) was finished, or 0. */
@@ -64,7 +66,7 @@ export interface Progress {
 export function emptyProgress(): Progress {
   return {
     done: new Set(),
-    cleared: new Set(), taught: new Set(), lastReview: 0,
+    cleared: new Set(), clearedAt: {}, taught: new Set(), lastReview: 0,
     known: new Set(),
     stars: {},
     tests: {},
@@ -83,6 +85,11 @@ function finish(p: Progress, id: string) {
   if (l) lessonWords(l).forEach((w) => p.known.add(w));
 }
 
+function clear(p: Progress, id: string, t: number) {
+  if (!p.cleared.has(id)) p.clearedAt[id] = t;
+  p.cleared.add(id);
+}
+
 /** Applies one event to `p` in place. Unknown lessons are ignored so old logs keep loading. */
 export function applyEvent(p: Progress, e: ProgressEvent): Progress {
   switch (e.type) {
@@ -97,9 +104,13 @@ export function applyEvent(p: Progress, e: ProgressEvent): Progress {
         p.lastReview = Math.max(p.lastReview, e.t);
         break;
       }
+      const clears = !e.stars || e.stars >= UNLOCK_STARS;
+      // Clearing a review on the path counts as a review too, so a faded-words one doesn't
+      // follow straight after. Replaying an old one, or scraping one star, doesn't.
+      if (lesson(e.lesson).mix === 4 && clears && !p.cleared.has(e.lesson)) p.lastReview = Math.max(p.lastReview, e.t);
       finish(p, e.lesson);
       p.taught.add(e.lesson);
-      if (!e.stars || e.stars >= UNLOCK_STARS) p.cleared.add(e.lesson);
+      if (clears) clear(p, e.lesson, e.t);
       if (e.stars) p.stars[e.lesson] = Math.max(p.stars[e.lesson] || 0, e.stars);
       if (lesson(e.lesson).intro) p.intro = true;
       break;
@@ -117,13 +128,13 @@ export function applyEvent(p: Progress, e: ProgressEvent): Progress {
         const st = e.stars[id];
         if (st) p.stars[id] = Math.max(p.stars[id] || 0, st);
         finish(p, id);
-        p.cleared.add(id);
+        clear(p, id, e.t);
       }
       // Passing the first interface unit also covers the intro.
       if (e.unit <= 1) {
         UNITS[0].ls.forEach((id) => {
           finish(p, id);
-          p.cleared.add(id);
+          clear(p, id, e.t);
         });
         p.intro = true;
       }

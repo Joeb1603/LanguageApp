@@ -54,8 +54,8 @@ export interface Lesson {
   /** Checkpoint words and sentences. */
   w2?: string[];
   s2?: string[];
-  /** Review mode: 1 = shuffle review, 2 = weakest words, 3 = faded words due on the path. */
-  mix?: 1 | 2 | 3;
+  /** Review mode: 1 = shuffle review, 2 = weakest words, 3 = faded words due on the path, 4 = review baked into the path. */
+  mix?: 1 | 2 | 3 | 4;
   /** Practice lesson: no stars, no "new word" steps. */
   prac?: boolean;
 }
@@ -119,7 +119,14 @@ export const UNITS: Unit[] = BASE_UNITS.map((u, j) => {
     s2: ls.flatMap((l) => l.s || []),
   };
   byId.set(test.id, test);
-  return { ...u, ls: [...u.ls, test.id] };
+  // A review baked into the path midway through the unit: earlier words, weakest first.
+  const ls2 = [...u.ls];
+  if (ls2.length >= 2) {
+    const rv: Lesson = { id: `review-${j}`, t: 'o lukin sin', ic: 'again', mix: 4, unit: j, w: [] };
+    byId.set(rv.id, rv);
+    ls2.splice(Math.ceil(ls2.length / 2), 0, rv.id);
+  }
+  return { ...u, ls: [...ls2, test.id] };
 });
 
 byId.set(MIX_ID, { id: MIX_ID, t: 'nimi ale', ic: 'again', mix: 1, prac: true, w: [] });

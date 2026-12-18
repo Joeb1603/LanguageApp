@@ -81,6 +81,7 @@ describe('app screens render', () => {
     ract(() => {
       ctl.store.append([
         { type: 'lessonDone', t: longAgo, lesson: 'o-tawa', stars: 3 },
+        { type: 'lessonDone', t: longAgo, lesson: 'review-1', stars: 3 },
         ...['sona', 'tawa', 'lukin', 'pona', 'ala'].map(right),
       ]);
       ctl.act({ type: 'path' });
