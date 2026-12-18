@@ -63,8 +63,9 @@ describe('app screens render', () => {
 
   it('walks from welcome into the starter unit and through a lesson', async () => {
     const ctl = await setup();
-    expect(document.querySelector('[data-scr="home"]')).toBeTruthy();
-    fireEvent.click(document.querySelector('.act .btn')!);
+    // A new learner opens on the tour; Skip goes to its start question.
+    expect(document.querySelector('[data-scr="tour"]')).toBeTruthy();
+    fireEvent.click(document.querySelector('.tskip')!);
     // No English outside the tour: someone who hasn't started gets the tour's start question.
     expect(ctl.scr).toBe('tour');
     expect(document.body.textContent).toContain('Have you learned any toki pona before?');
@@ -495,6 +496,7 @@ describe('app screens render', () => {
   it('the path shows only the starter unit until it is passed, then opens up once with a reveal', async () => {
     localStorage.clear();
     const store = await ProgressStore.open(new MemoryStorage());
+    store.append([{ type: 'onboarded', t: Date.now() }]);
     const ctl = new Controller(store, seeded(3));
     render(<App ctl={ctl} />);
     ract(() => ctl.act({ type: 'path' }));
@@ -530,7 +532,9 @@ describe('app screens render', () => {
 // Joe, 2026-12-18: the unit banner's bar wasn't clear on its own, and the path didn't need its title.
 describe('path header', () => {
   it('shows a lesson count on the unit banner and no nasin title', async () => {
-    const ctl = new Controller(await ProgressStore.open(new MemoryStorage()), seeded(1));
+    const store = await ProgressStore.open(new MemoryStorage());
+    store.append([{ type: 'onboarded', t: Date.now() }]);
+    const ctl = new Controller(store, seeded(1));
     render(<App ctl={ctl} />);
     ract(() => ctl.act({ type: 'path' }));
     expect(screen.getByTestId('unit-banner').querySelector('.ucnt')!.textContent).toMatch(/^0\/\d+$/);
@@ -755,6 +759,65 @@ describe('letter hints', () => {
     fireEvent.change(inp, { target: { value: 'kili' } });
     fireEvent.submit(inp.closest('form')!);
     expect(done).toHaveBeenCalled();
+  });
+});
+
+// Bug (Joe, 2026-12-18): a half-finished start reopened on the welcome page, then the tour's last page.
+// Getting started is all or nothing: nothing is kept until it's finished.
+describe('getting started is all or nothing', () => {
+  const quiz = (ctl: Controller, n: number) => {
+    for (let g = 0; g < n && ctl.scr === 'les'; g++) {
+      ract(() => ctl.act({ type: 'answer', kind: 'idk' }));
+      ract(() => ctl.act({ type: 'go' }));
+    }
+  };
+  it('a new learner always opens on the tour from the start, even after seeing it', async () => {
+    const store = await ProgressStore.open(new MemoryStorage());
+    const ctl = new Controller(store, seeded(1), Date.now, { showTour: false });
+    expect(ctl.scr).toBe('tour');
+    expect(ctl.tourAtEnd).toBe(false);
+  });
+  it('leaving the placement quiz part way keeps nothing', async () => {
+    const store = await ProgressStore.open(new MemoryStorage());
+    const ctl = new Controller(store, seeded(1));
+    ract(() => ctl.act({ type: 'tourDone', then: 'ask' }));
+    ract(() => ctl.act({ type: 'test' }));
+    quiz(ctl, 1);
+    expect(ctl.scr).toBe('les');
+    // Unsaved, but the quiz itself sees its answers (code review).
+    expect(Object.keys(ctl.p.words).length).toBeGreaterThan(0);
+    expect(store.events).toHaveLength(0);
+    // Settings and pins during the quiz show at once (Codex), and are kept only with the rest.
+    const mute = ctl.p.mute;
+    ract(() => ctl.act({ type: 'mute' }));
+    expect(ctl.p.mute).toBe(!mute);
+    ract(() => ctl.act({ type: 'pin', word: 'telo' }));
+    expect(ctl.p.pins.has('telo')).toBe(true);
+    expect(store.events).toHaveLength(0);
+    ract(() => ctl.act({ type: 'path' }));
+    expect(store.events).toHaveLength(0);
+    expect(ctl.p.started).toBe(false);
+    expect(ctl.scr).toBe('tour');
+    // Opening again starts over.
+    expect(new Controller(store, seeded(1)).scr).toBe('tour');
+  });
+  it('finishing the placement quiz keeps it all', async () => {
+    const store = await ProgressStore.open(new MemoryStorage());
+    const ctl = new Controller(store, seeded(1));
+    ract(() => ctl.act({ type: 'tourDone', then: 'ask' }));
+    ract(() => ctl.act({ type: 'test' }));
+    quiz(ctl, 200);
+    expect(ctl.scr).toBe('res');
+    expect(ctl.p.started).toBe(true);
+    expect(store.events.some((e) => e.type === 'answer')).toBe(true);
+    expect(new Controller(store, seeded(1)).scr).toBe('path');
+  });
+  it('answering no counts as started, before any lesson answer', async () => {
+    const store = await ProgressStore.open(new MemoryStorage());
+    const ctl = new Controller(store, seeded(1));
+    ract(() => ctl.act({ type: 'tourDone', then: 'new' }));
+    expect(ctl.scr).toBe('les');
+    expect(new Controller(store, seeded(1)).scr).toBe('path');
   });
 });
 

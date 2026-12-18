@@ -1,5 +1,5 @@
 import {
-  DUE_ID, LessonRun, knownWords, MIX_ID, ORDER, PATH_UNITS, isSimplePath, currentLesson, reviewDue, PICTURED, PRAC_ID, UNITS, WEAK_ID, isQuestion, lesson, testOf, type Lesson, type Progress, type Rng,
+  DUE_ID, LessonRun, applyEvent, replay, knownWords, MIX_ID, ORDER, PATH_UNITS, isSimplePath, currentLesson, reviewDue, PICTURED, PRAC_ID, UNITS, WEAK_ID, isQuestion, lesson, testOf, type Lesson, type Progress, type ProgressEvent, type Rng,
 } from '@toki/core';
 import type { ProgressStore } from './store';
 
@@ -59,6 +59,25 @@ export class Controller {
   tourAtEnd = false;
   /** Placement results per unit index. */
   placeRes: Record<number, boolean> = {};
+  /**
+   * Events of a placement quiz taken while getting started. They're saved only once it's finished;
+   * leaving it part way forgets them, so getting started begins again.
+   */
+  private held: { ev: ProgressEvent[]; p: Progress } | null = null;
+
+  private log(ev: ProgressEvent[]) {
+    if (!this.held) return this.store.append(ev);
+    // Unsaved, but applied to a working copy so the quiz's later checkpoints see it.
+    this.held.ev.push(...ev);
+    ev.forEach((e) => applyEvent(this.held!.p, e));
+  }
+
+  /** Placement is over: keep everything held while getting started. */
+  private keepHeld() {
+    if (!this.held) return;
+    this.store.append([...this.held.ev, { type: 'onboarded', t: this.now() }]);
+    this.held = null;
+  }
   version = 0;
   private subs = new Set<() => void>();
 
@@ -74,12 +93,14 @@ export class Controller {
     /** showTour: start new learners on the English tour; onTourDone: remember it was seen. */
     private opts: { showTour?: boolean; onTourDone?: () => void } = {},
   ) {
-    this.scr = store.progress.started ? 'path' : opts.showTour ? 'tour' : 'home';
+    // Getting started is all or nothing (Joe, 2026-12-18): until it's finished, the app opens
+    // on the tour from the start, whatever happened last time.
+    this.scr = store.progress.started ? 'path' : 'tour';
     this.snapshotKnown();
   }
 
   get p(): Progress {
-    return this.store.progress;
+    return this.held ? this.held.p : this.store.progress;
   }
 
   subscribe = (f: () => void) => {
@@ -95,7 +116,10 @@ export class Controller {
       // Progress was replaced (a backup was imported): its words aren't news.
       this.snapshotKnown();
       this.run = null;
-      this.scr = this.p.started ? 'path' : 'home';
+      this.held = null;
+      this.placeRes = {};
+      this.scr = this.p.started ? 'path' : 'tour';
+      this.tourAtEnd = false;
     }
     this.emit();
   }
@@ -126,12 +150,14 @@ export class Controller {
   /** Placement: the checkpoint of the unit at path position `k` (or the next one that has one). */
   private placeFrom(k: number) {
     while (k < PATH_UNITS.length && UNITS[PATH_UNITS[k]].nt) k++;
-    if (k >= PATH_UNITS.length) {
+    const j = k < PATH_UNITS.length ? PATH_UNITS[k] : -1;
+    const n = this.runSerial;
+    if (j >= 0) this.startLesson(lesson(testOf(j)!), j);
+    // Past the last checkpoint, or nothing to ask: the quiz is over.
+    if (this.runSerial === n) {
       this.scr = 'res';
-      return;
+      this.keepHeld();
     }
-    const j = PATH_UNITS[k];
-    this.startLesson(lesson(testOf(j)!), j);
   }
 
   act(a: Action) {
@@ -139,9 +165,21 @@ export class Controller {
     const now = this.now();
     switch (a.type) {
       case 'home':
-      case 'ask':
       case 'path':
       case 'stats':
+        if (!this.store.progress.started) {
+          // Left before getting started was finished: back to the tour's question, nothing kept.
+          this.held = null;
+          this.run = null;
+          this.placeRes = {};
+          this.tourBack = 'home';
+          this.tourAtEnd = true;
+          this.scr = 'tour';
+          break;
+        }
+        this.scr = a.type;
+        break;
+      case 'ask':
         this.scr = a.type;
         break;
       case 'notes':
@@ -164,10 +202,13 @@ export class Controller {
       case 'test':
         this.notes = false;
         this.placeRes = {};
+        this.held = this.store.progress.started ? null : { ev: [], p: replay(this.store.events) };
         this.placeFrom(0);
         break;
       case 'new':
         if (this.p.started) this.store.append([{ type: 'reset', t: now, scope: 'progress' }]);
+        this.held = null;
+        this.store.append([{ type: 'onboarded', t: now }]);
         // The starter unit's first lesson: easy picture words, nothing about the interface yet.
         this.startLesson(lesson(ORDER[0]));
         break;
@@ -198,10 +239,10 @@ export class Controller {
         if (r) this.startLesson(lesson(r.id));
         break;
       case 'answer':
-        if (r) this.store.append(r.answer(a.kind, a.value, now));
+        if (r) this.log(r.answer(a.kind, a.value, now));
         break;
       case 'letter':
-        if (r && r.hintLetter() === null) this.store.append(r.answer('idk', '', now));
+        if (r && r.hintLetter() === null) this.log(r.answer('idk', '', now));
         break;
       case 'tile':
         r?.placeTile(a.i);
@@ -214,27 +255,32 @@ export class Controller {
         if (!r || r.finished || this.scr !== 'les' || (r.step && isQuestion(r.step) && !r.fb)) break;
         r.next();
         if (!r.finished) break;
-        this.store.append(r.complete(now));
+        this.log(r.complete(now));
         if (r.place >= 0) {
           this.placeRes[r.place] = r.pass;
           if (r.pass) this.placeFrom(PATH_UNITS.indexOf(r.place) + 1);
-          else this.scr = 'res';
+          else {
+            this.scr = 'res';
+            this.keepHeld();
+          }
         } else this.scr = 'done';
         break;
       }
       case 'mute':
       case 'phon':
-        this.store.append([{ type: 'setting', t: now, key: a.type, value: !this.p[a.type] }]);
+        this.log([{ type: 'setting', t: now, key: a.type, value: !this.p[a.type] }]);
         break;
       case 'pin':
-        this.store.append([{ type: 'pin', t: now, word: a.word, on: !this.p.pins.has(a.word) }]);
+        this.log([{ type: 'pin', t: now, word: a.word, on: !this.p.pins.has(a.word) }]);
         break;
       case 'reset':
         this.store.append([{ type: 'reset', t: now, scope: 'all' }]);
         this.run = null;
         this.placeRes = {};
+        this.held = null;
         this.notes = false;
-        this.scr = 'home';
+        this.tourAtEnd = false;
+        this.scr = 'tour';
         break;
     }
     this.emit();
