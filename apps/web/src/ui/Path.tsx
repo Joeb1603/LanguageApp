@@ -194,8 +194,13 @@ function UnitBanner({ k }: { k: number }) {
         <Lbl t={u ? u.t : LOCKED_UNIT.t} />
       </span>
       {u && ls.length > 0 && (
-        <span className="uprog" aria-label={`${n} / ${ls.length}`}>
-          <i style={{ width: `${(n / ls.length) * 100}%` }} />
+        <span className="uprw" aria-label={`${n} / ${ls.length}`}>
+          <span className="uprog">
+            <i style={{ width: `${(n / ls.length) * 100}%` }} />
+          </span>
+          <b className="ucnt">
+            {n}/{ls.length}
+          </b>
         </span>
       )}
     </div>
@@ -258,11 +263,24 @@ export function PathScreen() {
   // The unit in view, for the pinned banner: the last one whose top has scrolled past the banner.
   const col = useRef<HTMLDivElement>(null);
   const [vu, setVu] = useState(0);
+  // The banner pins just below the practice buttons, whose height depends on their labels.
+  const mixRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const m = mixRef.current;
+    const c = col.current;
+    if (!c) return;
+    const set = () => c.style.setProperty('--mixh', m && m.offsetHeight ? `${m.offsetHeight + 8}px` : '0px');
+    set();
+    if (!m || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(set);
+    ro.observe(m);
+    return () => ro.disconnect();
+  });
   useEffect(() => {
     const sc = col.current?.closest('.body');
     if (!sc) return;
     const on = () => {
-      const top = sc.getBoundingClientRect().top + 140;
+      const top = sc.getBoundingClientRect().top + 140 + (mixRef.current?.offsetHeight ?? 0);
       let k = 0;
       sc.querySelectorAll<HTMLElement>('section.unit:not(.more)').forEach((el, i) => {
         if (el.getBoundingClientRect().top <= top) k = i;
@@ -276,9 +294,8 @@ export function PathScreen() {
   return (
     <>
       <div className="bar">
-        <h1>
-          <Tp t="nasin" />
-        </h1>
+        {/* No page title: the unit banner below says where you are (Joe, 2026-12-18). */}
+        <span className="bsp" />
         <button className={`tg${p.phon ? ' on' : ''}`} aria-pressed={p.phon} onClick={() => act({ type: 'phon' })}>
           TOH-kee
           <s />
@@ -295,17 +312,18 @@ export function PathScreen() {
       </div>
       <div className={`body pathb${simple ? ' simple' : ''}`}>
         <div className={`pcol${reveal ? ' reveal' : ''}`} ref={col}>
+          {/* The practice buttons pin first and the unit banner pins under them (Joe, 2026-12-18). */}
+          {!simple && canReview(p) && (
+            <div className="mixrow" ref={mixRef}>
+              <ReviewButtons />
+            </div>
+          )}
           <UnitBanner k={vu} />
           {reveal && (
             <div className="rvl" aria-live="polite">
               <span>✨</span>
               <Tp t="nasin sin!" />
               <span>✨</span>
-            </div>
-          )}
-          {!simple && canReview(p) && (
-            <div className="mixrow">
-              <ReviewButtons />
             </div>
           )}
           {shown.map((k) => {

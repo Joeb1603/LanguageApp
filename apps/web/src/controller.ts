@@ -3,13 +3,15 @@ import {
 } from '@toki/core';
 import type { ProgressStore } from './store';
 
-export type Screen = 'home' | 'first' | 'ask' | 'res' | 'path' | 'les' | 'ov' | 'stats' | 'done' | 'tour';
+export type Screen = 'home' | 'ask' | 'res' | 'path' | 'les' | 'ov' | 'stats' | 'done' | 'tour';
 
 export type Action =
-  /** first: the English "learned any toki pona before?" question that leads to ask (yes) or new (no). */
-  | { type: 'home' | 'first' | 'ask' | 'path' | 'stats' | 'notes' }
-  /** Show the English tour; finish (or skip) it. */
-  | { type: 'tour' | 'tourDone' }
+  | { type: 'home' | 'ask' | 'path' | 'stats' | 'notes' }
+  /** Show the English tour; at 'end' opens it at its last step, the start question. */
+  | { type: 'tour'; at?: 'end' }
+  /** Finish or skip the tour. On a first run its last step asks, in English, whether you've learned
+   *  any toki pona: then goes on to the toki pona question (ask) or the first lesson (new). */
+  | { type: 'tourDone'; then?: 'ask' | 'new' }
   /** "I know some": start the placement checkpoints. */
   | { type: 'test' }
   /** "I'm new": start from the first lesson of the starter unit. */
@@ -47,6 +49,12 @@ export class Controller {
   }
   /** Where the tour returns to. */
   private tourBack: Screen = 'home';
+  /** Someone who hasn't started yet: the tour ends by asking, in English, where to start. */
+  get tourFirstRun(): boolean {
+    return !this.p.started;
+  }
+  /** Open the tour at its last step (the start question), not its first. */
+  tourAtEnd = false;
   /** Placement results per unit index. */
   placeRes: Record<number, boolean> = {};
   version = 0;
@@ -129,7 +137,6 @@ export class Controller {
     const now = this.now();
     switch (a.type) {
       case 'home':
-      case 'first':
       case 'ask':
       case 'path':
       case 'stats':
@@ -141,11 +148,16 @@ export class Controller {
       case 'tour':
         this.notes = false;
         this.tourBack = this.scr === 'tour' ? this.tourBack : this.scr;
+        this.tourAtEnd = a.at === 'end';
         this.scr = 'tour';
         break;
       case 'tourDone':
         this.opts.onTourDone?.();
         this.scr = this.tourBack;
+        if (a.then) {
+          this.act({ type: a.then });
+          return;
+        }
         break;
       case 'test':
         this.notes = false;

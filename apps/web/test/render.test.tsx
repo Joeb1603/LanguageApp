@@ -3,7 +3,7 @@ import { act as ract, cleanup, fireEvent, render, screen } from '@testing-librar
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { PATH_UNITS, STARTER_UNIT, seeded } from '@toki/core';
 import { App } from '../src/App';
-import { SwapStep } from '../src/ui/Tour';
+import { SwapStep, TilesStep } from '../src/ui/Tour';
 import { ALT } from '../src/art/alts';
 import { D } from '../src/art/pictures';
 import { say } from '../src/speech';
@@ -31,12 +31,22 @@ async function setup() {
 }
 
 describe('app screens render', () => {
-  it('answering yes to the English question goes on to the toki pona question', async () => {
+  // Joe, 2026-12-18: no English after the tour, so the "learned any toki pona?" question is the tour's last step.
+  it('a first-run tour ends by asking in English; yes goes on to the toki pona question', async () => {
     const ctl = await setup();
-    ract(() => ctl.act({ type: 'first' }));
-    fireEvent.click(document.querySelector('.btn.yes')!);
+    ract(() => ctl.act({ type: 'tour' }));
+    expect(ctl.tourFirstRun).toBe(true);
+    ract(() => ctl.act({ type: 'tourDone', then: 'ask' }));
     expect(ctl.scr).toBe('ask');
     expect(document.body.textContent).toContain('sina sona ala sona e toki pona?');
+  });
+
+  it('a first-run tour answered no goes straight to the first lesson', async () => {
+    const ctl = await setup();
+    ract(() => ctl.act({ type: 'tour' }));
+    ract(() => ctl.act({ type: 'tourDone', then: 'new' }));
+    expect(ctl.scr).toBe('les');
+    expect(ctl.run!.id).toBe('nimi-open');
   });
 
   it('the placement test can be taken later from settings', async () => {
@@ -52,10 +62,10 @@ describe('app screens render', () => {
     const ctl = await setup();
     expect(document.querySelector('[data-scr="home"]')).toBeTruthy();
     fireEvent.click(document.querySelector('.act .btn')!);
-    // Joe, 2026-12-18: asked in English first, so a new learner never meets a toki pona question first.
-    expect(ctl.scr).toBe('first');
+    // No English outside the tour: someone who hasn't started gets the tour's start question.
+    expect(ctl.scr).toBe('tour');
     expect(document.body.textContent).toContain('Have you learned any toki pona before?');
-    fireEvent.click(document.querySelector('.btn.no')!);
+    fireEvent.click(screen.getByRole('button', { name: 'No' }));
     expect(ctl.scr).toBe('les');
     // The first lesson is the starter unit's, with easy picture words.
     expect(ctl.run!.id).toBe('nimi-open');
@@ -343,9 +353,17 @@ describe('app screens render', () => {
     expect((next() as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(screen.getByLabelText('hint word'));
     expect((next() as HTMLButtonElement).disabled).toBe(false);
+    // Skipping on a first run still asks where to start (code review): it jumps to the last step.
     fireEvent.click(screen.getByText('Skip tour'));
-    expect(ctl.scr).toBe('home');
+    expect(ctl.scr).toBe('tour');
+    expect(document.body.textContent).toContain('Have you learned any toki pona before?');
+    expect(screen.queryByText('Skip tour')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    fireEvent.click(screen.getByRole('button', { name: /Next|Start learning/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Yes' }));
+    expect(ctl.scr).toBe('ask');
     expect(seen).toBe(1);
+    ract(() => ctl.act({ type: 'home' }));
     // The first screen keeps its words; later buttons are icon-only for a new learner,
     // but still named for screen readers.
     expect(document.querySelector('.act .btn .sr')).toBeNull();
@@ -479,5 +497,70 @@ describe('app screens render', () => {
     expect(ctl.scr).toBe('stats');
     ract(() => ctl.act({ type: 'notes' }));
     expect(document.querySelector('aside.open')).toBeTruthy();
+  });
+});
+
+// Joe, 2026-12-18: the unit banner's bar wasn't clear on its own, and the path didn't need its title.
+describe('path header', () => {
+  it('shows a lesson count on the unit banner and no nasin title', async () => {
+    const ctl = new Controller(await ProgressStore.open(new MemoryStorage()), seeded(1));
+    render(<App ctl={ctl} />);
+    ract(() => ctl.act({ type: 'path' }));
+    expect(screen.getByTestId('unit-banner').querySelector('.ucnt')!.textContent).toMatch(/^0\/\d+$/);
+    expect(document.querySelector('.bar h1')).toBeNull();
+  });
+});
+
+// Joe, 2026-12-18: "tap the tick" meant nothing with no tick on screen, and two hints overlapped.
+describe('tour sentence step', () => {
+  it('shows the real tick, which checks the sentence, with one hint at a time', () => {
+    let done = 0;
+    const { rerender } = render(<TilesStep done={() => done++} ok={false} />);
+    const tile = (w: string) => [...document.querySelectorAll('.tiles .tile')].find((b) => b.textContent === w)!;
+    const tick = () => screen.getByLabelText('check') as HTMLButtonElement;
+    expect(tick().disabled).toBe(true);
+    expect(document.querySelectorAll('.tcall')).toHaveLength(1);
+    fireEvent.click(tile('jan'));
+    fireEvent.click(tile('li'));
+    fireEvent.click(tile('moku'));
+    expect(done).toBe(0); // placing blocks doesn't finish it
+    expect(tick().disabled).toBe(false);
+    expect(document.querySelectorAll('.tcall')).toHaveLength(1);
+    fireEvent.click(tick());
+    expect(done).toBe(1);
+    rerender(<TilesStep done={() => done++} ok />);
+    expect(document.querySelectorAll('.tcall')).toHaveLength(1);
+  });
+});
+
+// Joe, 2026-12-18: the green panel should say the right word again, with its hint and sound line.
+describe('right-answer panel', () => {
+  it('shows the answer word', async () => {
+    const ctl = await setup();
+    ract(() => ctl.act({ type: 'les', id: 'nimi-open' }));
+    while (ctl.run!.step!.t === 'learn') ract(() => ctl.act({ type: 'go' }));
+    const st = ctl.run!.step!;
+    if (st.t === 'pick') ract(() => ctl.act({ type: 'answer', kind: 'opt', value: st.k }));
+    else if (st.t === 'type') ract(() => ctl.act({ type: 'answer', kind: 'chk', value: st.a }));
+    expect(document.querySelector('.sheet.ok .ans.okw')!.textContent).toContain(ctl.run!.fb!.txt);
+  });
+});
+
+// Joe, 2026-12-18: the pinned unit banner belongs under the two practice buttons, not above them.
+describe('path pinning order', () => {
+  it('puts the practice buttons before the unit banner', async () => {
+    const ctl = new Controller(await ProgressStore.open(new MemoryStorage()), seeded(1));
+    render(<App ctl={ctl} />);
+    ract(() => {
+      ctl.store.append([
+        { type: 'unitPassed', t: 1, unit: STARTER_UNIT, stars: {} },
+        { type: 'lessonDone', t: 1, lesson: 'o-open', stars: 3 },
+      ]);
+      ctl.act({ type: 'path' });
+    });
+    const mix = document.querySelector('.pcol > .mixrow')!;
+    const banner = screen.getByTestId('unit-banner');
+    expect(mix).toBeTruthy();
+    expect(mix.compareDocumentPosition(banner) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });
