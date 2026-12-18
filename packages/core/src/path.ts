@@ -96,9 +96,12 @@ export function currentLesson(p: Progress): string | null {
  * skipped are earlier on the path, so they count.
  */
 export function wordsUpTo(p: Progress, id?: string | null): Set<string> {
-  const end = id && ORDER.includes(id) ? id : currentLesson(p);
+  // A practice or review round (not on the path) stops before the current lesson: it hasn't been taught yet.
+  const onPath = !!id && ORDER.includes(id);
+  const end = onPath ? id : currentLesson(p);
   const out = new Set<string>();
   for (const l of ORDER) {
+    if (l === end && !onPath) break;
     const L = LESSONS.get(l);
     if (L && !L.mix && !L.prac) lessonWords(L).forEach((w) => out.add(w));
     if (l === end) break;

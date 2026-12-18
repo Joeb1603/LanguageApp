@@ -396,6 +396,8 @@ export function Done() {
                     <Bl i="tgt" t={canReview(p) ? 'o pali sin e nimi' : 'o lukin sin'} />
                   </button>
                 )}
+              </div>
+            )}
             {good.length > 0 && (
               <div className="grp g">
                 <h4>
@@ -403,8 +405,6 @@ export function Done() {
                   <span className="n">{good.length}</span>
                 </h4>
                 <div className="chips">{good.map(ch)}</div>
-              </div>
-            )}
               </div>
             )}
           </>

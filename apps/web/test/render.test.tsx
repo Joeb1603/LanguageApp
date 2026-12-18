@@ -1091,5 +1091,22 @@ describe('lesson end screen', () => {
     const row = document.querySelector('.act.two')!;
     expect(row.querySelector('[aria-label=again]')).toBeTruthy();
     expect(row.querySelector('[aria-label=next]')).toBeTruthy();
+    // Two separate boxes, not one inside the other (review, PR 28).
+    expect(document.querySelector('.grp .grp')).toBeNull();
+    expect(document.querySelector('.grp.g')).toBeTruthy();
+    // Practise, then replay that practice: it starts again with the same words (Codex, PR 28).
+    ract(() => ctl.act({ type: 'prac' }));
+    const w = ctl.run!.lesson.w;
+    for (let g = 0; g < 300 && ctl.scr === 'les'; g++) {
+      const st = ctl.run!.step;
+      if (st?.t === 'pick') ract(() => ctl.act({ type: 'answer', kind: 'opt', value: st.k }));
+      else if (st?.t === 'type') ract(() => ctl.act({ type: 'answer', kind: 'chk', value: st.a }));
+      ract(() => ctl.act({ type: 'go' }));
+    }
+    expect(ctl.scr).toBe('done');
+    expect(document.querySelectorAll('.grp')).toHaveLength(1); // a perfect round still lists its words
+    fireEvent.click(document.querySelector('.act [aria-label=again]')!);
+    expect(ctl.scr).toBe('les');
+    expect(ctl.run!.lesson.w).toEqual(w);
   });
 });

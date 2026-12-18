@@ -240,14 +240,17 @@ export class Controller {
         if (r) this.startLesson({ ...lesson(PRAC_ID), w: [...new Set(r.mw)].filter((w) => PICTURED.has(w)) });
         break;
       case 'retake':
-        if (r) this.startLesson(lesson(r.id));
+        // A practice round or the faded-words review replays the same words (Codex, PR 28: replay did nothing).
+        if (r && (r.id === PRAC_ID || r.lesson.mix === 3)) this.startLesson({ ...lesson(PRAC_ID), w: r.lesson.w || [] });
+        else if (r) this.startLesson(lesson(r.id));
         break;
       case 'answer':
         if (r) this.log(r.answer(a.kind, a.value, now));
         break;
       case 'letter':
         // Already typed right: ? just checks it, no hint and no miss (Joe, 2026-12-18).
-        if (r && !r.hinted && r.typedRight(a.typed ?? '')) this.log(r.answer('chk', a.typed ?? '', now));
+        // (After a hint it's still checked as typed, and the hint makes it a miss.)
+        if (r && r.typedRight(a.typed ?? '')) this.log(r.answer('chk', a.typed ?? '', now));
         else if (r && r.hintLetter(a.typed) === null) this.log(r.answer('idk', '', now));
         break;
       case 'tile':

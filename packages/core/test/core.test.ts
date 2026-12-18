@@ -715,7 +715,7 @@ describe('lesson run', () => {
     const filler = run.steps[run.i + 1];
     expect(filler.t).toBe('pick');
     expect(filler.t === 'pick' && filler.k).not.toBe(last.a);
-    expect(filler.t === 'pick' && filler.o).toHaveLength(4);
+    expect(filler.t === 'pick' && filler.o.length).toBeGreaterThanOrEqual(3); // only words up to here (Joe's rule)
   });
   it('a repeated pick is not asked a third time', () => {
     const p = emptyProgress();
@@ -793,13 +793,15 @@ describe('review fixes', () => {
   });
   it('missing the last question of a one-word lesson still puts another question first', () => {
     const p = emptyProgress();
+    // Fillers only use words up to where the learner is (Joe's rule), so be a few lessons in.
+    for (const id of ORDER.slice(0, 6)) applyEvent(p, { type: 'lessonDone', t: T0, lesson: id, stars: 3 });
     const run = new LessonRun({ ...lesson(PRAC_ID), w: ['telo'] }, p, seeded(22), T0);
     run.i = run.steps.length - 1;
     run.answer('idk', '', T0);
     const next = run.steps[run.i + 1];
     expect(next.t).toBe('pick');
     expect(next.t === 'pick' && next.k).not.toBe('telo');
-    expect(next.t === 'pick' && next.o).toHaveLength(4);
+    expect(next.t === 'pick' && next.o.length).toBeGreaterThanOrEqual(3);
   });
   it('rejects imported events with bad stars or step kinds', () => {
     expect(isProgressEvent({ type: 'unitPassed', t: 1, unit: 3, stars: { moku: 'x' } })).toBe(false);
@@ -966,15 +968,24 @@ describe('words in a lesson', () => {
       // Everything before `at` done, plus answers for words far ahead (as placement could give).
       const p = emptyProgress();
       for (const id of ORDER.slice(0, at)) applyEvent(p, { type: 'lessonDone', t: T0, lesson: id, stars: 3 });
-      for (const w of ALL_WORDS) applyEvent(p, { type: 'answer', t: T0, lesson: 'x', step: 'type', word: w, ok: true, typed: true, expected: w, given: w });
+      // Right and wrong, so missed-word reviews (rv) have something to bring back.
+      for (const w of ALL_WORDS)
+        for (const ok of [true, false]) applyEvent(p, { type: 'answer', t: T0, lesson: 'x', step: 'type', word: w, ok, typed: true, expected: w, given: w });
       const here = currentLesson(p);
       if (!here) continue;
       const allowed = wordsUpTo(p, here);
+      // Practice and review rounds stop before the current lesson, which hasn't been taught yet.
+      const before = wordsUpTo(p, null);
       for (const L of [lesson(here), ...ROUNDS]) {
+        const ok = ORDER.includes(L.id) ? allowed : before;
         for (let n = 1; n < 4; n++) {
-          const { steps } = buildSteps(L, p, seeded(n), T0);
-          for (const st of steps)
-            for (const w of words(st)) if (PICTURED.has(w)) expect(allowed.has(w) ? w : `${w} (in ${L.id}, at ${here})`).toBe(w);
+          // Through a run, missing the last question too, so the filler it adds is checked as well.
+          const run = new LessonRun(L, p, seeded(n), T0);
+          if (!run.steps.length) continue;
+          run.i = run.steps.length - 1;
+          if (isQuestion(run.step!)) run.answer('idk', '', T0);
+          for (const st of run.steps)
+            for (const w of words(st)) if (PICTURED.has(w)) expect(ok.has(w) ? w : `${w} (in ${L.id}, at ${here})`).toBe(w);
         }
       }
     }

@@ -135,7 +135,7 @@ export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number): { le
   sh(W).forEach((k) => st.push(typeStep(k, L.s)));
   // Up to two words missed earlier and not yet mastered come back as reviews.
   if (!L.ui && !L.prac)
-    sh(Object.keys(p.words).filter((k) => !W.includes(k) && p.words[k].w > 0 && !mast(k) && PICTURED.has(k)))
+    sh(Object.keys(p.words).filter((k) => !W.includes(k) && p.words[k].w > 0 && !mast(k) && PICTURED.has(k) && ok(k)))
       .slice(0, 2)
       .forEach((k) => st.push({ ...typeStep(k), rv: true }));
   if (L.s) {

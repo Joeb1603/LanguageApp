@@ -4,6 +4,7 @@
  */
 import { NOUN, UNITS, lesson as getLesson, type Lesson } from './content';
 import { buildSteps, isQuestion, type Step } from './lessons';
+import { wordsUpTo } from './path';
 import type { Progress, ProgressEvent } from './progress';
 import { shuffle, type Rng } from './rng';
 import { full, norm } from './text';
@@ -86,7 +87,10 @@ export class LessonRun {
     this.steps = b.steps;
     this.place = place;
     this.rng = rng;
+    this.allowed = wordsUpTo(p, lesson.id);
   }
+  /** Words this lesson may show (`wordsUpTo`): fillers added later stay inside it too. */
+  private allowed: Set<string>;
 
   get step(): Step | undefined {
     return this.steps[this.i];
@@ -223,8 +227,10 @@ export class LessonRun {
     if (L.w && L.w.length) {
       const skip = st.t === 'type' ? st.a : st.t === 'pick' ? st.k : '';
       // Another word from the lesson, or an everyday noun if the lesson has only one word.
-      const k = sh(L.w.filter((x) => x !== skip))[0] || sh(NOUN.filter((x) => x !== skip))[0];
-      const others = sh([...new Set([...L.w, ...sh(NOUN)])].filter((x) => x !== k));
+      const nouns = NOUN.filter((x) => this.allowed.has(x));
+      const k = sh(L.w.filter((x) => x !== skip))[0] || sh(nouns.filter((x) => x !== skip))[0];
+      if (!k) return;
+      const others = sh([...new Set([...L.w, ...sh(nouns)])].filter((x) => x !== k));
       this.steps.push({ t: 'pick', k, o: sh([k, ...others.slice(0, 3)]), re: true });
     } else if (L.s && L.s.length) {
       const S = L.s;
