@@ -490,9 +490,10 @@ export function TilesStep({ done, ok }: { done: Done; ok: boolean }) {
   // The blocks as shuffled in a lesson: moku jan li.
   const tiles = ['moku', 'jan', 'li'];
   const MOKU = tiles.indexOf('moku');
-  const [arr, setArr] = useState<number[]>([]);
+  // Coming back to a finished step shows the built sentence (Codex, PR 27: it showed an empty line, every block locked).
+  const [arr, setArr] = useState<number[]>(() => (ok ? words.map((w) => tiles.indexOf(w)) : []));
   // Once all three are placed, it has you take moku back and put it back, then check.
-  const [tookBack, setTookBack] = useState(false);
+  const [tookBack, setTookBack] = useState(ok);
   const full = arr.length === words.length;
   // One block at a time, in order, each with its tip right under it (Joe, 2026-12-18).
   let guide: { i: number; line?: boolean; tip: string } | null = null;

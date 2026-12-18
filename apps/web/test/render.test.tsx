@@ -668,6 +668,10 @@ describe('tour sentence step', () => {
     expect(done).toBe(1);
     rerender(wrap(true));
     expect(document.querySelectorAll('.tcall')).toHaveLength(1);
+    // Back on a finished step: the built sentence, not an empty line (Codex, PR 27).
+    cleanup();
+    render(wrap(true));
+    expect([...document.querySelectorAll('.line .tile')].map((b) => b.textContent).join(' ')).toBe('jan li moku');
   });
 });
 
