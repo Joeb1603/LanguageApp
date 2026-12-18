@@ -32,7 +32,7 @@ export function Home() {
       </div>
       <div className="act">
         <button className="btn" onClick={() => act({ type: 'ask' })}>
-          <Bl i="wave" t="toki!" />
+          <Bl show i="wave" t="toki!" />
         </button>
       </div>
     </>
@@ -60,10 +60,10 @@ export function Ask() {
       </div>
       <div className="act">
         <button className="btn yes" onClick={() => act({ type: 'test' })}>
-          <Bl i="up" t="sona" />
+          <Bl show i="up" t="sona" />
         </button>
         <button className="btn no" onClick={() => act({ type: 'new' })}>
-          <Bl i="down" t="sona ala" />
+          <Bl show i="down" t="sona ala" />
         </button>
       </div>
     </>

@@ -188,8 +188,14 @@ describe('app screens render', () => {
     fireEvent.click(screen.getByText('Skip tour'));
     expect(ctl.scr).toBe('home');
     expect(seen).toBe(1);
-    // Labels are icon-only for a new learner, but still named for screen readers.
-    expect(document.querySelector('.act .btn .sr')!.textContent).toBe('toki!');
+    // The first screen keeps its words; later buttons are icon-only for a new learner,
+    // but still named for screen readers.
+    expect(document.querySelector('.act .btn .sr')).toBeNull();
+    ract(() => ctl.act({ type: 'les', id: 'nimi-open' }));
+    while (ctl.run!.step!.t === 'learn') ract(() => ctl.act({ type: 'go' }));
+    const st = ctl.run!.step!;
+    if (st.t === 'pick') ract(() => ctl.act({ type: 'answer', kind: 'opt', value: st.k }));
+    expect(document.querySelector('.sheet .btn .sr')!.textContent).toBe('tawa');
     // The settings panel can show it again.
     ract(() => ctl.act({ type: 'tour' }));
     expect(ctl.scr).toBe('tour');

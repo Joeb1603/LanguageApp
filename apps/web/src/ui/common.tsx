@@ -1,4 +1,4 @@
-import { createContext, Fragment, useContext, useEffect, useState } from 'react';
+import { createContext, Fragment, useContext, useEffect, useRef } from 'react';
 import { clean, labelLearned, norm, ph, PH } from '@toki/core';
 import { RawSvg, Svg100 } from '../art/Art';
 import { D, HP, HPAT, I, IC } from '../art/pictures';
@@ -100,7 +100,10 @@ const seenLabels = (): Set<string> => {
 export function Lbl({ t }: { t: string }) {
   const { p } = useApp();
   const ok = labelLearned(p, t);
-  const [isNew] = useState(() => ok && !seenLabels().has(t));
+  // Decided the first time the label shows (on mount, or when its words become learned).
+  const fresh = useRef<boolean | null>(null);
+  if (ok && fresh.current === null) fresh.current = !seenLabels().has(t);
+  const isNew = !!fresh.current;
   useEffect(() => {
     if (!ok) return;
     const s = seenLabels();
@@ -121,11 +124,11 @@ export function Lbl({ t }: { t: string }) {
   );
 }
 
-/** Icon and label for a button. */
-export const Bl = ({ i, t }: { i: string; t: string }) => (
+/** Icon and label for a button. `show` always shows the words (previews that teach them, first screens). */
+export const Bl = ({ i, t, show }: { i: string; t: string; show?: boolean }) => (
   <>
     <Icon n={i} />
-    <Lbl t={t} />
+    {show ? <Tp t={t} /> : <Lbl t={t} />}
   </>
 );
 

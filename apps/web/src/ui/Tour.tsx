@@ -4,10 +4,10 @@
  * the app works and never says what a toki pona word means (the practice word "lomu" is
  * made up). After it, the app is toki pona only; the settings panel can show it again.
  */
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Pic, Svg100, Vg } from '../art/Art';
 import { D } from '../art/pictures';
-import { say } from '../speech';
+import { canSpeak, say } from '../speech';
 import { Icon, Stars, SysIcon } from './common';
 import { useApp } from './context';
 
@@ -52,7 +52,19 @@ function WordStep({ done, ok }: { done: Done; ok: boolean }) {
 }
 
 function SoundStep({ done, ok }: { done: Done; ok: boolean }) {
-  const { p } = useApp();
+  // Without a voice on this device there's nothing to try: say so and move on.
+  useEffect(() => {
+    if (!canSpeak) done();
+    // Once, on showing the step (`done` is a new function each render).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  if (!canSpeak)
+    return (
+      <>
+        <p>Normally a blue speaker button reads words out loud.</p>
+        <p className="tsub">This device or browser can't play speech, so you won't see it here. Everything else works.</p>
+      </>
+    );
   return (
     <>
       <p>The blue speaker button reads a word out loud.</p>
@@ -66,7 +78,8 @@ function SoundStep({ done, ok }: { done: Done; ok: boolean }) {
             className="spk"
             aria-label="play sound"
             onClick={() => {
-              say('lomu', p.mute);
+              // The demo plays even if the app is muted, so the learner hears what it does.
+              say('lomu', false);
               done();
             }}
           >
@@ -400,7 +413,22 @@ const STEPS: Step[] = [
         <div className="tpics">
           <Pic k="pona" />
         </div>
-        <p>From here on, everything is in toki pona. Take your time, use the hints, and tap ? whenever you're unsure.</p>
+        <p>First, the app asks if you already know some toki pona:</p>
+        <ul className="tlist">
+          <li>
+            <span className="tico">
+              <Icon n="up" />
+            </span>
+            Yes, I know some: a quick check finds where to start.
+          </li>
+          <li>
+            <span className="tico">
+              <Icon n="down" />
+            </span>
+            No, I'm new: start from the very beginning.
+          </li>
+        </ul>
+        <p style={{ marginTop: 14 }}>From here on, everything is in toki pona. Take your time, use the hints, and tap ? whenever you're unsure.</p>
         <p className="tsub">
           You can see this tour again from the <b>i</b> button.
         </p>

@@ -37,7 +37,7 @@ async function main() {
     try {
       return !!localStorage.getItem(TOUR_KEY);
     } catch {
-      return true;
+      return false; // storage blocked: show the tour, at worst again next time
     }
   })();
   const ctl = new Controller(store, Math.random, Date.now, {
