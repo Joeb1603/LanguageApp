@@ -28,7 +28,7 @@ export type Action =
   | { type: 'go' }
   | { type: 'tile' | 'untile'; i: number }
   /** Letter hint: reveal the next letter of a typing answer (see LessonRun.hintLetter). */
-  | { type: 'letter' }
+  | { type: 'letter'; typed?: string }
   | { type: 'mute' | 'phon' }
   | { type: 'pin'; word: string }
   | { type: 'reset' };
@@ -242,7 +242,7 @@ export class Controller {
         if (r) this.log(r.answer(a.kind, a.value, now));
         break;
       case 'letter':
-        if (r && r.hintLetter() === null) this.log(r.answer('idk', '', now));
+        if (r && r.hintLetter(a.typed) === null) this.log(r.answer('idk', '', now));
         break;
       case 'tile':
         r?.placeTile(a.i);

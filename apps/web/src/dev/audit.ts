@@ -59,5 +59,26 @@ export function audit(): string[] {
       if (r.right > innerWidth + 1 || r.left < -1) out.push(`off the side of the screen: ${name(el)}`);
     }
   }
+  // Anything to tap must be reachable: not covered by another element (a hint bubble, the tour's bottom
+  // buttons) where it's on screen, and an answer panel fully on screen. Joe, 2026-12-18: "Now tap Next"
+  // sat over the green panel, whose → was cut off, and the old checks only looked at hint bubbles.
+  for (const el of document.querySelectorAll<HTMLElement>('#app button, #app input')) {
+    if (!visible(el) || el.closest('[aria-hidden=true]')) continue;
+    const r = el.getBoundingClientRect();
+    const x = r.left + r.width / 2;
+    const y = r.top + r.height / 2;
+    if (y < 0 || y > innerHeight || x < 0 || x > innerWidth) continue;
+    // Only what's inside its own scroll area's view counts; the rest is reached by scrolling.
+    const box = el.closest('.tbody, .body')?.getBoundingClientRect();
+    if (box && (y < box.top || y > box.bottom)) continue;
+    const top = document.elementFromPoint(x, y);
+    if (top && top !== el && !el.contains(top) && !top.closest('.tglow, .tpulse')?.contains(el))
+      out.push(`covered: ${name(el)} by ${name(top)}`);
+  }
+  for (const el of document.querySelectorAll('#app .sheet')) {
+    const r = el.getBoundingClientRect();
+    if (visible(el) && (r.bottom > innerHeight + 1 || r.top < 0)) out.push(`answer panel not fully on screen: ${name(el)}`);
+  }
+  if (innerHeight > 760) out.push(`note: also check at 375 × 700 (an iPhone's screen minus its status and home bars)`);
   return out;
 }

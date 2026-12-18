@@ -12,6 +12,8 @@ import { Settings } from './ui/Settings';
 import { Tour } from './ui/Tour';
 
 const WIDE = () => matchMedia('(min-width:1000px)').matches;
+/** iPhone and iPad: their keyboard has a bar of its own (^ v ✓) that floats over the page above it. */
+const IOS = typeof navigator !== 'undefined' && (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
 
 function Screen({ ctl }: { ctl: Controller }) {
   switch (ctl.scr) {
@@ -201,7 +203,7 @@ export function App({ ctl }: { ctl: Controller }) {
   useEffect(() => {
     if (!typing) setKb(false);
   }, [typing]);
-  const cls = [p.mute && 'mu', kb && typing && 'kb', !canSpeak && 'nosay'].filter(Boolean).join(' ');
+  const cls = [p.mute && 'mu', kb && typing && 'kb', kb && typing && IOS && 'kbbar', !canSpeak && 'nosay'].filter(Boolean).join(' ');
   return (
     <AppContext.Provider value={ctl}>
       <div className="stage">

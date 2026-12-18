@@ -103,12 +103,17 @@ export class LessonRun {
    * time. Returns the revealed start of the answer, or null when ? should just show the answer
    * (placement, other questions, or every letter already shown). Any hint makes the answer
    * count as not known (Joe): the word comes back later and earns no credit.
+   * It builds on what's typed (Joe): the right start of it stays, plus the next letter, so "te" for
+   * telo becomes "tel", and "tx" goes back to "te".
    */
-  hintLetter(): string | null {
+  hintLetter(typed = ''): string | null {
     const st = this.step;
     if (!st || st.t !== 'type' || this.fb || this.place >= 0) return null;
-    if (this.hinted >= st.a.length) return null;
-    this.hinted++;
+    const t = typed.toLowerCase();
+    let ok = 0;
+    while (ok < t.length && ok < st.a.length && t[ok] === st.a[ok]) ok++;
+    if (ok >= st.a.length) return null;
+    this.hinted = ok + 1;
     // Spaces come free with the letter before them.
     while (this.hinted < st.a.length && st.a[this.hinted] === ' ') this.hinted++;
     return st.a.slice(0, this.hinted);

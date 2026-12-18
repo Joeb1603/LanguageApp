@@ -674,6 +674,38 @@ describe('icon-first lesson text', () => {
   });
 });
 
+// Joe, 2026-12-18: the starter unit's typing box said "o sitelen..." before those words were learned.
+// Placeholders and other text a learner reads count as interface words too.
+describe('no interface words before they are learned, placeholders included', () => {
+  it("a new learner's typing box shows only …", async () => {
+    const ctl = new Controller(await ProgressStore.open(new MemoryStorage()), seeded(1));
+    render(<App ctl={ctl} />);
+    ract(() => ctl.act({ type: 'les', id: `test-${STARTER_UNIT}` }));
+    for (let n = 0; n < 40 && ctl.run?.step && ctl.run.step.t !== 'type'; n++) {
+      const st = ctl.run.step;
+      ract(() => (st.t === 'learn' || ctl.run!.fb ? ctl.act({ type: 'go' }) : ctl.act({ type: 'answer', kind: 'idk' })));
+    }
+    expect(ctl.run?.step?.t).toBe('type');
+    const ph = [...document.querySelectorAll('input[placeholder]')].map((e) => e.getAttribute('placeholder'));
+    expect(ph).toEqual(['…']);
+  });
+});
+
+// Joe, 2026-12-18: after letter hints the purple "ni li:" panel didn't say whether it counted.
+// ? and hints are misses, so they get the coral panel, with the answer.
+describe('a hinted or ? answer looks like a miss', () => {
+  it('coral panel, no "ni li:"', async () => {
+    const ctl = new Controller(await ProgressStore.open(new MemoryStorage()), seeded(1));
+    render(<App ctl={ctl} />);
+    ract(() => ctl.act({ type: 'les', id: `test-${STARTER_UNIT}` }));
+    while (ctl.run!.step!.t === 'learn') ract(() => ctl.act({ type: 'go' }));
+    ract(() => ctl.act({ type: 'answer', kind: 'idk' }));
+    expect(document.querySelector('.sheet.no')).toBeTruthy();
+    expect(document.querySelector('.sheet.q')).toBeNull();
+    expect(document.body.textContent).not.toContain('ni li:');
+  });
+});
+
 // Bug (Joe, 2026-12-18): after the starter unit's test there was no way to retry the words you got wrong.
 describe('starter test result', () => {
   it('offers to practise the missed words', async () => {
@@ -830,7 +862,8 @@ describe('every hands-on tour step uses the real lesson parts', () => {
     // Without speech on the device (as in tests) the step says so instead.
     'Hearing a word': '.spk, .tsub',
     'How to say it': '.tg',
-    'Choosing a picture': '.opt',
+    // Laid out as in a lesson: instruction, the word, then the pictures (Joe, 2026-12-18).
+    'Choosing a picture': '.prompt + .big + .opts .opt.tmark[aria-label=suno]',
     'Typing an answer': '.prompt + .card.tc .pbr',
     'One letter at a time': '.prompt + .card.tc .pbr',
     "When you don't know": '.btn.q',
@@ -854,14 +887,21 @@ describe('every hands-on tour step uses the real lesson parts', () => {
   it('a right answer shows the real green answer panel', async () => {
     const ctl = new Controller(await ProgressStore.open(new MemoryStorage()), seeded(1));
     const st = STEPS.find((s) => s.h === 'Choosing a picture')!;
-    render(<AppContext.Provider value={ctl}>{st.task!(() => undefined, true)}</AppContext.Provider>);
+    render(
+      <AppContext.Provider value={ctl}>
+        {st.task!(() => undefined, true)}
+        {st.foot!()}
+      </AppContext.Provider>,
+    );
+    // Docked like a lesson's (not a static card inside the page), so the page above stays in view (Joe, 2026-12-18).
     expect(document.querySelector('.sheet.ok .ans.okw')).toBeTruthy();
+    expect(document.querySelector('.sheet.tsheet')).toBeNull();
   });
   it("the answer panel's 🎯 in a tour demo saves nothing", async () => {
     const store = await ProgressStore.open(new MemoryStorage());
     const ctl = new Controller(store, seeded(1));
     const st = STEPS.find((s) => s.h === 'Choosing a picture')!;
-    render(<AppContext.Provider value={ctl}>{st.task!(() => undefined, true)}</AppContext.Provider>);
+    render(<AppContext.Provider value={ctl}>{st.foot!()}</AppContext.Provider>);
     fireEvent.click(document.querySelector('.sheet .pin')!);
     expect(store.events).toHaveLength(0);
     // Nor can its word open the global hint card, whose 🎯 is real (Codex).
