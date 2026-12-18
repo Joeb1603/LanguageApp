@@ -221,7 +221,7 @@ function TestDone() {
   return (
     <>
       <div className="hero">
-        <Sun />
+        {ok && <Sun />}
         <div className={`res ${ok ? 'g' : 'rd'}`}>
           <span className="bdg">
             <Icon n={ok ? 'yes' : 'no'} />
@@ -261,16 +261,17 @@ function TestDone() {
                 <Chip key={w} w={w} />
               ))}
             </div>
-            {/* Always offered, the starter unit included (Joe, 2026-12-18): it used to need the practice words known. */}
-            {mw.some((w) => PICTURED.has(w)) && (
-              <button className="btn prac" onClick={() => act({ type: 'tprac' })}>
-                <Bl i="redo" t={canReview(p) ? 'o pali sin e nimi' : 'o lukin sin'} />
-              </button>
-            )}
           </div>
         )}
       </div>
       <div className="act">
+        {/* Always offered, the starter unit included (Joe, 2026-12-18): it used to need the practice words known.
+            In the bottom bar, where it's always on screen (QA: under the word list it sat below the fold). */}
+        {mw.some((w) => PICTURED.has(w)) && (
+          <button className="btn prac" onClick={() => act({ type: 'tprac' })}>
+            <Bl i="redo" t={canReview(p) ? 'o pali sin e nimi' : 'o lukin sin'} />
+          </button>
+        )}
         {!ok && (
           <button className="btn retk" onClick={() => act({ type: 'retake' })}>
             <span className="rti">
@@ -369,17 +370,17 @@ export function Done() {
                   <span className="n">{bad.length}</span>
                 </h4>
                 <div className="chips">{bad.map(ch)}</div>
-                {bad.some((w) => PICTURED.has(w)) && (
-                  <button className="btn prac" onClick={() => act({ type: 'prac' })}>
-                    <Bl i="redo" t={canReview(p) ? 'o pali sin e nimi' : 'o lukin sin'} />
-                  </button>
-                )}
               </div>
             )}
           </>
         )}
       </div>
       <div className="act">
+        {r.asked && bad.some((w) => PICTURED.has(w)) && (
+          <button className="btn prac" onClick={() => act({ type: 'prac' })}>
+            <Bl i="redo" t={canReview(p) ? 'o pali sin e nimi' : 'o lukin sin'} />
+          </button>
+        )}
         {again && (
           <button className="btn retk" aria-label="again" onClick={() => act({ type: 'retake' })}>
             <Bl i="redo" t={low ? 'o lukin sin' : 'o pali sin'} />

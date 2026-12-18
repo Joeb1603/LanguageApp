@@ -181,7 +181,9 @@ aside,aside.open{display:none}aside.open .x{display:grid;position:sticky;top:0;m
 }
 
 /* Icon-first labels */
-.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.nbdg{position:absolute;top:-8px;right:-6px;background:var(--coral);color:#fff;font:700 11px Fredoka;padding:2px 7px;border-radius:10px;box-shadow:0 2px 0 #c9393e;animation:pop .4s ease-out}.btn{position:relative}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}/* ✨ sin! sits in the flow (QA: absolutely placed, it overlapped ? buttons and was clipped at the screen's corner);
+   only on a button's corner, which is positioned, does it float. */
+.nbdg{position:static;display:inline-block;vertical-align:middle;margin:2px 0 0 6px;background:var(--coral);color:#fff;font:700 11px Fredoka;padding:2px 7px;border-radius:10px;box-shadow:0 2px 0 #c9393e;animation:pop .4s ease-out;white-space:nowrap}.btn{position:relative}.btn .nbdg{position:absolute;top:-8px;right:-6px;margin:0}
 @keyframes pop{0%{transform:scale(0)}70%{transform:scale(1.2)}100%{transform:scale(1)}}
 .btn.mixc .nbdg{position:static;display:inline-block;margin-left:6px}
 

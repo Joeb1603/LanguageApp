@@ -154,10 +154,14 @@ export class Controller {
     const n = this.runSerial;
     if (j >= 0) this.startLesson(lesson(testOf(j)!), j);
     // Past the last checkpoint, or nothing to ask: the quiz is over.
-    if (this.runSerial === n) {
-      this.scr = 'res';
-      this.keepHeld();
-    }
+    if (this.runSerial === n) this.endPlacement();
+  }
+
+  /** The placement quiz is over. Words it showed you know aren't news: no ✨ sin! flood on the path (QA, 2026-12-18). */
+  private endPlacement() {
+    this.scr = 'res';
+    this.keepHeld();
+    this.knownAtOpen = new Set(Object.keys(this.p.words).filter((w) => (this.p.words[w]?.r ?? 0) > 0));
   }
 
   act(a: Action) {
@@ -259,10 +263,7 @@ export class Controller {
         if (r.place >= 0) {
           this.placeRes[r.place] = r.pass;
           if (r.pass) this.placeFrom(PATH_UNITS.indexOf(r.place) + 1);
-          else {
-            this.scr = 'res';
-            this.keepHeld();
-          }
+          else this.endPlacement();
         } else this.scr = 'done';
         break;
       }

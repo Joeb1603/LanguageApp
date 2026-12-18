@@ -122,7 +122,9 @@ export function Lbl({ t }: { t: string }) {
       /* private mode: the badge just shows again next time */
     }
   }, [ok, t]);
-  if (!ok) return <span className="sr">{t}</span>;
+  // A label that holds the answer being typed shows its icon only, not "o ??? e nimi" (QA, 2026-12-18).
+  const hide = useContext(HideContext);
+  if (!ok || (hide && t.split(' ').some((w) => hide.has(clean(w))))) return <span className="sr">{t}</span>;
   return (
     <>
       <Tp t={t} />
