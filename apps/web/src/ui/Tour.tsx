@@ -148,7 +148,14 @@ function SayLineStep({ done, ok }: { done: Done; ok: boolean }) {
 /** The tour's Next, for demo answer panels whose → should move on like in a lesson. */
 const TourNext = createContext<() => void>(() => undefined);
 
+/** Reads an answer out as a lesson does: from the tap (iPhones need that), and only if the app isn't muted. */
+function useSpeak() {
+  const { p } = useApp();
+  return (t: string) => say(t, p.mute);
+}
+
 function PickStep({ done, ok }: { done: Done; ok: boolean }) {
+  const speak = useSpeak();
   const [sel, setSel] = useState<string | null>(null);
   return (
     <>
@@ -165,7 +172,10 @@ function PickStep({ done, ok }: { done: Done; ok: boolean }) {
           mark={ok ? undefined : 'suno'}
           onPick={(k) => {
             setSel(k);
-            if (k === 'suno') done();
+            if (k === 'suno') {
+              speak('suno');
+              done();
+            }
           }}
         />
       </div>
@@ -247,12 +257,15 @@ export function BrowseStep({ done, ok }: { done: Done; ok: boolean }) {
 }
 
 function TypeStep({ done, ok }: { done: Done; ok: boolean }) {
+  const speak = useSpeak();
   const next = useContext(TourNext);
   const [v, setV] = useState('');
   const [fb, setFb] = useState<null | boolean | 'idk'>(null);
   const check = () => {
     const good = v.trim().toLowerCase() === 'suno';
     setFb(good);
+    // Spoken as in a lesson (unless muted), from the tap itself so iPhones allow it (Joe, 2026-12-18: the step promised a sound that never came).
+    speak('suno');
     if (good) done();
   };
   return (
@@ -309,6 +322,7 @@ function TypeStep({ done, ok }: { done: Done; ok: boolean }) {
 
 /** Letter hints: in a typing question, each ? fills in one more letter (the real lesson box and buttons). */
 export function LetterStep({ done, ok }: { done: Done; ok: boolean }) {
+  const speak = useSpeak();
   const next = useContext(TourNext);
   const A = 'kili';
   const [v, setV] = useState('');
@@ -328,6 +342,8 @@ export function LetterStep({ done, ok }: { done: Done; ok: boolean }) {
     const good = v.trim().toLowerCase() === A;
     // Typed it without a hint: fine, but the step wants a try of ?.
     setFb(good && !n ? null : good);
+    // Lessons read each answer out; so does the tour.
+    if (good || n > 0) speak(A);
     if (good && n > 0) done();
   };
   let hint: string | null = null;
@@ -415,6 +431,7 @@ export function PinStep({ done, ok }: { done: Done; ok: boolean }) {
 }
 
 function IdkStep({ done, ok }: { done: Done; ok: boolean }) {
+  const speak = useSpeak();
   const next = useContext(TourNext);
   // Its 🎯 is a demo: nothing is saved during the tour.
   const [pinned, setPinned] = useState(false);
@@ -441,7 +458,14 @@ function IdkStep({ done, ok }: { done: Done; ok: boolean }) {
           {/* No bubble here: the text says what to tap, and the ? glows. A bubble pushed it under the tour's buttons. */}
           <div className="act tact">
             <Glow on>
-              <button className="btn gh q wide tq" aria-label="I don't know" onClick={done}>
+              <button
+                className="btn gh q wide tq"
+                aria-label="I don't know"
+                onClick={() => {
+                  speak('moku');
+                  done();
+                }}
+              >
                 ?
               </button>
             </Glow>
@@ -461,6 +485,7 @@ export function wrongHint(placed: string[], want: string[]): string {
 }
 
 export function TilesStep({ done, ok }: { done: Done; ok: boolean }) {
+  const speak = useSpeak();
   const words = ['jan', 'li', 'moku'];
   // The blocks as shuffled in a lesson: moku jan li.
   const tiles = ['moku', 'jan', 'li'];
@@ -471,7 +496,10 @@ export function TilesStep({ done, ok }: { done: Done; ok: boolean }) {
   // Placing blocks only builds the answer; the tick checks it, as in a real lesson.
   const check = () => {
     setFb(right);
-    if (right) done();
+    if (right) {
+      speak(words.join(' '));
+      done();
+    }
   };
   const edit = (next: number[]) => {
     setArr(next);

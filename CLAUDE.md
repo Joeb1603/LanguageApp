@@ -92,3 +92,4 @@ Joe found the same kinds of mistakes again and again on 2026-12-18. Each line be
 48. **Decorative bits that need contrast too:** empty stars, the ? on nodes, unit numbers. The audit and `contrast.test.ts` cover them.
 49. **A tour step's control below the tour's buttons.** The ? step's glowing ? needed scrolling. `__audit()` now flags a glowing control below the bottom buttons.
 50. **Claims the app can't keep.** The Home Screen step said progress carries over; on iPhone a Home Screen web app has its own storage.
+51. **A tour promise the demo didn't keep.** The typing step said "you'll hear the word too", but tour demos never spoke. Tour demos read answers out like lessons (`useSpeak`: from the tap, which iPhones need, and respecting mute), and a test checks it.
