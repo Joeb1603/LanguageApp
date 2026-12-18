@@ -8,6 +8,7 @@ import { Lesson } from './ui/Lesson';
 import { PathScreen } from './ui/Path';
 import { Ask, Done, Home, Overview, PlaceResults, Stats } from './ui/Screens';
 import { Settings } from './ui/Settings';
+import { Tour } from './ui/Tour';
 
 const WIDE = () => matchMedia('(min-width:1000px)').matches;
 
@@ -29,6 +30,8 @@ function Screen({ ctl }: { ctl: Controller }) {
       return <Stats />;
     case 'done':
       return <Done />;
+    case 'tour':
+      return <Tour />;
   }
 }
 

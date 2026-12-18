@@ -174,6 +174,27 @@ describe('app screens render', () => {
     expect(ctl.run!.lesson.id).toBe('o-tawa');
   });
 
+  it('new learners get the hands-on tour: Next waits for each task, and finishing goes home', async () => {
+    const store = await ProgressStore.open(new MemoryStorage());
+    let seen = 0;
+    const ctl = new Controller(store, seeded(3), Date.now, { showTour: true, onTourDone: () => seen++ });
+    render(<App ctl={ctl} />);
+    expect(ctl.scr).toBe('tour');
+    const next = () => screen.getByRole('button', { name: /Next|Try it first|Start learning/ });
+    fireEvent.click(next()); // welcome
+    expect((next() as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByLabelText('practice word'));
+    expect((next() as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.click(screen.getByText('Skip tour'));
+    expect(ctl.scr).toBe('home');
+    expect(seen).toBe(1);
+    // Labels are icon-only for a new learner, but still named for screen readers.
+    expect(document.querySelector('.act .btn .sr')!.textContent).toBe('toki!');
+    // The settings panel can show it again.
+    ract(() => ctl.act({ type: 'tour' }));
+    expect(ctl.scr).toBe('tour');
+  });
+
   it('a shuffle round ends with a button for another round', async () => {
     const ctl = await setup();
     ract(() => {
