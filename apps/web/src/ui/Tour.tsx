@@ -182,17 +182,24 @@ function PickSheet() {
 /** The purple swap button: tapping it gives every picture in a question another version. */
 export function SwapStep({ done, ok }: { done: Done; ok: boolean }) {
   const [v, setV] = useState(0);
-  const ks = ['waso', 'tomo', 'suno', 'telo'];
+  // The real pick question with its purple swap button, as in a lesson (QA, 2026-12-18: a mock-up whose word and
+  // button were cut off under the top bar, with the Next bubble over its tip).
   return (
     <>
-      <p>When a question shows several pictures and you're not sure what one shows, tap the purple button for different pictures.</p>
-      <div className="tbox">
-        <div className="tdemo tight">
-          <span className="tword static">
-            <Word w="waso" dots={false} />
-          </span>
-          <div className="tdemo col tight">
-            <Glow on={!ok}>
+      <p>
+        When a question shows several pictures and you're not sure what one shows, tap the <b>purple button</b> next to the word for
+        different pictures.
+      </p>
+      <Callout dir="down" ok={ok}>
+        {ok ? 'Same words, new pictures. Tap it again to see more. With just one picture, you swipe it instead.' : 'Tap the purple button'}
+      </Callout>
+      <AltCtx.Provider value={() => v}>
+        <div className={`tpick${ok ? '' : ' tswp'}`}>
+          <PickCard
+            target="waso"
+            opts={['waso', 'tomo', 'suno', 'telo']}
+            fb={null}
+            swap={
               <button
                 className="swp"
                 aria-label="swap pictures"
@@ -203,23 +210,11 @@ export function SwapStep({ done, ok }: { done: Done; ok: boolean }) {
               >
                 <Icon n="swap" />
               </button>
-            </Glow>
-          </div>
+            }
+            onPick={() => undefined}
+          />
         </div>
-        <AltCtx.Provider value={() => v}>
-          <div className="tgrid">
-            {ks.map((k) => (
-              <div key={k} className="opt">
-                <Pic k={k} />
-              </div>
-            ))}
-          </div>
-        </AltCtx.Provider>
-      </div>
-      <Callout ok={ok}>
-        {ok ? 'Same words, new pictures. Tap it again to see more.' : 'Tap the purple button'}
-      </Callout>
-      <p className="tsub">When a question shows just one picture, swipe it instead, like the card in the last step.</p>
+      </AltCtx.Provider>
     </>
   );
 }
@@ -284,9 +279,20 @@ function TypeStep({ done, ok }: { done: Done; ok: boolean }) {
         <AnswerRow can={!!v.trim()} onIdk={() => setFb('idk')} submit />
       </form>
       {fb === null && !ok && <Callout>{v ? 'Now tap the yellow check button' : 'Tap the box and type suno'}</Callout>}
-      {fb === 'idk' && <div className="tfb">In typing questions, ? gives you a letter. More on that soon. Now type suno and check.</div>}
-      {fb === true && <div className="tfb ok">✓ Right! You'll hear the word too.</div>}
-      {fb === false && <div className="tfb no">Not quite: type suno. A wrong answer turns the bottom red and shows the right one.</div>}
+      {fb === 'idk' && <Callout>In typing questions, ? gives you a letter. More on that soon. Now type suno and check.</Callout>}
+      {/* The real answer panels (QA, 2026-12-18: a red box described the coral panel instead of showing it). */}
+      {fb === false && (
+        <>
+          <Sheet st={{ t: 'type', k: 'suno' } as unknown as LessonStep} demo={{ f: { ok: false, txt: 'suno', v }, onGo: () => setFb(null) }} />
+          <Callout ok={false}>This is what a wrong answer looks like: the right word, and yours crossed out. Now type suno.</Callout>
+        </>
+      )}
+      {fb === true && (
+        <>
+          <Sheet st={{ t: 'type', k: 'suno' } as unknown as LessonStep} demo={{ f: { ok: true, txt: 'suno', v: 'suno' } }} />
+          <Callout ok>Right! You'll hear the word too.</Callout>
+        </>
+      )}
     </>
   );
 }
@@ -348,12 +354,13 @@ export function LetterStep({ done, ok }: { done: Done; ok: boolean }) {
         <AnswerRow can={!!v.trim()} onIdk={letter} submit />
       </form>
       {hint && <Callout>{hint}</Callout>}
-      {(ok || fb === true) && (
-        <div className="tfb ok">
-          kili! A hint means you didn't quite know it, so it counts as a miss and the word comes back later for more practice.
-        </div>
+      {/* A hinted answer is a miss, so it gets the coral panel, as in a lesson (QA, 2026-12-18: it was green here). */}
+      {(ok || fb !== null) && (
+        <Sheet st={{ t: 'type', k: A } as unknown as LessonStep} demo={{ f: { ok: fb === false ? false : null, txt: A, v: fb === false ? v : '' } }} />
       )}
-      {fb === false && <div className="tfb no">Not quite: the word is kili.</div>}
+      {(ok || fb === true) && (
+        <Callout ok={false}>A hint means you didn't quite know it, so it counts as a miss: the panel is coral, and kili comes back later for more practice.</Callout>
+      )}
     </>
   );
 }

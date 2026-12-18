@@ -330,3 +330,7 @@ aside,aside.open{display:none}aside.open .x{display:grid;position:sticky;top:0;m
 .unit.pend{display:flex;flex-direction:column;align-items:center;gap:14px;padding:18px 0 8px}
 .pendc{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%;max-width:340px;padding:16px;border-radius:22px;background:var(--card);color:var(--ink)}
 .pendc>.pic{width:72px;height:72px}.pendc .btn{width:100%}
+/* A locked lesson's ? is quieter than an open one's (QA, 2026-12-18). */
+.qb.lk{background:#e6deef;color:#4a3a5c;box-shadow:0 3px 0 #cfc3dd}
+/* The tour's swap step: the real swap button glows until it's tapped. */
+.tswp .swp{animation:tglow 1.4s ease-in-out infinite}

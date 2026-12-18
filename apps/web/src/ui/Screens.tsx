@@ -1,4 +1,4 @@
-import { ALL_WORDS, PATH_UNITS, PICTURED, UNITS, UNLOCK_STARS, currentLesson, barPercent, canReview, lesson, mastered } from '@toki/core';
+import { ALL_WORDS, PATH_UNITS, PICTURED, UNITS, UNLOCK_STARS, currentLesson, barPercent, canReview, isLocked, lesson, mastered } from '@toki/core';
 import { Pic, Ppk, RawSvg, Scene, Svg100, Vg, Hsvg } from '../art/Art';
 import { BRAIN, D, TPB, VAR, WAVE } from '../art/pictures';
 import { Bl, Icon, Lbl, PinB, Spk, Stars, SysIcon, Tp } from './common';
@@ -106,7 +106,7 @@ export function PlaceResults() {
 
 /** The words a lesson teaches (the ? button on the path). */
 export function Overview() {
-  const { ctl, act } = useApp();
+  const { ctl, p, act } = useApp();
   const L = lesson(ctl.ov!);
   const ws = [...(L.w || L.n || []), ...(L.p ? [L.p] : [])];
   return (
@@ -146,6 +146,14 @@ export function Overview() {
           </div>
         ))}
       </div>
+      {/* A way on from here (QA, 2026-12-18: the overview was a dead end): start the lesson, if it's open. */}
+      {!isLocked(L.id, p) && (
+        <div className="act">
+          <button className="btn" aria-label="open" onClick={() => act({ type: 'les', id: L.id })}>
+            <Bl i="play" t="o open!" />
+          </button>
+        </div>
+      )}
     </>
   );
 }

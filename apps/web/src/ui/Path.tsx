@@ -346,7 +346,7 @@ export function PathScreen() {
                       <div className="nwi">
                         <Node id={id} skip={id === skipTo} />
                         {!lesson(id).chk && !lesson(id).mix && (
-                          <button className="qb" aria-label="seme" onClick={() => act({ type: 'ov', id })}>
+                          <button className={`qb${isLocked(id, p) ? ' lk' : ''}`} aria-label="seme" onClick={() => act({ type: 'ov', id })}>
                             ?
                           </button>
                         )}

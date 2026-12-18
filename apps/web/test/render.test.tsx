@@ -320,10 +320,15 @@ describe('app screens render', () => {
       expect(pic()).not.toBe(before);
     });
 
-    it("the tour's swap step: tapping the purple button changes the pictures and completes it", () => {
+    it("the tour's swap step: tapping the purple button changes the pictures and completes it", async () => {
       let done = 0;
-      render(<SwapStep done={() => done++} ok={false} />);
-      const pics = () => [...document.querySelectorAll('.tgrid .pic')].map((e) => e.innerHTML);
+      const ctl = new Controller(await ProgressStore.open(new MemoryStorage()), seeded(1));
+      render(
+        <AppContext.Provider value={ctl}>
+          <SwapStep done={() => done++} ok={false} />
+        </AppContext.Provider>,
+      );
+      const pics = () => [...document.querySelectorAll('.opts .opt .pic')].map((e) => e.innerHTML);
       const before = pics();
       expect(before[0]).toBe(body('waso'));
       fireEvent.click(screen.getByLabelText('swap pictures'));
@@ -873,7 +878,7 @@ describe('every hands-on tour step uses the real lesson parts', () => {
     'Marking a hard word': '.sheet .pin',
     'Building a sentence': '.tile',
     'Seeing the other pictures': '.pbr',
-    'Different pictures': '.swp',
+    'Different pictures': '.prompt + .big .swp',
   };
   const tasks = STEPS.filter((s) => s.task);
   it('every task step is listed here, so a new one gets checked', () => {
@@ -887,6 +892,23 @@ describe('every hands-on tour step uses the real lesson parts', () => {
       expect(document.querySelector(sel)).toBeTruthy();
     });
   }
+  // QA, 2026-12-18: the letter step showed a hinted answer green, but in lessons a hint is a miss (coral).
+  it('a hinted answer in the letter step gets the coral panel, as in lessons', async () => {
+    const ctl = new Controller(await ProgressStore.open(new MemoryStorage()), seeded(1));
+    const st = STEPS.find((s) => s.h === 'One letter at a time')!;
+    render(<AppContext.Provider value={ctl}>{st.task!(() => undefined, true)}</AppContext.Provider>);
+    expect(document.querySelector('.sheet.no')).toBeTruthy();
+    expect(document.querySelector('.sheet.ok')).toBeNull();
+  });
+  // QA, 2026-12-18: a red box described the wrong-answer panel instead of showing it.
+  it('a wrong typed answer shows the real coral panel', async () => {
+    const ctl = new Controller(await ProgressStore.open(new MemoryStorage()), seeded(1));
+    const st = STEPS.find((s) => s.h === 'Typing an answer')!;
+    render(<AppContext.Provider value={ctl}>{st.task!(() => undefined, false)}</AppContext.Provider>);
+    fireEvent.change(screen.getByLabelText('practice answer'), { target: { value: 'sunu' } });
+    fireEvent.submit(document.querySelector('form.tf')!);
+    expect(document.querySelector('.sheet.no s')?.textContent).toBe('sunu');
+  });
   it('a right answer shows the real green answer panel', async () => {
     const ctl = new Controller(await ProgressStore.open(new MemoryStorage()), seeded(1));
     const st = STEPS.find((s) => s.h === 'Choosing a picture')!;
