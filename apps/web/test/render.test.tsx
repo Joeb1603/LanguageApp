@@ -3,7 +3,7 @@ import { act as ract, cleanup, fireEvent, render, screen } from '@testing-librar
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { PATH_UNITS, STARTER_UNIT, seeded } from '@toki/core';
 import { App } from '../src/App';
-import { SwapStep, TilesStep } from '../src/ui/Tour';
+import { BrowseStep, SwapStep, TilesStep } from '../src/ui/Tour';
 import { ALT } from '../src/art/alts';
 import { D } from '../src/art/pictures';
 import { say } from '../src/speech';
@@ -12,6 +12,7 @@ vi.mock('../src/speech', async (orig) => ({ ...(await orig<typeof import('../src
 import { Controller } from '../src/controller';
 import { MemoryStorage } from '../src/storage/memory';
 import { ProgressStore } from '../src/store';
+import { AppContext } from '../src/ui/context';
 
 beforeAll(() => {
   window.matchMedia ||= ((q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} })) as never;
@@ -302,6 +303,18 @@ describe('app screens render', () => {
       expect(seen.has('other')).toBe(true);
     });
 
+    // Joe, 2026-12-18: the tour mentioned swiping between pictures without letting you try it.
+    it("the tour's browse step uses the real picture browser, and moving it completes the step", () => {
+      let done = 0;
+      render(<BrowseStep done={() => done++} ok={false} />);
+      const pic = () => document.querySelector('.pbr .pic')!.innerHTML;
+      const before = pic();
+      expect(document.querySelectorAll('.pbr .pbd i').length).toBeGreaterThan(1);
+      fireEvent.click(screen.getByLabelText('sitelen kama'));
+      expect(done).toBe(1);
+      expect(pic()).not.toBe(before);
+    });
+
     it("the tour's swap step: tapping the purple button changes the pictures and completes it", () => {
       let done = 0;
       render(<SwapStep done={() => done++} ok={false} />);
@@ -350,8 +363,14 @@ describe('app screens render', () => {
     const next = () => screen.getByRole('button', { name: /Next|Try it first|Start learning/ });
     fireEvent.click(next()); // welcome
     fireEvent.click(next()); // what toki pona is
+    // Joe, 2026-12-18: then how the app works: pictures, no translations, with suno as the example.
+    expect(document.body.textContent).toContain('no translations');
+    fireEvent.click(next()); // how this app works
     expect((next() as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByTestId('tour-hint')).toBeNull();
     fireEvent.click(screen.getByLabelText('hint word'));
+    // Joe, 2026-12-18: tapping shows the real hint card (picture above the word), not just text.
+    expect(screen.getByTestId('tour-hint').querySelector('.hv svg')).toBeTruthy();
     expect((next() as HTMLButtonElement).disabled).toBe(false);
     // Skipping on a first run still asks where to start (code review): it jumps to the last step.
     fireEvent.click(screen.getByText('Skip tour'));
@@ -513,11 +532,19 @@ describe('path header', () => {
 
 // Joe, 2026-12-18: "tap the tick" meant nothing with no tick on screen, and two hints overlapped.
 describe('tour sentence step', () => {
-  it('shows the real tick, which checks the sentence, with one hint at a time', () => {
+  it('shows the real lesson check button, which checks the sentence, with one hint at a time', async () => {
     let done = 0;
-    const { rerender } = render(<TilesStep done={() => done++} ok={false} />);
+    const ctl = new Controller(await ProgressStore.open(new MemoryStorage()), seeded(1));
+    const wrap = (ok: boolean) => (
+      <AppContext.Provider value={ctl}>
+        <TilesStep done={() => done++} ok={ok} />
+      </AppContext.Provider>
+    );
+    const { rerender } = render(wrap(false));
     const tile = (w: string) => [...document.querySelectorAll('.tiles .tile')].find((b) => b.textContent === w)!;
-    const tick = () => screen.getByLabelText('check') as HTMLButtonElement;
+    // The same ? + check row as under a lesson question (Joe: no lookalike tick).
+    const tick = () => document.querySelector('.act.tact .row .btn:not(.q)') as HTMLButtonElement;
+    expect(document.querySelector('.act.tact .row .btn.q')).toBeTruthy();
     expect(tick().disabled).toBe(true);
     expect(document.querySelectorAll('.tcall')).toHaveLength(1);
     fireEvent.click(tile('jan'));
@@ -528,7 +555,7 @@ describe('tour sentence step', () => {
     expect(document.querySelectorAll('.tcall')).toHaveLength(1);
     fireEvent.click(tick());
     expect(done).toBe(1);
-    rerender(<TilesStep done={() => done++} ok />);
+    rerender(wrap(true));
     expect(document.querySelectorAll('.tcall')).toHaveLength(1);
   });
 });

@@ -142,6 +142,20 @@ function Sheet({ st }: { st: Step }) {
   );
 }
 
+/** The ? and check buttons under a question. The tour uses this too, so its demos look like lessons. */
+export function AnswerRow({ can, onIdk, onCheck, submit }: { can: boolean; onIdk: () => void; onCheck?: () => void; submit?: boolean }) {
+  return (
+    <div className="row">
+      <button type="button" className="btn gh q" aria-label="mi sona ala" onClick={onIdk}>
+        ?
+      </button>
+      <button className="btn" type={submit ? 'submit' : 'button'} id={submit ? 'sub' : undefined} disabled={!can} onClick={onCheck}>
+        <Bl i="chk" t="o lukin" />
+      </button>
+    </div>
+  );
+}
+
 function TypeFoot({ hide, typed, setTyped }: { hide: Set<string> | null; typed: string; setTyped: (v: string) => void }) {
   const { act } = useApp();
   return (
@@ -168,14 +182,7 @@ function TypeFoot({ hide, typed, setTyped }: { hide: Set<string> | null; typed: 
           aria-label="sitelen"
         />
       </label>
-      <div className="row">
-        <button type="button" className="btn gh q" aria-label="mi sona ala" onClick={() => act({ type: 'answer', kind: 'idk' })}>
-          ?
-        </button>
-        <button className="btn" type="submit" id="sub" disabled={!norm(typed)}>
-          <Bl i="chk" t="o lukin" />
-        </button>
-      </div>
+      <AnswerRow can={!!norm(typed)} onIdk={() => act({ type: 'answer', kind: 'idk' })} submit />
     </form>
   );
 }
@@ -405,14 +412,7 @@ export function Lesson() {
       );
       f = (
         <div className="act">
-          <div className="row">
-            <button type="button" className="btn gh q" aria-label="mi sona ala" onClick={() => act({ type: 'answer', kind: 'idk' })}>
-              ?
-            </button>
-            <button className="btn" disabled={!r.arr.length} onClick={() => act({ type: 'answer', kind: 'chk' })}>
-              <Bl i="chk" t="o lukin" />
-            </button>
-          </div>
+          <AnswerRow can={!!r.arr.length} onIdk={() => act({ type: 'answer', kind: 'idk' })} onCheck={() => act({ type: 'answer', kind: 'chk' })} />
         </div>
       );
       break;

@@ -39,3 +39,6 @@ Read this first. It records how work lands here and the lessons from every bug J
 15. **Changing a flow means changing the tour's description of it.** The tour still described the old "do you know some?" toki pona question after the English first question replaced it. Search Tour.tsx for the feature when it changes.
 16. **No English after the tour.** The English start question first lived on its own screen after the tour. Anything English belongs inside the tour.
 17. **Don't describe a control that isn't on screen.** "Tap the tick" in the sentence step had no tick to see. Show the real control and have the learner use it, and show one hint bubble at a time.
+18. **The tour shows the real thing, not a description of it.** The hint step only said "the hint shows a picture" underneath. Show the real control or card, as it looks in lessons, in the place it appears.
+19. **Tour demos reuse the real lesson components, never lookalikes.** A made-up tick in the sentence step didn't match the lesson's yellow check button. Share the component (`AnswerRow` in Lesson.tsx) instead of drawing a copy.
+20. **If the tour mentions an action, let the learner do it.** It said you could swipe between pictures without a way to try. Every gesture or control the tour names gets a hands-on step.

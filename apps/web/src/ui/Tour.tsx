@@ -7,10 +7,11 @@
  */
 import { useEffect, useState, type ReactNode } from 'react';
 import { ph } from '@toki/core';
-import { AltCtx, Pic, Svg100, Vg } from '../art/Art';
+import { AltCtx, Pic, PicBrowser, Svg100, Vg } from '../art/Art';
 import { D } from '../art/pictures';
 import { canSpeak, say } from '../speech';
 import { Icon, Stars, SysIcon } from './common';
+import { AnswerRow } from './Lesson';
 import { useApp } from './context';
 
 type Done = () => void;
@@ -38,19 +39,23 @@ function WordStep({ done, ok }: { done: Done; ok: boolean }) {
     <>
       <p>In lessons, words with dots under them have a hint.</p>
       <div className="tdemo col">
+        {/* The hint card as it looks in lessons, popping up above the word (Joe, 2026-12-18).
+            Its space is kept, so the word doesn't jump when it appears. */}
+        <div className={`pop tpop${ok ? '' : ' hide'}`} data-testid={ok ? 'tour-hint' : undefined} aria-hidden={!ok}>
+          <div className="hv">
+            <Pic k="suno" />
+          </div>
+          <span className="w">
+            <b>suno</b>
+            <i>{ph('suno')}</i>
+          </span>
+        </div>
         <Glow on={!ok}>
           <button className="tword" aria-label="hint word" onClick={done}>
             <Word w="suno" />
           </button>
         </Glow>
-        {ok ? (
-          <div className="ttip">
-            <Pic k="suno" />
-            <span>The hint shows a picture of the word.</span>
-          </div>
-        ) : (
-          <Callout>Tap the word</Callout>
-        )}
+        <Callout ok={ok}>{ok ? 'A hint shows a picture of the word. In lessons it closes by itself.' : 'Tap the word'}</Callout>
       </div>
     </>
   );
@@ -204,6 +209,24 @@ export function SwapStep({ done, ok }: { done: Done; ok: boolean }) {
   );
 }
 
+/** The real picture browser from a new word's card: swipe, or tap the arrow, to see its other pictures. */
+export function BrowseStep({ done, ok }: { done: Done; ok: boolean }) {
+  return (
+    <>
+      <p>When you meet a new word, its card lets you look through all its pictures. Try it with <b>waso</b>.</p>
+      <div className="tbox tbrowse">
+        <div className={`card tpb${ok ? '' : ' tarr'}`}>
+          <PicBrowser k="waso" onMove={done} />
+        </div>
+        <span className="tword static">
+          <Word w="waso" dots={false} />
+        </span>
+      </div>
+      <Callout ok={ok}>{ok ? 'Keep going to see them all. The dots show how many there are.' : 'Swipe the picture sideways, or tap the arrow on its right'}</Callout>
+    </>
+  );
+}
+
 function TypeStep({ done, ok }: { done: Done; ok: boolean }) {
   const [v, setV] = useState('');
   const [fb, setFb] = useState<null | boolean>(null);
@@ -218,35 +241,35 @@ function TypeStep({ done, ok }: { done: Done; ok: boolean }) {
       <div className="tpics small">
         <Pic k="suno" />
       </div>
+      {/* The real typing box and buttons from a lesson. */}
       <form
-        className="tform"
+        className={`act tf tact${!ok && v ? ' tglowchk' : ''}`}
         onSubmit={(e) => {
           e.preventDefault();
           check();
         }}
       >
         <Glow on={!ok && !v}>
-          <input
-            className="tin"
-            value={v}
-            onChange={(e) => {
-              setV(e.target.value);
-              setFb(null);
-            }}
-            placeholder="tap here"
-            aria-label="practice answer"
-            autoCapitalize="off"
-            autoCorrect="off"
-            spellCheck={false}
-          />
+          <label className="inw">
+            <Icon n="pen" />
+            <input
+              className="in"
+              value={v}
+              onChange={(e) => {
+                setV(e.target.value);
+                setFb(null);
+              }}
+              placeholder="tap here"
+              aria-label="practice answer"
+              autoCapitalize="off"
+              autoCorrect="off"
+              spellCheck={false}
+            />
+          </label>
         </Glow>
-        <Glow on={!ok && !!v}>
-          <button className="btn tchk" type="submit" disabled={!v.trim()} aria-label="check">
-            <Icon n="chk" />
-          </button>
-        </Glow>
+        <AnswerRow can={!!v.trim()} onIdk={() => setFb(null)} submit />
       </form>
-      {fb === null && !ok && <Callout>{v ? 'Now tap the tick to check' : 'Tap the box and type suno'}</Callout>}
+      {fb === null && !ok && <Callout>{v ? 'Now tap the yellow check button' : 'Tap the box and type suno'}</Callout>}
       {fb === true && <div className="tfb ok">✓ Right! You'll hear the word too.</div>}
       {fb === false && <div className="tfb no">Not quite: type suno. A wrong answer turns the bottom red and shows the right one.</div>}
     </>
@@ -288,7 +311,7 @@ export function TilesStep({ done, ok }: { done: Done; ok: boolean }) {
   if (!ok && fb === null) {
     if (!arr.length) hint = 'Tap jan first';
     else if (!full) hint = `Now tap ${words[arr.length]}`;
-    else hint = 'Now tap the tick to check';
+    else hint = 'Now tap the yellow check button';
   }
   return (
     <>
@@ -313,15 +336,14 @@ export function TilesStep({ done, ok }: { done: Done; ok: boolean }) {
         )}
       </div>
       {hint && !full && <Callout>{hint}</Callout>}
+      {/* The real buttons from under a lesson question. */}
+      <div className={`act tact${!ok && full ? ' tglowchk' : ''}`}>
+        <AnswerRow can={full} onIdk={() => setFb(null)} onCheck={check} />
+      </div>
       <div className="tdemo col">
-        <Glow on={!ok && full}>
-          <button className="btn tchk" disabled={!full} aria-label="check" onClick={check}>
-            <Icon n="chk" />
-          </button>
-        </Glow>
         {hint && full && <Callout>{hint}</Callout>}
         {fb === false && <Callout ok={false}>Wrong order: tap a block above to take it back.</Callout>}
-        {ok && fb && <Callout ok>Right! The tick checks your answer, like typing.</Callout>}
+        {ok && fb && <Callout ok>Right! The same check button is under every question.</Callout>}
       </div>
     </>
   );
@@ -489,10 +511,10 @@ const STEPS: Step[] = [
     body: (
       <>
         <div className="tpics">
-          <Pic k="suno" />
+          <Pic k="pona" />
         </div>
-        <p>You'll learn toki pona only in toki pona. There are no translations, just pictures.</p>
-        <p>This short tour shows you how everything works. It's the only English in the app.</p>
+        <p>You'll learn toki pona in toki pona.</p>
+        <p>This short tour, in English, shows you how everything works.</p>
       </>
     ),
   },
@@ -526,6 +548,28 @@ const STEPS: Step[] = [
             languages to start speaking.
           </p>
         </details>
+      </>
+    ),
+  },
+  {
+    h: 'How this app works',
+    body: (
+      <>
+        <p>
+          There are <b>no translations</b> here. Instead, every word comes with a <b>picture</b>, so you learn what it means by
+          seeing it, the way a child does.
+        </p>
+        <div className="tbox">
+          <div className="tboxh">How you'll meet a word</div>
+          <div className="tmeet">
+            <Pic k="suno" />
+            <span className="tword static">
+              <Word w="suno" />
+            </span>
+          </div>
+        </div>
+        <p>The picture shows the idea. Under it is the word, and under that, grey, is how to say it.</p>
+        <p className="tsub">This tour is the only English in the app. The next steps show you how lessons work.</p>
       </>
     ),
   },
@@ -596,11 +640,12 @@ const STEPS: Step[] = [
         </div>
         <p>
           So the pictures for a word will change. Look for the idea, not one drawing. You meet each word with one picture first,
-          and its first card lets you swipe through the others.
+          then see the others.
         </p>
       </>
     ),
   },
+  { h: 'Seeing the other pictures', task: (d, ok) => <BrowseStep done={d} ok={ok} /> },
   { h: 'Different pictures', task: (d, ok) => <SwapStep done={d} ok={ok} /> },
   {
     h: 'One word, several meanings',
