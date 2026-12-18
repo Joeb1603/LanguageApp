@@ -10,6 +10,19 @@ Read this first. It records how work lands here and the lessons from every bug J
 - **When a feature or word is added or changed, check everywhere else it must show up, and update it in the same change:** the tour (`ui/Tour.tsx`), the interface-word lessons and their examples, hint cards and lesson overviews, button labels (`labelLearned`), the stats screens, ROADMAP.md and this file.
 - Every bug Joe reports gets **a regression test** (named or commented with the bug) and **an entry below**. Read the list before changing the area it covers.
 
+## Before a PR (run through it every time)
+
+Joe found the same kinds of mistakes again and again on 2026-12-18. Each line below has a test or tool behind it:
+
+1. **Real parts, not lookalikes.** A tour demo or example uses the real lesson component (`AnswerRow`, `Sheet`, `TypeCard`, `HintCard`, `PicBrowser`, `PinRow`) and the word's real picture. Test: "every hands-on tour step uses the real lesson parts" (a new task step must be added to its list).
+2. **Show, don't describe.** If a step says "in lessons X happens", show X. If it names a control, put it on screen and let the learner use it. Name exactly what to tap ("tap moku"), never "a word" or "it".
+3. **Readable in light and dark.** Anything with a light or coloured background sets its own text colour. Test: `contrast.test.ts` (stylesheet). Tool: `__audit()` (live page).
+4. **Fits on a phone.** Check every changed screen and tour step at 375 × 812 in the browser pane and run `__audit()` in the page (dev builds only): it lists low-contrast text and tour bubbles hidden behind the bottom buttons. The tour scrolls its newest bubble into view; keep demos short enough that the instruction is visible on arrival.
+5. **No English outside the tour; no interface toki pona before it's learned** (`Lbl`, not `Tp`). Tests: "icon-first lesson text", the start-question tests.
+6. **Don't hide a feature by accident.** A button or screen shown "once X is known" must still appear when a learner reaches it some other way (starter unit, placement). Tests: "path after the starter unit", "starter test result".
+7. **Check the code you think you're checking.** The Vite dev server on Windows can miss file changes. Before a browser check, confirm the page serves your edit (`fetch('/src/ui/Tour.tsx?t=' + Date.now())` and look for it); restart the server if not.
+8. **Every bug Joe reports:** a regression test, a pitfall below, and this list if it's a new kind.
+
 ## Product rules
 
 - Lessons are toki pona only. The exceptions are the English tour (`ui/Tour.tsx`, shown once, reopened from settings), and settings. **No English outside the tour.** The "Have you learned any toki pona before?" question is the tour's last step on a first run (`ctl.tourFirstRun`): no goes straight to the first lesson, yes to the toki pona question and placement. Outside the tour, toki! goes to the toki pona question. Nothing translates a word, except the tour's examples that Joe approved: open (open / start / first), soweli (animals in general) and waso (a bird).
@@ -50,4 +63,9 @@ Read this first. It records how work lands here and the lessons from every bug J
 24. **Never `scrollIntoView` inside the app frame.** It also scrolls `#app` (overflow hidden), which pushed the path's top bar (stats, settings, TOH-kee) out of sight with no way back. Scroll the screen's own `.body` instead.
 25. **Unlock features by progress, not by known labels.** The practice buttons waited for `canReview` (their words known), so after the starter unit they never appeared. Show them once the full path opens, icon-only (`Lbl`).
 26. **Half-finished onboarding must not leave a half state.** Someone who had seen the tour but never answered its question reopened on the old welcome page, and its button jumped to the tour's last page. Opening the app keys off `p.started` only (not "tour seen"), and nothing from getting started is saved until it's finished.
+27. **"In lessons the bottom turns green" isn't showing it.** The picture step described the answer panel; it now shows the real one (`Sheet` with `demo`).
+28. **Vague instructions.** "Tap a block to take it back" didn't say which. Name the word.
+29. **A demo that pushes its instruction off screen.** The hint word sat at the bottom, so its hint card and bubble were squeezed under the bottom buttons. The word now starts high and slides down as the card opens.
+30. **Contrast again** (Home Screen chips: white on pale blue). The stylesheet test now fails on any light background that inherits the page's ink.
+31. **A lone picture standing in for a lesson screen** (kili as a single apple). Use `TypeCard` and the word's real picture.
 

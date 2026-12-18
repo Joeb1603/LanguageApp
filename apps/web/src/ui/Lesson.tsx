@@ -66,10 +66,13 @@ export function PinRow({ st, demo }: { st: Step; demo?: DemoPin }) {
   );
 }
 
-/** Feedback after an answer: right, wrong (with a comparison), or the answer after "?". */
-function Sheet({ st }: { st: Step }) {
+/**
+ * Feedback after an answer: right, wrong (with a comparison), or the answer after "?".
+ * The tour shows it too, with a demo answer (`demo`): then it sits in place, and its 🎯 and → are the tour's.
+ */
+export function Sheet({ st, demo }: { st: Step; demo?: { f: { ok: boolean | null; txt: string; v: string }; pin?: DemoPin; onGo?: () => void } }) {
   const { p, run, act } = useApp();
-  const f = run!.fb!;
+  const f = demo ? demo.f : run!.fb!;
   const h = f.ok === true ? 'pona!' : f.ok === false ? 'ala!' : 'ni li:';
   let cmp: React.ReactNode = null;
   if (f.ok === false && f.v) {
@@ -112,7 +115,7 @@ function Sheet({ st }: { st: Step }) {
       );
   }
   return (
-    <div className={`sheet ${f.ok === true ? 'ok' : f.ok === false ? 'no' : 'q'}`}>
+    <div className={`sheet ${f.ok === true ? 'ok' : f.ok === false ? 'no' : 'q'}${demo ? ' tsheet' : ''}`}>
       <h3>
         <Icon n={f.ok === true ? 'yes' : f.ok === false ? 'no' : 'bulb'} />
         <Lbl t={h} />
@@ -120,7 +123,8 @@ function Sheet({ st }: { st: Step }) {
       {/* Joe, 2026-12-18: say the right answer again when you get it right too, with its hint and sound line. */}
       {f.ok === true && f.txt && (
         <div className="ans okw">
-          <Tp t={f.txt} />
+          {/* In a tour demo the word opens no hint: the global hint card would save a real 🎯. */}
+          <Tp t={f.txt} nh={!!demo} />
           <Spk t={f.txt} />
         </div>
       )}
@@ -134,11 +138,30 @@ function Sheet({ st }: { st: Step }) {
             {p.phon && <i>{ph(f.txt)}</i>}
           </div>
         ))}
-      <PinRow st={st} />
-      <button className="btn" onClick={() => act({ type: 'go' })} autoFocus>
+      <PinRow st={st} demo={demo?.pin} />
+      <button className="btn" onClick={() => (demo ? demo.onGo?.() : act({ type: 'go' }))} autoFocus={!demo}>
         <Bl i="arrow" t="tawa" />
       </button>
     </div>
+  );
+}
+
+const TypePrompt = () => (
+  <p className="prompt">
+    <Icon n="pen" />
+    <Lbl t="o pana e nimi" />
+  </p>
+);
+
+/** A typing question with one picture: its instruction and picture card. The tour shows it too. */
+export function TypeCard({ k, start = 0 }: { k: string; start?: number }) {
+  return (
+    <>
+      <TypePrompt />
+      <div className="card tc pbq">
+        <PicBrowser k={k} start={start} />
+      </div>
+    </>
   );
 }
 
@@ -381,21 +404,18 @@ export function Lesson() {
               <Lbl t="o lukin sin" />
             </span>
           )}
-          <p className="prompt">
-            <Icon n="pen" />
-            <Lbl t="o pana e nimi" />
-          </p>
           {/* One picture: browse that word's pictures, like an intro or hint card (Joe, 2026-12-18).
               A scene of several keeps the swap button. */}
           {st.sc.length === 1 && hasAlts(st.sc[0].k) ? (
-            <div className="card tc pbq">
-              <PicBrowser k={st.sc[0].k} start={alt ? alt(st.sc[0].k) : 0} />
-            </div>
+            <TypeCard k={st.sc[0].k} start={alt ? alt(st.sc[0].k) : 0} />
           ) : (
+            <>
+            <TypePrompt />
             <div className="card tc swc">
               <Scene items={st.sc} />
               {swap}
             </div>
+            </>
           )}
           <SentQ q={st} typed={typed} />
           {!FB && <TypeFoot hide={hide} typed={typed} setTyped={setTyped} />}
