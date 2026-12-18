@@ -93,8 +93,9 @@ export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number): { le
     if (L.mix && L.mix >= 2) {
       // Straight to typing, like shuffle. Only words the learner is really shaky on get a
       // picture question first, as a warm-up.
-      // (The path's review of faded words keeps a picture warm-up for every word not mastered.)
-      const warm = L.mix === 3 ? (k: string) => !mast(k) : (k: string) => veryWeak(p.words[k], now);
+      // (The path's reviews, recaps and learn rounds give a picture warm-up to every word not mastered.)
+      // Recaps and learn rounds (4, 5) too: all typing felt like a test (QA, 2026-12-18).
+      const warm = L.mix >= 3 ? (k: string) => !mast(k) : (k: string) => veryWeak(p.words[k], now);
       sh(ws.filter(warm)).slice(0, 5).forEach((k) => st.push(PK(k)));
       sh(ws).forEach((k) => st.push(TY(k)));
       return { lesson: L, steps: st };

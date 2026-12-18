@@ -11,7 +11,7 @@ import { AltCtx, Pic, PicBrowser, Svg100, Vg } from '../art/Art';
 import { D } from '../art/pictures';
 import { canSpeak, say } from '../speech';
 import { Icon, Stars, SysIcon } from './common';
-import { AnswerRow, PickCard, Sheet, TypeCard } from './Lesson';
+import { AnswerRow, BuildTiles, PickCard, Sheet, TypeCard } from './Lesson';
 import { HintCard } from './HintPop';
 import { useApp } from './context';
 
@@ -22,7 +22,8 @@ const Glow = ({ on, children }: { on: boolean; children: ReactNode }) => <span c
 
 /** A speech bubble with an arrow pointing at what it's about: up (it's above) or down (below). */
 export const Callout = ({ dir = 'up', ok, children }: { dir?: 'up' | 'down'; ok?: boolean; children: ReactNode }) => (
-  <div className={`tcall ${dir}${ok ? ' ok' : ''}`} role="note">
+  // ok: green; ok={false}: coral, a wrong answer (QA, 2026-12-18: wrong tips were the same yellow as instructions); unset: yellow.
+  <div className={`tcall ${dir}${ok ? ' ok' : ok === false ? ' no' : ''}`} role="note">
     {children}
   </div>
 );
@@ -101,7 +102,13 @@ function SoundStep({ done, ok }: { done: Done; ok: boolean }) {
         </div>
       </div>
       {ok && <Callout ok>Heard nothing? Turn your volume up.</Callout>}
-      <p className="tsub">The speaker at the top of a lesson turns all sound on and off.</p>
+      <p className="tsub">
+        The speaker{' '}
+        <span className="tinl" aria-hidden="true">
+          <SysIcon n="spk" />
+        </span>{' '}
+        at the top of a lesson turns all sound on and off.
+      </p>
     </>
   );
 }
@@ -130,8 +137,10 @@ function SayLineStep({ done, ok }: { done: Done; ok: boolean }) {
             <s />
           </button>
         </Glow>
-        <Callout ok={ok}>{ok ? 'Tap again to bring the line back.' : 'This switch is at the top of the path. Tap it.'}</Callout>
+        {!ok && <Callout>This switch is at the top of the path. Tap it.</Callout>}
       </div>
+      {/* One bubble at a time (QA, 2026-12-18: this tip and "Now tap Next" showed together). */}
+      {ok && <p className="tsub">It hides or shows the line everywhere. Tap it again to bring the line back.</p>}
     </>
   );
 }
@@ -182,17 +191,24 @@ function PickSheet() {
 /** The purple swap button: tapping it gives every picture in a question another version. */
 export function SwapStep({ done, ok }: { done: Done; ok: boolean }) {
   const [v, setV] = useState(0);
-  const ks = ['waso', 'tomo', 'suno', 'telo'];
+  // The real pick question with its purple swap button, as in a lesson (QA, 2026-12-18: a mock-up whose word and
+  // button were cut off under the top bar, with the Next bubble over its tip).
   return (
     <>
-      <p>When a question shows several pictures and you're not sure what one shows, tap the purple button for different pictures.</p>
-      <div className="tbox">
-        <div className="tdemo tight">
-          <span className="tword static">
-            <Word w="waso" dots={false} />
-          </span>
-          <div className="tdemo col tight">
-            <Glow on={!ok}>
+      <p>
+        When a question shows several pictures and you're not sure what one shows, tap the <b>purple button</b> next to the word for
+        different pictures.
+      </p>
+      <Callout dir="down" ok={ok}>
+        {ok ? 'Same words, new pictures. Tap it again to see more. With just one picture, you swipe it instead.' : 'Tap the purple button'}
+      </Callout>
+      <AltCtx.Provider value={() => v}>
+        <div className={`tpick${ok ? '' : ' tswp'}`}>
+          <PickCard
+            target="waso"
+            opts={['waso', 'tomo', 'suno', 'telo']}
+            fb={null}
+            swap={
               <button
                 className="swp"
                 aria-label="swap pictures"
@@ -203,23 +219,11 @@ export function SwapStep({ done, ok }: { done: Done; ok: boolean }) {
               >
                 <Icon n="swap" />
               </button>
-            </Glow>
-          </div>
+            }
+            onPick={() => undefined}
+          />
         </div>
-        <AltCtx.Provider value={() => v}>
-          <div className="tgrid">
-            {ks.map((k) => (
-              <div key={k} className="opt">
-                <Pic k={k} />
-              </div>
-            ))}
-          </div>
-        </AltCtx.Provider>
-      </div>
-      <Callout ok={ok}>
-        {ok ? 'Same words, new pictures. Tap it again to see more.' : 'Tap the purple button'}
-      </Callout>
-      <p className="tsub">When a question shows just one picture, swipe it instead, like the card in the last step.</p>
+      </AltCtx.Provider>
     </>
   );
 }
@@ -243,6 +247,7 @@ export function BrowseStep({ done, ok }: { done: Done; ok: boolean }) {
 }
 
 function TypeStep({ done, ok }: { done: Done; ok: boolean }) {
+  const next = useContext(TourNext);
   const [v, setV] = useState('');
   const [fb, setFb] = useState<null | boolean | 'idk'>(null);
   const check = () => {
@@ -284,15 +289,27 @@ function TypeStep({ done, ok }: { done: Done; ok: boolean }) {
         <AnswerRow can={!!v.trim()} onIdk={() => setFb('idk')} submit />
       </form>
       {fb === null && !ok && <Callout>{v ? 'Now tap the yellow check button' : 'Tap the box and type suno'}</Callout>}
-      {fb === 'idk' && <div className="tfb">In typing questions, ? gives you a letter. More on that soon. Now type suno and check.</div>}
-      {fb === true && <div className="tfb ok">✓ Right! You'll hear the word too.</div>}
-      {fb === false && <div className="tfb no">Not quite: type suno. A wrong answer turns the bottom red and shows the right one.</div>}
+      {fb === 'idk' && <Callout>In typing questions, ? gives you a letter. More on that soon. Now type suno and check.</Callout>}
+      {/* The real answer panels (QA, 2026-12-18: a red box described the coral panel instead of showing it). */}
+      {fb === false && (
+        <>
+          <Sheet st={{ t: 'type', k: 'suno' } as unknown as LessonStep} demo={{ f: { ok: false, txt: 'suno', v }, onGo: () => setFb(null) }} />
+          <Callout ok={false}>This is what a wrong answer looks like: the right word, and yours crossed out. Now type suno.</Callout>
+        </>
+      )}
+      {fb === true && (
+        <>
+          <Sheet st={{ t: 'type', k: 'suno' } as unknown as LessonStep} demo={{ f: { ok: true, txt: 'suno', v: 'suno' }, onGo: next }} />
+          <Callout ok>Right! You'll hear the word too.</Callout>
+        </>
+      )}
     </>
   );
 }
 
 /** Letter hints: in a typing question, each ? fills in one more letter (the real lesson box and buttons). */
 export function LetterStep({ done, ok }: { done: Done; ok: boolean }) {
+  const next = useContext(TourNext);
   const A = 'kili';
   const [v, setV] = useState('');
   const [n, setN] = useState(0);
@@ -348,12 +365,16 @@ export function LetterStep({ done, ok }: { done: Done; ok: boolean }) {
         <AnswerRow can={!!v.trim()} onIdk={letter} submit />
       </form>
       {hint && <Callout>{hint}</Callout>}
-      {(ok || fb === true) && (
-        <div className="tfb ok">
-          kili! A hint means you didn't quite know it, so it counts as a miss and the word comes back later for more practice.
-        </div>
+      {/* A hinted answer is a miss, so it gets the coral panel, as in a lesson (QA, 2026-12-18: it was green here). */}
+      {(ok || fb !== null) && (
+        <Sheet
+          st={{ t: 'type', k: A } as unknown as LessonStep}
+          demo={{ f: { ok: fb === false ? false : null, txt: A, v: fb === false ? v : '' }, onGo: fb === false ? () => setFb(null) : next }}
+        />
       )}
-      {fb === false && <div className="tfb no">Not quite: the word is kili.</div>}
+      {(ok || fb === true) && (
+        <Callout ok={false}>A hint means you didn't quite know it, so it counts as a miss: the panel is coral, and kili comes back later for more practice.</Callout>
+      )}
     </>
   );
 }
@@ -371,33 +392,62 @@ export function PinStep({ done, ok }: { done: Done; ok: boolean }) {
   };
   return (
     <>
-      <p>After each answer, a panel shows the word with a 🎯 button. Struggling with a word? Tap 🎯 to mark it.</p>
+      {/* QA, 2026-12-18: the text said 🎯 but the button draws a target ring; show the real icon inline. */}
+      <p>
+        After each answer, a panel shows the word's picture with a target button{' '}
+        <span className="tinl" aria-hidden="true">
+          <Icon n="tgt" />
+        </span>{' '}
+        beside it. Struggling with a word? Tap the target to mark it.
+      </p>
       <div className={!ok ? 'tglowpin' : undefined}>
         <Sheet st={{ t: 'pick', k: 'kili' } as LessonStep} demo={{ f: { ok: true, txt: 'kili', v: 'kili' }, pin, onGo: next }} />
       </div>
       <Callout ok={ok}>
         {ok
           ? on
-            ? 'Marked! Marked words always come up in your 🧠🎯 learn rounds until you unmark them.'
-            : 'Unmarked. Tap 🎯 again to mark it.'
-          : 'Tap the 🎯 button'}
+            ? 'Marked! Marked words always come up in your purple practice rounds until you unmark them.'
+            : 'Unmarked. Tap the target again to mark it.'
+          : 'Tap the target button next to the picture'}
       </Callout>
     </>
   );
 }
 
 function IdkStep({ done, ok }: { done: Done; ok: boolean }) {
+  const next = useContext(TourNext);
+  // Its 🎯 is a demo: nothing is saved during the tour.
+  const [pinned, setPinned] = useState(false);
+  // The real pick question with its wide ? button, and the real panel it brings up (QA, 2026-12-18: a bare ?).
   return (
     <>
-      <p>Don't know an answer? That's fine, and it's useful: the app then knows what to teach you.</p>
-      <div className="tdemo col">
-        <Glow on={!ok}>
-          <button className="btn gh q tq" aria-label="I don't know" onClick={done}>
-            ?
-          </button>
-        </Glow>
-        <Callout ok={ok}>{ok ? 'The app shows you the answer, then asks again a bit later.' : "Tap ? when you don't know"}</Callout>
+      <p>
+        Don't know an answer? Tap <b>?</b>: it helps the app know what to teach you. You haven't met <b>moku</b> yet, so tap the glowing{' '}
+        <b>?</b> under the pictures.
+      </p>
+      <div className="tpick tsm">
+        <PickCard target="moku" opts={['telo', 'moku', 'waso', 'tomo']} fb={ok ? { v: '' } : null} onPick={() => undefined} />
       </div>
+      {ok ? (
+        <>
+          <Sheet
+            st={{ t: 'pick', k: 'moku' } as unknown as LessonStep}
+            demo={{ f: { ok: null, txt: 'moku', v: '' }, pin: { on: pinned, toggle: () => setPinned((x) => !x) }, onGo: next }}
+          />
+          <Callout>The panel shows the answer. It counts as a miss, so moku comes back a bit later.</Callout>
+        </>
+      ) : (
+        <>
+          {/* No bubble here: the text says what to tap, and the ? glows. A bubble pushed it under the tour's buttons. */}
+          <div className="act tact">
+            <Glow on>
+              <button className="btn gh q wide tq" aria-label="I don't know" onClick={done}>
+                ?
+              </button>
+            </Glow>
+          </div>
+        </>
+      )}
     </>
   );
 }
@@ -412,10 +462,12 @@ export function wrongHint(placed: string[], want: string[]): string {
 
 export function TilesStep({ done, ok }: { done: Done; ok: boolean }) {
   const words = ['jan', 'li', 'moku'];
+  // The blocks as shuffled in a lesson: moku jan li.
+  const tiles = ['moku', 'jan', 'li'];
   const [arr, setArr] = useState<number[]>([]);
   const [fb, setFb] = useState<null | boolean | 'idk'>(null);
   const full = arr.length === words.length;
-  const right = arr.map((j) => words[j]).join(' ') === words.join(' ');
+  const right = arr.map((j) => tiles[j]).join(' ') === words.join(' ');
   // Placing blocks only builds the answer; the tick checks it, as in a real lesson.
   const check = () => {
     setFb(right);
@@ -436,23 +488,8 @@ export function TilesStep({ done, ok }: { done: Done; ok: boolean }) {
       <p>
         Later you build sentences: tap the word blocks in order. Tap a placed block to take it back. Build: <b>jan li moku</b>
       </p>
-      <div className="tline">
-        {arr.map((i) => (
-          <button key={i} className="tile" onClick={() => edit(arr.filter((x) => x !== i))}>
-            {words[i]}
-          </button>
-        ))}
-      </div>
-      <div className="tiles">
-        {[2, 0, 1].map(
-          (i) =>
-            !arr.includes(i) && (
-              <button key={i} className={`tile${!ok && !full ? ' tpulse' : ''}`} onClick={() => edit([...arr, i])}>
-                {words[i]}
-              </button>
-            ),
-        )}
-      </div>
+      {/* The real answer line and blocks from a lesson (QA, 2026-12-18: a copy where used blocks vanished). */}
+      <BuildTiles tiles={tiles} arr={arr} pulse={!ok && !full} onTile={(i) => edit([...arr, i])} onUntile={(i) => edit(arr.filter((x) => x !== i))} />
       {hint && !full && <Callout>{hint}</Callout>}
       {/* The real buttons from under a lesson question. */}
       <div className={`act tact${!ok && full ? ' tglowchk' : ''}`}>
@@ -461,7 +498,7 @@ export function TilesStep({ done, ok }: { done: Done; ok: boolean }) {
       <div className="tdemo col">
         {hint && full && <Callout>{hint}</Callout>}
         {fb === false && (
-          <Callout ok={false}>{wrongHint(arr.map((j) => words[j]), words)}</Callout>
+          <Callout ok={false}>{wrongHint(arr.map((j) => tiles[j]), words)}</Callout>
         )}
         {fb === 'idk' && <Callout>? shows you the answer: jan li moku. Build it and check.</Callout>}
         {ok && fb && <Callout ok>Right! The same check button is under every question.</Callout>}
@@ -507,11 +544,7 @@ function PathStep({ done, ok }: { done: Done; ok: boolean }) {
   return (
     <>
       <p>
-        After the tour you'll see the path, your map of lessons. The coral circle is your next lesson.
-      </p>
-      <p>
-        The first part is kept simple: just easy words with pictures, and only that part shows on the path. Pass its test
-        and the whole path opens up. The parts after it teach the words on the buttons.
+        After the tour you'll see the path, your map of lessons. The <b>coral circle</b> is your next lesson. Tap this one.
       </p>
       <div className="tdemo col">
         <Glow on={!ok}>
@@ -521,7 +554,11 @@ function PathStep({ done, ok }: { done: Done; ok: boolean }) {
             </div>
           </button>
         </Glow>
-        <Callout ok={ok}>{ok ? 'That starts a lesson. In a lesson, the ✕ at the top left takes you back.' : 'Tap the circle'}</Callout>
+        <Callout ok={ok}>
+          {ok
+            ? 'That starts a lesson (the ✕ at its top left takes you back). The first part of the path is just easy picture words: pass its test and the rest opens up.'
+            : 'Tap the coral circle'}
+        </Callout>
       </div>
     </>
   );
@@ -612,7 +649,12 @@ function HomeScreenStep() {
           <li key={j}>{s}</li>
         ))}
       </ol>
-      <p className="tsub">Then open toki pona from your Home Screen. Your progress stays on this phone either way.</p>
+      {/* QA, 2026-12-18: this said progress carries over, but on iPhone the Home Screen app keeps its own, apart from Safari. */}
+      <p className="tsub">
+        {phone === 'iphone'
+          ? "Then open toki pona from your Home Screen and learn there. On iPhone it keeps its own progress, separate from Safari's, so it's best to add it before you start."
+          : 'Then open toki pona from your Home Screen. Your progress comes with it.'}
+      </p>
     </>
   );
 }
@@ -794,27 +836,26 @@ export const STEPS: Step[] = [
           <span className="tico strs">
             <Stars n={2} />
           </span>
-          Get at least two stars in a lesson to open the next one. Fewer mistakes, more stars.
+          Two stars open the next lesson. Fewer mistakes, more stars.
         </li>
         <li>
           <span className="tico">
             <Svg100 className="pic" body={D.flag} />
           </span>
-          The flag is a test at the end of each part. Pass it to move on, or take it early to skip ahead.
+          A test ends each part. Pass it to move on, or take it early to skip ahead.
         </li>
         <li>
           <span className="tico rv">
             <Icon n="redo" />
           </span>
-          A blue circle with this arrow is a recap of words you've already met. Each part after the first has one halfway
-          through, and another turns up if you've been away and words are fading.
+          A blue recap of words you've met. One sits halfway through each part, and one turns up when words start to fade.
         </li>
         <li>
           <span className="tico">
             <Icon n="sona" />
             <Icon n="tgt" />
           </span>
-          From the second part on, just before each test there's a purple practice of that part's words you find hardest, so you go in ready.
+          A purple practice of your hardest words, just before each test.
         </li>
         <li>
           <span className="tico">
@@ -893,7 +934,7 @@ function FirstQuestion() {
         <b>Have you learned any toki pona before?</b>
       </p>
       <div className="tans">
-        <button className="btn yes" onClick={() => act({ type: 'tourDone', then: 'ask' })}>
+        <button className="btn yes" onClick={() => act({ type: 'tourDone', then: 'test' })}>
           <b>Yes</b>
           <small>A quick check, in toki pona, finds where to start.</small>
         </button>
@@ -963,10 +1004,9 @@ export function Tour() {
             Back
           </button>
         )}
-        <div className="tdots" aria-label={`step ${i + 1} of ${steps.length}`}>
-          {steps.map((_, j) => (
-            <span key={j} className={j === i ? 'on' : j < i ? 'dn' : ''} />
-          ))}
+        {/* A bar, not a row of dots: 23 dots wrapped onto two lines on a phone (QA, 2026-12-18). */}
+        <div className="tdots" role="progressbar" aria-label={`step ${i + 1} of ${steps.length}`} aria-valuenow={i + 1} aria-valuemin={1} aria-valuemax={steps.length}>
+          <i style={{ width: `${((i + 1) / steps.length) * 100}%` }} />
         </div>
         {!last && (
           <button className="tskip" onClick={() => (ctl.tourFirstRun ? setI(steps.length - 1) : act({ type: 'tourDone' }))}>

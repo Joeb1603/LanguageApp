@@ -100,13 +100,31 @@ export function isLocked(id: string, p: Progress): boolean {
   return false;
 }
 
+/** Grammar particles: they don't hold a label back, since they're never taught on their own. */
+export const PARTICLES = new Set(['o', 'e', 'li', 'la', 'pi', 'en']);
+
 /**
- * Whether a button label can be shown: every pictured word in it has been answered right at
- * least once. Little words with no picture (o, e, li) don't hold a label back. Until then the
- * button shows only its icon, so the interface's words arrive through lessons.
+ * Whether a label can be shown: every word in it has been learned, i.e. answered right at least
+ * once, or (a word with no picture) taught in a lesson the learner actually did (`p.taught`: a lesson
+ * covered by passing a test doesn't count, since its words were never shown). Only grammar particles are free.
+ * Until then the button shows only its icon, so the interface's words arrive through lessons.
+ * (QA, 2026-12-18: words with no picture, like ijo, seme, kule and nanpa, used to count as learned,
+ * so unit titles showed before they were taught.)
  */
 export function labelLearned(p: Progress, t: string): boolean {
-  return t.split(' ').map(clean).filter(Boolean).every((w) => !PICTURED.has(w) || (p.words[w]?.r ?? 0) > 0);
+  return t
+    .split(' ')
+    .map(clean)
+    .filter(Boolean)
+    .every((w) => PARTICLES.has(w) || (p.words[w]?.r ?? 0) > 0 || (!PICTURED.has(w) && taughtWord(p, w)));
+}
+
+function taughtWord(p: Progress, w: string): boolean {
+  for (const id of p.taught) {
+    const l = LESSONS.get(id);
+    if (l && !l.mix && !l.prac && lessonWords(l).includes(w)) return true;
+  }
+  return false;
 }
 
 /** A word counts as faded once its memory has dropped below this (1 = just answered). */
@@ -132,8 +150,9 @@ export const REVIEW_GAP = 12 * 60 * 60 * 1000;
 
 export const reviewDue = (p: Progress, now: number): boolean => {
   const c = currentLesson(p);
-  // Not when the next thing on the path is already a review.
-  if (c === null || isBakedReview(LESSONS.get(c))) return false;
+  // Not when the next thing on the path is already a review. With the path finished (c null) the
+  // review still comes: it sits at the end of the path (QA, 2026-12-18: it never came back).
+  if (c !== null && isBakedReview(LESSONS.get(c))) return false;
   return now - p.lastReview >= REVIEW_GAP && dueWords(p, now).length >= REVIEW_MIN;
 };
 

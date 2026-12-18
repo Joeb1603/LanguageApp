@@ -61,6 +61,13 @@ export function audit(): string[] {
         out.push(`under the "Now tap Next" bubble: ${name(el)}`);
       if (r.right > innerWidth + 1 || r.left < -1) out.push(`off the side of the screen: ${name(el)}`);
     }
+    // The thing a step asks you to tap must be in view without scrolling (QA, 2026-12-18: the ? step's
+    // glowing ? sat under the tour's buttons).
+    for (const el of document.querySelectorAll('.tour .tbody .tglow.on, .tour .tbody .tmark, .tour .tbody .tpulse, .tour .tswp .swp')) {
+      if (!visible(el)) continue;
+      const r = el.getBoundingClientRect();
+      if (r.bottom > top + 1) out.push(`the control to tap is below the bottom buttons: ${name(el)}`);
+    }
   }
   // Anything to tap must be reachable: not covered by another element (a hint bubble, the tour's bottom
   // buttons) where it's on screen, and an answer panel fully on screen. Joe, 2026-12-18: "Now tap Next"
@@ -75,7 +82,9 @@ export function audit(): string[] {
     const box = el.closest('.tbody, .body')?.getBoundingClientRect();
     if (box && (y < box.top || y > box.bottom)) continue;
     const top = document.elementFromPoint(x, y);
-    if (top && top !== el && !el.contains(top) && !top.closest('.tglow, .tpulse')?.contains(el))
+    // Scrolling under a sticky header (the path's practice row and unit banner) is expected.
+    const sticky = top && [...document.querySelectorAll('.pcol > .mixrow, .pcol > .ubar')].some((h) => h.contains(top));
+    if (top && top !== el && !el.contains(top) && !sticky && !top.closest('.tglow, .tpulse')?.contains(el))
       out.push(`covered: ${name(el)} by ${name(top)}`);
   }
   for (const el of document.querySelectorAll('#app .sheet')) {

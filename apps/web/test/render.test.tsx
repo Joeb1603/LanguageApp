@@ -3,8 +3,9 @@ import appSrc from '../src/App.tsx?raw';
 import tourSrc from '../src/ui/Tour.tsx?raw';
 import { act as ract, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { PATH_UNITS, STARTER_UNIT, seeded } from '@toki/core';
+import { PATH_UNITS, STARTER_UNIT, currentLesson, emptyProgress, seeded } from '@toki/core';
 import { App } from '../src/App';
+import { UCOL, uink } from '../src/ui/Path';
 import { STEPS, wrongHint, BrowseStep, LetterStep, PinStep, SwapStep, TilesStep } from '../src/ui/Tour';
 import { ALT } from '../src/art/alts';
 import { hasAlts } from '../src/art/Art';
@@ -16,6 +17,7 @@ import { Controller } from '../src/controller';
 import { MemoryStorage } from '../src/storage/memory';
 import { ProgressStore } from '../src/store';
 import { AppContext } from '../src/ui/context';
+import { HideContext, Lbl } from '../src/ui/common';
 
 beforeAll(() => {
   window.matchMedia ||= ((q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} })) as never;
@@ -36,13 +38,14 @@ async function setup() {
 
 describe('app screens render', () => {
   // Joe, 2026-12-18: no English after the tour, so the "learned any toki pona?" question is the tour's last step.
-  it('a first-run tour ends by asking in English; yes goes on to the toki pona question', async () => {
+  // QA, 2026-12-18: Yes then asked the same thing again in toki pona. Yes goes straight to the placement quiz.
+  it('a first-run tour ends by asking in English; yes starts the placement quiz', async () => {
     const ctl = await setup();
     ract(() => ctl.act({ type: 'tour' }));
     expect(ctl.tourFirstRun).toBe(true);
-    ract(() => ctl.act({ type: 'tourDone', then: 'ask' }));
-    expect(ctl.scr).toBe('ask');
-    expect(document.body.textContent).toContain('sina sona ala sona e toki pona?');
+    ract(() => ctl.act({ type: 'tourDone', then: 'test' }));
+    expect(ctl.scr).toBe('les');
+    expect(ctl.run!.place).toBeGreaterThanOrEqual(0);
   });
 
   it('a first-run tour answered no goes straight to the first lesson', async () => {
@@ -319,10 +322,15 @@ describe('app screens render', () => {
       expect(pic()).not.toBe(before);
     });
 
-    it("the tour's swap step: tapping the purple button changes the pictures and completes it", () => {
+    it("the tour's swap step: tapping the purple button changes the pictures and completes it", async () => {
       let done = 0;
-      render(<SwapStep done={() => done++} ok={false} />);
-      const pics = () => [...document.querySelectorAll('.tgrid .pic')].map((e) => e.innerHTML);
+      const ctl = new Controller(await ProgressStore.open(new MemoryStorage()), seeded(1));
+      render(
+        <AppContext.Provider value={ctl}>
+          <SwapStep done={() => done++} ok={false} />
+        </AppContext.Provider>,
+      );
+      const pics = () => [...document.querySelectorAll('.opts .opt .pic')].map((e) => e.innerHTML);
       const before = pics();
       expect(before[0]).toBe(body('waso'));
       fireEvent.click(screen.getByLabelText('swap pictures'));
@@ -390,7 +398,7 @@ describe('app screens render', () => {
     expect(screen.getAllByRole('button', { name: /^Yes/ })).toHaveLength(1);
     expect(screen.getAllByRole('button', { name: /^No/ })).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: /^Yes/ }));
-    expect(ctl.scr).toBe('ask');
+    expect(ctl.scr).toBe('les');
     expect(seen).toBe(1);
     ract(() => ctl.act({ type: 'home' }));
     // The first screen keeps its words; later buttons are icon-only for a new learner,
@@ -511,11 +519,13 @@ describe('app screens render', () => {
     render(<App ctl={ctl} />);
     ract(() => ctl.act({ type: 'path' }));
     expect(document.querySelectorAll('section.unit').length).toBe(PATH_UNITS.length + 1);
-    expect(document.querySelector('.rvl')).toBeTruthy();
+    // The reveal animates the new units in (no banner: QA found its '✨ ✨' read like a dead button).
+    expect(document.querySelector('.pcol.reveal')).toBeTruthy();
+    expect(document.querySelector('.rvl')).toBeNull();
     // Only once.
     cleanup();
     render(<App ctl={ctl} />);
-    expect(document.querySelector('.rvl')).toBeNull();
+    expect(document.querySelector('.pcol.reveal')).toBeNull();
   });
   it('opens stats and the settings panel', async () => {
     const store = await ProgressStore.open(new MemoryStorage());
@@ -527,6 +537,78 @@ describe('app screens render', () => {
     expect(ctl.scr).toBe('stats');
     ract(() => ctl.act({ type: 'notes' }));
     expect(document.querySelector('aside.open')).toBeTruthy();
+  });
+});
+
+// QA play-through, 2026-12-18.
+describe('play-through fixes', () => {
+  it('a finished path ends with something to do, not a locked unit', async () => {
+    const store = await ProgressStore.open(new MemoryStorage());
+    const t = Date.now();
+    store.append([{ type: 'onboarded', t }, ...PATH_UNITS.map((unit) => ({ type: 'unitPassed' as const, t, unit, stars: {} }))]);
+    const ctl = new Controller(store, seeded(1));
+    render(<App ctl={ctl} />);
+    ract(() => ctl.act({ type: 'path' }));
+    expect(screen.getByTestId('path-end').querySelector('.btn')).toBeTruthy();
+    // Not counted as a unit by the sticky banner (Codex, PR 24).
+    expect(screen.getByTestId('path-end').classList.contains('unit')).toBe(false);
+    // White on the yellow unit colour was 1.6:1: light unit colours get dark ink.
+    for (const b of document.querySelectorAll<HTMLElement>('[data-testid=unit-banner]'))
+      if (b.style.background.includes('255, 200, 0')) expect(b.style.color).not.toBe('rgb(255, 255, 255)');
+  });
+  it('unit numbers and titles read clearly on every unit colour', () => {
+    const lum = (h: string) => {
+      const L = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * L[0] + 0.7152 * L[1] + 0.0722 * L[2];
+    };
+    for (let k = 0; k < 7; k++) {
+      const [bg, fg] = [lum(UCOL[k]), lum(uink(k) === '#fff' ? '#ffffff' : uink(k))].sort((a, b) => b - a);
+      expect((bg + 0.05) / (fg + 0.05)).toBeGreaterThanOrEqual(3);
+    }
+  });
+  it('a label holding the hidden answer masks it for screen readers too', async () => {
+    const ctl = new Controller(await ProgressStore.open(new MemoryStorage()), seeded(1));
+    render(
+      <AppContext.Provider value={ctl}>
+        <HideContext.Provider value={new Set(['pana'])}>
+          <Lbl t="o pana e nimi" />
+        </HideContext.Provider>
+      </AppContext.Provider>,
+    );
+    expect(document.body.textContent).toBe('o ??? e nimi');
+  });
+  it("a lesson's overview has a start button", async () => {
+    const store = await ProgressStore.open(new MemoryStorage());
+    store.append([{ type: 'onboarded', t: Date.now() }]);
+    const ctl = new Controller(store, seeded(1));
+    render(<App ctl={ctl} />);
+    ract(() => ctl.act({ type: 'ov', id: currentLesson(emptyProgress())! }));
+    fireEvent.click(screen.getByLabelText('open'));
+    expect(ctl.scr).toBe('les');
+  });
+});
+
+// QA, 2026-12-18: stats listed words in course order with a full green bar at 0 / 29.
+describe('stats', () => {
+  it('lists met words weakest first, then the rest, under a bar that fills with mastery', async () => {
+    const store = await ProgressStore.open(new MemoryStorage());
+    const t = Date.now();
+    const ans = (word: string, ok: boolean, i: number) =>
+      ({ type: 'answer', t: t + i, lesson: 'x', step: 'type', word, ok, typed: true, expected: word, given: ok ? word : '' }) as const;
+    store.append([
+      { type: 'onboarded', t },
+      ans('telo', true, 1),
+      ans('telo', true, 2),
+      ans('telo', true, 3),
+      ans('suno', false, 4),
+    ]);
+    const ctl = new Controller(store, seeded(1));
+    render(<App ctl={ctl} />);
+    ract(() => ctl.act({ type: 'stats' }));
+    const rows = [...document.querySelectorAll('.srow .sw .w b, .srow .sw b.nd')].map((e) => e.textContent);
+    expect(rows.indexOf('suno')).toBeLessThan(rows.indexOf('telo'));
+    expect(document.querySelectorAll('.srow')[2].className).toContain('nv');
+    expect(parseFloat((document.querySelector('.mbar b') as HTMLElement).style.width)).toBeLessThan(10);
   });
 });
 
@@ -866,11 +948,11 @@ describe('every hands-on tour step uses the real lesson parts', () => {
     'Choosing a picture': '.prompt + .big + .opts .opt.tmark[aria-label=suno]',
     'Typing an answer': '.prompt + .card.tc .pbr',
     'One letter at a time': '.prompt + .card.tc .pbr',
-    "When you don't know": '.btn.q',
+    "When you don't know": '.tpick:has(.prompt + .big + .opts) ~ .act .btn.q.wide',
     'Marking a hard word': '.sheet .pin',
-    'Building a sentence': '.tile',
+    'Building a sentence': '.line + .tiles .tile',
     'Seeing the other pictures': '.pbr',
-    'Different pictures': '.swp',
+    'Different pictures': '.prompt + .big .swp',
   };
   const tasks = STEPS.filter((s) => s.task);
   it('every task step is listed here, so a new one gets checked', () => {
@@ -884,6 +966,23 @@ describe('every hands-on tour step uses the real lesson parts', () => {
       expect(document.querySelector(sel)).toBeTruthy();
     });
   }
+  // QA, 2026-12-18: the letter step showed a hinted answer green, but in lessons a hint is a miss (coral).
+  it('a hinted answer in the letter step gets the coral panel, as in lessons', async () => {
+    const ctl = new Controller(await ProgressStore.open(new MemoryStorage()), seeded(1));
+    const st = STEPS.find((s) => s.h === 'One letter at a time')!;
+    render(<AppContext.Provider value={ctl}>{st.task!(() => undefined, true)}</AppContext.Provider>);
+    expect(document.querySelector('.sheet.no')).toBeTruthy();
+    expect(document.querySelector('.sheet.ok')).toBeNull();
+  });
+  // QA, 2026-12-18: a red box described the wrong-answer panel instead of showing it.
+  it('a wrong typed answer shows the real coral panel', async () => {
+    const ctl = new Controller(await ProgressStore.open(new MemoryStorage()), seeded(1));
+    const st = STEPS.find((s) => s.h === 'Typing an answer')!;
+    render(<AppContext.Provider value={ctl}>{st.task!(() => undefined, false)}</AppContext.Provider>);
+    fireEvent.change(screen.getByLabelText('practice answer'), { target: { value: 'sunu' } });
+    fireEvent.submit(document.querySelector('form.tf')!);
+    expect(document.querySelector('.sheet.no s')?.textContent).toBe('sunu');
+  });
   it('a right answer shows the real green answer panel', async () => {
     const ctl = new Controller(await ProgressStore.open(new MemoryStorage()), seeded(1));
     const st = STEPS.find((s) => s.h === 'Choosing a picture')!;

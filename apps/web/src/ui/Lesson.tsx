@@ -147,7 +147,8 @@ export function Sheet({
             {p.phon && <i>{ph(f.txt)}</i>}
           </div>
         ))}
-      <PinRow st={st} demo={demo?.pin} />
+      {/* A demo panel never pins for real: without a demo 🎯 it shows none (the tour's ? step pinned for real). */}
+      {(!demo || demo.pin) && <PinRow st={st} demo={demo?.pin} />}
       <button className="btn" onClick={() => (demo ? demo.onGo?.() : act({ type: 'go' }))} autoFocus={!demo}>
         <Bl i="arrow" t="tawa" />
       </button>
@@ -226,6 +227,46 @@ export function TypeCard({ k, start = 0 }: { k: string; start?: number }) {
 }
 
 /** The ? and check buttons under a question. The tour uses this too, so its demos look like lessons. */
+/** A sentence question's answer line and word blocks. The tour's sentence step uses it too. */
+export function BuildTiles({
+  tiles,
+  arr,
+  onTile,
+  onUntile,
+  pulse,
+}: {
+  tiles: string[];
+  arr: number[];
+  onTile: (i: number) => void;
+  onUntile: (i: number) => void;
+  /** Tour only: the blocks still to place pulse. */
+  pulse?: boolean;
+}) {
+  return (
+    <>
+      <div className="line">
+        {arr.map((i) => (
+          <button key={i} className="tile" onClick={() => onUntile(i)}>
+            {tiles[i]}
+          </button>
+        ))}
+      </div>
+      <div className="tiles">
+        {tiles.map((w, i) => (
+          <button
+            key={i}
+            className={`tile${arr.includes(i) ? ' u' : pulse ? ' tpulse' : ''}`}
+            data-say={w}
+            onClick={() => !arr.includes(i) && onTile(i)}
+          >
+            {w}
+          </button>
+        ))}
+      </div>
+    </>
+  );
+}
+
 export function AnswerRow({ can, onIdk, onCheck, submit }: { can: boolean; onIdk: () => void; onCheck?: () => void; submit?: boolean }) {
   return (
     <div className="row">
@@ -269,7 +310,8 @@ function TypeFoot({ hide, typed, setTyped }: { hide: Set<string> | null; typed: 
           value={typed}
           onChange={(e) => setTyped(e.target.value)}
           // Interface words only once learned, like every label (Joe: the starter unit showed "o sitelen...").
-          placeholder={hide && hide.has('sitelen') ? 'o ???...' : labelLearned(p, 'o sitelen') ? 'o sitelen...' : '…'}
+          // Only once learned, and not when it gives the answer away.
+          placeholder={hide && hide.has('sitelen') ? '…' : labelLearned(p, 'o sitelen') ? 'o sitelen...' : '…'}
           autoCapitalize="none"
           autoCorrect="off"
           spellCheck={false}
@@ -478,20 +520,7 @@ export function Lesson() {
             <Scene items={sceneOf(st.s)} />
             {swap}
           </div>
-          <div className="line">
-            {r.arr.map((i) => (
-              <button key={i} className="tile" onClick={() => act({ type: 'untile', i })}>
-                {st.tiles[i]}
-              </button>
-            ))}
-          </div>
-          <div className="tiles">
-            {st.tiles.map((w, i) => (
-              <button key={i} className={`tile${r.arr.includes(i) ? ' u' : ''}`} data-say={w} onClick={() => act({ type: 'tile', i })}>
-                {w}
-              </button>
-            ))}
-          </div>
+          <BuildTiles tiles={st.tiles} arr={r.arr} onTile={(i) => act({ type: 'tile', i })} onUntile={(i) => act({ type: 'untile', i })} />
         </>
       );
       f = (

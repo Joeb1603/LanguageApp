@@ -1,4 +1,16 @@
-import { ALL_WORDS, PATH_UNITS, PICTURED, UNITS, UNLOCK_STARS, currentLesson, barPercent, canReview, lesson, mastered } from '@toki/core';
+import {
+  ALL_WORDS,
+  PATH_UNITS,
+  PICTURED,
+  UNITS,
+  UNLOCK_STARS,
+  currentLesson,
+  barPercent,
+  canReview,
+  isLocked,
+  lesson,
+  mastered,
+} from '@toki/core';
 import { Pic, Ppk, RawSvg, Scene, Svg100, Vg, Hsvg } from '../art/Art';
 import { BRAIN, D, TPB, VAR, WAVE } from '../art/pictures';
 import { Bl, Icon, Lbl, PinB, Spk, Stars, SysIcon, Tp } from './common';
@@ -106,7 +118,7 @@ export function PlaceResults() {
 
 /** The words a lesson teaches (the ? button on the path). */
 export function Overview() {
-  const { ctl, act } = useApp();
+  const { ctl, p, act } = useApp();
   const L = lesson(ctl.ov!);
   const ws = [...(L.w || L.n || []), ...(L.p ? [L.p] : [])];
   return (
@@ -146,6 +158,14 @@ export function Overview() {
           </div>
         ))}
       </div>
+      {/* A way on from here (QA, 2026-12-18: the overview was a dead end): start the lesson, if it's open. */}
+      {!isLocked(L.id, p) && (
+        <div className="act">
+          <button className="btn" aria-label="open" onClick={() => act({ type: 'les', id: L.id })}>
+            <Bl i="play" t="o open!" />
+          </button>
+        </div>
+      )}
     </>
   );
 }
@@ -164,35 +184,40 @@ export function Stats() {
           <Lbl t="sona" />
         </h1>
         <span className="mst">
-          <i className="mbar" />
+          <i className="mbar">
+            <b style={{ width: `${(nm / ALL_WORDS.length) * 100}%` }} />
+          </i>
           {`${nm} / ${ALL_WORDS.length}`}
         </span>
       </div>
       <div className="body">
-        {ALL_WORDS.map((k) => {
-          const o = p.words[k];
-          const m = mastered(o, now);
-          return (
-            <div className={`srow${o ? '' : ' nv'}`} key={k}>
-              <Pic k={k} />
-              <div className="sw">
-                <Tp t={k} />
-                <div className={`sb${m ? ' m' : ''}`}>
-                  <i style={{ width: `${barPercent(o, now)}%` }} />
+        {/* Weakest first, then words not met yet (QA, 2026-12-18; pitfall 2). */}
+        {[...ALL_WORDS]
+          .sort((a, b) => (p.words[a] ? 0 : 1) - (p.words[b] ? 0 : 1) || barPercent(p.words[a], now) - barPercent(p.words[b], now))
+          .map((k) => {
+            const o = p.words[k];
+            const m = mastered(o, now);
+            return (
+              <div className={`srow${o ? '' : ' nv'}`} key={k}>
+                <Pic k={k} />
+                <div className="sw">
+                  <Tp t={k} />
+                  <div className={`sb${m ? ' m' : ''}`}>
+                    <i style={{ width: `${barPercent(o, now)}%` }} />
+                  </div>
                 </div>
+                <div className="sc">
+                  {o && (
+                    <>
+                      <span className="g">✓ {o.r}</span>
+                      <span className="rd">✗ {o.w}</span>
+                    </>
+                  )}
+                </div>
+                <PinB k={k} />
               </div>
-              <div className="sc">
-                {o && (
-                  <>
-                    <span className="g">✓ {o.r}</span>
-                    <span className="rd">✗ {o.w}</span>
-                  </>
-                )}
-              </div>
-              <PinB k={k} />
-            </div>
-          );
-        })}
+            );
+          })}
       </div>
     </>
   );
@@ -221,7 +246,7 @@ function TestDone() {
   return (
     <>
       <div className="hero">
-        <Sun />
+        {ok && <Sun />}
         <div className={`res ${ok ? 'g' : 'rd'}`}>
           <span className="bdg">
             <Icon n={ok ? 'yes' : 'no'} />
@@ -261,16 +286,18 @@ function TestDone() {
                 <Chip key={w} w={w} />
               ))}
             </div>
-            {/* Always offered, the starter unit included (Joe, 2026-12-18): it used to need the practice words known. */}
-            {mw.some((w) => PICTURED.has(w)) && (
-              <button className="btn prac" onClick={() => act({ type: 'tprac' })}>
-                <Bl i="redo" t={canReview(p) ? 'o pali sin e nimi' : 'o lukin sin'} />
-              </button>
-            )}
           </div>
         )}
       </div>
       <div className="act">
+        {/* Always offered, the starter unit included (Joe, 2026-12-18): it used to need the practice words known.
+            In the bottom bar, where it's always on screen (QA: under the word list it sat below the fold). */}
+        {mw.some((w) => PICTURED.has(w)) && (
+          <button className="btn prac" onClick={() => act({ type: 'tprac' })}>
+            {/* The target, not ↻: beside "try the test again" two ↻ buttons looked the same (play-through, 2026-12-18). */}
+            <Bl i="tgt" t={canReview(p) ? 'o pali sin e nimi' : 'o lukin sin'} />
+          </button>
+        )}
         {!ok && (
           <button className="btn retk" onClick={() => act({ type: 'retake' })}>
             <span className="rti">
@@ -369,17 +396,17 @@ export function Done() {
                   <span className="n">{bad.length}</span>
                 </h4>
                 <div className="chips">{bad.map(ch)}</div>
-                {bad.some((w) => PICTURED.has(w)) && (
-                  <button className="btn prac" onClick={() => act({ type: 'prac' })}>
-                    <Bl i="redo" t={canReview(p) ? 'o pali sin e nimi' : 'o lukin sin'} />
-                  </button>
-                )}
               </div>
             )}
           </>
         )}
       </div>
       <div className="act">
+        {r.asked && bad.some((w) => PICTURED.has(w)) && (
+          <button className="btn prac" onClick={() => act({ type: 'prac' })}>
+            <Bl i="tgt" t={canReview(p) ? 'o pali sin e nimi' : 'o lukin sin'} />
+          </button>
+        )}
         {again && (
           <button className="btn retk" aria-label="again" onClick={() => act({ type: 'retake' })}>
             <Bl i="redo" t={low ? 'o lukin sin' : 'o pali sin'} />

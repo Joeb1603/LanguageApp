@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ALL_WORDS, DAY, LESSONS, LessonRun, MIX_ID, NOUN, ORDER, PH, PICTURED, PRAC_ID, UNITS, WEAK_ID,
+  ALL_WORDS, DAY, PATH_UNITS, LESSONS, LessonRun, MIX_ID, NOUN, ORDER, PH, PICTURED, PRAC_ID, UNITS, WEAK_ID,
   applyEvent, barPercent, buildSteps, canReview, currentLesson, emptyProgress, full, isLocked, isProgressEvent,
   knownWords, lesson, lessonWords, mastered, norm, ph, recordAnswer, replay, sceneOf, seeded, shuffle, starsFor,
   labelLearned, isQuestion, veryWeak, PATH_REVIEWS_SINCE, reviewOpenable, isSimplePath, STARTER_UNIT, isBakedReview, PATH_LEARN_SINCE, PLACE_STOP, strength, testOf, typeStep, unitStars, weakestFirst, UNLOCK_STARS, REVIEW_MIN, DUE_ID, dueWords, reviewDue, type Progress, type ProgressEvent, type Step,
@@ -454,6 +454,8 @@ describe('path', () => {
     // Only words actually met, never ones merely listed in an earlier lesson.
     expect(new Set(steps.lesson.w)).toEqual(new Set(['tawa', 'lukin', 'sona', 'pona']));
     expect(steps.steps.some((s) => s.t === 'type')).toBe(true);
+    // QA, 2026-12-18: recaps were all typing. Words not mastered get a picture question first.
+    expect(steps.steps.some((s) => s.t === 'pick')).toBe(true);
     // No faded-words review right before a baked-in one.
     expect(reviewDue(p, N + 200 * DAY)).toBe(false);
     // One star doesn't clear it or start the gap; clearing it does, replaying it doesn't.
@@ -908,3 +910,27 @@ describe('letter hints', () => {
   });
 });
 
+
+// QA play-through, 2026-12-18.
+describe('play-through fixes', () => {
+  it('unit titles and labels with unpictured words stay icon-only until those words are taught', () => {
+    const p = emptyProgress();
+    // ijo and seme have no picture and haven't been taught: "ijo li seme" showed as words to a brand-new learner.
+    expect(labelLearned(p, 'ijo li seme')).toBe(false);
+    // Passing that unit's test (placement, skip ahead) finishes its lessons without showing ijo or seme.
+    applyEvent(p, { type: 'unitPassed', t: T0, unit: UNITS.findIndex((u) => u.t === 'ijo li seme'), stars: {} });
+    expect(labelLearned(p, 'ijo li seme')).toBe(false);
+    for (const w of ['ijo', 'seme'])
+      applyEvent(p, { type: 'answer', t: T0, lesson: 'x', step: 'type', word: w, ok: true, typed: true, expected: w, given: w });
+    expect(labelLearned(p, 'ijo li seme')).toBe(true);
+  });
+  it('the faded-words review still comes once the whole path is finished', () => {
+    const p = emptyProgress();
+    applyEvent(p, { type: 'onboarded', t: T0 });
+    for (const u of PATH_UNITS) applyEvent(p, { type: 'unitPassed', t: T0, unit: u, stars: {} });
+    for (const w of ['telo', 'suno', 'jan', 'moku', 'kili', 'tomo'])
+      applyEvent(p, { type: 'answer', t: T0, lesson: 'x', step: 'type', word: w, ok: true, typed: true, expected: w, given: w });
+    expect(currentLesson(p)).toBeNull();
+    expect(reviewDue(p, T0 + 200 * DAY)).toBe(true);
+  });
+});

@@ -170,8 +170,18 @@ function Side() {
 }
 
 /** Unit colours, in path order. */
-const UCOL = ['#58cc02', '#1cb0f6', '#ce82ff', '#ff9600', '#ff4b8b', '#00c2a8', '#ffc800'];
+export const UCOL = ['#58cc02', '#1cb0f6', '#ce82ff', '#ff9600', '#ff4b8b', '#00c2a8', '#ffc800'];
 const ucol = (k: number) => UCOL[k % UCOL.length];
+/** Text on a unit colour: whichever of dark ink or white reads better on it (QA: white on yellow was 1.6, on blue 2.4). */
+export const uink = (k: number) => {
+  const h = ucol(k);
+  const L = [1, 3, 5]
+    .map((i) => parseInt(h.slice(i, i + 2), 16) / 255)
+    .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  const lum = 0.2126 * L[0] + 0.7152 * L[1] + 0.0722 * L[2];
+  // Against white (1.05 / (lum + 0.05)) versus against #2a1636 (luminance about 0.014).
+  return 1.05 / (lum + 0.05) >= (lum + 0.05) / 0.064 ? '#fff' : '#2a1636';
+};
 /** The unit at path position k, or undefined for the locked "more to come" unit after the last. */
 const unitAt = (k: number) => (k < PATH_UNITS.length ? UNITS[PATH_UNITS[k]] : undefined);
 /** A unit's picture: its first lesson's icon. */
@@ -187,7 +197,7 @@ function UnitBanner({ k }: { k: number }) {
   const ls = u ? u.ls : [];
   const n = ls.filter((id) => p.cleared.has(id)).length;
   return (
-    <div className="ubar" style={{ background: ucol(k) }} data-testid="unit-banner">
+    <div className="ubar" style={{ background: ucol(k), color: uink(k) }} data-testid="unit-banner">
       <span className="unum">{k + 1}</span>
       <span className="uic">
         <Pic k={uicon(k)} />
@@ -215,7 +225,7 @@ function UnitDivider({ k }: { k: number }) {
   return (
     <div className="udiv">
       <span className="udl">
-        <span className="unum" style={{ background: ucol(k) }}>
+        <span className="unum" style={{ background: ucol(k), color: uink(k) }}>
           {k + 1}
         </span>
         <span className="uic">
@@ -322,13 +332,6 @@ export function PathScreen() {
             </div>
           )}
           <UnitBanner k={vu} />
-          {reveal && (
-            <div className="rvl" aria-live="polite">
-              <span>✨</span>
-              <Lbl t="nasin sin!" />
-              <span>✨</span>
-            </div>
-          )}
           {shown.map((k) => {
             const j = PATH_UNITS[k];
             const u = UNITS[j];
@@ -347,7 +350,7 @@ export function PathScreen() {
                       <div className="nwi">
                         <Node id={id} skip={id === skipTo} />
                         {!lesson(id).chk && !lesson(id).mix && (
-                          <button className="qb" aria-label="seme" onClick={() => act({ type: 'ov', id })}>
+                          <button className={`qb${isLocked(id, p) ? ' lk' : ''}`} aria-label="seme" onClick={() => act({ type: 'ov', id })}>
                             ?
                           </button>
                         )}
@@ -358,6 +361,17 @@ export function PathScreen() {
               </section>
             );
           })}
+          {/* Path finished: the faded-words review still comes, and there's always practice to do (QA, 2026-12-18). */}
+          {!simple && c === null && (
+            // Not a .unit: the sticky banner counts units by position (Codex, PR 24).
+            <section className="pend" data-testid="path-end">
+              {due && <ReviewNode />}
+              <div className="pendc">
+                <Pic k="pona" />
+                <ReviewButtons />
+              </div>
+            </section>
+          )}
           {simple ? (
             <section className="unit more">
               <UnitDivider k={1} />
@@ -381,7 +395,8 @@ export function PathScreen() {
                     <div className="ring">
                       <Hsvg k={l.t} />
                     </div>
-                    <Tp t={l.t} />
+                    {/* Not taught yet, so icon only (QA: kule and nanpa showed as words). */}
+                    <Lbl t={l.t} />
                   </div>
                 </div>
               ))}
