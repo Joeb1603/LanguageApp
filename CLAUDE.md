@@ -44,3 +44,4 @@ Read this first. It records how work lands here and the lessons from every bug J
 20. **If the tour mentions an action, let the learner do it.** It said you could swipe between pictures without a way to try. Every gesture or control the tour names gets a hands-on step.
 21. **No interface toki pona before its words are learned.** The starter unit showed "o pana e nimi", "pona!" and "o open!" as text. Use `Lbl` for any interface words, not `Tp`.
 22. **The starter unit stays simple.** A recap and learn lesson appeared in it. Baked-in lessons skip units marked `simple`.
+23. **Retrying mistakes is always offered.** The test result screen hid "practise these" until the practice buttons' words were known, so the starter unit had no way to retry. Don't tie a core action to whether its label is learned: show it icon-only instead.
