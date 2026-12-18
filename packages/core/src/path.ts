@@ -30,7 +30,10 @@ function passed(p: Progress): Set<string> {
 /** The path shows only the starter unit until it's passed (all its lessons, test included). */
 export const isSimplePath = (p: Progress): boolean => {
   const c = currentLesson(p);
-  return c !== null && UNITS[STARTER_UNIT].ls.includes(c);
+  if (c === null || !UNITS[STARTER_UNIT].ls.includes(c)) return false;
+  // Learners who reached the interface units before the starter unit moved first keep the
+  // full path (with the starter unit as their current lesson).
+  return !ORDER.some((id) => !UNITS[STARTER_UNIT].ls.includes(id) && !LESSONS.get(id)?.intro && p.done.has(id));
 };
 
 /** When reviews were baked into the path. Learners already past that point keep their place. */

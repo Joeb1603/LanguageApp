@@ -243,6 +243,12 @@ describe('path', () => {
     const q = emptyProgress();
     applyEvent(q, { type: 'lessonDone', t: T0, lesson: 'o-open' });
     expect(currentLesson(q)).toBe('nimi-open');
+    // Partway through the interface units: back to the starter unit, but the full path stays.
+    const m = emptyProgress();
+    for (const id of ['o-open', 'o-tawa', 'pona-ala', 'test-1', 'o-luka'])
+      applyEvent(m, { type: 'lessonDone', t: T0, lesson: id, stars: 3 });
+    expect(currentLesson(m)).toBe('nimi-open');
+    expect(isSimplePath(m)).toBe(false);
     // Already past the starter unit in the old order: stays past it.
     const r = emptyProgress();
     applyEvent(r, { type: 'lessonDone', t: T0, lesson: 'li', stars: 3 });
