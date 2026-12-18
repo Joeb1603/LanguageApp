@@ -42,7 +42,7 @@ export const PATH_REVIEWS_SINCE = Date.UTC(2026, 11, 18, 9, 45);
 export const PATH_REVIEW_MIN = 3;
 
 /** When learn lessons were baked in before each checkpoint. */
-export const PATH_LEARN_SINCE = Date.UTC(2026, 11, 18, 10, 15);
+export const PATH_LEARN_SINCE = Date.UTC(2026, 11, 18, 11, 0);
 
 /** A recap (mix 4) or learn lesson (mix 5) baked into the path. */
 export const isBakedReview = (L: Lesson | undefined): boolean => L?.mix === 4 || L?.mix === 5;

@@ -263,7 +263,7 @@ export function PathScreen() {
     const on = () => {
       const top = sc.getBoundingClientRect().top + 140;
       let k = 0;
-      sc.querySelectorAll<HTMLElement>('section.unit').forEach((el, i) => {
+      sc.querySelectorAll<HTMLElement>('section.unit:not(.more)').forEach((el, i) => {
         if (el.getBoundingClientRect().top <= top) k = i;
       });
       setVu(k);
