@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { PATH_UNITS, UNITS, labelLearned, norm, ph, sceneOf, type Step } from '@toki/core';
 import { AltCtx, PicBrowser, Ppk, Scene, Vg, hasAlts } from '../art/Art';
 import { D, HP, VAR } from '../art/pictures';
@@ -233,36 +233,48 @@ export function BuildTiles({
   arr,
   onTile,
   onUntile,
-  pulse,
+  guide,
 }: {
   tiles: string[];
   arr: number[];
   onTile: (i: number) => void;
   onUntile: (i: number) => void;
-  /** Tour only: the blocks still to place pulse. */
-  pulse?: boolean;
+  /**
+   * Tour only: the one block to tap next (in the answer line if `line`), which glows with its tip right under it;
+   * every other block waits (Joe, 2026-12-18: the tips weren't under their blocks, and any order worked).
+   */
+  guide?: { i: number; line?: boolean; tip: ReactNode } | null;
 }) {
+  const tour = guide !== undefined;
+  const block = (i: number, line: boolean) => {
+    const used = !line && arr.includes(i);
+    const target = !!guide && guide.i === i && !!guide.line === line;
+    const b = (
+      <button
+        key={i}
+        className={`tile${used ? ' u' : target ? ' tpulse' : ''}`}
+        data-say={line ? undefined : tiles[i]}
+        disabled={tour && !target}
+        onClick={() => (line ? onUntile(i) : !used && onTile(i))}
+      >
+        {tiles[i]}
+      </button>
+    );
+    return target ? (
+      <span className="tgw" key={i}>
+        {b}
+        <span className="tcall up tgt" role="note">
+          {guide.tip}
+        </span>
+      </span>
+    ) : (
+      b
+    );
+  };
   return (
     <>
-      <div className="line">
-        {arr.map((i) => (
-          <button key={i} className="tile" onClick={() => onUntile(i)}>
-            {tiles[i]}
-          </button>
-        ))}
-      </div>
-      <div className="tiles">
-        {tiles.map((w, i) => (
-          <button
-            key={i}
-            className={`tile${arr.includes(i) ? ' u' : pulse ? ' tpulse' : ''}`}
-            data-say={w}
-            onClick={() => !arr.includes(i) && onTile(i)}
-          >
-            {w}
-          </button>
-        ))}
-      </div>
+      <div className="line">{arr.map((i) => block(i, true))}</div>
+      <div className="tiles">{tiles.map((_, i) => block(i, false))}</div>
     </>
   );
 }

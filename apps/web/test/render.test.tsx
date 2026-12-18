@@ -636,14 +636,26 @@ describe('tour sentence step', () => {
       </AppContext.Provider>
     );
     const { rerender } = render(wrap(false));
-    const tile = (w: string) => [...document.querySelectorAll('.tiles .tile')].find((b) => b.textContent === w)!;
+    const tile = (w: string) => [...document.querySelectorAll('.tiles .tile')].find((b) => b.textContent === w) as HTMLButtonElement;
+    const placed = (w: string) => [...document.querySelectorAll('.line .tile')].find((b) => b.textContent === w) as HTMLButtonElement;
+    // The bubble sits right under the block to tap (inside its wrapper).
+    const tipUnder = (b: HTMLElement) => b.parentElement!.matches('.tgw') && b.nextElementSibling!.matches('.tcall');
     // The same ? + check row as under a lesson question (Joe: no lookalike tick).
     const tick = () => document.querySelector('.act.tact .row .btn:not(.q)') as HTMLButtonElement;
     expect(document.querySelector('.act.tact .row .btn.q')).toBeTruthy();
     expect(tick().disabled).toBe(true);
-    expect(document.querySelectorAll('.tcall')).toHaveLength(1);
-    fireEvent.click(tile('jan'));
-    fireEvent.click(tile('li'));
+    // Joe, 2026-12-18: one block at a time, in order, tip under it; the others wait.
+    for (const w of ['jan', 'li', 'moku']) {
+      expect(document.querySelectorAll('.tcall')).toHaveLength(1);
+      expect(tipUnder(tile(w))).toBe(true);
+      for (const o of ['jan', 'li', 'moku']) if (o !== w && !document.querySelector(`.line .tile`)?.textContent?.includes(o)) expect(tile(o).disabled).toBe(o !== w);
+      fireEvent.click(tile(w));
+    }
+    // Then take moku back and put it back.
+    expect(tick().disabled).toBe(true);
+    expect(tipUnder(placed('moku'))).toBe(true);
+    fireEvent.click(placed('moku'));
+    expect(tipUnder(tile('moku'))).toBe(true);
     fireEvent.click(tile('moku'));
     expect(done).toBe(0); // placing blocks doesn't finish it
     expect(tick().disabled).toBe(false);
@@ -950,7 +962,7 @@ describe('every hands-on tour step uses the real lesson parts', () => {
     'One letter at a time': '.prompt + .card.tc .pbr',
     "When you don't know": '.tpick:has(.prompt + .big + .opts) ~ .act .btn.q.wide',
     'Marking a hard word': '.sheet .pin',
-    'Building a sentence': '.line + .tiles .tile',
+    'Building a sentence': '.card.swc + .line + .tiles .tile',
     'Seeing the other pictures': '.pbr',
     'Different pictures': '.prompt + .big .swp',
   };
