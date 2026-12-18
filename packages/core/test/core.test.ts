@@ -3,7 +3,7 @@ import {
   ALL_WORDS, DAY, LESSONS, LessonRun, MIX_ID, NOUN, ORDER, PH, PICTURED, PRAC_ID, UNITS, WEAK_ID,
   applyEvent, barPercent, buildSteps, canReview, currentLesson, emptyProgress, full, isLocked, isProgressEvent,
   knownWords, lesson, lessonWords, mastered, norm, ph, recordAnswer, replay, sceneOf, seeded, shuffle, starsFor,
-  labelLearned, isQuestion, PLACE_STOP, strength, testOf, typeStep, unitStars, weakestFirst, UNLOCK_STARS, REVIEW_MIN, DUE_ID, dueWords, reviewDue, type Progress, type ProgressEvent, type Step,
+  labelLearned, isQuestion, veryWeak, PLACE_STOP, strength, testOf, typeStep, unitStars, weakestFirst, UNLOCK_STARS, REVIEW_MIN, DUE_ID, dueWords, reviewDue, type Progress, type ProgressEvent, type Step,
 } from '../src';
 
 const T0 = Date.UTC(2026, 0, 1);
@@ -370,6 +370,37 @@ describe('path', () => {
     }
     expect(n).toBe(total);
   });
+  it('the learn round goes straight to typing, with a picture first only for very weak words', () => {
+    const p = emptyProgress();
+    applyEvent(p, { type: 'lessonDone', t: T0, lesson: 'o-open' });
+    applyEvent(p, { type: 'lessonDone', t: T0, lesson: 'nimi-open', stars: 3 });
+    const ans = (word: string, ok: boolean) =>
+      applyEvent(p, { type: 'answer', t: T0, lesson: 'nimi-open', step: 'type', word, ok, typed: true, expected: word, given: ok ? word : 'x' });
+    ans('suno', true);
+    ans('suno', true);
+    ans('telo', true);
+    ans('telo', false); // last answer wrong: very weak
+    const steps = buildSteps(lesson(WEAK_ID), p, seeded(2), T0).steps;
+    const picked = steps.flatMap((s) => (s.t === 'pick' ? [s.k] : []));
+    expect(picked).toContain('telo');
+    expect(picked).not.toContain('suno');
+    expect(steps.filter((s) => s.t === 'type').length).toBeGreaterThan(0);
+    expect(veryWeak(undefined, T0)).toBe(true);
+  });
+  // Bug (Joe, 2026-12-18): a review asked kili, which he'd never been shown. Placement had
+  // passed its unit, and every word of a passed unit counted as known.
+  it('words from a unit passed by a test count as known only once asked', () => {
+    const p = emptyProgress();
+    const u = UNITS.findIndex((x) => x.ls.includes('moku'));
+    applyEvent(p, { type: 'answer', t: T0, lesson: testOf(u)!, step: 'type', word: 'soweli', ok: true, typed: true, expected: 'soweli', given: 'soweli' });
+    applyEvent(p, { type: 'unitPassed', t: T0, unit: u, stars: { moku: 1 } });
+    const kw = knownWords(p);
+    expect(kw).toContain('soweli');
+    expect(kw).not.toContain('kili');
+    // A lesson actually worked through still teaches all its words.
+    applyEvent(p, { type: 'lessonDone', t: T0, lesson: 'moku', stars: 3 });
+    expect(knownWords(p)).toContain('kili');
+  });
   it('needs two stars to open the next lesson', () => {
     const p = emptyProgress();
     applyEvent(p, { type: 'lessonDone', t: T0, lesson: 'o-open' });
@@ -383,7 +414,7 @@ describe('path', () => {
   });
   it('asks for a review once several known words have faded, and answering clears it', () => {
     const p = emptyProgress();
-    applyEvent(p, { type: 'unitPassed', t: T0, unit: 1, stars: {} });
+    for (const id of UNITS[1].ls) applyEvent(p, { type: 'lessonDone', t: T0, lesson: id, stars: 3 });
     const ws = knownWords(p).slice(0, REVIEW_MIN);
     expect(ws.length).toBe(REVIEW_MIN);
     for (const w of ws) applyEvent(p, { type: 'answer', t: T0, lesson: 'x', step: 'type', word: w, ok: true, typed: true, expected: w, given: w });

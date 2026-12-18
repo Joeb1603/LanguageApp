@@ -78,7 +78,9 @@ export function knownWords(p: Progress): string[] {
   const d = new Set<string>();
   for (const id of p.done) {
     const l = LESSONS.get(id);
-    if (l && !l.mix && !l.prac) lessonWords(l).forEach((w) => d.add(w));
+    // A lesson covered by passing a test (placement, or skipping ahead) only vouches for the
+    // words the test actually asked; the rest were never shown, so reviews mustn't ask them.
+    if (l && !l.mix && !l.prac) lessonWords(l).forEach((w) => (p.taught.has(id) || p.words[w]) && d.add(w));
   }
   return [...d].filter((k) => PICTURED.has(k));
 }

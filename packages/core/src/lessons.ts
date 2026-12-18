@@ -3,7 +3,7 @@ import { NOUN, PICTURED, sceneOf, type Lesson, type SceneItem } from './content'
 import { dueWords, knownWords } from './path';
 import type { Progress } from './progress';
 import { shuffle, type Rng } from './rng';
-import { mastered, strength } from './strength';
+import { mastered, strength, type WordStat } from './strength';
 
 export type Step =
   /** Show a new word with its picture. kn: already known (no "new word" tag). */
@@ -45,6 +45,16 @@ function buildStep(s: string, spare: string[], rng: Rng): Extract<Step, { t: 'bu
  * Returns the steps for lesson L. Review modes pick their words now, so the returned
  * lesson is a copy with `w` filled in.
  */
+/** Below this strength a word counts as very weak. */
+export const VERY_WEAK = 0.3;
+
+/** Never answered right, last answered wrong, or nearly forgotten. */
+export function veryWeak(o: WordStat | undefined, now: number): boolean {
+  if (!o || !o.r) return true;
+  if (o.h?.length && o.h[o.h.length - 1] === 0) return true;
+  return (strength(o, now) ?? 0) < VERY_WEAK;
+}
+
 export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number): { lesson: Lesson; steps: Step[] } {
   let L = L0;
   const st: Step[] = [];
@@ -75,7 +85,11 @@ export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number): { le
     const PK = (k: string): Step => ({ t: 'pick', k, o: sh([k, ...sh(pool.filter((x) => x !== k)).slice(0, 3)]) });
     const TY = (k: string): Step => typeStep(k);
     if (L.mix === 2 || L.mix === 3) {
-      sh(ws.filter((k) => !mast(k))).slice(0, 5).forEach((k) => st.push(PK(k)));
+      // Straight to typing, like shuffle. Only words the learner is really shaky on get a
+      // picture question first, as a warm-up.
+      // (The path's review of faded words keeps a picture warm-up for every word not mastered.)
+      const warm = L.mix === 2 ? (k: string) => veryWeak(p.words[k], now) : (k: string) => !mast(k);
+      sh(ws.filter(warm)).slice(0, 5).forEach((k) => st.push(PK(k)));
       sh(ws).forEach((k) => st.push(TY(k)));
       return { lesson: L, steps: st };
     }

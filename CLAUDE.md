@@ -1,0 +1,33 @@
+# toki pona app: notes for Claude
+
+Read this first. It records how work lands here and the lessons from every bug Joe has found.
+
+## How changes land
+
+- Never commit to main. Branch, run `npm run check` (typecheck, tests, build), run a Claude code review, then open a PR.
+- Codex reviews each PR automatically. Fix or answer every Codex comment. After pushing fixes, comment `@codex review` and wait for a clean pass on the new head (summary shows `has_unresolved_findings: false`, or a 👍).
+- Merge with squash. Cloudflare Pages deploys main to tokipona.joe-bainbridge.com.
+- Every bug Joe reports gets **a regression test** (named or commented with the bug) and **an entry below**. Read the list before changing the area it covers.
+
+## Product rules
+
+- Lessons are toki pona only. The one exception is the English tour (`ui/Tour.tsx`, shown once, reopened from settings). Settings are English too. Nothing translates a word, except the tour's open example (open / start / first), which Joe approved.
+- Buttons are icon-first. A label shows once its pictured words have been answered right (`labelLearned`). The first screens and the previews that teach interface words always show their words (`<Bl show>`).
+- Gold on the path means done. The current lesson is coral. A review is blue.
+- ROADMAP.md lists ideas that are not built yet. Don't build them without Joe saying so.
+
+## Pitfalls (from Joe's bug reports)
+
+1. **Rows that mix left and centred alignment** (example boxes, word above its sound line). `.w` centres its word over the pronunciation by default. In left-aligned contexts, align them to the start. Check new word displays with a DOM offset check, not by eye.
+2. **Lists need an obvious order.** The weakest-words list must sort weakest first (`weakestFirst`).
+3. **Never filter a list down to nothing.** Hiding mastered words emptied the side panel. Show the best available items instead.
+4. **A button must look like a button.** Give it a filled background, a shadow and a clear label or icon. Plain text links weren't recognised.
+5. **Controls must say what they do, and sit where the action is.** A separate skip button was unclear. The 🏁 node itself became "skip ahead".
+6. **Phone keyboard state must follow the step, not linger.** The green answer panel jumped when the keyboard closed. Keyboard layout applies only while a typing step is unanswered (App.tsx `typing`).
+7. **Colours carry meaning.** Gold means done, so the current lesson can't be gold.
+8. **Don't duplicate a control on the same screen** (the stats button in the top bar and the side panel on desktop).
+9. **SVG art can spill past its viewBox and get clipped.** When adding or changing pictures, check bounding boxes against the frame. `fit()` in pictures.ts scales art inside.
+10. **Placement must adapt.** Don't make anyone tap ? through a whole test. Stop after 3 ? in a row, or once a pass is out of reach (`PLACE_STOP`).
+11. **"New" means newly learned, not newly seen.** The ✨ sin! badge showed for old labels the first time they appeared. It only shows for words learned since the progress was loaded (`ctl.knownAtOpen`).
+12. **Passing a test is not being taught.** Placement and skip-ahead tests cover whole lessons, but only the words they asked count as known (`knownWords` uses `p.taught` or an answer). Otherwise reviews ask words the learner has never seen.
+13. **Changing scoring or unlocking rules re-replays old event logs.** Keep existing learners where they were (`passed()` in path.ts) and add a test with old-style events.

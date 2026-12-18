@@ -15,7 +15,10 @@ beforeAll(() => {
   Element.prototype.scrollIntoView ||= function () {};
   Element.prototype.scrollTo ||= function () {};
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
 
 async function setup() {
   const store = await ProgressStore.open(new MemoryStorage());
@@ -182,8 +185,9 @@ describe('app screens render', () => {
     expect(ctl.scr).toBe('tour');
     const next = () => screen.getByRole('button', { name: /Next|Try it first|Start learning/ });
     fireEvent.click(next()); // welcome
+    fireEvent.click(next()); // what toki pona is
     expect((next() as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.click(screen.getByLabelText('practice word'));
+    fireEvent.click(screen.getByLabelText('hint word'));
     expect((next() as HTMLButtonElement).disabled).toBe(false);
     fireEvent.click(screen.getByText('Skip tour'));
     expect(ctl.scr).toBe('home');
@@ -199,6 +203,37 @@ describe('app screens render', () => {
     // The settings panel can show it again.
     ract(() => ctl.act({ type: 'tour' }));
     expect(ctl.scr).toBe('tour');
+  });
+
+  // Bug (Joe, 2026-12-18): the sin! badge came up seemingly at random, on old labels seen for the first time.
+  it('the sin! badge shows only for a label learned since the app opened, once', async () => {
+    const store = await ProgressStore.open(new MemoryStorage());
+    const t = Date.now();
+    // Learned long ago: no badge, even the first time this label is shown.
+    store.append([
+      { type: 'lessonDone', t, lesson: 'o-open' },
+      { type: 'answer', t, lesson: 'o-tawa', step: 'pick', word: 'tawa', ok: true, typed: false, expected: 'tawa', given: 'tawa' },
+    ]);
+    const ctl = new Controller(store, seeded(3));
+    render(<App ctl={ctl} />);
+    ract(() => ctl.act({ type: 'les', id: 'o-tawa' }));
+    let g = 0;
+    while (!document.querySelector('.sheet') && g++ < 30) ract(() => ctl.act({ type: 'go' }));
+    expect(document.querySelector('.nbdg')).toBeNull();
+    // Learned now: o lukin shows its badge the first time, and not again.
+    let lukinBadge = false;
+    for (g = 0; g < 200 && ctl.scr === 'les'; g++) {
+      const st = ctl.run!.step!;
+      if ([...document.querySelectorAll('.nbdg')].some((b) => b.parentElement!.textContent!.includes('o lukin'))) lukinBadge = true;
+      if (st.t === 'pick') ract(() => ctl.act({ type: 'answer', kind: 'opt', value: st.k }));
+      else if (st.t === 'type') ract(() => ctl.act({ type: 'answer', kind: 'chk', value: st.a }));
+      ract(() => ctl.act({ type: 'go' }));
+    }
+    expect(lukinBadge).toBe(true);
+    // Shown once: a fresh screen with the same label has no badge.
+    cleanup();
+    render(<App ctl={ctl} />);
+    expect(document.querySelector('.nbdg')).toBeNull();
   });
 
   it('a shuffle round ends with a button for another round', async () => {
