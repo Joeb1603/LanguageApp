@@ -35,12 +35,16 @@ export function Callout({ dir = 'up', ok, aim, children }: { dir?: 'up' | 'down'
     if (!el || !box || !t) return;
     const place = () => {
       el.style.marginLeft = '';
+      // Measured from the box's content edge, where the margin starts (Codex, PR 29: padding put it 22px off).
       const pr = box.getBoundingClientRect();
+      const cs = getComputedStyle(box);
+      const x0 = pr.left + parseFloat(cs.paddingLeft) + box.clientLeft;
+      const room = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
       const tr = t.getBoundingClientRect();
       const w = el.offsetWidth;
-      const cx = tr.left + tr.width / 2 - pr.left;
+      const cx = tr.left + tr.width / 2 - x0;
       // The bubble's left, kept inside its box, as near to centred on the target as fits.
-      const left = Math.max(0, Math.min(pr.width - w, cx - w / 2));
+      const left = Math.max(0, Math.min(room - w, cx - w / 2));
       el.style.marginLeft = `${left}px`;
       el.style.setProperty('--ax', `${Math.max(16, Math.min(w - 16, cx - left))}px`);
     };

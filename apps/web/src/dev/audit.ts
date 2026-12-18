@@ -100,7 +100,8 @@ export function audit(): string[] {
     }
     const ax = el.getBoundingClientRect().left + parseFloat(getComputedStyle(el).getPropertyValue('--ax') || '0');
     const r = t.getBoundingClientRect();
-    if (ax < r.left || ax > r.right) out.push(`tip's arrow misses ${el.dataset.aim}: ${name(el)}`);
+    // On the control's centre, give or take 6px (Codex, PR 29: 22px off still landed on the button).
+    if (Math.abs(ax - (r.left + r.width / 2)) > 6) out.push(`tip's arrow is off ${el.dataset.aim}'s centre: ${name(el)}`);
   }
   if (innerHeight > 760) out.push(`note: also check at 375 × 700 (an iPhone's screen minus its status and home bars)`);
   return out;
