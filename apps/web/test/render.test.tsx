@@ -982,13 +982,13 @@ describe('every hands-on tour step uses the real lesson parts', () => {
     render(<AppContext.Provider value={ctl}>{st.task!(() => undefined, false)}</AppContext.Provider>);
     fireEvent.change(screen.getByLabelText('practice answer'), { target: { value: 'suno' } });
     fireEvent.submit(document.querySelector('form.tf')!);
-    expect(vi.mocked(say)).toHaveBeenCalledWith('suno', false);
+    expect(vi.mocked(say)).toHaveBeenCalledWith('suno', ctl.p.mute);
     cleanup();
     vi.mocked(say).mockClear();
     const pk = STEPS.find((s) => s.h === 'Choosing a picture')!;
     render(<AppContext.Provider value={ctl}>{pk.task!(() => undefined, false)}</AppContext.Provider>);
     fireEvent.click(document.querySelector('.opt[aria-label=suno]')!);
-    expect(vi.mocked(say)).toHaveBeenCalledWith('suno', false);
+    expect(vi.mocked(say)).toHaveBeenCalledWith('suno', ctl.p.mute);
   });
   // QA, 2026-12-18: a red box described the wrong-answer panel instead of showing it.
   it('a wrong typed answer shows the real coral panel', async () => {
