@@ -713,6 +713,9 @@ describe('path after the starter unit', () => {
 
   it('the app never calls scrollIntoView', () => {
     expect(appSrc).not.toContain('scrollIntoView');
+  });
+});
+
 // Joe, 2026-12-18: ? in a typing question fills in one letter at a time.
 describe('letter hints', () => {
   it('? fills the typing box one letter at a time in a lesson', async () => {
