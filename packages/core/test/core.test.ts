@@ -264,9 +264,12 @@ describe('path', () => {
     applyEvent(p, { type: 'lessonDone', t: T0, lesson: 'o-open' });
     applyEvent(p, { type: 'lessonDone', t: T0, lesson: 'o-tawa', stars: 1 });
     applyEvent(p, { type: 'lessonDone', t: T0, lesson: 'pona-ala', stars: 3 });
-    expect(currentLesson(p)).toBe('o-tawa');
+    // A one-star lesson with a finished lesson after it no longer holds the path back.
+    const next = ORDER[ORDER.indexOf('pona-ala') + 1];
+    expect(currentLesson(p)).toBe(next);
     expect(isLocked('pona-ala', p)).toBe(false);
-    expect(isLocked('o-luka', p)).toBe(true);
+    expect(isLocked(next, p)).toBe(false);
+    expect(isLocked(ORDER[ORDER.indexOf(next) + 1], p)).toBe(true);
   });
   it('after a review, the path waits a while before asking for another', () => {
     const p = emptyProgress();
@@ -276,7 +279,16 @@ describe('path', () => {
       applyEvent(p, { type: 'answer', t: T0, lesson: 'o-tawa', step: 'type', word: w, ok: true, typed: true, expected: w, given: w });
     const later = T0 + 200 * DAY;
     expect(reviewDue(p, later)).toBe(true);
-    applyEvent(p, { type: 'lessonDone', t: later, lesson: DUE_ID });
+    // Finishing a real review run logs it.
+    const run = new LessonRun(lesson(DUE_ID), p, seeded(4), later);
+    for (let g = 0; !run.finished && g < 200; g++) {
+      const st = run.step!;
+      if (st.t === 'pick') run.answer('opt', st.k, later);
+      else if (st.t === 'type') run.answer('chk', st.a, later);
+      run.next();
+    }
+    for (const e of run.complete(later)) applyEvent(p, e);
+    expect(p.lastReview).toBe(later);
     expect(reviewDue(p, later + 60_000)).toBe(false);
     expect(reviewDue(p, later + 13 * 3600_000)).toBe(true);
   });

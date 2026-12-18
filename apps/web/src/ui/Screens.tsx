@@ -1,4 +1,4 @@
-import { ALL_WORDS, PICTURED, UNITS, UNLOCK_STARS, barPercent, canReview, lesson, mastered } from '@toki/core';
+import { ALL_WORDS, PICTURED, UNITS, UNLOCK_STARS, currentLesson, barPercent, canReview, lesson, mastered } from '@toki/core';
 import { Pic, Ppk, RawSvg, Scene, Svg100, Vg, Hsvg } from '../art/Art';
 import { BRAIN, D, TPB, VAR, WAVE } from '../art/pictures';
 import { Bl, Icon, PinB, Spk, Stars, SysIcon, Tp } from './common';
@@ -295,7 +295,7 @@ export function Done() {
   const bad = W.filter((w) => r.bad.has(w));
   const good = W.filter((w) => !r.bad.has(w));
   // A course lesson with too few stars to open the next one: offer it again, and say why.
-  const low = !r.lesson.prac && r.stars > 0 && r.stars < UNLOCK_STARS;
+  const low = !r.lesson.prac && r.stars > 0 && r.stars < UNLOCK_STARS && currentLesson(p) === r.id;
   // The shuffle and weakest-words rounds can go again straight away, with fresh words.
   const again = low || r.lesson.mix === 1 || r.lesson.mix === 2;
   const ch = (w: string) => (

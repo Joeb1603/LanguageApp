@@ -7,20 +7,34 @@ import { fade, weakestFirst } from './strength';
  * passed by its checkpoint), or null when everything is done. A lesson finished with one
  * star stays current so the learner redoes it before moving on.
  */
+/**
+ * Lessons the path has moved past: cleared (two stars, or a passed checkpoint), or followed by a
+ * finished lesson. The second case keeps progress from before the two-star rule where it was.
+ */
+function passed(p: Progress): Set<string> {
+  const out = new Set<string>();
+  let later = false;
+  for (let i = ORDER.length - 1; i >= 0; i--) {
+    const id = ORDER[i];
+    if (p.cleared.has(id) || later) out.add(id);
+    if (p.done.has(id)) later = true;
+  }
+  return out;
+}
+
 export function currentLesson(p: Progress): string | null {
-  for (const id of ORDER) if (!p.cleared.has(id)) return id;
+  const ok = passed(p);
+  for (const id of ORDER) if (!ok.has(id)) return id;
   return null;
 }
 
-/**
- * A lesson is locked until every lesson before it on the path is cleared. Finished lessons
- * always stay open (progress from before the two-star rule can have later lessons done).
- */
+/** A lesson is locked until the path has moved past every lesson before it. Finished lessons stay open. */
 export function isLocked(id: string, p: Progress): boolean {
   if (p.done.has(id)) return false;
+  const ok = passed(p);
   for (const j of ORDER) {
     if (j === id) return false;
-    if (!p.cleared.has(j)) return true;
+    if (!ok.has(j)) return true;
   }
   return false;
 }

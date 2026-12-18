@@ -91,7 +91,10 @@ export function applyEvent(p: Progress, e: ProgressEvent): Progress {
     case 'lessonDone': {
       p.started = true;
       if (!LESSONS.has(e.lesson)) break;
-      if (e.lesson === DUE_ID) p.lastReview = Math.max(p.lastReview, e.t);
+      if (e.lesson === DUE_ID) {
+        p.lastReview = Math.max(p.lastReview, e.t);
+        break;
+      }
       finish(p, e.lesson);
       if (!e.stars || e.stars >= UNLOCK_STARS) p.cleared.add(e.lesson);
       if (e.stars) p.stars[e.lesson] = Math.max(p.stars[e.lesson] || 0, e.stars);

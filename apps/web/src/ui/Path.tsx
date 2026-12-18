@@ -206,24 +206,20 @@ export function PathScreen() {
                   <Tp t={u.t} />
                 </h3>
                 <div className="nodes">
-                  {u.ls.flatMap((id) => [
-                    // The review sits right before the next new lesson, which waits behind it.
-                    ...(due && id === c
-                      ? [
-                          <div className="nw rvw" key="review">
-                            <ReviewNode />
-                          </div>,
-                        ]
-                      : []),
-                    <div className="nw" key={id}>
-                      <Node id={id} skip={id === skipTo} />
-                      {!lesson(id).chk && (
-                        <button className="qb" aria-label="seme" onClick={() => act({ type: 'ov', id })}>
-                          ?
-                        </button>
-                      )}
-                    </div>,
-                  ])}
+                  {u.ls.map((id) => (
+                    // The review sits right above the next new lesson, which waits behind it.
+                    <div className={`nw${due && id === c ? ' hasrv' : ''}`} key={id}>
+                      {due && id === c && <ReviewNode />}
+                      <div className="nwi">
+                        <Node id={id} skip={id === skipTo} />
+                        {!lesson(id).chk && (
+                          <button className="qb" aria-label="seme" onClick={() => act({ type: 'ov', id })}>
+                            ?
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </section>
             );

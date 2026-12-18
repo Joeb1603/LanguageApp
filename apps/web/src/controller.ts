@@ -1,5 +1,5 @@
 import {
-  DUE_ID, LessonRun, MIX_ID, reviewDue, PICTURED, PRAC_ID, UNITS, WEAK_ID, isQuestion, lesson, testOf, type Lesson, type Progress, type Rng,
+  DUE_ID, LessonRun, MIX_ID, currentLesson, reviewDue, PICTURED, PRAC_ID, UNITS, WEAK_ID, isQuestion, lesson, testOf, type Lesson, type Progress, type Rng,
 } from '@toki/core';
 import type { ProgressStore } from './store';
 
@@ -118,7 +118,8 @@ export class Controller {
         this.startLesson(lesson('o-open'));
         break;
       case 'les':
-        this.startLesson(lesson(a.id));
+        // Words may have faded while the path was open: the review comes first.
+        this.startLesson(lesson(a.id === currentLesson(this.p) && this.needsReview() ? DUE_ID : a.id));
         break;
       case 'ov':
         this.ov = a.id;

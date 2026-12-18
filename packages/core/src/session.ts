@@ -218,6 +218,8 @@ export class LessonRun {
       this.stars = this.asked ? starsFor(this.nmiss) : 0;
       ev.push({ type: 'lessonDone', t: now, lesson: this.id, ...(this.stars ? { stars: this.stars } : {}) });
     }
+    // A finished path review is logged too, so the path knows when it last asked for one.
+    if (L.mix === 3) ev.push({ type: 'lessonDone', t: now, lesson: this.id });
     return ev;
   }
 }
