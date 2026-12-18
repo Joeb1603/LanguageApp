@@ -80,8 +80,9 @@ export function Sheet({
 }) {
   const { p, run, act } = useApp();
   const f = demo ? demo.f : run!.fb!;
-  // Two outcomes only: green counts, coral doesn't. ? and letter hints (ok null) are misses too, so they
-  // look like one, with the answer shown (Joe, 2026-12-18: the purple "ni li:" panel didn't say which).
+  // Three looks: green (right), coral (wrong), purple (helped by ?: Joe, 2026-12-18, red read as "you did
+  // something wrong"). Purple has a ? badge, the answer, and ↻: it counts as a miss and the word comes back.
+  const helped = f.ok === null;
   const h = f.ok === true ? 'pona!' : 'ala!';
   let cmp: React.ReactNode = null;
   if (f.ok === false && f.v) {
@@ -124,20 +125,31 @@ export function Sheet({
       );
   }
   return (
-    <div className={`sheet ${f.ok === true ? 'ok' : 'no'}${demo && !demo.dock ? ' tsheet' : ''}`}>
-      <h3>
-        <Icon n={f.ok === true ? 'yes' : 'no'} />
-        <Lbl t={h} />
-      </h3>
+    <div className={`sheet ${f.ok === true ? 'ok' : helped ? 'hp' : 'no'}${demo && !demo.dock ? ' tsheet' : ''}`}>
+      {helped ? (
+        <h3>
+          <span className="qbdg" aria-label="?">
+            ?
+          </span>
+          <span className="back" aria-label="comes back">
+            <Icon n="redo" />
+          </span>
+        </h3>
+      ) : (
+        <h3>
+          <Icon n={f.ok === true ? 'yes' : 'no'} />
+          <Lbl t={h} />
+        </h3>
+      )}
       {/* Joe, 2026-12-18: say the right answer again when you get it right too, with its hint and sound line. */}
-      {f.ok === true && f.txt && (
+      {(f.ok === true || helped) && f.txt && (
         <div className="ans okw">
           {/* In a tour demo the word opens no hint: the global hint card would save a real 🎯. */}
           <Tp t={f.txt} nh={!!demo} />
           <Spk t={f.txt} />
         </div>
       )}
-      {f.ok !== true &&
+      {f.ok === false &&
         (cmp || (
           <div className="ans">
             <span className="ar">

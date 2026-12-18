@@ -353,3 +353,10 @@ aside,aside.open{display:none}aside.open .x{display:grid;position:sticky;top:0;m
 .tiles{align-items:flex-start}.tbuild{max-width:240px;margin:8px auto 0}
 /* End screen: practise-these sits in the wrong-words box; replay is a small button beside →. */
 .grp .grpb{width:100%;margin-top:12px}.act.two .btn.retk.gh{flex:0 0 76px}
+/* A tour tip aimed at a control: it sits under it, its arrow on the control's centre (Callout aim). */
+.tcall.aim{align-self:flex-start;margin-right:0}.tcall.aim::before{left:var(--ax,50%)}
+.tbody .card.tc{margin-left:auto;margin-right:auto}
+/* Helped by ? (ok null): purple, a ? badge and ↻ (the word comes back). Not red: asking for help isn't wrong. */
+.sheet.hp{background:#6b3fa0;color:#fff}.sheet.hp h3{display:flex;align-items:center;gap:10px}
+.sheet.hp .qbdg{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#fff;color:#6b3fa0;font:800 22px Fredoka,sans-serif}
+.sheet.hp .back{margin-left:auto;display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#ffffff2e}.sheet.hp .back .ic{width:22px;height:22px}
