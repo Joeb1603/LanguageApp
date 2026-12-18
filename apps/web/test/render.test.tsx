@@ -668,3 +668,30 @@ describe('icon-first lesson text', () => {
   });
 });
 
+// Bug (Joe, 2026-12-18): after the starter unit's test there was no way to retry the words you got wrong.
+describe('starter test result', () => {
+  it('offers to practise the missed words', async () => {
+    const ctl = new Controller(await ProgressStore.open(new MemoryStorage()), seeded(1));
+    render(<App ctl={ctl} />);
+    ract(() => ctl.act({ type: 'les', id: `test-${STARTER_UNIT}` }));
+    let g = 0;
+    let missed = false;
+    while (ctl.scr === 'les' && ctl.run!.step && g++ < 80) {
+      const st = ctl.run!.step!;
+      if (!missed && (st.t === 'pick' || st.t === 'type' || st.t === 'pickS')) {
+        ract(() => ctl.act({ type: 'answer', kind: 'idk' }));
+        missed = true;
+      } else if (st.t === 'pick') ract(() => ctl.act({ type: 'answer', kind: 'opt', value: st.k }));
+      else if (st.t === 'pickS') ract(() => ctl.act({ type: 'answer', kind: 'opt', value: st.s }));
+      else if (st.t === 'type') ract(() => ctl.act({ type: 'answer', kind: 'chk', value: st.a }));
+      else if (st.t === 'build') ract(() => ctl.act({ type: 'answer', kind: 'idk' }));
+      ract(() => ctl.act({ type: 'go' }));
+    }
+    expect(ctl.scr).toBe('done');
+    const btn = document.querySelector('.btn.prac') as HTMLButtonElement;
+    expect(btn).toBeTruthy();
+    fireEvent.click(btn);
+    expect(ctl.scr).toBe('les');
+  });
+});
+

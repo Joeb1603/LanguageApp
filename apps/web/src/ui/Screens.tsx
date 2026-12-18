@@ -261,9 +261,10 @@ function TestDone() {
                 <Chip key={w} w={w} />
               ))}
             </div>
-            {mw.some((w) => PICTURED.has(w)) && canReview(p) && (
+            {/* Always offered, the starter unit included (Joe, 2026-12-18): it used to need the practice words known. */}
+            {mw.some((w) => PICTURED.has(w)) && (
               <button className="btn prac" onClick={() => act({ type: 'tprac' })}>
-                <Bl i="redo" t="o pali sin e nimi" />
+                <Bl i="redo" t={canReview(p) ? 'o pali sin e nimi' : 'o lukin sin'} />
               </button>
             )}
           </div>
