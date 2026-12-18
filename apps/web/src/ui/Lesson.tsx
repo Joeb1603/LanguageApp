@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { PATH_UNITS, UNITS, norm, ph, sceneOf, type Step } from '@toki/core';
-import { Ppk, Scene, Vg } from '../art/Art';
+import { AltCtx, PicBrowser, Ppk, Scene, Vg, hasAlts } from '../art/Art';
 import { D, HP, VAR } from '../art/pictures';
 import { Bl, HideContext, Hw, Icon, MuteBtn, PinB, Spk, SysIcon, Tp, phWord } from './common';
 import { useApp } from './context';
@@ -191,16 +191,50 @@ const NextBtn = ({ t }: { t: string }) => {
   );
 };
 
+/** The purple button that swaps every picture in a question for another version. */
+const SwapBtn = ({ onSwap }: { onSwap: () => void }) => (
+  <button className="swp" aria-label="sitelen ante" onClick={onSwap}>
+    <Icon n="swap" />
+  </button>
+);
+
+/** Words whose pictures a question shows. */
+function pictured(st: Step): string[] {
+  switch (st.t) {
+    case 'pick':
+      return st.o;
+    case 'pickS':
+      return st.o.flatMap((s) => sceneOf(s).map((i) => i.k));
+    case 'type':
+      return st.sc.filter((i) => !i.f).map((i) => i.k);
+    case 'build':
+    case 'see':
+      return sceneOf(st.s).map((i) => i.k);
+    default:
+      return [];
+  }
+}
+
+const hashOf = (s: string) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+
 export function Lesson() {
-  const { run, act } = useApp();
+  const { run, act, ctl } = useApp();
   const r = run!;
   const st = r.step!;
+  // Alternative pictures. A word is met with its main picture, and keeps it for the rest of the
+  // lesson it's new in; in later lessons each question picks one of its pictures. The swap button
+  // moves every picture on, new words included. Learn and rule steps always show the main picture.
+  const [sw, setSw] = useState(0);
+  const salt = `${ctl.runSerial}-${r.i}`;
+  const ver = (k: string) => (ctl.metAtRun.has(k) ? hashOf(`${salt}-${k}`) : 0) + sw;
+  const alt = st.t === 'learn' || st.t === 'rule' ? null : ver;
   const FB = r.fb;
   // The typed text is per question; the key on <Lesson> resets it.
   const [typed, setTyped] = useState('');
   const hide = st.t === 'type' && !FB ? new Set(st.a.split(' ')) : null;
   let b: React.ReactNode = null;
   let f: React.ReactNode = null;
+  const swap = !FB && pictured(st).some(hasAlts) ? <SwapBtn onSwap={() => setSw((n) => n + 1)} /> : null;
 
   switch (st.t) {
     case 'learn':
@@ -208,7 +242,7 @@ export function Lesson() {
         <>
           {!st.kn && <NewTag />}
           <div className="card pc">
-            {VAR[st.k] ? <Vg k={st.k} /> : <Scene items={[{ k: st.k }]} />}
+            {hasAlts(st.k) ? <PicBrowser k={st.k} /> : VAR[st.k] ? <Vg k={st.k} /> : <Scene items={[{ k: st.k }]} />}
             <PinB k={st.k} />
           </div>
           <div className="big">
@@ -286,6 +320,7 @@ export function Lesson() {
           <div className="big" style={{ fontSize: isS ? 30 : 44 }}>
             <Tp t={target} nh />
             <Spk t={target} />
+            {swap}
           </div>
           <div className={`opts${isS ? ' one' : ''}`}>
             {st.o.map((k) => (
@@ -325,8 +360,9 @@ export function Lesson() {
             <Icon n="pen" />
             <Tp t="o pana e nimi" />
           </p>
-          <div className="card tc">
+          <div className="card tc swc">
             <Scene items={st.sc} />
+            {swap}
           </div>
           <SentQ q={st} typed={typed} />
           {!FB && <TypeFoot hide={hide} typed={typed} setTyped={setTyped} />}
@@ -340,8 +376,9 @@ export function Lesson() {
             <Icon n="tiles" />
             <Tp t="o pali e toki" />
           </p>
-          <div className="card">
+          <div className="card swc">
             <Scene items={sceneOf(st.s)} />
+            {swap}
           </div>
           <div className="line">
             {r.arr.map((i) => (
@@ -398,8 +435,10 @@ export function Lesson() {
         )}
         <MuteBtn />
       </div>
-      <div className="body">{b}</div>
-      {f}
+      <AltCtx.Provider value={alt}>
+        <div className="body">{b}</div>
+        {f}
+      </AltCtx.Provider>
     </HideContext.Provider>
   );
 }

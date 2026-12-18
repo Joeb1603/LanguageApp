@@ -268,3 +268,24 @@ aside,aside.open{display:none}aside.open .x{display:grid;position:sticky;top:0;m
 @media (prefers-reduced-motion:reduce){.rvl,.pcol.reveal .unit{animation:none}}
 /* Learn lessons baked in before each checkpoint: purple until done */
 .node.lnp.lt .ring,.node.lnp.cu .ring{background:#f3e8ff}.node.lnp.lt .ring{box-shadow:0 5px 0 #8a4bd6,0 0 0 6px #ce82ff}
+/* Alternative pictures: browsing on the intro and hint cards, the swap button on questions */
+.pbr{position:relative;width:100%;display:flex;justify-content:center;padding-bottom:18px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.pbr>.pic{width:56cqw;max-width:240px;height:auto;aspect-ratio:1}
+.pbr>.vg{width:min(100%,300px)}
+.pba{position:absolute;top:calc(50% - 9px);transform:translateY(-50%);width:36px;height:36px;border-radius:50%;border:0;padding:0;background:#fff;color:#2a1636;box-shadow:0 3px 0 rgba(42,22,54,.18);display:grid;place-items:center;cursor:pointer}
+.pba svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.pba.l{left:0}.pba.r{right:0}
+.pbd{position:absolute;bottom:0;left:0;right:0;display:flex;justify-content:center;gap:6px}
+.pbd i{width:8px;height:8px;border-radius:4px;background:rgba(42,22,54,.22);transition:width .2s}
+.pbd i.on{width:20px;background:#3aa0ff}
+.pop .hv:has(.pbr){height:auto}
+.pbr.sm{padding-bottom:12px}.pbr.sm>.pic{width:84px;height:84px}.pbr.sm>.vg{width:96px}
+.pbr.sm .pba{width:26px;height:26px}.pbr.sm .pba svg{width:16px;height:16px}
+.pbr.sm .pbd{gap:4px}.pbr.sm .pbd i{width:6px;height:6px}.pbr.sm .pbd i.on{width:14px}
+.swp{flex:none;width:44px;height:44px;border-radius:50%;border:0;padding:0;background:#ce82ff;color:#fff;display:grid;place-items:center;cursor:pointer;box-shadow:0 4px 0 #8a4bd6}
+.swp .ic{width:26px;height:26px}
+.swp:active{transform:translateY(3px);box-shadow:0 1px 0 #8a4bd6}
+.card.swc{position:relative}
+.card.swc>.swp{position:absolute;top:8px;right:8px;width:40px;height:40px}
+@media (prefers-reduced-motion:reduce){.pbd i{transition:none}}
+.tarrow{text-align:center;font-size:26px;margin:2px 0;color:var(--mut)}

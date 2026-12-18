@@ -1,5 +1,5 @@
 import {
-  DUE_ID, LessonRun, MIX_ID, ORDER, PATH_UNITS, isSimplePath, currentLesson, reviewDue, PICTURED, PRAC_ID, UNITS, WEAK_ID, isQuestion, lesson, testOf, type Lesson, type Progress, type Rng,
+  DUE_ID, LessonRun, knownWords, MIX_ID, ORDER, PATH_UNITS, isSimplePath, currentLesson, reviewDue, PICTURED, PRAC_ID, UNITS, WEAK_ID, isQuestion, lesson, testOf, type Lesson, type Progress, type Rng,
 } from '@toki/core';
 import type { ProgressStore } from './store';
 
@@ -97,12 +97,18 @@ export class Controller {
 
   /** Counts lesson starts, so views can reset per-question state. */
   runSerial = 0;
+  /**
+   * Words met before the lesson in progress started (taught, or answered right). Their pictures
+   * rotate between alternatives in its questions; a word met in this lesson keeps its main picture.
+   */
+  metAtRun = new Set<string>();
 
   private startLesson(L: Lesson, place = -1) {
     const run = new LessonRun(L, this.p, this.rng, this.now(), place);
     // Nothing to ask (for example a practice run with no pictured words): stay put.
     if (!run.steps.length) return;
     this.runSerial++;
+    this.metAtRun = new Set([...knownWords(this.p), ...Object.keys(this.p.words).filter((w) => (this.p.words[w]?.r ?? 0) > 0)]);
     this.run = run;
     this.scr = 'les';
   }

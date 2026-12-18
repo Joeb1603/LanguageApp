@@ -7,7 +7,7 @@
  */
 import { useEffect, useState, type ReactNode } from 'react';
 import { ph } from '@toki/core';
-import { Pic, Svg100, Vg } from '../art/Art';
+import { AltCtx, Pic, Svg100, Vg } from '../art/Art';
 import { D } from '../art/pictures';
 import { canSpeak, say } from '../speech';
 import { Icon, Stars, SysIcon } from './common';
@@ -155,6 +155,51 @@ function PickStep({ done, ok }: { done: Done; ok: boolean }) {
       </div>
       {sel && sel !== 'suno' && <Callout ok={false}>Not that one. You saw suno two steps ago.</Callout>}
       {ok && <Callout ok>Right! In lessons the bottom of the screen turns green.</Callout>}
+    </>
+  );
+}
+
+/** The purple swap button: tapping it gives every picture in a question another version. */
+export function SwapStep({ done, ok }: { done: Done; ok: boolean }) {
+  const [v, setV] = useState(0);
+  const ks = ['waso', 'tomo', 'suno', 'telo'];
+  return (
+    <>
+      <p>Not sure what a picture shows? Tap here for different pictures.</p>
+      <div className="tbox">
+        <div className="tdemo tight">
+          <span className="tword static">
+            <Word w="waso" dots={false} />
+          </span>
+          <div className="tdemo col tight">
+            <Glow on={!ok}>
+              <button
+                className="swp"
+                aria-label="swap pictures"
+                onClick={() => {
+                  setV((n) => n + 1);
+                  done();
+                }}
+              >
+                <Icon n="swap" />
+              </button>
+            </Glow>
+          </div>
+        </div>
+        <AltCtx.Provider value={() => v}>
+          <div className="tgrid">
+            {ks.map((k) => (
+              <div key={k} className="opt">
+                <Pic k={k} />
+              </div>
+            ))}
+          </div>
+        </AltCtx.Provider>
+      </div>
+      <Callout ok={ok}>
+        {ok ? 'Same words, new pictures. Tap it again to see more.' : 'Tap the purple button'}
+      </Callout>
+      <p className="tsub">It's next to the word in a question, or in the corner of its picture.</p>
     </>
   );
 }
@@ -496,6 +541,42 @@ const STEPS: Step[] = [
       </>
     ),
   },
+  {
+    h: 'One word, many things',
+    body: (
+      <>
+        <p>
+          toki pona has only about 120 words, so each word covers more. English has separate words for these birds. In toki pona,{' '}
+          <b>waso</b> stands for birds in general: these are just a few examples.
+        </p>
+        <div className="tpair three">
+          {[
+            ['duck', 'duck'],
+            ['owl', 'owl'],
+            ['waso', 'songbird'],
+          ].map(([k, l]) => (
+            <div className="tcell" key={k}>
+              <Svg100 className="pic" body={D[k]} />
+              <small>{l}</small>
+            </div>
+          ))}
+        </div>
+        <p className="tarrow" aria-hidden="true">
+          ↓
+        </p>
+        <div className="tdemo tight">
+          <span className="tword static">
+            <Word w="waso" dots={false} />
+          </span>
+        </div>
+        <p>
+          So the pictures for a word will change. Look for the idea, not one drawing. You meet each word with one picture first,
+          and its first card lets you swipe through the others.
+        </p>
+      </>
+    ),
+  },
+  { h: 'Different pictures', task: (d, ok) => <SwapStep done={d} ok={ok} /> },
   {
     h: 'One word, several meanings',
     body: (

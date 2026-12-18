@@ -8,7 +8,7 @@ import { useApp } from './context';
 export const hasHint = (k: string) => !!(D[k] || HP[k] || HPAT[k]);
 
 /** In these phrases a word means something narrower, so its hint shows a specific picture. */
-const SEN: Record<string, Record<string, string>> = {
+export const SEN: Record<string, Record<string, string>> = {
   'o luka e sitelen': { luka: 'tap', sitelen: 'frame' },
   'o sitelen': { sitelen: 'write' },
   'o lukin': { lukin: 'check' },

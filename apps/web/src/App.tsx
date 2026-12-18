@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { PATH_UNITS, UNITS, currentLesson, full, ORDER } from '@toki/core';
 import type { Controller } from './controller';
+import { hasAlts } from './art/Art';
 import { say, stopSpeaking, canSpeak } from './speech';
 import { AppContext } from './ui/context';
 import { HintPop, type Hint } from './ui/HintPop';
@@ -95,11 +96,13 @@ export function App({ ctl }: { ctl: Controller }) {
     if (p.mute) stopSpeaking();
   }, [p.mute]);
 
+  // Browsing a hint's pictures restarts its timer, and a hint that can be browsed stays longer.
+  const [hintMoves, setHintMoves] = useState(0);
   useEffect(() => {
     if (!hint) return;
-    const t = setTimeout(() => setHint(null), 3500);
+    const t = setTimeout(() => setHint(null), hasAlts(hint.s || hint.k) ? 6000 : 3500);
     return () => clearTimeout(t);
-  }, [hint]);
+  }, [hint, hintMoves]);
 
   // Delegated listeners: speakers, tap hints, press-and-hold hints on buttons.
   useEffect(() => {
@@ -199,7 +202,7 @@ export function App({ ctl }: { ctl: Controller }) {
       <div className="stage">
         <div id="app" ref={app} className={cls || undefined} data-scr={ctl.scr} aria-live="polite">
           <Screen ctl={ctl} />
-          {hint && app.current && <HintPop hint={hint} app={app.current} />}
+          {hint && app.current && <HintPop hint={hint} app={app.current} onMove={() => setHintMoves((n) => n + 1)} />}
         </div>
         <Settings open={ctl.notes} />
       </div>

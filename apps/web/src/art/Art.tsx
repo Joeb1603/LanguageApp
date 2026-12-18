@@ -1,5 +1,6 @@
-import { memo } from 'react';
+import { createContext, memo, useContext, useRef, useState } from 'react';
 import type { SceneItem } from '@toki/core';
+import { ALT } from './alts';
 import { D, HP, VAR } from './pictures';
 
 const cache = new Map<string, { cls?: string; viewBox?: string; width?: string; inner: string }>();
@@ -36,26 +37,94 @@ export const Svg100 = memo(function Svg100({ body, className }: { body: string; 
 
 export const hasPic = (k: string) => !!D[k];
 
-/** A word's main picture. */
-export const Pic = ({ k, className = 'pic' }: { k: string; className?: string }) => <Svg100 className={className} body={D[k] || ''} />;
+/* Alternative pictures: see ALT in alts.ts. */
+
+/** The pictures a word shows at once: its grid (VAR) or just its own. */
+const slots = (k: string): string[] => VAR[k] || [k];
+/** How many versions of a word's pictures there are to browse (1: no alternatives). */
+export const altCount = (k: string): number => Math.max(...slots(k).map((x) => ALT[x]?.length ?? 1));
+export const hasAlts = (k: string): boolean => altCount(k) > 1;
+/** Version v of one picture (wrapping round its own list). */
+export const altPic = (k: string, v: number): string => {
+  const a = ALT[k];
+  return a ? a[((v % a.length) + a.length) % a.length] : k;
+};
+
+/**
+ * Which version of each word's pictures to show. Questions provide it (rotating pictures of words
+ * already met, moved on by the swap button); anywhere without it shows the main pictures.
+ */
+export const AltCtx = createContext<((k: string) => number) | null>(null);
+const useVer = (k: string): number => useContext(AltCtx)?.(k) ?? 0;
+
+/** A word's picture, version v (by default, the version the question around it chose). */
+export function Pic({ k, v, className = 'pic' }: { k: string; v?: number; className?: string }) {
+  const cv = useVer(k);
+  const a = altPic(k, v ?? cv);
+  return <Svg100 className={className} body={D[a] || D[k] || ''} />;
+}
 
 /** Picture grid showing several examples of a broad word (soweli: cat, dog, rabbit, pig). */
-export function Vg({ k }: { k: string }) {
-  const v = VAR[k];
+export function Vg({ k, v }: { k: string; v?: number }) {
+  const cv = useVer(k);
+  const list = VAR[k];
   return (
-    <div className={`vg${v.length === 2 ? ' two' : v.length === 3 ? ' three' : ''}`}>
-      {v.map((x) => (
+    <div className={`vg${list.length === 2 ? ' two' : list.length === 3 ? ' three' : ''}`}>
+      {list.map((x) => (
         <div key={x}>
-          <Pic k={x} />
+          <Pic k={x} v={v ?? cv} />
         </div>
       ))}
     </div>
   );
 }
 
+/**
+ * A word's pictures to browse: arrows, dots and swiping. Starts on the main picture (the one
+ * the word is met with). `onMove` is told when the learner browses.
+ */
+export function PicBrowser({ k, small, onMove }: { k: string; small?: boolean; onMove?: () => void }) {
+  const n = altCount(k);
+  const [i, setI] = useState(0);
+  const x0 = useRef<number | null>(null);
+  const go = (d: number) => {
+    setI((j) => (j + d + n) % n);
+    onMove?.();
+  };
+  return (
+    <div
+      className={`pbr${small ? ' sm' : ''}`}
+      data-v={i}
+      onPointerDown={(e) => (x0.current = e.clientX)}
+      onPointerUp={(e) => {
+        if (x0.current !== null && Math.abs(e.clientX - x0.current) > 30) go(e.clientX < x0.current ? 1 : -1);
+        x0.current = null;
+      }}
+      onPointerCancel={() => (x0.current = null)}
+    >
+      {VAR[k] ? <Vg k={k} v={i} /> : <Pic k={k} v={i} />}
+      <button className="pba l" aria-label="sitelen pini" onClick={() => go(-1)}>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M15 5l-7 7 7 7" />
+        </svg>
+      </button>
+      <button className="pba r" aria-label="sitelen kama" onClick={() => go(1)}>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M9 5l7 7-7 7" />
+        </svg>
+      </button>
+      <div className="pbd" aria-hidden="true">
+        {Array.from({ length: n }, (_, j) => (
+          <i key={j} className={j === i ? 'on' : ''} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /** Picture for a word: the grid if it has variants, else its picture or hint picture. */
 export function Hsvg({ k }: { k: string }) {
-  return VAR[k] ? <Vg k={k} /> : <Svg100 className="pic" body={D[k] || HP[k] || ''} />;
+  return VAR[k] ? <Vg k={k} /> : D[k] ? <Pic k={k} /> : <Svg100 className="pic" body={HP[k] || ''} />;
 }
 
 /** Picture or grid (no hint fallback). */
@@ -70,7 +139,8 @@ export function Scene({ items }: { items: SceneItem[] }) {
     <div className="scene">
       {items.map((i, j) => (
         <div key={j} className={`it${i.f ? ' ref' : ''}`} style={{ width: `${((i.s || 1) * u).toFixed(1)}cqw` }}>
-          <Pic k={i.k} />
+          {/* A faded reference object (for suli and lili) keeps its main picture. */}
+          <Pic k={i.k} v={i.f ? 0 : undefined} />
         </div>
       ))}
     </div>
