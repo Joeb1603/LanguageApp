@@ -397,8 +397,13 @@ export const ALT: Record<string, string[]> = {
   start: ['start', 'golight'],
   first: ['first', 'medal'],
 };
-// lukin on its own (in a sentence) is the eye: the same set as its first meaning.
+// A grid word can also show as one picture (in a sentence, or scaled by suli and lili): then it
+// uses its own main picture and that meaning's alternatives.
 ALT.lukin = ['lukin', 'binoc'];
+ALT.luka = ['luka', 'press'];
+ALT.sitelen = ['sitelen', 'camera'];
+ALT.sin = ['sin', 'sprout'];
+ALT.open = ['open', 'openbox'];
 
 
 /** The swap button's icon: a turning arrow with a small picture. */

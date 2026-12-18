@@ -32,6 +32,8 @@ describe('artwork', () => {
       list.forEach((x) => expect(D[x], `${k}: ${x}`).toBeTruthy());
     }
     for (const k of PICTURED) expect(altCount(k), k).toBeGreaterThan(1);
+    // Codex review: a grid word shown as a single picture (in a sentence) must rotate too.
+    for (const k of PICTURED) expect(ALT[k]?.length ?? 0, `${k} as one picture`).toBeGreaterThan(1);
     // A word with several meanings has a set per meaning, so each grid picture has its own.
     for (const [k, v] of Object.entries(VAR)) v.forEach((x) => expect(ALT[x], `${k}: ${x}`).toBeTruthy());
     // A phrase that picks one meaning (o open = start) can browse that meaning's set.
