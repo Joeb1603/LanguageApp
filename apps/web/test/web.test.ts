@@ -32,9 +32,12 @@ describe('artwork', () => {
       expect(new Set(list).size, k).toBe(list.length);
       list.forEach((x) => expect(D[x], `${k}: ${x}`).toBeTruthy());
     }
-    for (const k of PICTURED) expect(altCount(k), k).toBeGreaterThan(1);
+    // Words Joe chose to keep to one picture (sona: a book read as lipu).
+    const ONE = new Set(['sona']);
+    for (const k of PICTURED) if (!ONE.has(k)) expect(altCount(k), k).toBeGreaterThan(1);
     // Codex review: a grid word shown as a single picture (in a sentence) must rotate too.
-    for (const k of PICTURED) expect(ALT[k]?.length ?? 0, `${k} as one picture`).toBeGreaterThan(1);
+    for (const k of PICTURED) if (!ONE.has(k)) expect(ALT[k]?.length ?? 0, `${k} as one picture`).toBeGreaterThan(1);
+    expect(ALT.sona).toEqual(['sona']);
     // A word with several meanings has a set per meaning, so each grid picture has its own.
     for (const [k, v] of Object.entries(VAR)) v.forEach((x) => expect(ALT[x], `${k}: ${x}`).toBeTruthy());
     // A phrase that picks one meaning (o open = start) can browse that meaning's set.
