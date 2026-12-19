@@ -36,6 +36,8 @@ export function clipsFor(t: string): string[] | null {
 const url = (w: string) => `${import.meta.env.BASE_URL}audio/${w}.mp3`;
 let el: HTMLAudioElement | null = null;
 let queue: string[] = [];
+/** Bumped by every say and stop, so a play that fails late never speaks over a newer one (review, PR 34). */
+let turn = 0;
 
 function tts(t: string) {
   if (!SS) return;
@@ -64,23 +66,27 @@ function play(t: string, ws: string[]) {
     a.play()?.catch(() => {});
   };
   a.src = url(ws[0]);
+  const mine = turn;
+  // Not loaded or blocked: say it with the device's voice instead, unless something newer has started.
+  const fallback = () => mine === turn && tts(t);
   try {
-    // Not loaded or blocked: say it with the device's voice instead.
-    a.play()?.catch(() => tts(t));
+    a.play()?.catch(fallback);
   } catch {
-    tts(t);
+    fallback();
   }
 }
 
 export function say(t: string, mute: boolean) {
   if (mute) return;
   stopSpeaking();
+  turn++;
   const ws = hasAudio ? clipsFor(t) : null;
   if (ws) play(t, ws);
   else tts(t);
 }
 
 export function stopSpeaking() {
+  turn++;
   SS?.cancel();
   queue = [];
   try {
