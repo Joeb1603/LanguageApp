@@ -59,14 +59,25 @@ function play(t: string, ws: string[]) {
   el ??= new Audio();
   const a = el;
   queue = ws.slice(1);
+  const mine = turn;
   a.onended = () => {
     const n = queue.shift();
-    if (!n) return;
+    if (!n || mine !== turn) return;
+    // A later clip that fails: the device voice says the rest, so the sentence isn't cut short (Codex, PR 34).
+    const rest = [n, ...queue].join(' ');
+    const fail = () => {
+      if (mine !== turn) return;
+      queue = [];
+      tts(rest);
+    };
     a.src = url(n);
-    a.play()?.catch(() => {});
+    try {
+      a.play()?.catch(fail);
+    } catch {
+      fail();
+    }
   };
   a.src = url(ws[0]);
-  const mine = turn;
   // Not loaded or blocked: say it with the device's voice instead, unless something newer has started.
   const fallback = () => mine === turn && tts(t);
   try {
