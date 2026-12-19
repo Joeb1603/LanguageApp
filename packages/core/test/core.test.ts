@@ -334,6 +334,22 @@ describe('path', () => {
     expect(labelLearned(p, 'o lukin')).toBe(true);
     expect(labelLearned(p, 'o lukin sin')).toBe(false);
   });
+  // Joe, 2026-12-19: the intro lesson asks nothing, so after placement its labels never showed.
+  it("an intro lesson's labels show once it's finished or placed past", () => {
+    const p = emptyProgress();
+    expect(labelLearned(p, 'o lukin sin')).toBe(false);
+    // Placed past it: everything up to the first lesson after o-open passed.
+    for (const id of ORDER.slice(0, ORDER.indexOf('o-open'))) applyEvent(p, { type: 'lessonDone', t: T0, lesson: id, stars: 3 });
+    expect(labelLearned(p, 'o lukin sin')).toBe(false); // o-open is current: not yet
+    const q = emptyProgress();
+    for (const id of ORDER.slice(0, ORDER.indexOf('o-tawa') + 1)) applyEvent(q, { type: 'lessonDone', t: T0, lesson: id, stars: 3 });
+    expect(labelLearned(q, 'o lukin sin')).toBe(true);
+    // Finished it.
+    applyEvent(p, { type: 'lessonDone', t: T0, lesson: 'o-open' });
+    expect(labelLearned(p, 'o pali sin e nimi')).toBe(true);
+    // Words outside it still wait to be answered.
+    expect(labelLearned(p, 'ijo li seme')).toBe(false);
+  });
   it('placement stops after three ? in a row, or once a pass is out of reach', () => {
     const p = emptyProgress();
     const run = new LessonRun(lesson(testOf(1)!), p, seeded(5), T0, 1);
