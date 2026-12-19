@@ -1,9 +1,14 @@
 /**
- * Reads toki pona aloud with the device's Italian voice (close to toki pona's sounds),
- * falling back to Spanish.
+ * Reads toki pona aloud. Words and sentences made only of recorded words play kala Asi's recordings
+ * from Linku (CC BY-SA 4.0, public/audio, credited in Settings), one clip after another, so every word
+ * sounds the same everywhere (Joe, 2026-12-19). Anything else (a name, a word with no recording) falls
+ * back to the device's Italian voice, which is close to toki pona, or Spanish.
  */
 const SS: SpeechSynthesis | undefined = typeof window !== 'undefined' ? window.speechSynthesis : undefined;
 let voice: SpeechSynthesisVoice | null = null;
+
+/** Words with a recording in public/audio (a test checks each file exists and every word taught has one). */
+export const RECORDED: ReadonlySet<string> = new Set(['a', 'ala', 'ale', 'e', 'en', 'ijo', 'ike', 'jan', 'kasi', 'kili', 'kule', 'la', 'lape', 'len', 'li', 'lili', 'luka', 'lukin', 'ma', 'mi', 'moku', 'mute', 'nanpa', 'nasin', 'nimi', 'o', 'open', 'pali', 'pana', 'pi', 'pona', 'seme', 'sin', 'sina', 'sitelen', 'sona', 'soweli', 'suli', 'suno', 'tawa', 'telo', 'toki', 'tomo', 'waso']);
 
 function pickVoice() {
   try {
@@ -19,10 +24,21 @@ if (SS) {
   SS.addEventListener?.('voiceschanged', pickVoice);
 }
 
-export const canSpeak = !!SS;
+const hasAudio = typeof Audio !== 'undefined';
+export const canSpeak = !!SS || hasAudio;
 
-export function say(t: string, mute: boolean) {
-  if (!SS || mute) return;
+/** The clips for a text, or null when any word has no recording (names keep their capital, so they fall back). */
+export function clipsFor(t: string): string[] | null {
+  const ws = t.replace(/_+/g, '').match(/[A-Za-z]+/g) ?? [];
+  return ws.length && ws.every((w) => RECORDED.has(w)) ? ws : null;
+}
+
+const url = (w: string) => `${import.meta.env.BASE_URL}audio/${w}.mp3`;
+let el: HTMLAudioElement | null = null;
+let queue: string[] = [];
+
+function tts(t: string) {
+  if (!SS) return;
   try {
     const u = new SpeechSynthesisUtterance(t.replace(/_+/g, '').trim());
     if (!voice) pickVoice();
@@ -36,6 +52,40 @@ export function say(t: string, mute: boolean) {
   }
 }
 
+function play(t: string, ws: string[]) {
+  // One element, reused: iOS lets it keep playing the next clip once a tap has started it.
+  el ??= new Audio();
+  const a = el;
+  queue = ws.slice(1);
+  a.onended = () => {
+    const n = queue.shift();
+    if (!n) return;
+    a.src = url(n);
+    a.play()?.catch(() => {});
+  };
+  a.src = url(ws[0]);
+  try {
+    // Not loaded or blocked: say it with the device's voice instead.
+    a.play()?.catch(() => tts(t));
+  } catch {
+    tts(t);
+  }
+}
+
+export function say(t: string, mute: boolean) {
+  if (mute) return;
+  stopSpeaking();
+  const ws = hasAudio ? clipsFor(t) : null;
+  if (ws) play(t, ws);
+  else tts(t);
+}
+
 export function stopSpeaking() {
   SS?.cancel();
+  queue = [];
+  try {
+    el?.pause();
+  } catch {
+    /* ignore */
+  }
 }

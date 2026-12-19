@@ -306,3 +306,24 @@ describe('tour icon tiles', () => {
     expect(tour).toContain('Have you learned any toki pona before?');
   });
 });
+
+// Joe, 2026-12-19: one consistent voice, Linku's recordings (kala Asi, CC BY-SA 4.0).
+describe('recorded word audio', () => {
+  it('has a file for every recorded word, and a recording for every word taught and every particle', async () => {
+    const { RECORDED, clipsFor } = await import('../src/speech');
+    const files = Object.keys(import.meta.glob('../public/audio/*', { query: '?url' })).map((f) => f.split('/').pop());
+    for (const w of RECORDED) expect(files, w).toContain(`${w}.mp3`);
+    for (const w of [...ALL_WORDS, 'li', 'e', 'o', 'la', 'pi', 'en', 'a']) expect(RECORDED.has(w), w).toBe(true);
+    expect(files).toContain('CREDITS.txt');
+    // Every sentence pictured is read in the same voice.
+    for (const k of Object.keys(SEN)) expect(clipsFor(k), k).not.toBeNull();
+  });
+  it('plays clips for recorded words and sentences, and falls back for names', async () => {
+    const { clipsFor } = await import('../src/speech');
+    expect(clipsFor('suno')).toEqual(['suno']);
+    expect(clipsFor('jan li moku.')).toEqual(['jan', 'li', 'moku']);
+    expect(clipsFor('mi ___ e telo')).toEqual(['mi', 'e', 'telo']);
+    expect(clipsFor('jan Pona li moku')).toBeNull();
+    expect(clipsFor('')).toBeNull();
+  });
+});

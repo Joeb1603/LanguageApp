@@ -23,7 +23,7 @@ export default defineConfig({
       },
       workbox: {
         // Precache everything so the whole app works offline.
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2,mp3}'],
         navigateFallback: '/index.html',
         cleanupOutdatedCaches: true,
       },

@@ -95,7 +95,15 @@ export function Settings({ open }: { open: boolean }) {
           <b>Tap any underlined word</b> for a picture hint and its sound. On buttons, press and hold.
         </li>
         <li>
-          <b>Pronunciation.</b> The speaker reads words with your device's Italian voice, which is close to toki pona. Switch the second
+          <b>Pronunciation.</b> The speaker plays recordings of each word by kala Asi, from{' '}
+          <a href="https://linku.la" target="_blank" rel="noreferrer">
+            Linku
+          </a>{' '}
+          (
+          <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">
+            CC BY-SA 4.0
+          </a>
+          ). A word with no recording yet uses your device's Italian voice, which is close to toki pona. Switch the second
           spelling line with the TOH-kee toggle on the path.
         </li>
       </ol>
