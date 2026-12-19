@@ -424,7 +424,7 @@ describe('app screens render', () => {
     const t = Date.now();
     // Learned long ago: no badge, even the first time this label is shown.
     store.append([
-      { type: 'lessonDone', t, lesson: 'o-open' },
+      // (o-open not done: finishing it now shows its labels at once, without a badge.)
       { type: 'answer', t, lesson: 'o-tawa', step: 'pick', word: 'tawa', ok: true, typed: false, expected: 'tawa', given: 'tawa' },
     ]);
     const ctl = new Controller(store, seeded(1)); // A seed where o lukin's first right answer comes before a typing question.

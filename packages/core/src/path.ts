@@ -141,7 +141,22 @@ export function labelLearned(p: Progress, t: string): boolean {
     .split(' ')
     .map(clean)
     .filter(Boolean)
-    .every((w) => PARTICLES.has(w) || (p.words[w]?.r ?? 0) > 0 || (!PICTURED.has(w) && taughtWord(p, w)));
+    .every((w) => PARTICLES.has(w) || (p.words[w]?.r ?? 0) > 0 || (!PICTURED.has(w) && taughtWord(p, w)) || introWord(p, w));
+}
+
+/**
+ * A word from an intro lesson (`intro`: it shows how the app works and asks nothing) that the learner has
+ * finished or been placed past. Its words never get answered there, so placement left their labels hidden
+ * for good (Joe, 2026-12-19: "show all the labels after the no learning lesson").
+ */
+function introWord(p: Progress, w: string): boolean {
+  const c = currentLesson(p);
+  const at = c === null ? ORDER.length : ORDER.indexOf(c);
+  for (const id of ORDER) {
+    const l = LESSONS.get(id);
+    if (l?.intro && (p.done.has(id) || ORDER.indexOf(id) < at) && lessonWords(l).includes(w)) return true;
+  }
+  return false;
 }
 
 function taughtWord(p: Progress, w: string): boolean {
