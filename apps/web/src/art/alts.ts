@@ -357,7 +357,8 @@ export const ALT: Record<string, string[]> = {
   sina: ['sina', 'sina2'],
   ma: ['ma', 'globe', 'island'],
   tawa: ['tawa', 'car'],
-  sona: ['sona', 'book'],
+  // One picture only (Joe, 2026-12-19): a book read as lipu, and nothing else says "knowing" as well.
+  sona: ['sona'],
   ala: ['ala', 'shake'],
   pana: ['pana', 'gift', 'mail'],
   nimi: ['nimi', 'label'],
