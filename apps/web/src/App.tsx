@@ -117,6 +117,9 @@ export function App({ ctl }: { ctl: Controller }) {
     let suppress = false;
     const show = (h: HTMLElement) => setHint({ k: h.dataset.h!, s: h.dataset.s, rect: h.getBoundingClientRect() });
     const down = (e: PointerEvent) => {
+      // A new first finger: a long press whose click never came (iOS often sends none) mustn't eat this tap.
+      // A second finger while one is held leaves it, so letting go of a hint still doesn't press the button.
+      if (e.isPrimary) suppress = false;
       const h = (e.target as HTMLElement).closest<HTMLElement>('[data-h]');
       if (!h || !h.closest('button')) return;
       clearTimeout(lp);

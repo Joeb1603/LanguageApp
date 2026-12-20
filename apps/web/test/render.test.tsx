@@ -1143,3 +1143,64 @@ describe('tour path walk', () => {
     expect(localStorage.getItem('toki-pona-labels')).toBeNull();
   });
 });
+
+// Joe, 2026-12-20: tapping the sentence blocks seemed unresponsive, and sometimes a tap did nothing until the next one.
+// A long press (which shows a hint) whose click never came, as on iPhones, left the next tap swallowed.
+describe('sentence blocks answer every tap', () => {
+  async function toBuild() {
+    const ctl = await setup();
+    ract(() => ctl.act({ type: 'les', id: 'li' }));
+    while (ctl.run!.step!.t !== 'build') {
+      const st = ctl.run!.step!;
+      if (st.t === 'pick' || st.t === 'pickS' || st.t === 'type') ract(() => ctl.act({ type: 'answer', kind: 'idk' }));
+      ract(() => ctl.act({ type: 'go' }));
+    }
+    return ctl;
+  }
+  const blocks = () => [...document.querySelectorAll<HTMLButtonElement>('.tiles .tile')];
+
+  it('each tap places a block, even straight after a long press that sent no click', async () => {
+    const ctl = await toBuild();
+    // A button with a press-and-hold hint, held long enough to show it, then let go with no click.
+    const held = document.createElement('button');
+    held.innerHTML = '<span data-h="moku">moku</span>';
+    document.querySelector('.body')!.append(held);
+    vi.useFakeTimers();
+    try {
+      fireEvent.pointerDown(held.firstChild!, { isPrimary: true });
+      ract(() => vi.advanceTimersByTime(600));
+      fireEvent.pointerUp(held.firstChild!);
+    } finally {
+      vi.useRealTimers();
+    }
+    held.remove();
+    fireEvent.pointerDown(blocks()[0], { isPrimary: true });
+    fireEvent.click(blocks()[0]);
+    expect(ctl.run!.arr).toEqual([0]);
+    fireEvent.pointerDown(blocks()[1], { isPrimary: true });
+    fireEvent.click(blocks()[1]);
+    expect(ctl.run!.arr).toEqual([0, 1]);
+    expect(document.querySelectorAll('.line .tile')).toHaveLength(2);
+  });
+
+  it('letting go of a hint still does not press its button when a second finger touched down', async () => {
+    const ctl = await toBuild();
+    const held = document.createElement('button');
+    held.innerHTML = '<span data-h="moku">moku</span>';
+    const pressed = vi.fn();
+    held.addEventListener('click', pressed);
+    document.querySelector('.body')!.append(held);
+    vi.useFakeTimers();
+    try {
+      fireEvent.pointerDown(held.firstChild!, { isPrimary: true });
+      ract(() => vi.advanceTimersByTime(600));
+    } finally {
+      vi.useRealTimers();
+    }
+    fireEvent.pointerDown(blocks()[0], { isPrimary: false });
+    fireEvent.click(held.firstChild!);
+    expect(pressed).not.toHaveBeenCalled();
+    held.remove();
+    expect(ctl.run!.arr).toEqual([]);
+  });
+});
