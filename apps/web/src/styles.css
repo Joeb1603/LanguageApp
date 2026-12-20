@@ -153,6 +153,8 @@ button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .nw{position:relative;display:flex;justify-content:center}.nw:nth-child(4n+2){transform:translateX(60px)}.qb{position:absolute;top:0;left:calc(50% + 34px);width:30px;height:30px;border-radius:50%;border:0;background:#1f78d6;color:#fff;font:700 18px Fredoka;box-shadow:0 3px 0 #155a9f;z-index:2}.ovw{display:flex;flex-direction:column;gap:8px}.ovw .srow>.vg{width:60px;flex:none;margin:0 18px}.ovw .srow>.vg.two,.ovw .srow>.vg.three{width:96px;margin:0}.srow>.vg.two,.srow>.vg.three{width:96px;flex:none}.ovw .srow>.pic{width:96px;height:56px;flex:none}.ovw .ppat{width:96px;flex:none;font-size:14px;font-weight:700;text-align:center;white-space:nowrap}.ppat{width:50px;flex:none;font:600 13px Fredoka;color:#8a7a99;text-align:center;line-height:1.2}.ppat b{color:#ff5a5f}.nw:nth-child(4n){transform:translateX(-60px)}
 .ring{width:84px;height:84px;border-radius:50%;background:var(--soft);padding:13px;box-shadow:0 5px 0 var(--line);position:relative}
 .node.dn .ring{background:var(--sun);box-shadow:0 5px 0 var(--sund)}
+/* A done node's lone picture sits on a white plate, like the picture grid: lape's yellow moon vanished on the gold (Joe, 2026-12-20). */
+.node.dn .ring>.pic{display:block;width:calc(100% + 10px);height:calc(100% + 10px);margin:-5px;padding:9px;box-sizing:border-box;background:#fff;border-radius:50%}
 /* Gold means done; the current lesson uses the coral of its "o open!" pill. */
 .node.cu .ring{background:#fff;box-shadow:0 5px 0 #c9393e,0 0 0 6px var(--coral)}
 .node.lt .ring .pic{opacity:.5}

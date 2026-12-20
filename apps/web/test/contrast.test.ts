@@ -58,7 +58,7 @@ const NO_TEXT = new Set([
   '.sbar i.g', '.sbar b', '.mg', '.chip .vg', '.mbar', '.opt', '.gw .pic,.gw .sp', '.chip .pic', '.node.dn .ring',
   '.node.cu .ring', '.node.lt .ring,.node.lk .ring', '.node.sk .ring', '.node.rv .ring', '.tdots span.dn',
   '.tdots span.on', '.node.rvp.lt .ring,.node.rvp.cu .ring', '.uprog i', '.node.lnp.lt .ring,.node.lnp.cu .ring',
-  '.pbd i.on', '.tmeet .pic', '.res.g .bdg .ic',
+  '.pbd i.on', '.tmeet .pic', '.node.dn .ring>.pic', '.res.g .bdg .ic',
 ]);
 
 describe('stylesheet contrast', () => {
@@ -104,6 +104,16 @@ describe('the 🎯 on picture cards is above the picture browser', () => {
 describe('focus rings', () => {
   it('are never coral (coral means wrong)', () => {
     for (const m of css.matchAll(/[^{}]*:focus[^{]*\{[^}]*\}/g)) expect(m[0]).not.toMatch(/coral|#e5484d/i);
+  });
+});
+
+// Joe, 2026-12-20: the li lesson's node (lape's yellow moon) was solid yellow once done: the picture
+// was drawn in the same gold as a done ring. A done node's lone picture sits on a white plate, as the
+// picture grid (.mg) already does, so no picture can match the ring.
+describe('done path nodes keep their picture readable', () => {
+  it('puts a lone picture on a white plate', () => {
+    expect(css).toMatch(/\.node\.dn \.ring>\.pic\{[^}]*background:#fff[^}]*\}/);
+    expect(css).toMatch(/\.mg\{[^}]*background:#fff/);
   });
 });
 
