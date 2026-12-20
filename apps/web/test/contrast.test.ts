@@ -106,3 +106,15 @@ describe('focus rings', () => {
     for (const m of css.matchAll(/[^{}]*:focus[^{]*\{[^}]*\}/g)) expect(m[0]).not.toMatch(/coral|#e5484d/i);
   });
 });
+
+// Joe, 2026-12-20: taps on the sentence blocks, and sometimes on other questions, seemed to do nothing on a phone.
+// Quick taps on iPhones can read as a double-tap zoom and be dropped.
+describe('taps on a phone', () => {
+  it('are never taken as a double-tap zoom, and a pressed block or picture choice reacts', () => {
+    const bare = css.replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(bare).toMatch(/(^|[}\s])button\{touch-action:manipulation\}/);
+    expect(bare).not.toMatch(/(button|\.tile|\.btn)[^{}]*\{[^}]*touch-action:(?!manipulation)/);
+    expect(css).toMatch(/\.tile:not\(:disabled\):active\{transform:/);
+    expect(css).toMatch(/\.opt:not\(:disabled\):active\{transform:/);
+  });
+});

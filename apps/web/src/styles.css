@@ -5,6 +5,8 @@
 html,body,#root{height:100%;margin:0}
 body{background:var(--sky);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow:hidden}
 button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+/* Quick taps are taps, not a double-tap zoom: on iPhones a quick second tap could be dropped, so a tap seemed to do nothing (Joe, 2026-12-20). */
+button{touch-action:manipulation}
 /* Blue, never coral (coral means wrong: Joe saw the green panel's → ringed in red after Enter). Phones get none: the ring is for keyboard users on a computer. */
 @media (hover:hover){button:focus-visible,input:focus-visible{outline:3px solid var(--sky);outline-offset:2px}}
 .stage{height:100%;display:flex;align-items:center;justify-content:center;gap:48px;padding:24px}
@@ -114,6 +116,9 @@ button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .tiles{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
 .tile{min-height:48px;padding:6px 16px;border-radius:14px;border:2px solid var(--line);background:var(--bg);font:600 21px Fredoka,sans-serif;box-shadow:0 3px 0 var(--line)}
 .tile.u{visibility:hidden}
+/* Blocks and picture choices react when pressed, like the other buttons, so a tap shows it landed. */
+.tile:not(:disabled):active{transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
+.opt:not(:disabled):active{transform:scale(.97)}
 .gl{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 8px}
 .gw{display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;padding:4px;border-radius:14px;min-width:60px}
 .gw .pic,.gw .sp{width:60px;height:60px;background:var(--card);border-radius:16px;padding:5px}
