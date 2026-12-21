@@ -65,7 +65,8 @@ function play(t: string, ws: string[]) {
     if (!n || mine !== turn) return;
     // A later clip that fails: the device voice says the rest, so the sentence isn't cut short (Codex, PR 34).
     const rest = [n, ...queue].join(' ');
-    const fail = () => {
+    const fail = (e?: unknown) => {
+      blocked(e);
       if (mine !== turn) return;
       queue = [];
       tts(rest);
@@ -81,19 +82,50 @@ function play(t: string, ws: string[]) {
   // Not loaded or blocked: say it with the device's voice instead, unless something newer has started.
   const fallback = () => mine === turn && tts(t);
   try {
-    a.play()?.catch(fallback);
+    const pr = a.play();
+    if (pr)
+      pr.then(
+        () => (unlocked = true),
+        (e: unknown) => {
+          blocked(e);
+          fallback();
+        },
+      );
+    else unlocked = true;
   } catch {
     fallback();
   }
 }
 
+/**
+ * Once a clip has played, later clips start after the screen has updated. Starting a clip can hold up an
+ * iPhone for a moment, so the tap's new screen didn't show; the next tap then landed on the question after
+ * (Joe, 2026-12-21: "tapping it not responding, tapping again and it answered the next question").
+ * The first clip still starts straight from the tap, which iPhones need to allow sound at all.
+ */
+let unlocked = false;
+/** Sound blocked again (a call, Siri, the app in the background): the next clip starts from its tap. */
+function blocked(e: unknown) {
+  if ((e as { name?: string } | undefined)?.name === 'NotAllowedError') unlocked = false;
+}
+function afterPaint(f: () => void) {
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => setTimeout(f, 0));
+  else setTimeout(f, 0);
+}
+
 export function say(t: string, mute: boolean) {
   if (mute) return;
   stopSpeaking();
-  turn++;
+  const mine = ++turn;
   const ws = hasAudio ? clipsFor(t) : null;
-  if (ws) play(t, ws);
-  else tts(t);
+  const go = () => {
+    if (mine !== turn) return; // something newer was said, or it was stopped
+    if (ws) play(t, ws);
+    else tts(t);
+  };
+  // Only recordings wait: the device voice must start from the tap on iPhones, and a played clip doesn't allow it.
+  if (ws && unlocked) afterPaint(go);
+  else go();
 }
 
 export function stopSpeaking() {
