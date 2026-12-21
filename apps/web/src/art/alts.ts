@@ -383,9 +383,15 @@ D.shout =
 
 /* mute: one faded dot beside many bright ones (not one: many) */
 D.manydots =
-  '<circle cx="18" cy="50" r="9" fill="#c9c3cf"/>' +
-  '<path d="M32 50h10M38 44l6 6-6 6" stroke="#2a1636" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' +
-  [28, 50, 72].map((y) => [56, 72, 88].map((x) => `<circle cx="${x}" cy="${y}" r="7" fill="#ff5a5f"/>`).join('')).join('');
+  // No arrow between them (Joe: just one faded dot, then many).
+  '<circle cx="20" cy="50" r="9" fill="#c9c3cf"/>' +
+  [28, 50, 72].map((y) => [52, 70, 88].map((x) => `<circle cx="${x}" cy="${y}" r="7.5" fill="#ff5a5f"/>`).join('')).join('');
+
+/* mute: one ball, times lots (Joe chose 99+ so it doesn't read as exactly ten) */
+D.ball99 =
+  '<ellipse cx="28" cy="76" rx="17" ry="3.5" fill="#2a1636" opacity=".14"/>' +
+  '<circle cx="28" cy="52" r="18" fill="#ff5a5f"/><path d="M28 34a18 18 0 0 1 0 36a11 18 0 0 0 0-36z" fill="#d63f48"/><circle cx="21" cy="45" r="3.6" fill="#fff" opacity=".55"/>' +
+  '<text x="70" y="59" text-anchor="middle" font-size="20" font-weight="700" font-family="Fredoka,sans-serif" fill="#2a1636">×99+</text>';
 
 /* ma: dirt, a country on a map, a region of a country */
 D.dirt =
@@ -396,10 +402,13 @@ D.dirt =
   '<path d="M66 6l-4 34" stroke="#8a5a3b" stroke-width="5" stroke-linecap="round"/><path d="M54 36h16l-2 14a6 6 0 0 1-12 0z" fill="#9aa0ad"/>';
 const LAND = 'M14 34Q20 16 46 18Q70 14 84 28Q94 44 88 60Q82 80 58 84Q36 90 22 76Q8 60 14 34z';
 D.country =
-  '<rect x="4" y="6" width="92" height="88" rx="8" fill="#a9dcff"/>' +
-  `<path d="${LAND}" fill="#d9f2c6"/>` +
-  '<path d="M50 54H89Q84 78 58 84Q54 85 50 86z" fill="#3cb371"/>' +
-  '<path d="M50 17V86M12 54H89M30 20Q34 36 30 54" stroke="#fff" stroke-width="2.5" fill="none"/>';
+  // A globe with one country picked out, and an arrow at it (Joe, 2026-12-21: the map read as nothing).
+  '<circle cx="46" cy="54" r="38" fill="#3aa0ff"/><path d="M46 16a38 38 0 0 1 0 76a27 38 0 0 0 0-76z" fill="#1f78d6"/>' +
+  '<path d="M26 26c8 2 14 8 12 16-2 6-10 6-12 14-2 6 2 12-2 16-8-8-12-20-10-32 2-6 6-10 12-14z" fill="#3cb371"/>' +
+  '<path d="M54 22c8 0 16 6 20 14-6 2-12-2-16 4-4 6 6 10 4 18-2 6-8 10-12 14 0-10-6-14-4-22 2-6 8-8 6-14-1-6-6-10 2-14z" fill="#2f9e60"/>' +
+  '<path d="M58 40c-4 6 6 10 4 18-1 3-3 6-5 8-3-6-6-10-4-16 1-5 3-8 5-10z" fill="#ff9f1c" stroke="#fff" stroke-width="1.8"/>' +
+  '<circle cx="34" cy="40" r="6" fill="#fff" opacity=".25"/>' +
+  '<path d="M94 14Q92 40 68 50" stroke="#2a1636" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M63 52l11 3-3-10z" fill="#2a1636"/>';
 D.region =
   G +
   `<path d="${LAND}" fill="#ffd98a"/><path d="M84 28Q94 44 88 60Q82 80 58 84Q78 66 72 22Q80 24 84 28z" fill="#f0c060"/>` +
@@ -570,7 +579,7 @@ ALT.lonAt = ['lonAt', 'lonBox', 'lonTable'];
 ALT.lonReal = ['lonReal', 'lonThere'];
 ALT.lonYes = ['lonYes', 'lonForm'];
 ALT.kalama = ['kalama', 'drum', 'shout'];
-ALT.mute = ['mute', 'manydots'];
+ALT.mute = ['mute', 'manydots', 'ball99'];
 ALT.ijo = ['ijo', 'things'];
 
 
