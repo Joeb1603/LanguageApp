@@ -262,6 +262,28 @@ function TestDone() {
         <div className={`score ${ok ? 'g' : 'rd'}`}>{`${r.sc} / ${r.tot}`}</div>
       </div>
       <div className="body cen">
+        {/* As on a lesson's end screen (Joe, 2026-12-21): wrong words first, with their 🎯 practise button
+            inside that box, so it's on screen without scrolling (pitfall 42). */}
+        {mw.length > 0 && (
+          <div className="grp b">
+            <h4>
+              <Icon n="no" />
+              <span className="n">{mw.length}</span>
+            </h4>
+            <div className="chips">
+              {mw.map((w) => (
+                <Chip key={w} w={w} />
+              ))}
+            </div>
+            {/* Always offered, the starter unit included (Joe, 2026-12-18): it used to need the practice words known.
+                The target, not ↻: beside "try the test again" two ↻ buttons looked the same (play-through, 2026-12-18). */}
+            {mw.some((w) => PICTURED.has(w)) && (
+              <button className="btn prac grpb" onClick={() => act({ type: 'tprac' })}>
+                <Bl i="tgt" t={canReview(p) ? 'o pali sin e nimi' : 'o lukin sin'} />
+              </button>
+            )}
+          </div>
+        )}
         {gw.length > 0 && (
           <div className="grp g">
             <h4>
@@ -275,39 +297,18 @@ function TestDone() {
             </div>
           </div>
         )}
-        {mw.length > 0 && (
-          <div className="grp b">
-            <h4>
-              <Icon n="no" />
-              <span className="n">{mw.length}</span>
-            </h4>
-            <div className="chips">
-              {mw.map((w) => (
-                <Chip key={w} w={w} />
-              ))}
-            </div>
-          </div>
-        )}
       </div>
-      <div className="act">
-        {/* Always offered, the starter unit included (Joe, 2026-12-18): it used to need the practice words known.
-            In the bottom bar, where it's always on screen (QA: under the word list it sat below the fold). */}
-        {mw.some((w) => PICTURED.has(w)) && (
-          <button className="btn prac" onClick={() => act({ type: 'tprac' })}>
-            {/* The target, not ↻: beside "try the test again" two ↻ buttons looked the same (play-through, 2026-12-18). */}
-            <Bl i="tgt" t={canReview(p) ? 'o pali sin e nimi' : 'o lukin sin'} />
-          </button>
-        )}
-        {!ok && (
-          <button className="btn retk" onClick={() => act({ type: 'retake' })}>
-            <span className="rti">
-              <Icon n="redo" />
-              <Svg100 body={D.flag} />
-            </span>
-            <Lbl t="o lukin sin" />
-          </button>
-        )}
-        <button className="btn" onClick={() => act({ type: 'path' })}>
+      {/* Taking the test again always sits beside the yellow →, passed or not (Joe, 2026-12-21: a pass had no way
+          back in). It leads when the test was failed; after a pass it's the small one, as replay is on a lesson. */}
+      <div className="act two">
+        <button className={`btn retk${ok ? ' gh' : ''}`} aria-label="again" onClick={() => act({ type: 'retake' })}>
+          <span className="rti">
+            <Icon n="redo" />
+            <Svg100 body={D.flag} />
+          </span>
+          {!ok && <Lbl t="o lukin sin" />}
+        </button>
+        <button className="btn" aria-label="next" onClick={() => act({ type: 'path' })}>
           <Bl i="arrow" t="tawa" />
         </button>
       </div>

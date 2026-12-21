@@ -828,10 +828,57 @@ describe('starter test result', () => {
       ract(() => ctl.act({ type: 'go' }));
     }
     expect(ctl.scr).toBe('done');
-    const btn = document.querySelector('.btn.prac') as HTMLButtonElement;
+    // Joe, 2026-12-21: the practise button sits inside the red box, shown first, like a lesson's end screen.
+    const box = document.querySelector('.body .grp');
+    expect(box?.classList.contains('b')).toBe(true);
+    const btn = box!.querySelector('.btn.prac') as HTMLButtonElement;
     expect(btn).toBeTruthy();
+    expect(document.querySelector('.act .btn.prac')).toBeNull();
     fireEvent.click(btn);
     expect(ctl.scr).toBe('les');
+  });
+
+  // Bug (Joe, 2026-12-21): a passed test had no button to take it again; it only showed after a fail.
+  it.each([
+    ['passed', true],
+    ['failed', false],
+  ])('offers to take the test again beside the yellow → when %s', async (_, pass) => {
+    const ctl = new Controller(await ProgressStore.open(new MemoryStorage()), seeded(1));
+    render(<App ctl={ctl} />);
+    const id = `test-${STARTER_UNIT}`;
+    ract(() => ctl.act({ type: 'les', id }));
+    let g = 0;
+    let missed = false;
+    while (ctl.scr === 'les' && ctl.run!.step && g++ < 80) {
+      const st = ctl.run!.step!;
+      const q = st.t === 'pick' || st.t === 'type' || st.t === 'pickS' || st.t === 'build';
+      if (q && (!pass || !missed)) {
+        ract(() => ctl.act({ type: 'answer', kind: 'idk' }));
+        missed = true;
+      } else if (st.t === 'pick') ract(() => ctl.act({ type: 'answer', kind: 'opt', value: st.k }));
+      else if (st.t === 'pickS') ract(() => ctl.act({ type: 'answer', kind: 'opt', value: st.s }));
+      else if (st.t === 'type') ract(() => ctl.act({ type: 'answer', kind: 'chk', value: st.a }));
+      else if (st.t === 'build') {
+        const used = new Set<number>();
+        for (const w of st.s.split(' ')) {
+          const i = st.tiles.findIndex((t, j) => t === w && !used.has(j));
+          used.add(i);
+          ract(() => ctl.act({ type: 'tile', i }));
+        }
+        ract(() => ctl.act({ type: 'answer', kind: 'chk' }));
+      }
+      ract(() => ctl.act({ type: 'go' }));
+    }
+    expect(ctl.scr).toBe('done');
+    expect(ctl.run!.pass).toBe(pass);
+    const bar = document.querySelector('.act.two')!;
+    const again = bar.querySelector('.btn.retk') as HTMLButtonElement;
+    expect(again).toBeTruthy();
+    expect(again.classList.contains('gh')).toBe(pass); // the small one after a pass
+    expect(bar.lastElementChild?.getAttribute('aria-label')).toBe('next');
+    fireEvent.click(again);
+    expect(ctl.scr).toBe('les');
+    expect(ctl.run!.id).toBe(id);
   });
 });
 
