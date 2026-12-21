@@ -318,6 +318,19 @@ describe('recorded word audio', () => {
     // Every sentence pictured is read in the same voice.
     for (const k of Object.keys(SEN)) expect(clipsFor(k), k).not.toBeNull();
   });
+  // Joe, 2026-12-21: in "jan li moku" the gap between words was too long. Each clip carried about 0.3 s of
+  // silence at its end (and e and en up to 0.2 s at the start). scripts/trim-audio.mjs cuts it to 60 ms
+  // after the word and 20 ms before; untrimmed, the long words (sitelen 0.94 s, nasin 0.89 s) fail this.
+  it('word recordings are trimmed, so sentences have no long gaps', async () => {
+    // No Node types in this package: fs comes in untyped.
+    const fs: { readFileSync(u: URL): Uint8Array } = await import('node:fs' as string);
+    const { RECORDED } = await import('../src/speech');
+    for (const w of RECORDED) {
+      const s = mp3Seconds(fs.readFileSync(new URL(`../public/audio/${w}.mp3`, import.meta.url)));
+      expect(s, w).toBeLessThan(0.75);
+      expect(s, w).toBeGreaterThan(0.2);
+    }
+  });
   it('plays clips for recorded words and sentences, and falls back for names', async () => {
     const { clipsFor } = await import('../src/speech');
     expect(clipsFor('suno')).toEqual(['suno']);
@@ -327,3 +340,22 @@ describe('recorded word audio', () => {
     expect(clipsFor('')).toBeNull();
   });
 });
+
+/** An MP3's playing time, from its Xing/Info frame and LAME tag (encoder delay and padding taken off). */
+function mp3Seconds(b: Uint8Array): number {
+  const str = (from: number, to: number) => String.fromCharCode(...b.subarray(from, to));
+  const u32 = (at: number) => new DataView(b.buffer, b.byteOffset).getUint32(at);
+  let p = 0;
+  if (str(0, 3) === 'ID3') p = 10 + ((b[6] << 21) | (b[7] << 14) | (b[8] << 7) | b[9]);
+  while (!(b[p] === 0xff && (b[p + 1] & 0xe0) === 0xe0)) p++;
+  const head = str(p, p + 200);
+  const x = Math.max(head.indexOf('Xing'), head.indexOf('Info'));
+  if (x < 0) throw new Error('no Xing/Info frame');
+  let q = p + x + 4;
+  const flags = u32(q);
+  const frames = u32(q + 4);
+  q += 8 + (flags & 2 ? 4 : 0) + (flags & 4 ? 100 : 0) + (flags & 8 ? 4 : 0);
+  const delay = (b[q + 21] << 4) | (b[q + 22] >> 4);
+  const pad = ((b[q + 22] & 15) << 8) | b[q + 23];
+  return (frames * 1152 - delay - pad) / 44100;
+}
