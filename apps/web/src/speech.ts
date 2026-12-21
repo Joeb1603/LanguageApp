@@ -54,6 +54,125 @@ function tts(t: string) {
   }
 }
 
+/**
+ * Sentences play through Web Audio, every word decoded ahead and scheduled to start the moment the one
+ * before ends. Chaining clips on one audio element left a pause on iPhones while each next file loaded
+ * (Joe, 2026-12-21: "jan li moku" still too slow after the clips were trimmed). Single words, and any
+ * sentence before Web Audio is running, still use the element below.
+ */
+type Ctx = AudioContext;
+const AC: (new () => Ctx) | undefined =
+  typeof window !== 'undefined' ? (window.AudioContext ?? (window as unknown as { webkitAudioContext?: new () => Ctx }).webkitAudioContext) : undefined;
+let ctx: Ctx | null = null;
+/** The part of each clip that holds the word: where it starts and how long it lasts, in seconds. */
+type Clip = { buf: AudioBuffer; from: number; len: number };
+const clips = new Map<string, Promise<Clip>>();
+let sources: AudioBufferSourceNode[] = [];
+/** Silence kept before and after each word inside a sentence: words follow on as in speech (the files keep a little more). */
+const LEAD = 0.01;
+const TAIL = 0.03;
+const FADE = 0.005;
+
+/** Starts Web Audio from a tap or key press; iPhones only let it run once one has started it. */
+export function unlockAudio() {
+  if (!AC) return;
+  try {
+    if (!ctx) {
+      ctx = new AC();
+      // Words ready before they're needed, so a sentence starts straight away (they're cached by the app already).
+      for (const w of RECORDED) void load(ctx, w).catch(() => undefined);
+    }
+    if (ctx.state !== 'running') {
+      void ctx.resume?.();
+      // Older iPhones also want a sound started from the tap itself.
+      const s = ctx.createBufferSource();
+      s.buffer = ctx.createBuffer(1, 1, 22050);
+      s.connect(ctx.destination);
+      s.start(0);
+    }
+  } catch {
+    /* ignore: the audio element still plays */
+  }
+}
+if (typeof document !== 'undefined' && AC) {
+  for (const ev of ['touchend', 'click', 'keydown']) document.addEventListener(ev, unlockAudio, { capture: true, passive: true });
+  // Back from the background or a call: iPhones can leave the context stuck until it's resumed again.
+  document.addEventListener('visibilitychange', () => {
+    if (ctx && document.visibilityState === 'visible') void ctx.resume?.().catch(() => undefined);
+  });
+}
+
+function edges(buf: AudioBuffer): Clip {
+  const d = buf.getChannelData(0);
+  const win = Math.max(1, Math.round(buf.sampleRate / 100));
+  const floor = 0.01; // -40 dB, as scripts/trim-audio.mjs
+  let first = -1;
+  let last = -1;
+  for (let i = 0; i < d.length; i += win) {
+    const end = Math.min(i + win, d.length);
+    let sum = 0;
+    for (let j = i; j < end; j++) sum += d[j] * d[j];
+    if (Math.sqrt(sum / (end - i)) > floor) {
+      if (first < 0) first = i;
+      last = end;
+    }
+  }
+  if (first < 0) return { buf, from: 0, len: buf.duration };
+  const from = Math.max(0, first / buf.sampleRate - LEAD);
+  return { buf, from, len: Math.min(buf.duration, last / buf.sampleRate + TAIL) - from };
+}
+
+function load(c: Ctx, w: string): Promise<Clip> {
+  let p = clips.get(w);
+  if (!p) {
+    p = fetch(url(w))
+      .then((r) => {
+        if (!r.ok) throw new Error(`${w}: ${r.status}`);
+        return r.arrayBuffer();
+      })
+      .then((b) => new Promise<AudioBuffer>((ok, no) => c.decodeAudioData(b, ok, no)))
+      .then(edges);
+    // A failed load can be tried again later.
+    p.catch(() => clips.delete(w));
+    clips.set(w, p);
+  }
+  return p;
+}
+
+/** Plays a sentence's clips back to back; false when Web Audio isn't running, so the element plays it. */
+function playJoined(t: string, ws: string[]): boolean {
+  const c = ctx;
+  if (!c || c.state !== 'running' || typeof fetch !== 'function') return false;
+  const mine = turn;
+  Promise.all(ws.map((w) => load(c, w))).then(
+    (cs) => {
+      if (mine !== turn) return;
+      // Play through the silent switch, as the audio element does (Safari 16.4+). Only now that there's
+      // something to play, so a muted app never stops the learner's own music.
+      const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession;
+      if (session) session.type = 'playback';
+      let at = c.currentTime + 0.01;
+      sources = cs.map((x) => {
+        const s = c.createBufferSource();
+        s.buffer = x.buf;
+        // A 5 ms fade in and out, so the cuts between words never click.
+        const g = c.createGain();
+        g.gain.setValueAtTime(0, at);
+        g.gain.linearRampToValueAtTime(1, at + FADE);
+        g.gain.setValueAtTime(1, at + x.len - FADE);
+        g.gain.linearRampToValueAtTime(0, at + x.len);
+        s.connect(g);
+        g.connect(c.destination);
+        s.start(at, x.from, x.len);
+        at += x.len;
+        return s;
+      });
+    },
+    () => mine === turn && play(t, ws),
+  );
+  return true;
+}
+
 function play(t: string, ws: string[]) {
   // One element, reused: iOS lets it keep playing the next clip once a tap has started it.
   el ??= new Audio();
@@ -120,8 +239,9 @@ export function say(t: string, mute: boolean) {
   const ws = hasAudio ? clipsFor(t) : null;
   const go = () => {
     if (mine !== turn) return; // something newer was said, or it was stopped
-    if (ws) play(t, ws);
-    else tts(t);
+    if (ws) {
+      if (!(ws.length > 1 && playJoined(t, ws))) play(t, ws);
+    } else tts(t);
   };
   // Only recordings wait: the device voice must start from the tap on iPhones, and a played clip doesn't allow it.
   if (ws && unlocked) afterPaint(go);
@@ -132,6 +252,14 @@ export function stopSpeaking() {
   turn++;
   SS?.cancel();
   queue = [];
+  for (const x of sources) {
+    try {
+      x.stop();
+    } catch {
+      /* not started yet, or already ended */
+    }
+  }
+  sources = [];
   try {
     el?.pause();
   } catch {
