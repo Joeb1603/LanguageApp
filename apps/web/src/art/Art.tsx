@@ -1,4 +1,5 @@
 import { createContext, memo, useContext, useRef, useState } from 'react';
+import type { CSSProperties } from 'react';
 import type { SceneItem } from '@toki/core';
 import { ALT } from './alts';
 import { D, HP, VAR } from './pictures';
@@ -136,10 +137,13 @@ export function Scene({ items }: { items: SceneItem[] }) {
   if (items.length === 1 && VAR[items[0].k] && !items[0].s) return <Vg k={items[0].k} />;
   const n = items.reduce((a, i) => a + (i.s || 1), 0);
   const u = Math.min(88 / n, items.length === 1 ? 56 : 38);
+  // Widths are in --su units (1cqw by default). --mw, the widest item, lets a frame of fixed height
+  // shrink the whole scene to fit (the sentence-picture choices: .opts.one).
+  const mw = Math.max(...items.map((i) => (i.s || 1) * u));
   return (
-    <div className="scene">
+    <div className="scene" style={{ '--mw': mw.toFixed(1) } as CSSProperties}>
       {items.map((i, j) => (
-        <div key={j} className={`it${i.f ? ' ref' : ''}`} style={{ width: `${((i.s || 1) * u).toFixed(1)}cqw` }}>
+        <div key={j} className={`it${i.f ? ' ref' : ''}`} style={{ width: `calc(${((i.s || 1) * u).toFixed(1)} * var(--su, 1cqw))` }}>
           {/* A faded reference object (for suli and lili) keeps its main picture. */}
           <Pic k={i.k} v={i.f ? 0 : undefined} />
         </div>

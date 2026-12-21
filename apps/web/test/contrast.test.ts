@@ -135,4 +135,10 @@ describe('replay button size', () => {
     expect(css).toContain('.act.two .btn.retk.gh:not(.lbl){flex:0 0 76px}');
     expect(css).not.toMatch(/\.act\.two \.btn\.retk\.gh\{flex:0 0/);
   });
+  // Joe, 2026-12-21: the sentence-picture choices made the page scroll on a phone.
+  it('sentence-picture choices fill the room left and size their scenes by height', () => {
+    expect(css).toContain('.opts.one{flex:1 1 0;min-height:0;');
+    expect(css).toMatch(/\.opts\.one \.opt\{container-type:size;/);
+    expect(css).toMatch(/\.opts\.one \.scene\{--su:min\(1cqw,calc\([^}]*cqh[^}]*var\(--mw\)\)\)\}/);
+  });
 });
