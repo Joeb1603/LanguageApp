@@ -1,4 +1,5 @@
 import { Fragment, createContext, memo, useContext, useRef, useState } from 'react';
+import type { CSSProperties } from 'react';
 import type { SceneItem } from '@toki/core';
 import { ALT } from './alts';
 import { D, HP, VAR } from './pictures';
@@ -139,16 +140,19 @@ export function Scene({ items }: { items: SceneItem[] }) {
   const UP = 0.3;
   const n = items.reduce((a, i, j) => a + (i.s || 1) + (up(j) ? UP : 0), 0);
   const u = Math.min(88 / n, items.length === 1 ? 56 : 38);
+  // Widths are in --su units (1cqw by default). --mw, the widest item, lets a frame of fixed height
+  // shrink the whole scene to fit (the sentence-picture choices: .opts.one).
+  const mw = Math.max(...items.map((i) => (i.s || 1) * u));
   return (
-    <div className="scene">
+    <div className="scene" style={{ '--mw': mw.toFixed(1) } as CSSProperties}>
       {items.map((i, j) => (
         <Fragment key={j}>
-          <div className={`it${i.f ? ' ref' : ''}`} style={{ width: `${((i.s || 1) * u).toFixed(1)}cqw` }}>
+          <div className={`it${i.f ? ' ref' : ''}`} style={{ width: `calc(${((i.s || 1) * u).toFixed(1)} * var(--su, 1cqw))` }}>
             {/* The faded copy (for suli and lili) is the same thing, so it shows the same version. */}
             <Pic k={i.k} />
           </div>
           {up(j) && (
-            <svg className="sup" viewBox="0 0 24 40" style={{ width: `${(UP * u).toFixed(1)}cqw` }} aria-hidden="true">
+            <svg className="sup" viewBox="0 0 24 40" style={{ width: `calc(${(UP * u).toFixed(1)} * var(--su, 1cqw))` }} aria-hidden="true">
               <path d="M12 36V6M3 15l9-9 9 9" />
             </svg>
           )}

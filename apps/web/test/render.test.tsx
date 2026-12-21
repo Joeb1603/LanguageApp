@@ -806,6 +806,32 @@ describe('one-picture typing question', () => {
   });
 });
 
+// Joe, 2026-12-21: the sentence-picture question scrolled on a phone, its third choice under the ?.
+// Its three choices share the room left on screen, and each scene is sized by its row's height too.
+describe('sentence-picture choices fit on one screen', () => {
+  it('scenes in the choices scale by --su, with their widest item in --mw', async () => {
+    const ctl = new Controller(await ProgressStore.open(new MemoryStorage()), seeded(1));
+    render(<App ctl={ctl} />);
+    ract(() => ctl.act({ type: 'les', id: 'suli-lili' }));
+    let g = 0;
+    while (ctl.run?.step?.t !== 'pickS' && ctl.scr === 'les' && g++ < 80) {
+      const st = ctl.run!.step!;
+      if (st.t === 'pick') ract(() => ctl.act({ type: 'answer', kind: 'opt', value: st.k }));
+      else if (st.t === 'type') ract(() => ctl.act({ type: 'answer', kind: 'chk', value: st.a }));
+      else if (st.t === 'build') ract(() => ctl.act({ type: 'answer', kind: 'idk' }));
+      ract(() => ctl.act({ type: 'go' }));
+    }
+    expect(ctl.run!.step!.t).toBe('pickS');
+    const opts = document.querySelectorAll('.opts.one > .opt');
+    expect(opts.length).toBe(3);
+    for (const o of opts) {
+      const sc = o.querySelector<HTMLElement>('.scene')!;
+      expect(Number(sc.style.getPropertyValue('--mw'))).toBeGreaterThan(0);
+      for (const it of sc.querySelectorAll<HTMLElement>('.it')) expect(it.getAttribute('style')).toMatch(/var\(--su, 1cqw\)/);
+    }
+  });
+});
+
 // Joe, 2026-12-18: in the starter unit the only toki pona should be the words being learned.
 describe('icon-first lesson text', () => {
   it("a new learner's instructions, feedback and path badges are icons only", async () => {

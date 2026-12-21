@@ -109,6 +109,12 @@ button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 /* Rows of equal height (QA, 2026-12-18: uneven tiles). */
 .opts{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:12px}
 .opts.one{grid-template-columns:1fr}
+/* Sentence-picture choices fill the room left on screen, three equal rows, and each scene shrinks to its
+   row's height (Joe, 2026-12-21: the third choice sat under the ? and the page scrolled). */
+.opts.one{flex:1 1 0;min-height:0;grid-auto-rows:minmax(48px,1fr)}
+.opts.one .opt{container-type:size;min-height:0;padding:6px;display:grid;place-items:center;overflow:hidden}
+.opts.one .scene{--su:min(1cqw,calc(.86cqh * 100 / var(--mw)))}
+.opts.one .opt>.vg{width:auto;height:100%;max-width:100%;aspect-ratio:1}
 .opt{background:var(--card);border:4px solid transparent;border-radius:22px;padding:10px;container-type:inline-size}
 .opt.r{border-color:#22a45d}.opt.x{border-color:var(--coral)}
 /* A rule under every row of placed blocks, not just the last (QA, 2026-12-18: a wrapped block sat below the only line).
