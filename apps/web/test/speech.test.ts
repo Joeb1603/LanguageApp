@@ -84,3 +84,34 @@ describe('word recordings blocked again', () => {
     expect(played).toEqual(['suno.mp3', 'jan.mp3']); // straight from the tap
   });
 });
+
+describe('a sentence cut off by iOS taking sound back', () => {
+  it('lets the next clip start from its tap (Codex, PR 40)', async () => {
+    vi.useFakeTimers();
+    let block = false;
+    const played: string[] = [];
+    let last: { onended: (() => void) | null } | null = null;
+    class A extends FakeAudio {
+      constructor() {
+        super();
+        last = this;
+      }
+      play() {
+        if (block) return Promise.reject(Object.assign(new Error('no'), { name: 'NotAllowedError' }));
+        played.push(this.src.split('/').pop()!);
+        return Promise.resolve();
+      }
+    }
+    vi.stubGlobal('Audio', A);
+    vi.stubGlobal('requestAnimationFrame', (f: () => void) => setTimeout(f, 16));
+    const { say } = await import('../src/speech');
+    say('jan li moku', false);
+    await vi.advanceTimersByTimeAsync(0);
+    block = true;
+    last!.onended!(); // "li" is refused mid-sentence
+    await vi.advanceTimersByTimeAsync(0);
+    block = false;
+    say('telo', false);
+    expect(played).toEqual(['jan.mp3', 'telo.mp3']); // straight from the tap
+  });
+});

@@ -65,7 +65,8 @@ function play(t: string, ws: string[]) {
     if (!n || mine !== turn) return;
     // A later clip that fails: the device voice says the rest, so the sentence isn't cut short (Codex, PR 34).
     const rest = [n, ...queue].join(' ');
-    const fail = () => {
+    const fail = (e?: unknown) => {
+      blocked(e);
       if (mine !== turn) return;
       queue = [];
       tts(rest);
@@ -86,8 +87,7 @@ function play(t: string, ws: string[]) {
       pr.then(
         () => (unlocked = true),
         (e: unknown) => {
-          // Sound blocked again (a call, Siri, the app in the background): the next clip starts from its tap.
-          if ((e as { name?: string })?.name === 'NotAllowedError') unlocked = false;
+          blocked(e);
           fallback();
         },
       );
@@ -104,6 +104,10 @@ function play(t: string, ws: string[]) {
  * The first clip still starts straight from the tap, which iPhones need to allow sound at all.
  */
 let unlocked = false;
+/** Sound blocked again (a call, Siri, the app in the background): the next clip starts from its tap. */
+function blocked(e: unknown) {
+  if ((e as { name?: string } | undefined)?.name === 'NotAllowedError') unlocked = false;
+}
 function afterPaint(f: () => void) {
   if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => setTimeout(f, 0));
   else setTimeout(f, 0);
