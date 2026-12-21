@@ -184,7 +184,10 @@ function play(t: string, ws: string[], chain = false) {
   const mine = turn;
   a.onended = () => {
     const n = queue.shift();
-    if (!n || mine !== turn) return;
+    if (!n || mine !== turn) {
+      if (!n && mine === turn) release(a);
+      return;
+    }
     // A later clip that fails: the device voice says the rest, so the sentence isn't cut short (Codex, PR 34).
     const rest = [n, ...queue].join(' ');
     const fail = (e?: unknown) => {
@@ -254,13 +257,29 @@ export function say(t: string, mute: boolean) {
   else go();
 }
 
+/**
+ * Lets go of the finished clip. An audio element that still holds its clip stays in the iPhone's Now Playing
+ * (lock screen and Control Centre) as if it were music, with a play button (Joe, 2026-12-21: "playing as
+ * music"). Emptying it takes it out. The element itself is kept, so iOS still lets it play from later taps.
+ */
+function release(a: HTMLAudioElement) {
+  try {
+    a.removeAttribute('src');
+    a.load();
+  } catch {
+    /* ignore */
+  }
+}
+
 export function stopSpeaking() {
   turn++;
   SS?.cancel();
   queue = [];
+  if (!el) return;
   try {
-    el?.pause();
+    el.pause();
   } catch {
     /* ignore */
   }
+  release(el);
 }
