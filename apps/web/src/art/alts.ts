@@ -2,7 +2,7 @@
 // Alternative pictures. A word is met with its main picture; later questions rotate these in,
 // and the intro and hint cards let you browse them. Same flat style as pictures.ts: light from
 // the top-left, a darker plane on the right, a soft ground shadow. Trusted constant strings.
-import { D, G, HP, IC, JP, KILI } from './pictures';
+import { D, G, HP, IC, J, JP, KILI, VAR } from './pictures';
 
 const g = (x: number, y: number, k: number, body: string) => `<g transform="translate(${x} ${y}) scale(${k})">${body}</g>`;
 /** Swap colours in a picture string (for recoloured people and food). */
@@ -30,9 +30,14 @@ D.rain =
 /* tomo: building, home */
 D.flats =
   G +
-  '<rect x="24" y="14" width="52" height="78" rx="3" fill="#ff9a8b"/><rect x="58" y="14" width="18" height="78" fill="#e0806f"/><rect x="24" y="14" width="52" height="8" fill="#e0715f"/>' +
-  [30, 44, 58, 72].map((y) => [31, 46, 61].map((x) => `<rect x="${x}" y="${y}" width="9" height="9" rx="1.5" fill="#bfe6ff"/>`).join('')).join('') +
-  '<rect x="44" y="80" width="12" height="12" rx="1.5" fill="#8a5230"/>';
+  '<rect x="22" y="10" width="56" height="82" rx="3" fill="#ff9a8b"/><rect x="60" y="10" width="18" height="82" fill="#e0806f"/><rect x="20" y="8" width="60" height="6" rx="2" fill="#e0715f"/>' +
+  // A home on each floor: curtained windows, then a balcony with a rail; plants and washing on some.
+  [20, 44, 68].map((y) => `<rect x="28" y="${y}" width="16" height="14" rx="1.5" fill="#bfe6ff"/><path d="M28 ${y}h16v4c-3 2-5 2-8 0-3 2-5 2-8 0z" fill="#ffd23f"/><rect x="56" y="${y}" width="16" height="14" rx="1.5" fill="#bfe6ff"/><path d="M56 ${y}h16v4c-3 2-5 2-8 0-3 2-5 2-8 0z" fill="#8e5bd0"/>` +
+    `<rect x="24" y="${y + 14}" width="52" height="3" rx="1" fill="#5c6170"/><path d="M26 ${y + 17}v6M34 ${y + 17}v6M42 ${y + 17}v6M58 ${y + 17}v6M66 ${y + 17}v6M74 ${y + 17}v6" stroke="#5c6170" stroke-width="1.6"/><rect x="24" y="${y + 22}" width="52" height="2" fill="#5c6170"/>`).join('') +
+  '<rect x="30" y="29" width="7" height="5" rx="1" fill="#c4874f"/><circle cx="31" cy="27" r="3.5" fill="#3cb371"/><circle cx="35.5" cy="26" r="3.5" fill="#2f9e60"/>' +
+  '<rect x="62" y="77" width="7" height="5" rx="1" fill="#c4874f"/><circle cx="63.5" cy="75" r="3.5" fill="#3cb371"/><circle cx="67.5" cy="74" r="3.5" fill="#2f9e60"/>' +
+  '<path d="M56 49q8 3 16 0" stroke="#fff" stroke-width="1.2" fill="none"/><path d="M58 50h5v7h-5z" fill="#ff5a5f"/><path d="M65 50.5h5l-1 5h-3z" fill="#3aa0ff"/>' +
+  '<path d="M28 74q8 3 16 0" stroke="#fff" stroke-width="1.2" fill="none"/><path d="M30 75h5v6h-5z" fill="#ffc93c"/><path d="M37 75.5h5v5h-5z" fill="#fff"/>';
 D.hut =
   G +
   '<rect x="22" y="50" width="56" height="42" fill="#f0d9a8"/><rect x="56" y="50" width="22" height="42" fill="#d9bc84"/><rect x="43" y="64" width="14" height="28" rx="2" fill="#8a5a3b"/>' +
@@ -108,14 +113,6 @@ D.island =
   '<path d="M58 28C48 18 34 18 24 26c12-2 24 0 34 2zM58 28C62 16 74 10 86 14c-12 2-20 8-28 14zM58 28c10-2 22 2 28 12-10-6-20-8-28-12zM58 28c-10 2-20 10-24 20 6-8 14-14 24-20z" fill="#3cb371"/>' +
   '<circle cx="54" cy="32" r="3" fill="#8a5a3b"/><circle cx="60" cy="33" r="3" fill="#6b4226"/>';
 
-/* tawa: go, move */
-D.car =
-  G +
-  '<path d="M2 50h16M6 62h12M2 74h14" stroke="#8f7fa3" stroke-width="4" stroke-linecap="round"/>' +
-  '<path d="M24 80V62l12-18h30l12 18h10a4 4 0 0 1 4 4v14z" fill="#ff5a5f"/><path d="M66 44l12 18h10a4 4 0 0 1 4 4v14H70V62z" fill="#d63f48"/>' +
-  '<path d="M39 48h12v12H31zM55 48h9l8 12H55z" fill="#bfe6ff"/>' +
-  '<circle cx="38" cy="80" r="9" fill="#2a1636"/><circle cx="38" cy="80" r="4" fill="#c3b1d4"/><circle cx="78" cy="80" r="9" fill="#2a1636"/><circle cx="78" cy="80" r="4" fill="#c3b1d4"/>';
-
 /* sona: knowing */
 D.book =
   G +
@@ -150,22 +147,13 @@ D.label =
 /* pali: work, make */
 D.hammer =
   G +
-  '<rect x="10" y="74" width="80" height="16" rx="2" fill="#c4874f"/><rect x="56" y="74" width="34" height="16" rx="2" fill="#a0673f"/>' +
-  '<rect x="26" y="60" width="4" height="15" fill="#9aa0ad"/><rect x="21" y="57" width="14" height="5" rx="2" fill="#7a7f8c"/>' +
-  '<g transform="translate(-6 2) rotate(-35 40 50)"><rect x="36" y="34" width="9" height="56" rx="4" fill="#8a5a3b"/><rect x="40" y="34" width="5" height="56" rx="2" fill="#6b4226"/><rect x="22" y="22" width="40" height="16" rx="3" fill="#7a7f8c"/><rect x="44" y="22" width="18" height="16" rx="3" fill="#5c6170"/></g>' +
-  '<path d="M12 56l-6-4M38 56l6-4" stroke="#ffc93c" stroke-width="3" stroke-linecap="round"/>';
-const gear = (cx: number, cy: number, r: number, n: number, c: string, d: string) => {
-  let p = '';
-  for (let i = 0; i < n * 2; i++) {
-    const a = (i * Math.PI) / n;
-    const rr = i % 2 ? r : r * 1.22;
-    const a1 = a - Math.PI / n / 2;
-    const a2 = a + Math.PI / n / 2;
-    p += `${i ? 'L' : 'M'}${(cx + rr * Math.cos(a1)).toFixed(1)} ${(cy + rr * Math.sin(a1)).toFixed(1)}L${(cx + rr * Math.cos(a2)).toFixed(1)} ${(cy + rr * Math.sin(a2)).toFixed(1)}`;
-  }
-  return `<path d="${p}z" fill="${c}"/><circle cx="${cx}" cy="${cy}" r="${(r * 0.62).toFixed(1)}" fill="${d}"/><circle cx="${cx}" cy="${cy}" r="${(r * 0.28).toFixed(1)}" fill="#fff"/>`;
-};
-D.gears = gear(38, 58, 22, 8, '#9aa0ad', '#7a7f8c') + gear(70, 30, 15, 6, '#ffc93c', '#ffab2e');
+  '<rect x="8" y="74" width="84" height="16" rx="2" fill="#c4874f"/><rect x="60" y="74" width="32" height="16" rx="2" fill="#a0673f"/>' +
+  '<rect x="31" y="58" width="4" height="17" fill="#9aa0ad"/><rect x="26" y="55" width="14" height="5" rx="2" fill="#7a7f8c"/>' +
+  // Raised over the nail, about to come down.
+  '<g transform="rotate(-30 70 60)"><rect x="64" y="24" width="10" height="56" rx="4" fill="#8a5a3b"/><rect x="69" y="24" width="5" height="56" rx="2" fill="#6b4226"/>' +
+  '<rect x="52" y="10" width="40" height="16" rx="3" fill="#7a7f8c"/><rect x="52" y="10" width="40" height="6" rx="3" fill="#9aa0ad"/></g>' +
+  '<path d="M18 52l-6-4M48 52l6-4M33 46v-6" stroke="#ffc93c" stroke-width="3" stroke-linecap="round"/>' +
+  '<path d="M40 30q6-10 14-12" stroke="#c9c3cf" stroke-width="3" fill="none" stroke-linecap="round"/>';
 
 /* toki: talk */
 D.chat =
@@ -184,15 +172,10 @@ D.trail =
   '<path d="M78 36c-8-10-11-14-11-19a11 11 0 0 1 22 0c0 5-3 9-11 19z" fill="#ff5a5f"/><circle cx="78" cy="17" r="4.5" fill="#fff"/>';
 
 /* sin: new, again */
-D.sprout =
-  G +
-  '<path d="M18 90c4-12 60-12 64 0z" fill="#8a5a3b"/><path d="M50 84V54" stroke="#24834f" stroke-width="4" stroke-linecap="round"/>' +
-  '<path d="M50 64C36 64 28 54 30 44 42 44 50 52 50 64z" fill="#3cb371"/><path d="M50 58c14 0 22-10 20-20-12 0-20 8-20 20z" fill="#2f9e60"/>' +
-  '<path d="M78 14l2.5 5.5 5.5 2.5-5.5 2.5-2.5 5.5-2.5-5.5-5.5-2.5 5.5-2.5z" fill="#ffc93c"/><path d="M22 18l2 4 4 2-4 2-2 4-2-4-4-2 4-2z" fill="#5bb8ff"/>';
 D.loop =
   G +
-  '<path d="M24 54a26 26 0 0 1 42-20" stroke="#3cb371" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M76 50a26 26 0 0 1-42 20" stroke="#2f9e60" stroke-width="9" fill="none" stroke-linecap="round"/>' +
-  '<path d="M60 22l16 8-14 10z" fill="#3cb371"/><path d="M40 82l-16-8 14-10z" fill="#2f9e60"/>';
+  '<path d="M26 50a24 24 0 0 1 38-19.5" stroke="#3cb371" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M74 50a24 24 0 0 1-38 19.5" stroke="#2f9e60" stroke-width="9" fill="none" stroke-linecap="round"/>' +
+  '<path d="M57 19l17 7-6 17z" fill="#3cb371"/><path d="M43 81l-17-7 6-17z" fill="#2f9e60"/>';
 
 /* moku: food */
 D.fish =
@@ -336,6 +319,181 @@ D.medal =
   '<circle cx="50" cy="62" r="24" fill="#ffc93c"/><path d="M50 38a24 24 0 0 1 0 48a16 24 0 0 0 0-48z" fill="#ffab2e"/><circle cx="50" cy="62" r="17" fill="none" stroke="#fff6d6" stroke-width="2"/>' +
   '<text x="50" y="72" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="28" fill="#b9801a">1</text>';
 
+/* Joe's picture review (2026-12-21): new pictures he asked for, and kama and lon's chosen ones. */
+const tick = (x: number, y: number, r: number) =>
+  `<circle cx="${x}" cy="${y}" r="${r}" fill="#22a45d"/><path d="M${x - r * 0.45} ${y}l${r * 0.3} ${r * 0.32} ${r * 0.55}-${r * 0.6}" stroke="#fff" stroke-width="${r * 0.32}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+const cross = (x: number, y: number, r: number) =>
+  `<circle cx="${x}" cy="${y}" r="${r}" fill="#ff5a5f"/><path d="M${x - r * 0.44} ${y - r * 0.44}l${r * 0.88} ${r * 0.88}M${x + r * 0.44} ${y - r * 0.44}l-${r * 0.88} ${r * 0.88}" stroke="#fff" stroke-width="${r * 0.32}" stroke-linecap="round"/>`;
+/** A short arrow pointing down at (x, y). */
+const downArrow = (x: number, y: number) =>
+  `<path d="M${x} ${y - 14}V${y}M${x - 6} ${y - 6}l6 6 6-6" stroke="#2a1636" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+
+/* tawa: someone walking, with movement lines and an arrow (the car read as its own word) */
+D.walk =
+  G +
+  '<path d="M8 44h14M4 56h16M8 68h12" stroke="#8f7fa3" stroke-width="4" stroke-linecap="round"/>' +
+  '<path d="M48 62L36 88" stroke="#1f78d6" stroke-width="10" stroke-linecap="round"/><path d="M54 62l12 26" stroke="#3aa0ff" stroke-width="10" stroke-linecap="round"/>' +
+  '<ellipse cx="33" cy="90" rx="7" ry="3.5" fill="#2a1636"/><ellipse cx="71" cy="90" rx="7" ry="3.5" fill="#2a1636"/>' +
+  '<path d="M50 44L36 60" stroke="#d63f48" stroke-width="8" stroke-linecap="round"/>' +
+  '<path d="M40 40a12 12 0 0 1 24 0v22a4 4 0 0 1-4 4H44a4 4 0 0 1-4-4z" fill="#ff5a5f"/><path d="M56 30a12 12 0 0 1 8 10v22a4 4 0 0 1-4 4h-6c4-8 6-24 2-36z" fill="#d63f48"/>' +
+  '<path d="M56 44l12 14" stroke="#ff5a5f" stroke-width="8" stroke-linecap="round"/><circle cx="70" cy="60" r="4.5" fill="#f2b38a"/><circle cx="35" cy="62" r="4.5" fill="#dd9468"/>' +
+  '<circle cx="54" cy="18" r="11" fill="#f2b38a"/><path d="M43 17a11 11 0 0 1 20-6c-6-1-14 0-20 6z" fill="#2a1636"/><circle cx="59" cy="18" r="1.7" fill="#2a1636"/>' +
+  '<path d="M74 30h18M86 24l6 6-6 6" stroke="#2a1636" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
+
+/* sina: one person pointing at another (Joe: more than a pointing hand) */
+D.sina3 =
+  G +
+  g(-6, 36, 0.62, J('#ff5a5f', '#d63f48')) +
+  '<path d="M34 72L52 60" stroke="#ff5a5f" stroke-width="7" stroke-linecap="round"/><circle cx="54" cy="59" r="4.5" fill="#f2b38a"/><path d="M56 58l7-4" stroke="#f2b38a" stroke-width="3.5" stroke-linecap="round"/>' +
+  g(40, 24, 0.72, J('#3aa0ff', '#1f78d6'));
+
+/* nimi: a name tag on a person, with an arrow at it */
+D.nametag =
+  g(6, 6, 0.88, J('#8e5bd0', '#6f3fb3')) +
+  '<rect x="30" y="60" width="22" height="16" rx="2.5" fill="#fff" stroke="#2a1636" stroke-width="1.5"/><rect x="30" y="60" width="22" height="5" rx="2" fill="#ff5a5f"/>' +
+  '<path d="M34 69.5h14M34 73h9" stroke="#2a1636" stroke-width="1.8" stroke-linecap="round"/>' +
+  '<path d="M6 30q4 22 20 32" stroke="#2a1636" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M28 66l-12-2 7-9z" fill="#2a1636"/>';
+
+/* lukin: someone reading a book */
+D.reading =
+  g(4, 4, 0.92, J('#3cb371', '#2f9e60')) +
+  '<path d="M50 60c-8-6-18-6-26-3v24c8-3 18-3 26 3z" fill="#fff" stroke="#2a1636" stroke-width="2"/><path d="M50 60c8-6 18-6 26-3v24c-8-3-18-3-26 3z" fill="#eaf6ff" stroke="#2a1636" stroke-width="2"/>' +
+  '<path d="M29 65c5-1 10-1 16 1M29 71c5-1 10-1 16 1M55 66c6-2 11-2 16-1M55 72c6-2 11-2 16-1" stroke="#8f7fa3" stroke-width="1.8" fill="none" stroke-linecap="round"/>' +
+  '<circle cx="22" cy="72" r="5" fill="#f2b38a"/><circle cx="78" cy="72" r="5" fill="#dd9468"/>';
+
+/* sitelen: a screen showing a picture */
+D.monitor =
+  G +
+  '<rect x="44" y="70" width="12" height="16" fill="#7a7f8c"/><rect x="30" y="84" width="40" height="6" rx="3" fill="#5c6170"/>' +
+  '<rect x="6" y="14" width="88" height="60" rx="6" fill="#2a1636"/><rect x="12" y="20" width="76" height="46" rx="2" fill="#bfe6ff"/>' +
+  '<circle cx="72" cy="32" r="6" fill="#ffc93c"/><path d="M12 66l22-24 14 14 10-8 30 18z" fill="#3cb371"/><path d="M58 48l30 18H64z" fill="#2f9e60"/>';
+
+/* kalama: a drum being hit, and someone calling out */
+D.drum =
+  G +
+  '<path d="M20 44v34c0 8 14 14 30 14s30-6 30-14V44z" fill="#ff5a5f"/><path d="M62 56c10-2 18-6 18-12v34c0 8-8 12-18 14z" fill="#d63f48"/>' +
+  '<path d="M20 50l12 38M38 56l8 36M56 56l-6 36M74 50l-8 40" stroke="#ffc93c" stroke-width="2.5"/>' +
+  '<ellipse cx="50" cy="44" rx="30" ry="11" fill="#fff6d6" stroke="#e3a417" stroke-width="3"/>' +
+  '<path d="M84 8L54 38" stroke="#8a5a3b" stroke-width="5" stroke-linecap="round"/><circle cx="53" cy="39" r="4.5" fill="#6b4226"/>' +
+  '<path d="M26 26l-6-6M36 20l-2-8M16 36l-8-2" stroke="#3aa0ff" stroke-width="3.5" stroke-linecap="round"/>';
+D.shout =
+  g(-6, 8, 0.86, J('#ffc93c', '#e3a417')) +
+  '<ellipse cx="37" cy="43.5" rx="4" ry="5" fill="#2a1636"/><ellipse cx="37" cy="45" rx="2.5" ry="2" fill="#ff5a5f"/>' +
+  '<path d="M60 36a12 12 0 0 1 0 16M68 28a24 24 0 0 1 0 32M76 20a36 36 0 0 1 0 48" stroke="#3aa0ff" stroke-width="5" fill="none" stroke-linecap="round"/>';
+
+/* mute: one faded dot beside many bright ones (not one: many) */
+D.manydots =
+  '<circle cx="18" cy="50" r="9" fill="#c9c3cf"/>' +
+  '<path d="M32 50h10M38 44l6 6-6 6" stroke="#2a1636" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' +
+  [28, 50, 72].map((y) => [56, 72, 88].map((x) => `<circle cx="${x}" cy="${y}" r="7" fill="#ff5a5f"/>`).join('')).join('');
+
+/* ma: dirt, a country on a map, a region of a country */
+D.dirt =
+  G +
+  '<path d="M8 90c4-26 20-40 42-40s38 14 42 40z" fill="#8a5a3b"/><path d="M50 50c22 0 38 14 42 40H64c0-18-4-32-14-40z" fill="#6b4226"/>' +
+  '<circle cx="30" cy="74" r="3" fill="#a0673f"/><circle cx="44" cy="64" r="2.5" fill="#a0673f"/><circle cx="58" cy="78" r="3" fill="#4a3020"/><circle cx="72" cy="70" r="2.5" fill="#4a3020"/>' +
+  '<path d="M30 84q4-6 8 0t8 0" stroke="#ff8fb1" stroke-width="4" fill="none" stroke-linecap="round"/>' +
+  '<path d="M66 6l-4 34" stroke="#8a5a3b" stroke-width="5" stroke-linecap="round"/><path d="M54 36h16l-2 14a6 6 0 0 1-12 0z" fill="#9aa0ad"/>';
+const LAND = 'M14 34Q20 16 46 18Q70 14 84 28Q94 44 88 60Q82 80 58 84Q36 90 22 76Q8 60 14 34z';
+D.country =
+  '<rect x="4" y="6" width="92" height="88" rx="8" fill="#a9dcff"/>' +
+  `<path d="${LAND}" fill="#d9f2c6"/>` +
+  '<path d="M50 54H89Q84 78 58 84Q54 85 50 86z" fill="#3cb371"/>' +
+  '<path d="M50 17V86M12 54H89M30 20Q34 36 30 54" stroke="#fff" stroke-width="2.5" fill="none"/>';
+D.region =
+  G +
+  `<path d="${LAND}" fill="#ffd98a"/><path d="M84 28Q94 44 88 60Q82 80 58 84Q78 66 72 22Q80 24 84 28z" fill="#f0c060"/>` +
+  '<path d="M50 54H89Q84 78 58 84Q54 85 50 86z" fill="#ff9f1c"/>' +
+  '<path d="M50 17V86M12 54H89M30 20Q34 36 30 54" stroke="#fff" stroke-width="2" stroke-dasharray="4 3" fill="none"/>' +
+  '<path d="M68 72c-4-5-6-7-6-10a6 6 0 0 1 12 0c0 3-2 5-6 10z" fill="#2a1636"/><circle cx="68" cy="62" r="2.2" fill="#fff"/>';
+
+/* ike: a little devil */
+D.devil =
+  '<path d="M26 34L18 8l22 16zM74 34l8-26-22 16z" fill="#b8302f"/>' +
+  '<circle cx="50" cy="54" r="34" fill="#e8423f"/><path d="M50 20a34 34 0 0 1 0 68a24 34 0 0 0 0-68z" fill="#b8302f"/>' +
+  '<path d="M30 42l14 6M70 42l-14 6" stroke="#2a1636" stroke-width="4" stroke-linecap="round"/><circle cx="39" cy="52" r="3.5" fill="#2a1636"/><circle cx="61" cy="52" r="3.5" fill="#2a1636"/>' +
+  '<path d="M34 64q16 14 32 0" stroke="#2a1636" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M38 66l4 5 4-4zM62 66l-4 5-4-4z" fill="#fff"/>';
+
+/* ijo: a few different things */
+D.things =
+  G +
+  '<rect x="8" y="58" width="34" height="32" rx="3" fill="#3aa0ff"/><rect x="34" y="58" width="8" height="32" fill="#1f78d6"/><rect x="12" y="62" width="4" height="24" fill="#fff" opacity=".5"/>' +
+  '<path d="M50 54h26v28a6 6 0 0 1-6 6H56a6 6 0 0 1-6-6z" fill="#ffc93c"/><path d="M68 54h8v28a6 6 0 0 1-6 6h-2z" fill="#e3a417"/><path d="M76 60a8 8 0 0 1 0 16" stroke="#e3a417" stroke-width="4" fill="none"/>' +
+  '<circle cx="28" cy="34" r="16" fill="#ff5a5f"/><path d="M28 18a16 16 0 0 1 0 32a10 16 0 0 0 0-32z" fill="#d63f48"/><path d="M13 30q15 8 30 0" stroke="#fff" stroke-width="3" fill="none"/>' +
+  '<circle cx="70" cy="24" r="9" fill="none" stroke="#8f7fa3" stroke-width="5"/><path d="M76 31l14 14M84 39l4-4M88 43l4-4" stroke="#8f7fa3" stroke-width="5" stroke-linecap="round"/>';
+
+/* sin: a long new pencil beside a worn stub (the sprout read as growing) */
+D.pencil =
+  G +
+  '<rect x="66" y="80" width="14" height="9" rx="2" fill="#c9c3cf"/><path d="M80 80h5l5 4.5-5 4.5h-5z" fill="#e8cfa6"/><rect x="62" y="80" width="6" height="9" rx="2" fill="#e8b6c0"/>' +
+  '<g transform="rotate(-30 58 52)"><rect x="24" y="44" width="58" height="14" rx="2" fill="#ffc93c"/><rect x="24" y="51" width="58" height="7" fill="#e3a417"/><rect x="16" y="44" width="10" height="14" rx="2" fill="#ff8fb1"/><rect x="24" y="44" width="4" height="14" fill="#9aa0ad"/>' +
+  '<path d="M82 44l14 7-14 7z" fill="#f0d9b0"/><path d="M91 48.5l5 2.5-5 2.5z" fill="#2a1636"/></g>' +
+  '<path d="M80 12l2.5 5.5 5.5 2.5-5.5 2.5-2.5 5.5-2.5-5.5-5.5-2.5 5.5-2.5z" fill="#ffc93c"/><path d="M92 34l2 4 4 2-4 2-2 4-2-4-4-2 4-2z" fill="#5bb8ff"/>';
+
+/* kama: someone coming in through a door */
+D.kamaDoor =
+  G +
+  '<rect x="20" y="8" width="60" height="86" rx="3" fill="#8a5a3b"/><rect x="27" y="15" width="46" height="79" fill="#4a3050"/>' +
+  '<path d="M73 15l14 6v76l-14-3z" fill="#c4874f"/><circle cx="82" cy="58" r="2.2" fill="#ffc93c"/>' +
+  '<rect x="16" y="88" width="68" height="6" rx="2" fill="#ff5a5f"/>' +
+  g(12, 22, 0.76, J('#3aa0ff', '#1f78d6'));
+
+/* lon, being there: in a box, on a table */
+D.lonBox =
+  G +
+  '<path d="M31 36l-5-17 14 8zM61 36l5-17-14 8z" fill="#ff9f1c"/><circle cx="46" cy="40" r="18" fill="#ff9f1c"/><path d="M46 22a18 18 0 0 1 0 36a12 18 0 0 0 0-36z" fill="#e8820a"/>' +
+  '<circle cx="40" cy="38" r="2.4" fill="#2a1636"/><circle cx="52" cy="38" r="2.4" fill="#2a1636"/><path d="M44 44l2 2 2-2" stroke="#2a1636" stroke-width="1.8" fill="none" stroke-linecap="round"/>' +
+  '<rect x="18" y="58" width="60" height="34" rx="2" fill="#d9a066"/><rect x="58" y="58" width="20" height="34" fill="#b98148"/><path d="M18 58l-8-10h60l8 10z" fill="#e8b67c"/><path d="M78 58l10-14" stroke="#b98148" stroke-width="2"/>' +
+  '<path d="M38 70h20" stroke="#a06a33" stroke-width="3" stroke-linecap="round"/>' +
+  '<path d="M88 8q4 22-14 34" stroke="#2a1636" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M70 36l2 10 9-4z" fill="#2a1636"/>';
+D.lonTable =
+  G +
+  '<rect x="12" y="56" width="76" height="8" rx="2" fill="#a0673f"/><rect x="66" y="56" width="22" height="8" fill="#8a5a3b"/><rect x="18" y="64" width="7" height="28" fill="#8a5a3b"/><rect x="75" y="64" width="7" height="28" fill="#6b4226"/>' +
+  '<circle cx="50" cy="40" r="16" fill="#ff5a5f"/><path d="M50 24a16 16 0 0 1 0 32a10 16 0 0 0 0-32z" fill="#d63f48"/><path d="M35 36q15 8 30 0" stroke="#fff" stroke-width="3" fill="none"/><circle cx="44" cy="32" r="3.5" fill="#fff" opacity=".6"/>' +
+  downArrow(50, 18);
+/* lon, real: a horse, not a unicorn; a cat on one chair, nothing on the other */
+const HORSE = (body: string, dark: string, mane: string, hoof = '#4a3020') =>
+  `<path d="M18 46q-12 6-10 28 4-6 8-8 2-10 6-16z" fill="${mane}"/>` +
+  `<rect x="24" y="58" width="8" height="30" rx="4" fill="${dark}"/><rect x="58" y="58" width="8" height="30" rx="4" fill="${dark}"/>` +
+  `<ellipse cx="42" cy="54" rx="26" ry="15" fill="${body}"/><path d="M42 39a26 15 0 0 1 0 30c10-4 14-10 14-15s-4-11-14-15z" fill="${dark}" opacity=".35"/>` +
+  `<rect x="18" y="60" width="8" height="30" rx="4" fill="${body}"/><rect x="50" y="60" width="8" height="30" rx="4" fill="${body}"/>` +
+  `<path d="M18 88h8v4h-8zM50 88h8v4h-8zM24 86h8v4h-8zM58 86h8v4h-8z" fill="${hoof}"/>` +
+  `<path d="M56 48L64 18q4-4 10 0l14 14q3 5-2 8l-6 2q-3 0-6-3l-4-4-6 22z" fill="${body}"/>` +
+  `<path d="M86 32q3 5-2 8l-6 2q-3 0-6-3z" fill="${dark}" opacity=".5"/>` +
+  `<path d="M64 18l-4 30-6-2 6-28zM66 14l4-8 4 9z" fill="${mane}"/><circle cx="76" cy="24" r="2.2" fill="#2a1636"/>`;
+D.lonReal =
+  G +
+  g(-2, 40, 0.5, HORSE('#b0703f', '#7d4f2e', '#4a3020')) +
+  tick(24, 30, 8) +
+  g(50, 40, 0.5, HORSE('#f1ecf6', '#b9acc8', '#ff8fb1', '#ce82ff') + '<path d="M72 16l8-20 1 21z" fill="#ffc93c"/>') +
+  cross(76, 30, 8);
+const CHAIR = (x: number) =>
+  `<rect x="${x}" y="24" width="5" height="68" rx="2" fill="#8a5a3b"/><rect x="${x}" y="56" width="32" height="6" rx="2" fill="#a0673f"/><rect x="${x + 27}" y="56" width="5" height="36" rx="2" fill="#6b4226"/><rect x="${x}" y="30" width="5" height="4" fill="#6b4226"/>`;
+D.lonThere =
+  G +
+  CHAIR(8) +
+  CHAIR(58) +
+  '<path d="M17 42l-3-10 8 5zM35 42l3-10-8 5z" fill="#ff9f1c"/><ellipse cx="26" cy="50" rx="12" ry="9" fill="#ff9f1c"/><circle cx="26" cy="44" r="9" fill="#ff9f1c"/><circle cx="23" cy="43" r="1.6" fill="#2a1636"/><circle cx="29" cy="43" r="1.6" fill="#2a1636"/><path d="M38 52q8 2 6-8" stroke="#ff9f1c" stroke-width="4" fill="none" stroke-linecap="round"/>' +
+  tick(24, 16, 8) +
+  cross(74, 16, 8);
+/* lon, yes: a question answered with a tick; a ticked box */
+D.lonYes =
+  G +
+  g(-6, 40, 0.6, J('#ff5a5f', '#d63f48')) +
+  g(46, 40, 0.6, J('#3aa0ff', '#1f78d6')) +
+  '<path d="M6 8h30a5 5 0 0 1 5 5v14a5 5 0 0 1-5 5H22l-6 7v-7h-10a5 5 0 0 1-5-5V13a5 5 0 0 1 5-5z" fill="#fff" stroke="#2a1636" stroke-width="2.5"/><text x="21" y="28" text-anchor="middle" font-size="20" font-weight="700" font-family="Fredoka,sans-serif" fill="#2a1636">?</text>' +
+  '<path d="M64 8h30a5 5 0 0 1 5 5v14a5 5 0 0 1-5 5h-10v7l-6-7H64a5 5 0 0 1-5-5V13a5 5 0 0 1 5-5z" fill="#22a45d"/><path d="M71 20l5 5 10-10" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
+D.lonForm =
+  G +
+  '<rect x="18" y="10" width="64" height="82" rx="5" fill="#fff" stroke="#2a1636" stroke-width="3"/>' +
+  '<rect x="26" y="24" width="16" height="16" rx="3" fill="#22a45d"/><path d="M29 32l4 4 7-8" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M48 32h26" stroke="#8f7fa3" stroke-width="4" stroke-linecap="round"/>' +
+  '<rect x="26" y="50" width="16" height="16" rx="3" fill="#fff" stroke="#8f7fa3" stroke-width="2.5"/><path d="M48 58h20" stroke="#c9c3cf" stroke-width="4" stroke-linecap="round"/>' +
+  '<path d="M30 80h40" stroke="#c9c3cf" stroke-width="4" stroke-linecap="round"/>';
+/* lon as a grid: being somewhere (the pin), being real, yes. */
+D.lonAt = HP.lon;
+VAR.lon = ['lonAt', 'lonReal', 'lonYes'];
+
+
 /**
  * Alternative pictures, keyed by picture: the first entry is the picture itself (the one a word
  * is met with), then the others in browsing order. A word's picture is keyed by the word; a grid
@@ -350,19 +508,19 @@ export const ALT: Record<string, string[]> = {
   waso: ['waso', 'owl', 'duck', 'flyer'],
   lape: ['lape', 'bed'],
   pona: ['pona', 'thumbup'],
-  ike: ['ike', 'thumbdown', 'rotten'],
+  ike: ['ike', 'thumbdown', 'rotten', 'devil'],
   suli: ['suli', 'suliTree', 'suliTomo'],
   lili: ['lili', 'liliTree', 'liliTomo'],
   mi: ['mi', 'mi2'],
-  sina: ['sina', 'sina2'],
-  ma: ['ma', 'globe', 'island'],
-  tawa: ['tawa', 'car'],
+  sina: ['sina', 'sina2', 'sina3'],
+  ma: ['ma', 'globe', 'island', 'dirt', 'country', 'region'],
+  tawa: ['tawa', 'walk'],
   // One picture only (Joe, 2026-12-19): a book read as lipu, and nothing else says "knowing" as well.
   sona: ['sona'],
   ala: ['ala', 'shake'],
   pana: ['pana', 'gift', 'mail'],
-  nimi: ['nimi', 'label'],
-  pali: ['pali', 'hammer', 'gears'],
+  nimi: ['nimi', 'label', 'nametag'],
+  pali: ['pali', 'hammer'],
   toki: ['toki', 'chat'],
   nasin: ['nasin', 'signpost', 'trail'],
   // Grid words: a set for each picture in the grid.
@@ -386,13 +544,13 @@ export const ALT: Record<string, string[]> = {
   tree: ['tree', 'pine'],
   flower: ['flower', 'tulip'],
   leaf: ['leaf', 'grass'],
-  look: ['look', 'binoc'],
+  look: ['look', 'binoc', 'reading'],
   check: ['check', 'magnify'],
   tap: ['tap', 'press'],
   arm: ['arm', 'palm'],
-  frame: ['frame', 'camera'],
+  frame: ['frame', 'camera', 'monitor'],
   write: ['write', 'brush'],
-  newer: ['newer', 'sprout'],
+  newer: ['newer', 'pencil'],
   again: ['again', 'loop'],
   door: ['door', 'openbox'],
   start: ['start', 'golight'],
@@ -400,11 +558,20 @@ export const ALT: Record<string, string[]> = {
 };
 // A grid word can also show as one picture (in a sentence, or scaled by suli and lili): then it
 // uses its own main picture and that meaning's alternatives.
-ALT.lukin = ['lukin', 'binoc'];
+ALT.lukin = ['lukin', 'binoc', 'reading'];
 ALT.luka = ['luka', 'press'];
-ALT.sitelen = ['sitelen', 'camera'];
-ALT.sin = ['sin', 'sprout'];
+ALT.sitelen = ['sitelen', 'camera', 'monitor'];
+ALT.sin = ['sin', 'pencil'];
 ALT.open = ['open', 'openbox'];
+// Words with only a hint picture can have alternatives too: the first is the hint picture itself.
+ALT.kama = ['kama', 'kamaDoor'];
+ALT.lon = ['lon', 'lonBox', 'lonTable'];
+ALT.lonAt = ['lonAt', 'lonBox', 'lonTable'];
+ALT.lonReal = ['lonReal', 'lonThere'];
+ALT.lonYes = ['lonYes', 'lonForm'];
+ALT.kalama = ['kalama', 'drum', 'shout'];
+ALT.mute = ['mute', 'manydots'];
+ALT.ijo = ['ijo', 'things'];
 
 
 /** The swap button's icon: a turning arrow with a small picture. */

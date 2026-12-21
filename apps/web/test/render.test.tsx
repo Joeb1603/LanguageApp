@@ -10,7 +10,7 @@ import { UCOL, uink } from '../src/ui/Path';
 import { STEPS, wrongHint, BrowseStep, LetterStep, PinStep, SwapStep, TilesStep } from '../src/ui/Tour';
 import { ALT } from '../src/art/alts';
 import { hasAlts } from '../src/art/Art';
-import { D } from '../src/art/pictures';
+import { D, HP } from '../src/art/pictures';
 import { say, stopSpeaking } from '../src/speech';
 
 vi.mock('../src/speech', async (orig) => ({ ...(await orig<typeof import('../src/speech')>()), say: vi.fn(), stopSpeaking: vi.fn() }));
@@ -364,6 +364,24 @@ describe('app screens render', () => {
       fireEvent.click(el2);
       expect(pic()).toBe(body('waso'));
       expect(document.querySelectorAll('#pop .pbd i.on')).toHaveLength(1);
+    });
+
+    // Joe's picture review, 2026-12-21: hint-only words got alternatives (kama's door).
+    it('a hint-only word starts on its hint picture and browses its alternatives', async () => {
+      const ctl = await setup();
+      ract(() => ctl.act({ type: 'home' }));
+      const el = document.createElement('span');
+      el.dataset.h = 'kama';
+      el.textContent = 'kama';
+      document.querySelector('#app')!.appendChild(el);
+      fireEvent.click(el);
+      const pic = () => document.querySelector('#pop .pbr > .pic')!.innerHTML;
+      const hint = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      hint.innerHTML = HP.kama;
+      expect(pic()).toBe(hint.innerHTML);
+      expect(document.querySelectorAll('#pop .pbd i')).toHaveLength(ALT.kama.length);
+      fireEvent.click(screen.getByLabelText('sitelen kama'));
+      expect(pic()).toBe(body('kamaDoor'));
     });
   });
 

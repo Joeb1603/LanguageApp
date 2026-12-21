@@ -61,7 +61,8 @@ const useVer = (k: string): number => useContext(AltCtx)?.(k) ?? 0;
 export function Pic({ k, v, className = 'pic' }: { k: string; v?: number; className?: string }) {
   const cv = useVer(k);
   const a = altPic(k, v ?? cv);
-  return <Svg100 className={className} body={D[a] || D[k] || ''} />;
+  // A hint-only word (kama, lon...) has no D picture: its first alternative is its hint picture.
+  return <Svg100 className={className} body={D[a] || D[k] || (ALT[k] ? HP[a] : '') || ''} />;
 }
 
 /** Picture grid showing several examples of a broad word (soweli: cat, dog, rabbit, pig). */
