@@ -129,6 +129,8 @@ export function Lbl({ t }: { t: string }) {
   if (hide && t.split(' ').some((w) => hide.has(clean(w))))
     return <span className="sr">{t.split(' ').map((w) => (hide.has(clean(w)) ? '???' : w)).join(' ')}</span>;
   if (!ok) return <span className="sr">{t}</span>;
+  // No words, no label: an empty one still took the button's gap and pushed its icon off centre (Joe, 2026-12-21).
+  if (!t.trim()) return null;
   return (
     <>
       <Tp t={t} />
