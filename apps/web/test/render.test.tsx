@@ -5,6 +5,7 @@ import { act as ract, cleanup, fireEvent, render, screen } from '@testing-librar
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { MIX_ID, PATH_UNITS, STARTER_UNIT, currentLesson, emptyProgress, seeded } from '@toki/core';
 import { App } from '../src/App';
+import { IDK_SETTLE_MS } from '../src/ui/Lesson';
 import { UCOL, uink } from '../src/ui/Path';
 import { STEPS, wrongHint, BrowseStep, LetterStep, PinStep, SwapStep, TilesStep } from '../src/ui/Tour';
 import { ALT } from '../src/art/alts';
@@ -919,11 +920,17 @@ describe('letter hints', () => {
     expect(st.t).toBe('type');
     const a = (st as { a: string }).a;
     const q = document.querySelector('.act.tf .btn.q') as HTMLButtonElement;
-    fireEvent.click(q);
-    expect((document.getElementById('ans') as HTMLInputElement).value).toBe(a.slice(0, 1));
-    expect(ctl.run!.fb).toBeNull();
-    fireEvent.click(q);
-    expect((document.getElementById('ans') as HTMLInputElement).value).toBe(a.slice(0, 2));
+    const t0 = Date.now();
+    const now = vi.spyOn(Date, 'now').mockReturnValue(t0 + 1000); // past the new question's ? settle time
+    try {
+      fireEvent.click(q);
+      expect((document.getElementById('ans') as HTMLInputElement).value).toBe(a.slice(0, 1));
+      expect(ctl.run!.fb).toBeNull();
+      fireEvent.click(q);
+      expect((document.getElementById('ans') as HTMLInputElement).value).toBe(a.slice(0, 2));
+    } finally {
+      now.mockRestore();
+    }
   });
 
   it('the tour lets you try it', async () => {
@@ -1287,5 +1294,26 @@ describe('replay button size', () => {
     expect(again.classList.contains('gh')).toBe(true);
     expect(again.classList.contains('lbl')).toBe(learned);
     // The stylesheet side is checked in contrast.test.ts ("replay button size").
+  });
+});
+
+// Joe, 2026-12-21: "I click it, it doesn't respond, I click again and it answered the next question". The second
+// tap meant for the panel's → landed on the next question's ?, in the same place. He asked for a delay on it.
+describe("a new question's ?", () => {
+  it('ignores taps for a moment, then answers', async () => {
+    const ctl = await setup();
+    ract(() => ctl.act({ type: 'les', id: 'nimi-open' }));
+    while (ctl.run!.step!.t !== 'pick') ract(() => ctl.act({ type: 'go' }));
+    const q = document.querySelector('.act .btn.q') as HTMLButtonElement;
+    fireEvent.click(q);
+    expect(ctl.run!.fb).toBeNull();
+    const t0 = Date.now();
+    const now = vi.spyOn(Date, 'now').mockReturnValue(t0 + IDK_SETTLE_MS + 10);
+    try {
+      fireEvent.click(q);
+    } finally {
+      now.mockRestore();
+    }
+    expect(ctl.run!.fb).not.toBeNull();
   });
 });

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { PATH_UNITS, UNITS, labelLearned, norm, ph, sceneOf, type Step } from '@toki/core';
 import { AltCtx, PicBrowser, Ppk, Scene, Vg, hasAlts } from '../art/Art';
 import { D, HP, VAR } from '../art/pictures';
@@ -291,6 +291,18 @@ export function BuildTiles({
   );
 }
 
+/**
+ * How long a new question's ? ignores taps. A second tap meant for the → before it (the panel's → and the ?
+ * after it sit in the same place) answered the next question with ? (Joe, 2026-12-21, who asked for a delay).
+ */
+export const IDK_SETTLE_MS = 600;
+/** True once the question on screen has been up long enough for its ? to take a tap. <Lesson> is keyed per question. */
+function useSettled() {
+  const at = useRef(0);
+  if (!at.current) at.current = Date.now();
+  return () => Date.now() - at.current >= IDK_SETTLE_MS;
+}
+
 export function AnswerRow({ can, onIdk, onCheck, submit }: { can: boolean; onIdk: () => void; onCheck?: () => void; submit?: boolean }) {
   return (
     <div className="row">
@@ -306,9 +318,11 @@ export function AnswerRow({ can, onIdk, onCheck, submit }: { can: boolean; onIdk
 
 function TypeFoot({ hide, typed, setTyped }: { hide: Set<string> | null; typed: string; setTyped: (v: string) => void }) {
   const { ctl, act, p } = useApp();
+  const settled = useSettled();
   // Letter hints: each ? fills in one more letter; once every letter is shown, ? shows the answer.
   // Any hint counts as not knowing the word (LessonRun.hintLetter).
   const letter = () => {
+    if (!settled()) return;
     act({ type: 'letter', typed });
     const r = ctl.run;
     const st = r?.step;
@@ -404,6 +418,8 @@ export function Lesson() {
   const ver = (k: string) => (ctl.metAtRun.has(k) ? hashOf(`${salt}-${k}`) : 0) + sw;
   const alt = st.t === 'learn' || st.t === 'rule' ? null : ver;
   const FB = r.fb;
+  const settled = useSettled();
+  const idk = () => settled() && act({ type: 'answer', kind: 'idk' });
   // The typed text is per question; the key on <Lesson> resets it.
   const [typed, setTyped] = useState('');
   const hide = st.t === 'type' && !FB ? new Set(st.a.split(' ')) : null;
@@ -499,7 +515,7 @@ export function Lesson() {
       if (!FB)
         f = (
           <div className="act">
-            <button className="btn gh q wide" aria-label="mi sona ala" onClick={() => act({ type: 'answer', kind: 'idk' })}>
+            <button className="btn gh q wide" aria-label="mi sona ala" onClick={idk}>
               ?
             </button>
           </div>
@@ -549,7 +565,7 @@ export function Lesson() {
       );
       f = (
         <div className="act">
-          <AnswerRow can={!!r.arr.length} onIdk={() => act({ type: 'answer', kind: 'idk' })} onCheck={() => act({ type: 'answer', kind: 'chk' })} />
+          <AnswerRow can={!!r.arr.length} onIdk={idk} onCheck={() => act({ type: 'answer', kind: 'chk' })} />
         </div>
       );
       break;
