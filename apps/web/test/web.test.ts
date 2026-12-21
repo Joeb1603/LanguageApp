@@ -64,7 +64,7 @@ describe('artwork', () => {
     expect(D.lonAt).toBe(HP.lon);
     // Joe, later that day: ma's country is a globe with one country picked out (the map read as
     // nothing), and mute's faded dot has no arrow to the many (just one faded, then many).
-    expect(D.country).toContain('<circle cx="46" cy="54" r="38"');
+    expect(D.country).toContain('<circle cx="48" cy="52" r="40"');
     expect(D.manydots).not.toMatch(/stroke="#2a1636"/);
     // And a ball ×99+ (Joe: not ×10, which reads as exactly ten).
     expect(ALT.mute).toContain('ball99');

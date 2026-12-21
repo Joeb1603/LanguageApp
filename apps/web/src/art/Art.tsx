@@ -140,8 +140,8 @@ export function Scene({ items }: { items: SceneItem[] }) {
     <div className="scene">
       {items.map((i, j) => (
         <div key={j} className={`it${i.f ? ' ref' : ''}`} style={{ width: `${((i.s || 1) * u).toFixed(1)}cqw` }}>
-          {/* A faded reference object (for suli and lili) keeps its main picture. */}
-          <Pic k={i.k} v={i.f ? 0 : undefined} />
+          {/* The faded copy (for suli and lili) is the same thing, so it shows the same version. */}
+          <Pic k={i.k} />
         </div>
       ))}
     </div>

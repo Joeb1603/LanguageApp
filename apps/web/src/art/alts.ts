@@ -402,13 +402,15 @@ D.dirt =
   '<path d="M66 6l-4 34" stroke="#8a5a3b" stroke-width="5" stroke-linecap="round"/><path d="M54 36h16l-2 14a6 6 0 0 1-12 0z" fill="#9aa0ad"/>';
 const LAND = 'M14 34Q20 16 46 18Q70 14 84 28Q94 44 88 60Q82 80 58 84Q36 90 22 76Q8 60 14 34z';
 D.country =
-  // A globe with one country picked out, and an arrow at it (Joe, 2026-12-21: the map read as nothing).
-  '<circle cx="46" cy="54" r="38" fill="#3aa0ff"/><path d="M46 16a38 38 0 0 1 0 76a27 38 0 0 0 0-76z" fill="#1f78d6"/>' +
-  '<path d="M26 26c8 2 14 8 12 16-2 6-10 6-12 14-2 6 2 12-2 16-8-8-12-20-10-32 2-6 6-10 12-14z" fill="#3cb371"/>' +
-  '<path d="M54 22c8 0 16 6 20 14-6 2-12-2-16 4-4 6 6 10 4 18-2 6-8 10-12 14 0-10-6-14-4-22 2-6 8-8 6-14-1-6-6-10 2-14z" fill="#2f9e60"/>' +
-  '<path d="M58 40c-4 6 6 10 4 18-1 3-3 6-5 8-3-6-6-10-4-16 1-5 3-8 5-10z" fill="#ff9f1c" stroke="#fff" stroke-width="1.8"/>' +
-  '<circle cx="34" cy="40" r="6" fill="#fff" opacity=".25"/>' +
-  '<path d="M94 14Q92 40 68 50" stroke="#2a1636" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M63 52l11 3-3-10z" fill="#2a1636"/>';
+  // The globe turned to Europe with Italy picked out and an arrow at it (Joe, 2026-12-21: a made-up
+  // shape read as nothing; Italy's boot is known, and joined to the mainland it isn't an island).
+  '<circle cx="48" cy="52" r="40" fill="#3aa0ff"/><path d="M48 12a40 40 0 0 1 0 80a28 40 0 0 0 0-80z" fill="#1f78d6"/>' +
+  '<path d="M14 34C22 18 70 12 82 30L86 44L78 52L72 54L70 60L66 66L62 60L60 52L56 46L52 44L44 44L38 46L34 48L32 54L28 62L20 64L14 60L12 50z" fill="#3cb371" stroke="#2f9e60" stroke-width="1" stroke-linejoin="round"/>' +
+  '<path d="M24 84Q48 80 72 84A40 40 0 0 1 24 84z" fill="#e8c27a"/>' +
+  '<path d="M42 44L54 44L56 50L62 58L68 62L72 64L70 67L66 66L64 70L63 76L60 77L59 72L56 66L50 58L46 52L42 48z" fill="#ff9f1c" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/>' +
+  '<path d="M54 80L62 78L59 83z" fill="#ff9f1c" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/>' +
+  '<circle cx="32" cy="28" r="6" fill="#fff" opacity=".2"/>' +
+  '<path d="M96 24Q98 50 78 64" stroke="#2a1636" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M73 67l11 1-5-10z" fill="#2a1636"/>';
 D.region =
   G +
   `<path d="${LAND}" fill="#ffd98a"/><path d="M84 28Q94 44 88 60Q82 80 58 84Q78 66 72 22Q80 24 84 28z" fill="#f0c060"/>` +
