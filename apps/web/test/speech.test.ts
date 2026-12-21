@@ -7,6 +7,10 @@ class FakeAudio {
   static played: string[] = [];
   src = '';
   onended: (() => void) | null = null;
+  removeAttribute(k: string) {
+    if (k === 'src') this.src = '';
+  }
+  load() {}
   play() {
     FakeAudio.played.push(this.src.split('/').pop()!);
     return Promise.resolve();
@@ -187,5 +191,33 @@ describe('sentences as one joined clip', () => {
     const { say } = await import('../src/speech');
     say('jan li moku', false);
     expect(FakeAudio.played).toEqual(['jan.mp3']);
+  });
+});
+
+// Joe, 2026-12-21: "the audio is playing as music". A finished clip left in the audio element kept the app
+// in the iPhone's Now Playing on the lock screen, with a play button. The element lets go of it once done.
+describe('Now Playing on iPhone', () => {
+  it('lets go of the clip once a word or sentence has finished, or is stopped', async () => {
+    let last: FakeAudio | null = null;
+    class A extends FakeAudio {
+      constructor() {
+        super();
+        last = this;
+      }
+    }
+    vi.stubGlobal('Audio', A);
+    const { say, stopSpeaking } = await import('../src/speech');
+    say('jan li moku', false);
+    const a = last as unknown as FakeAudio;
+    expect(a.src).toContain('jan.mp3');
+    a.onended!(); // li
+    a.onended!(); // moku
+    expect(a.src).toContain('moku.mp3');
+    a.onended!(); // done
+    expect(a.src).toBe('');
+    say('suno', false);
+    expect(a.src).toContain('suno.mp3');
+    stopSpeaking();
+    expect(a.src).toBe('');
   });
 });
