@@ -66,6 +66,11 @@ export function App({ ctl }: { ctl: Controller }) {
   const fb = ctl.run?.fb;
   useEffect(() => setHint(null), [ctl.scr, step, fb]);
 
+  // Moving on silences whatever was still being read (Joe, 2026-12-21: a word or sentence went on playing
+  // over the next question or screen when that one had nothing of its own to say). Before the read-aloud
+  // effect below, so a step that says something new still does.
+  useEffect(() => stopSpeaking(), [ctl.scr, ctl.runSerial, ctl.run?.i]);
+
   // Read new words and questions aloud.
   useEffect(() => {
     const a = autoSayText(ctl);

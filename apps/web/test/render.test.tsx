@@ -11,9 +11,9 @@ import { STEPS, wrongHint, BrowseStep, LetterStep, PinStep, SwapStep, TilesStep 
 import { ALT } from '../src/art/alts';
 import { hasAlts } from '../src/art/Art';
 import { D } from '../src/art/pictures';
-import { say } from '../src/speech';
+import { say, stopSpeaking } from '../src/speech';
 
-vi.mock('../src/speech', async (orig) => ({ ...(await orig<typeof import('../src/speech')>()), say: vi.fn() }));
+vi.mock('../src/speech', async (orig) => ({ ...(await orig<typeof import('../src/speech')>()), say: vi.fn(), stopSpeaking: vi.fn() }));
 import { Controller } from '../src/controller';
 import { MemoryStorage } from '../src/storage/memory';
 import { ProgressStore } from '../src/store';
@@ -486,6 +486,38 @@ describe('app screens render', () => {
     const b = (ctl.run!.step as { a: string }).a;
     ract(() => ctl.act({ type: 'answer', kind: 'chk', value: b }));
     expect(vi.mocked(say)).toHaveBeenLastCalledWith(b, false);
+  });
+
+  // Joe, 2026-12-21: audio sometimes went on playing after the app had moved on to the next page.
+  it('moving on stops audio from the step before', async () => {
+    const ctl = await setup();
+    ract(() => ctl.act({ type: 'les', id: 'nimi-open' }));
+    while (ctl.run!.step!.t !== 'type') {
+      const st = ctl.run!.step!;
+      if (st.t === 'pick') ract(() => ctl.act({ type: 'answer', kind: 'opt', value: st.k }));
+      ract(() => ctl.act({ type: 'go' }));
+    }
+    ract(() => ctl.act({ type: 'answer', kind: 'chk', value: 'xx' }));
+    // The answer is read out on its own panel...
+    vi.mocked(stopSpeaking).mockClear();
+    vi.mocked(say).mockClear();
+    // ...and stops as the next step opens, before anything that step reads out itself.
+    ract(() => ctl.act({ type: 'go' }));
+    expect(vi.mocked(stopSpeaking)).toHaveBeenCalled();
+    const said = vi.mocked(say).mock.invocationCallOrder[0];
+    if (said) expect(vi.mocked(stopSpeaking).mock.invocationCallOrder[0]).toBeLessThan(said);
+    // Leaving the lesson stops it too.
+    vi.mocked(stopSpeaking).mockClear();
+    ract(() => ctl.act({ type: 'path' }));
+    expect(vi.mocked(stopSpeaking)).toHaveBeenCalled();
+  });
+
+  it('a tour step stops audio from the one before', async () => {
+    const ctl = await setup();
+    ract(() => ctl.act({ type: 'tour' }));
+    vi.mocked(stopSpeaking).mockClear();
+    fireEvent.click(screen.getByRole('button', { name: /^(Next|Continue in the browser)/ }));
+    expect(vi.mocked(stopSpeaking)).toHaveBeenCalled();
   });
 
   it('leaves keyboard layout as soon as the answer is checked, so the sheet does not jump', async () => {
