@@ -3,7 +3,7 @@ import appSrc from '../src/App.tsx?raw';
 import tourSrc from '../src/ui/Tour.tsx?raw';
 import { act as ract, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { PATH_UNITS, STARTER_UNIT, currentLesson, emptyProgress, seeded } from '@toki/core';
+import { MIX_ID, PATH_UNITS, STARTER_UNIT, currentLesson, emptyProgress, seeded } from '@toki/core';
 import { App } from '../src/App';
 import { UCOL, uink } from '../src/ui/Path';
 import { STEPS, wrongHint, BrowseStep, LetterStep, PinStep, SwapStep, TilesStep } from '../src/ui/Tour';
@@ -829,8 +829,9 @@ describe('starter test result', () => {
     }
     expect(ctl.scr).toBe('done');
     // Joe, 2026-12-21: the practise button sits inside the red box, shown first, like a lesson's end screen.
-    const box = document.querySelector('.body .grp');
-    expect(box?.classList.contains('b')).toBe(true);
+    // Joe, 2026-12-21 (later): right words first, then the red box.
+    expect([...document.querySelectorAll('.body .grp')].map((e) => e.className)).toEqual(['grp g', 'grp b']);
+    const box = document.querySelector('.body .grp.b');
     const btn = box!.querySelector('.btn.prac') as HTMLButtonElement;
     expect(btn).toBeTruthy();
     expect(document.querySelector('.act .btn.prac')).toBeNull();
@@ -1141,6 +1142,8 @@ describe('lesson end screen', () => {
     // Two separate boxes, not one inside the other (review, PR 28).
     expect(document.querySelector('.grp .grp')).toBeNull();
     expect(document.querySelector('.grp.g')).toBeTruthy();
+    // Bug (Joe, 2026-12-21): wrong words came first; right words lead, the red box follows.
+    expect([...document.querySelectorAll('.body .grp')].map((e) => e.className)).toEqual(['grp g', 'grp b']);
     // Practise, then replay that practice: it starts again with the same words (Codex, PR 28).
     ract(() => ctl.act({ type: 'prac' }));
     const w = ctl.run!.lesson.w;
@@ -1249,5 +1252,40 @@ describe('sentence blocks answer every tap', () => {
     expect(pressed).not.toHaveBeenCalled();
     held.remove();
     expect(ctl.run!.arr).toEqual([]);
+  });
+});
+
+// Bug (Joe, 2026-12-21): after a shuffle round, replay's label "o pali sin" squashed into the small
+// icon-only button, a tall narrow column. Only an icon-only replay is the small one.
+describe('replay button size', () => {
+  it.each([
+    ['icon-only', false],
+    ['labelled', true],
+  ])('is wide only when its label shows (%s)', async (_, learned) => {
+    const ctl = new Controller(await ProgressStore.open(new MemoryStorage()), seeded(2));
+    if (learned)
+      ctl.store.append(
+        ['pali', 'sin'].map((word) => ({ type: 'answer' as const, t: 1, lesson: 'x', step: 'pick' as const, word, ok: true, typed: false, expected: word, given: word })),
+      );
+    render(<App ctl={ctl} />);
+    const play = (id: string) => {
+      ract(() => ctl.act({ type: 'les', id }));
+      for (let g = 0; g < 300 && ctl.scr === 'les'; g++) {
+        const st = ctl.run!.step;
+        if (st?.t === 'pick') ract(() => ctl.act({ type: 'answer', kind: 'opt', value: st.k }));
+        else if (st?.t === 'pickS') ract(() => ctl.act({ type: 'answer', kind: 'opt', value: st.s }));
+        else if (st?.t === 'type') ract(() => ctl.act({ type: 'answer', kind: 'chk', value: st.a }));
+        else if (st?.t === 'build') ract(() => ctl.act({ type: 'answer', kind: 'idk' }));
+        ract(() => ctl.act({ type: 'go' }));
+      }
+    };
+    play('nimi-open'); // some words met, for the shuffle round to ask
+    play(MIX_ID);
+    expect(ctl.scr).toBe('done');
+    expect(ctl.run!.id).toBe(MIX_ID);
+    const again = document.querySelector('.act.two [aria-label=again]')!;
+    expect(again.classList.contains('gh')).toBe(true);
+    expect(again.classList.contains('lbl')).toBe(learned);
+    // The stylesheet side is checked in contrast.test.ts ("replay button size").
   });
 });
