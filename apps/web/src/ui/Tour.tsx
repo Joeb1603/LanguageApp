@@ -9,7 +9,7 @@ import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState
 import { ALL_WORDS, PATH_UNITS, UNLOCK_STARS, ph, replay, sceneOf, type ProgressEvent, type Step as LessonStep } from '@toki/core';
 import { AltCtx, Pic, PicBrowser, Scene, Svg100, Vg } from '../art/Art';
 import { D } from '../art/pictures';
-import { canSpeak, say } from '../speech';
+import { canSpeak, say, stopSpeaking } from '../speech';
 import { Icon, Stars, SysIcon } from './common';
 import { AnswerRow, BuildTiles, PickCard, Sheet, TypeCard } from './Lesson';
 import { HintCard } from './HintPop';
@@ -1096,6 +1096,8 @@ export function Tour() {
   const s = steps[i];
   const ok = done.has(i);
   const ready = !s.task || ok;
+  // A word read out on one step stops when you move to another (Joe, 2026-12-21).
+  useEffect(() => stopSpeaking(), [i]);
   // Keep the newest hint bubble or feedback on screen: on a small phone a step's demo can push it
   // below the bottom buttons (Joe, 2026-12-18). Only the step's own scroller moves.
   const body = useRef<HTMLDivElement>(null);
