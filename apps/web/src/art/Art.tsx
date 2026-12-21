@@ -1,4 +1,4 @@
-import { createContext, memo, useContext, useRef, useState } from 'react';
+import { Fragment, createContext, memo, useContext, useRef, useState } from 'react';
 import type { SceneItem } from '@toki/core';
 import { ALT } from './alts';
 import { D, HP, VAR } from './pictures';
@@ -134,15 +134,25 @@ export const Ppk = ({ k }: { k: string }) => (VAR[k] ? <Vg k={k} /> : <Pic k={k}
 /** A row of pictures sized so the scene fills the card. */
 export function Scene({ items }: { items: SceneItem[] }) {
   if (items.length === 1 && VAR[items[0].k] && !items[0].s) return <Vg k={items[0].k} />;
-  const n = items.reduce((a, i) => a + (i.s || 1), 0);
+  // suli: an arrow pointing up between the big thing and its faded smaller copy (Joe, 2026-12-21).
+  const up = (j: number) => !!items[j + 1]?.f && (items[j].s || 1) > 1;
+  const UP = 0.3;
+  const n = items.reduce((a, i, j) => a + (i.s || 1) + (up(j) ? UP : 0), 0);
   const u = Math.min(88 / n, items.length === 1 ? 56 : 38);
   return (
     <div className="scene">
       {items.map((i, j) => (
-        <div key={j} className={`it${i.f ? ' ref' : ''}`} style={{ width: `${((i.s || 1) * u).toFixed(1)}cqw` }}>
-          {/* The faded copy (for suli and lili) is the same thing, so it shows the same version. */}
-          <Pic k={i.k} />
-        </div>
+        <Fragment key={j}>
+          <div className={`it${i.f ? ' ref' : ''}`} style={{ width: `${((i.s || 1) * u).toFixed(1)}cqw` }}>
+            {/* The faded copy (for suli and lili) is the same thing, so it shows the same version. */}
+            <Pic k={i.k} />
+          </div>
+          {up(j) && (
+            <svg className="sup" viewBox="0 0 24 40" style={{ width: `${(UP * u).toFixed(1)}cqw` }} aria-hidden="true">
+              <path d="M12 36V6M3 15l9-9 9 9" />
+            </svg>
+          )}
+        </Fragment>
       ))}
     </div>
   );
