@@ -299,9 +299,10 @@ function TestDone() {
           </div>
         )}
       </div>
-      {/* Taking the test again always sits beside the yellow →, passed or not (Joe, 2026-12-21: a pass had no way
-          back in). It leads when the test was failed; after a pass it's the small one, as replay is on a lesson. */}
-      <div className="act two">
+      {/* Taking the test again is always offered with the yellow →, passed or not (Joe, 2026-12-21: a pass had no
+          way back in). After a pass it's the small one beside →, as replay is on a lesson. After a fail it leads,
+          full width above →: beside it, its two icons and "o lukin sin" squeezed into a wrapped column. */}
+      <div className={`act${ok ? ' two' : ''}`}>
         <button className={`btn retk${ok ? ' gh' : ''}`} aria-label="again" onClick={() => act({ type: 'retake' })}>
           <span className="rti">
             <Icon n="redo" />

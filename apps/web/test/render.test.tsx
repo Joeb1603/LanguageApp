@@ -905,10 +905,13 @@ describe('starter test result', () => {
     }
     expect(ctl.scr).toBe('done');
     expect(ctl.run!.pass).toBe(pass);
-    const bar = document.querySelector('.act.two')!;
+    const bar = document.querySelector('.act')!;
     const again = bar.querySelector('.btn.retk') as HTMLButtonElement;
     expect(again).toBeTruthy();
     expect(again.classList.contains('gh')).toBe(pass); // the small one after a pass
+    // Beside → after a pass; after a fail it leads, full width above → (its label wrapped beside it, Joe 2026-12-21).
+    expect(bar.classList.contains('two')).toBe(pass);
+    expect(bar.firstElementChild).toBe(again);
     expect(bar.lastElementChild?.getAttribute('aria-label')).toBe('next');
     fireEvent.click(again);
     expect(ctl.scr).toBe('les');
@@ -1291,6 +1294,26 @@ describe('sentence blocks answer every tap', () => {
     expect(pressed).not.toHaveBeenCalled();
     held.remove();
     expect(ctl.run!.arr).toEqual([]);
+  });
+});
+
+// Bug (Joe, 2026-12-21): the icon-only replay's icon sat left of centre. An empty label still rendered
+// and took the button's gap. Lbl renders nothing for no words.
+describe('icon-only buttons', () => {
+  it('render no empty label beside the icon', async () => {
+    const ctl = new Controller(await ProgressStore.open(new MemoryStorage()), seeded(2));
+    render(<App ctl={ctl} />);
+    ract(() => ctl.act({ type: 'les', id: 'nimi-open' }));
+    for (let g = 0; g < 300 && ctl.scr === 'les'; g++) {
+      const st = ctl.run!.step;
+      if (st?.t === 'pick') ract(() => ctl.act({ type: 'answer', kind: 'opt', value: st.k }));
+      else if (st?.t === 'type') ract(() => ctl.act({ type: 'answer', kind: 'chk', value: st.a }));
+      ract(() => ctl.act({ type: 'go' }));
+    }
+    expect(ctl.scr).toBe('done');
+    const again = document.querySelector('.act [aria-label=again]')!;
+    expect(again.classList.contains('lbl')).toBe(false);
+    expect(again.children).toHaveLength(1); // just the ↻
   });
 });
 
