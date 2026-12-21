@@ -3,13 +3,13 @@ import appSrc from '../src/App.tsx?raw';
 import tourSrc from '../src/ui/Tour.tsx?raw';
 import { act as ract, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { MIX_ID, PATH_UNITS, STARTER_UNIT, currentLesson, emptyProgress, seeded } from '@toki/core';
+import { MIX_ID, PATH_UNITS, STARTER_UNIT, currentLesson, emptyProgress, sceneOf, seeded } from '@toki/core';
 import { App } from '../src/App';
 import { IDK_SETTLE_MS } from '../src/ui/Lesson';
 import { UCOL, uink } from '../src/ui/Path';
 import { STEPS, wrongHint, BrowseStep, LetterStep, PinStep, SwapStep, TilesStep } from '../src/ui/Tour';
 import { ALT } from '../src/art/alts';
-import { hasAlts } from '../src/art/Art';
+import { Scene, hasAlts } from '../src/art/Art';
 import { D, HP } from '../src/art/pictures';
 import { say, stopSpeaking } from '../src/speech';
 
@@ -1414,5 +1414,18 @@ describe("a new question's ?", () => {
       now.mockRestore();
     }
     expect(ctl.run!.fb).not.toBeNull();
+  });
+});
+
+// Joe, 2026-12-21: "tomo li suli" showed a faded person; now a faded copy of the house, with an
+// arrow pointing up between them for suli (lili has no arrow).
+describe('suli and lili scenes', () => {
+  it('suli shows an up arrow between the thing and its faded copy; lili does not', () => {
+    const { container, unmount } = render(<Scene items={sceneOf('tomo li suli')} />);
+    const kids = [...container.querySelector('.scene')!.children].map((e) => e.getAttribute('class'));
+    expect(kids).toEqual(['it', 'sup', 'it ref']);
+    unmount();
+    render(<Scene items={sceneOf('jan li lili')} />);
+    expect(document.querySelector('.scene .sup')).toBeNull();
   });
 });

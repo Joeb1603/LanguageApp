@@ -183,7 +183,7 @@ export interface SceneItem {
 
 /**
  * Turns a sentence into the pictures that show it. li and e are dropped; suli and lili
- * resize the previous picture and add a faded reference object for comparison.
+ * resize the previous picture and add a faded copy of it at the other size for comparison.
  */
 export function sceneOf(sentence: string): SceneItem[] {
   const it: SceneItem[] = [];
@@ -192,8 +192,10 @@ export function sceneOf(sentence: string): SceneItem[] {
     if (w === 'suli' || w === 'lili') {
       const x = it[it.length - 1];
       if (!x) continue;
+      // Beside a faded copy of itself at the other size, like suli's and lili's own pictures
+      // (Joe, 2026-12-21: a faded person beside "tomo li suli" read as part of the sentence).
       x.s = w === 'suli' ? 1.5 : 0.55;
-      it.push({ k: x.k === 'jan' ? 'tomo' : 'jan', f: true });
+      it.push({ k: x.k, s: w === 'suli' ? 0.55 : 1, f: true });
       continue;
     }
     it.push({ k: w });

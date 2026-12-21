@@ -17,6 +17,7 @@ class FakeAudio {
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
   vi.resetModules();
 });
 
@@ -116,96 +117,75 @@ describe('a sentence cut off by iOS taking sound back', () => {
   });
 });
 
-// Joe, 2026-12-21: "jan li moku" still had long gaps after the clips were trimmed. Chaining clips on one
-// audio element waited for each next file to load on an iPhone, so sentences now play through Web Audio,
-// each word scheduled to start the moment the one before ends.
-describe('sentences through Web Audio', () => {
-  type Started = { w: string; at: number; from: number; len: number; stopped: boolean };
-  function fakeWebAudio(state = 'running') {
-    const started: Started[] = [];
-    const rate = 1000;
-    class Ctx {
-      state = state;
-      currentTime = 5;
-      destination = {};
-      resume() {
-        this.state = 'running';
-        return Promise.resolve();
-      }
-      createBuffer() {
-        return {};
-      }
-      createGain() {
-        const gain = { setValueAtTime() {}, linearRampToValueAtTime() {} };
-        return { gain, connect() {} };
-      }
-      createBufferSource() {
-        const n: { buffer: { w?: string } | null; connect(): void; start(at: number, from?: number, len?: number): void; stop(): void } = {
-          buffer: null,
-          connect() {},
-          start(at, from = 0, len = 0) {
-            if (n.buffer?.w) started.push({ w: n.buffer.w, at, from, len, stopped: false });
-          },
-          stop() {
-            const s = started.find((x) => x.w === n.buffer?.w);
-            if (s) s.stopped = true;
-          },
-        };
-        return n;
-      }
-      // Each clip: 0.1 s of silence, 0.4 s of word, 0.3 s of silence (as Linku's untrimmed ones were).
+// Joe, 2026-12-21: "jan li moku" still had long gaps after the clips were trimmed: chaining a clip per word
+// waited for each next file to load on an iPhone. Then live Web Audio was silent on his iPhone. Now each
+// sentence's words are decoded ahead and joined into one clip, played by the same element as single words.
+describe('sentences as one joined clip', () => {
+  function fakeDecoder() {
+    // Each clip: 0.1 s of silence, 0.4 s of word, 0.3 s of silence (as Linku's untrimmed ones were), at 1000 Hz.
+    class Off {
       decodeAudioData(b: ArrayBuffer, ok: (x: unknown) => void) {
-        const w = new TextDecoder().decode(b);
         const d = new Float32Array(800);
         d.fill(0.5, 100, 500);
-        ok({ w, sampleRate: rate, duration: 0.8, getChannelData: () => d });
+        void b;
+        ok({ sampleRate: 1000, getChannelData: () => d });
       }
     }
-    vi.stubGlobal('window', { AudioContext: Ctx });
-    vi.stubGlobal('fetch', (u: string) => {
-      const w = u.split('/').pop()!.replace('.mp3', '');
-      return Promise.resolve({ ok: true, arrayBuffer: () => Promise.resolve(new TextEncoder().encode(w).buffer) });
-    });
-    return started;
+    vi.stubGlobal('window', { OfflineAudioContext: Off });
+    vi.stubGlobal('fetch', () => Promise.resolve({ ok: true, arrayBuffer: () => Promise.resolve(new ArrayBuffer(1)) }));
+    const blobs: Blob[] = [];
+    vi.spyOn(URL, 'createObjectURL').mockImplementation((b) => (blobs.push(b as Blob), `blob:${blobs.length}`));
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+    return blobs;
   }
 
-  it('play each word as the one before ends, with no gap but the word edges', async () => {
+  it('play a sentence as one clip, each word straight after the one before', async () => {
     FakeAudio.played = [];
     vi.stubGlobal('Audio', FakeAudio);
-    const started = fakeWebAudio();
-    const { say, unlockAudio } = await import('../src/speech');
-    unlockAudio(); // the learner's first tap
+    const blobs = fakeDecoder();
+    const { say, prepareClips } = await import('../src/speech');
+    await prepareClips();
     say('jan li moku', false);
-    await vi.waitFor(() => expect(started).toHaveLength(3));
-    expect(FakeAudio.played).toEqual([]); // not the element
-    expect(started.map((x) => x.w)).toEqual(['jan', 'li', 'moku']);
-    for (const x of started) {
-      expect(x.from).toBeCloseTo(0.09); // 10 ms before the word
-      expect(x.len).toBeCloseTo(0.44); // the word and 30 ms after it
+    expect(FakeAudio.played).toEqual(['blob:1']); // one clip, from the tap
+    // Each word keeps 10 ms before and 30 ms after its sound: 3 × 0.44 s at 1000 Hz, 16-bit, after a 44-byte header.
+    expect(blobs[0].size).toBe(44 + 3 * 440 * 2);
+  });
+
+  it('play single words from their own file', async () => {
+    FakeAudio.played = [];
+    vi.stubGlobal('Audio', FakeAudio);
+    fakeDecoder();
+    const { say, prepareClips } = await import('../src/speech');
+    await prepareClips();
+    say('suno', false);
+    expect(FakeAudio.played).toEqual(['suno.mp3']);
+  });
+
+  it('fall back to the words one by one when a joined clip will not play', async () => {
+    const played: string[] = [];
+    class A extends FakeAudio {
+      play() {
+        played.push(this.src.split('/').pop()!);
+        if (this.src.startsWith('blob:')) return Promise.reject(Object.assign(new Error('no'), { name: 'NotSupportedError' }));
+        return Promise.resolve();
+      }
     }
-    // Back to back: each starts exactly where the one before ends.
-    expect(started[1].at).toBeCloseTo(started[0].at + started[0].len);
-    expect(started[2].at).toBeCloseTo(started[1].at + started[1].len);
-  });
-
-  it('stop when moving on', async () => {
-    vi.stubGlobal('Audio', FakeAudio);
-    const started = fakeWebAudio();
-    const { say, stopSpeaking, unlockAudio } = await import('../src/speech');
-    unlockAudio();
+    vi.stubGlobal('Audio', A);
+    fakeDecoder();
+    const { say, prepareClips } = await import('../src/speech');
+    await prepareClips();
     say('jan li moku', false);
-    await vi.waitFor(() => expect(started).toHaveLength(3));
-    stopSpeaking();
-    expect(started.every((x) => x.stopped)).toBe(true);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(played).toEqual(['blob:1', 'jan.mp3']);
   });
 
-  it('fall back to the audio element before a tap has started Web Audio', async () => {
+  it('chain the words while they are still being decoded', async () => {
     FakeAudio.played = [];
     vi.stubGlobal('Audio', FakeAudio);
-    const started = fakeWebAudio('suspended');
+    fakeDecoder();
     const { say } = await import('../src/speech');
     say('jan li moku', false);
     expect(FakeAudio.played).toEqual(['jan.mp3']);
-    expect(started).toEqual([]);
   });
 });

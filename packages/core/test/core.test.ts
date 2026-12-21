@@ -69,8 +69,9 @@ describe('content', () => {
   });
   it('builds scenes from sentences', () => {
     expect(sceneOf('jan li moku e kili')).toEqual([{ k: 'jan' }, { k: 'moku' }, { k: 'kili' }]);
-    expect(sceneOf('tomo li suli')).toEqual([{ k: 'tomo', s: 1.5 }, { k: 'jan', f: true }]);
-    expect(sceneOf('jan li lili')).toEqual([{ k: 'jan', s: 0.55 }, { k: 'tomo', f: true }]);
+    // Joe, 2026-12-21: compare with a faded copy of the same thing, not a faded person or house.
+    expect(sceneOf('tomo li suli')).toEqual([{ k: 'tomo', s: 1.5 }, { k: 'tomo', s: 0.55, f: true }]);
+    expect(sceneOf('jan li lili')).toEqual([{ k: 'jan', s: 0.55 }, { k: 'jan', s: 1, f: true }]);
   });
 });
 
