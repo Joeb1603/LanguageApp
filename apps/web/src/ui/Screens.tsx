@@ -8,6 +8,7 @@ import {
   barPercent,
   canReview,
   isLocked,
+  labelLearned,
   lesson,
   mastered,
 } from '@toki/core';
@@ -262,8 +263,21 @@ function TestDone() {
         <div className={`score ${ok ? 'g' : 'rd'}`}>{`${r.sc} / ${r.tot}`}</div>
       </div>
       <div className="body cen">
-        {/* As on a lesson's end screen (Joe, 2026-12-21): wrong words first, with their 🎯 practise button
-            inside that box, so it's on screen without scrolling (pitfall 42). */}
+        {gw.length > 0 && (
+          <div className="grp g">
+            <h4>
+              <Icon n="yes" />
+              <span className="n">{gw.length}</span>
+            </h4>
+            <div className="chips">
+              {gw.map((w) => (
+                <Chip key={w} w={w} />
+              ))}
+            </div>
+          </div>
+        )}
+        {/* As on a lesson's end screen: right words first (Joe, 2026-12-21), then the wrong ones with their
+            🎯 practise button inside that box. */}
         {mw.length > 0 && (
           <div className="grp b">
             <h4>
@@ -282,19 +296,6 @@ function TestDone() {
                 <Bl i="tgt" t={canReview(p) ? 'o pali sin e nimi' : 'o lukin sin'} />
               </button>
             )}
-          </div>
-        )}
-        {gw.length > 0 && (
-          <div className="grp g">
-            <h4>
-              <Icon n="yes" />
-              <span className="n">{gw.length}</span>
-            </h4>
-            <div className="chips">
-              {gw.map((w) => (
-                <Chip key={w} w={w} />
-              ))}
-            </div>
           </div>
         )}
       </div>
@@ -330,6 +331,7 @@ export function Done() {
   const low = !r.lesson.prac && r.stars > 0 && r.stars < UNLOCK_STARS && currentLesson(p) === r.id;
   // The shuffle and weakest-words rounds can go again straight away, with fresh words.
   const again = low || r.lesson.mix === 1 || r.lesson.mix === 2;
+  const rl = low ? 'o lukin sin' : again ? 'o pali sin' : '';
   const ch = (w: string) => (
     <div className="chip" key={w}>
       <Pic k={w} />
@@ -383,7 +385,16 @@ export function Done() {
         )}
         {r.asked && W.length > 0 && (
           <>
-            {/* Wrong words first, so their practise button is on screen without scrolling (pitfall 42). */}
+            {good.length > 0 && (
+              <div className="grp g">
+                <h4>
+                  <Icon n="yes" />
+                  <span className="n">{good.length}</span>
+                </h4>
+                <div className="chips">{good.map(ch)}</div>
+              </div>
+            )}
+            {/* Right words first, then the wrong ones (Joe, 2026-12-21: wrong first read as messed up). */}
             {bad.length > 0 && (
               <div className="grp b">
                 <h4>
@@ -399,22 +410,18 @@ export function Done() {
                 )}
               </div>
             )}
-            {good.length > 0 && (
-              <div className="grp g">
-                <h4>
-                  <Icon n="yes" />
-                  <span className="n">{good.length}</span>
-                </h4>
-                <div className="chips">{good.map(ch)}</div>
-              </div>
-            )}
           </>
         )}
       </div>
       {/* Replay always sits beside the yellow → (Joe, 2026-12-18). It leads when the stars are too few to go on. */}
       <div className="act two">
-        <button className={`btn retk${low ? '' : ' gh'}`} aria-label="again" onClick={() => act({ type: 'retake' })}>
-          <Bl i="redo" t={low ? 'o lukin sin' : again ? 'o pali sin' : ''} />
+        {/* Small only when it's just the icon: with a label it squashed into a tall narrow column (Joe, 2026-12-21). */}
+        <button
+          className={`btn retk${low ? '' : ' gh'}${rl && labelLearned(p, rl) ? ' lbl' : ''}`}
+          aria-label="again"
+          onClick={() => act({ type: 'retake' })}
+        >
+          <Bl i="redo" t={rl} />
         </button>
         <button className="btn" aria-label="next" onClick={() => act({ type: 'path' })}>
           <Bl i="arrow" t="tawa" />

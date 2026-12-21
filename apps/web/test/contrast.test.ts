@@ -128,3 +128,11 @@ describe('taps on a phone', () => {
     expect(css).toMatch(/\.opt:not\(:disabled\):active\{transform:/);
   });
 });
+
+// Bug (Joe, 2026-12-21): a labelled replay ("o pali sin") squashed into the small icon-only width.
+describe('replay button size', () => {
+  it('only an unlabelled replay is the small one', () => {
+    expect(css).toContain('.act.two .btn.retk.gh:not(.lbl){flex:0 0 76px}');
+    expect(css).not.toMatch(/\.act\.two \.btn\.retk\.gh\{flex:0 0/);
+  });
+});
