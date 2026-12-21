@@ -62,6 +62,13 @@ describe('artwork', () => {
     // lon has three meanings, so it is a grid: being somewhere, being real, yes.
     expect(VAR.lon).toEqual(['lonAt', 'lonReal', 'lonYes']);
     expect(D.lonAt).toBe(HP.lon);
+    // Joe, later that day: ma's country is a globe with one country picked out (the map read as
+    // nothing), and mute's faded dot has no arrow to the many (just one faded, then many).
+    expect(D.country).toContain('<circle cx="48" cy="52" r="40"');
+    expect(D.manydots).not.toMatch(/stroke="#2a1636"/);
+    // And a ball ×99+ (Joe: not ×10, which reads as exactly ten).
+    expect(ALT.mute).toContain('ball99');
+    expect(D.ball99).toContain('×99+');
   });
   it('icons are complete svg elements', () => {
     for (const [k, s] of Object.entries(IC)) expect(s, k).toMatch(/^<svg[^>]*>[\s\S]*<\/svg>$/);
