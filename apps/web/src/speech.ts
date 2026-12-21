@@ -55,129 +55,132 @@ function tts(t: string) {
 }
 
 /**
- * Sentences play through Web Audio, every word decoded ahead and scheduled to start the moment the one
- * before ends. Chaining clips on one audio element left a pause on iPhones while each next file loaded
- * (Joe, 2026-12-21: "jan li moku" still too slow after the clips were trimmed). Single words, and any
- * sentence before Web Audio is running, still use the element below.
+ * Sentences play as one joined clip, through the same audio element as single words. Chaining a clip per
+ * word left a pause on iPhones while each next file loaded (Joe, 2026-12-21: "jan li moku" too slow).
+ * Playing them live through Web Audio fixed the gaps but was silent on Joe's iPhone (iOS mutes Web Audio
+ * with the silent switch, and needs it started from a tap), so instead every word is decoded ahead of
+ * time and a sentence's words are joined into one WAV, which the element plays like any word.
  */
-type Ctx = AudioContext;
-const AC: (new () => Ctx) | undefined =
-  typeof window !== 'undefined' ? (window.AudioContext ?? (window as unknown as { webkitAudioContext?: new () => Ctx }).webkitAudioContext) : undefined;
-let ctx: Ctx | null = null;
-/** The part of each clip that holds the word: where it starts and how long it lasts, in seconds. */
-type Clip = { buf: AudioBuffer; from: number; len: number };
-const clips = new Map<string, Promise<Clip>>();
-let sources: AudioBufferSourceNode[] = [];
+type Clip = { data: Float32Array; rate: number; from: number; to: number };
+const OAC: (new (ch: number, len: number, rate: number) => BaseAudioContext) | undefined =
+  typeof window !== 'undefined'
+    ? (window.OfflineAudioContext ?? (window as unknown as { webkitOfflineAudioContext?: new (ch: number, len: number, rate: number) => BaseAudioContext }).webkitOfflineAudioContext)
+    : undefined;
+const decoded = new Map<string, Clip>();
+let decoding: Promise<void> | null = null;
 /** Silence kept before and after each word inside a sentence: words follow on as in speech (the files keep a little more). */
 const LEAD = 0.01;
 const TAIL = 0.03;
 const FADE = 0.005;
 
-/** Starts Web Audio from a tap or key press; iPhones only let it run once one has started it. */
-export function unlockAudio() {
-  if (!AC) return;
-  try {
-    if (!ctx) {
-      ctx = new AC();
-      // Words ready before they're needed, so a sentence starts straight away (they're cached by the app already).
-      for (const w of RECORDED) void load(ctx, w).catch(() => undefined);
-    }
-    if (ctx.state !== 'running') {
-      void ctx.resume?.();
-      // Older iPhones also want a sound started from the tap itself.
-      const s = ctx.createBufferSource();
-      s.buffer = ctx.createBuffer(1, 1, 22050);
-      s.connect(ctx.destination);
-      s.start(0);
-    }
-  } catch {
-    /* ignore: the audio element still plays */
-  }
-}
-if (typeof document !== 'undefined' && AC) {
-  for (const ev of ['touchend', 'click', 'keydown']) document.addEventListener(ev, unlockAudio, { capture: true, passive: true });
-  // Back from the background or a call: iPhones can leave the context stuck until it's resumed again.
-  document.addEventListener('visibilitychange', () => {
-    if (ctx && document.visibilityState === 'visible') void ctx.resume?.().catch(() => undefined);
-  });
-}
-
+/** The word's samples and where its sound starts and ends (above -40 dB, in 10 ms windows). */
 function edges(buf: AudioBuffer): Clip {
   const d = buf.getChannelData(0);
-  const win = Math.max(1, Math.round(buf.sampleRate / 100));
-  const floor = 0.01; // -40 dB, as scripts/trim-audio.mjs
+  const rate = buf.sampleRate;
+  const win = Math.max(1, Math.round(rate / 100));
   let first = -1;
   let last = -1;
   for (let i = 0; i < d.length; i += win) {
     const end = Math.min(i + win, d.length);
     let sum = 0;
     for (let j = i; j < end; j++) sum += d[j] * d[j];
-    if (Math.sqrt(sum / (end - i)) > floor) {
+    if (Math.sqrt(sum / (end - i)) > 0.01) {
       if (first < 0) first = i;
       last = end;
     }
   }
-  if (first < 0) return { buf, from: 0, len: buf.duration };
-  const from = Math.max(0, first / buf.sampleRate - LEAD);
-  return { buf, from, len: Math.min(buf.duration, last / buf.sampleRate + TAIL) - from };
+  if (first < 0) return { data: d, rate, from: 0, to: d.length };
+  return { data: d, rate, from: Math.max(0, first - Math.round(LEAD * rate)), to: Math.min(d.length, last + Math.round(TAIL * rate)) };
 }
 
-function load(c: Ctx, w: string): Promise<Clip> {
-  let p = clips.get(w);
-  if (!p) {
-    p = fetch(url(w))
-      .then((r) => {
-        if (!r.ok) throw new Error(`${w}: ${r.status}`);
-        return r.arrayBuffer();
-      })
-      .then((b) => new Promise<AudioBuffer>((ok, no) => c.decodeAudioData(b, ok, no)))
-      .then(edges);
-    // A failed load can be tried again later.
-    p.catch(() => clips.delete(w));
-    clips.set(w, p);
+/** Decodes every recording once, in the background (they're cached by the app already). */
+export function prepareClips(): Promise<void> {
+  if (decoding) return decoding;
+  if (!OAC || typeof fetch !== 'function') return Promise.resolve();
+  let c: BaseAudioContext;
+  try {
+    c = new OAC(1, 1, 44100);
+  } catch {
+    return Promise.resolve();
   }
-  return p;
+  decoding = Promise.all(
+    [...RECORDED].map((w) =>
+      fetch(url(w))
+        .then((r) => {
+          if (!r.ok) throw new Error(`${w}: ${r.status}`);
+          return r.arrayBuffer();
+        })
+        .then((b) => new Promise<AudioBuffer>((ok, no) => c.decodeAudioData(b, ok, no)))
+        .then((b) => void decoded.set(w, edges(b)))
+        .catch(() => undefined), // that word's sentences use the chain instead
+    ),
+  ).then(() => {
+    // Words that failed (offline before the app was cached) are tried again on the next sentence.
+    if (decoded.size < RECORDED.size) decoding = null;
+  });
+  return decoding;
+}
+if (typeof window !== 'undefined' && OAC) setTimeout(() => void prepareClips(), 1500);
+
+/** A sentence's words joined into one 16-bit WAV, each starting as the one before ends; null until they're all decoded. */
+export function joinedWav(ws: string[]): Blob | null {
+  const cs = ws.map((w) => decoded.get(w));
+  if (cs.some((x) => !x) || typeof Blob === 'undefined') {
+    void prepareClips();
+    return null;
+  }
+  const clips = cs as Clip[];
+  const rate = clips[0].rate;
+  if (clips.some((x) => x.rate !== rate)) return null;
+  const n = clips.reduce((t, x) => t + x.to - x.from, 0);
+  const out = new DataView(new ArrayBuffer(44 + n * 2));
+  const str = (at: number, v: string) => [...v].forEach((ch, i) => out.setUint8(at + i, ch.charCodeAt(0)));
+  str(0, 'RIFF');
+  out.setUint32(4, 36 + n * 2, true);
+  str(8, 'WAVEfmt ');
+  out.setUint32(16, 16, true);
+  out.setUint16(20, 1, true); // PCM
+  out.setUint16(22, 1, true); // mono
+  out.setUint32(24, rate, true);
+  out.setUint32(28, rate * 2, true);
+  out.setUint16(32, 2, true);
+  out.setUint16(34, 16, true);
+  str(36, 'data');
+  out.setUint32(40, n * 2, true);
+  const fade = Math.round(FADE * rate);
+  let at = 44;
+  for (const x of clips) {
+    const len = x.to - x.from;
+    for (let i = 0; i < len; i++) {
+      // A 5 ms fade in and out, so the joins never click.
+      const g = Math.min(1, i / fade, (len - 1 - i) / fade);
+      const v = Math.max(-1, Math.min(1, x.data[x.from + i] * g));
+      out.setInt16(at, v * 0x7fff, true);
+      at += 2;
+    }
+  }
+  return new Blob([out.buffer], { type: 'audio/wav' });
 }
 
-/** Plays a sentence's clips back to back; false when Web Audio isn't running, so the element plays it. */
-function playJoined(t: string, ws: string[]): boolean {
-  const c = ctx;
-  if (!c || c.state !== 'running' || typeof fetch !== 'function') return false;
-  const mine = turn;
-  Promise.all(ws.map((w) => load(c, w))).then(
-    (cs) => {
-      if (mine !== turn) return;
-      // Play through the silent switch, as the audio element does (Safari 16.4+). Only now that there's
-      // something to play, so a muted app never stops the learner's own music.
-      const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession;
-      if (session) session.type = 'playback';
-      let at = c.currentTime + 0.01;
-      sources = cs.map((x) => {
-        const s = c.createBufferSource();
-        s.buffer = x.buf;
-        // A 5 ms fade in and out, so the cuts between words never click.
-        const g = c.createGain();
-        g.gain.setValueAtTime(0, at);
-        g.gain.linearRampToValueAtTime(1, at + FADE);
-        g.gain.setValueAtTime(1, at + x.len - FADE);
-        g.gain.linearRampToValueAtTime(0, at + x.len);
-        s.connect(g);
-        g.connect(c.destination);
-        s.start(at, x.from, x.len);
-        at += x.len;
-        return s;
-      });
-    },
-    () => mine === turn && play(t, ws),
-  );
-  return true;
+let joinedUrl: { key: string; url: string } | null = null;
+/** Set once a joined clip fails to play: this device gets the clip chain from then on. */
+let badJoin = false;
+function sentenceUrl(ws: string[]): string | null {
+  const key = ws.join(' ');
+  if (joinedUrl?.key === key) return joinedUrl.url;
+  const b = typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function' ? joinedWav(ws) : null;
+  if (!b) return null;
+  if (joinedUrl) URL.revokeObjectURL(joinedUrl.url);
+  joinedUrl = { key, url: URL.createObjectURL(b) };
+  return joinedUrl.url;
 }
 
-function play(t: string, ws: string[]) {
+function play(t: string, ws: string[], chain = false) {
   // One element, reused: iOS lets it keep playing the next clip once a tap has started it.
   el ??= new Audio();
   const a = el;
-  queue = ws.slice(1);
+  const joined = ws.length > 1 && !chain && !badJoin ? sentenceUrl(ws) : null;
+  queue = joined ? [] : ws.slice(1);
   const mine = turn;
   a.onended = () => {
     const n = queue.shift();
@@ -197,7 +200,7 @@ function play(t: string, ws: string[]) {
       fail();
     }
   };
-  a.src = url(ws[0]);
+  a.src = joined ?? url(ws[0]);
   // Not loaded or blocked: say it with the device's voice instead, unless something newer has started.
   const fallback = () => mine === turn && tts(t);
   try {
@@ -207,7 +210,11 @@ function play(t: string, ws: string[]) {
         () => (unlocked = true),
         (e: unknown) => {
           blocked(e);
-          fallback();
+          // A joined clip this device won't play (not a refusal to play at all): the words one by one instead.
+          if (joined && mine === turn && (e as { name?: string } | undefined)?.name !== 'NotAllowedError') {
+            badJoin = true;
+            play(t, ws, true);
+          } else fallback();
         },
       );
     else unlocked = true;
@@ -239,9 +246,8 @@ export function say(t: string, mute: boolean) {
   const ws = hasAudio ? clipsFor(t) : null;
   const go = () => {
     if (mine !== turn) return; // something newer was said, or it was stopped
-    if (ws) {
-      if (!(ws.length > 1 && playJoined(t, ws))) play(t, ws);
-    } else tts(t);
+    if (ws) play(t, ws);
+    else tts(t);
   };
   // Only recordings wait: the device voice must start from the tap on iPhones, and a played clip doesn't allow it.
   if (ws && unlocked) afterPaint(go);
@@ -252,14 +258,6 @@ export function stopSpeaking() {
   turn++;
   SS?.cancel();
   queue = [];
-  for (const x of sources) {
-    try {
-      x.stop();
-    } catch {
-      /* not started yet, or already ended */
-    }
-  }
-  sources = [];
   try {
     el?.pause();
   } catch {
