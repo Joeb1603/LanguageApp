@@ -30,7 +30,8 @@ describe('artwork', () => {
     for (const [k, list] of Object.entries(ALT)) {
       expect(list[0], k).toBe(k);
       expect(new Set(list).size, k).toBe(list.length);
-      list.forEach((x) => expect(D[x], `${k}: ${x}`).toBeTruthy());
+      // A hint-only word (kama, lon...) starts its set with its hint picture.
+      list.forEach((x) => expect(D[x] || (x === k && HP[x]), `${k}: ${x}`).toBeTruthy());
     }
     // Words Joe chose to keep to one picture (sona: a book read as lipu).
     const ONE = new Set(['sona']);
@@ -42,6 +43,25 @@ describe('artwork', () => {
     for (const [k, v] of Object.entries(VAR)) v.forEach((x) => expect(ALT[x], `${k}: ${x}`).toBeTruthy());
     // A phrase that picks one meaning (o open = start) can browse that meaning's set.
     for (const m of Object.values(SEN)) Object.values(m).forEach((x) => expect(ALT[x], x).toBeTruthy());
+  });
+  // Joe's picture review, 2026-12-21: pictures he crossed out are gone, and his new ones are in.
+  it('picture review: crossed-out pictures are gone, new ones are browsable', () => {
+    const all = new Set(Object.values(ALT).flat());
+    // tawa's car (a word of its own), sin's sprout (read as growing), pali's gears (unclear).
+    for (const k of ['car', 'sprout', 'gears']) expect(all.has(k), k).toBe(false);
+    expect(ALT.tawa).toContain('walk');
+    expect(ALT.sina).toContain('sina3');
+    expect(ALT.nimi).toContain('nametag');
+    expect(ALT.lukin).toContain('reading');
+    expect(ALT.sitelen).toContain('monitor');
+    expect(ALT.ma).toEqual(expect.arrayContaining(['dirt', 'country', 'region']));
+    expect(ALT.ike).toContain('devil');
+    // Hint-only words have alternatives too.
+    expect(ALT.kama).toEqual(['kama', 'kamaDoor']);
+    for (const k of ['kalama', 'mute', 'ijo']) expect(ALT[k].length, k).toBeGreaterThan(1);
+    // lon has three meanings, so it is a grid: being somewhere, being real, yes.
+    expect(VAR.lon).toEqual(['lonAt', 'lonReal', 'lonYes']);
+    expect(D.lonAt).toBe(HP.lon);
   });
   it('icons are complete svg elements', () => {
     for (const [k, s] of Object.entries(IC)) expect(s, k).toMatch(/^<svg[^>]*>[\s\S]*<\/svg>$/);
