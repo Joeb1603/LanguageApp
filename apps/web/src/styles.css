@@ -379,3 +379,7 @@ aside,aside.open{display:none}aside.open .x{display:grid;position:sticky;top:0;m
 .tpath .ubar{position:static}
 .tspot .nw:not(.spot),.tspot .ubar,.tspot .udiv{opacity:.3;transition:opacity .3s}.tspot .nw.spot{opacity:1}.tspot .nw .qb{visibility:hidden}
 .tcall.tside{position:absolute;margin:0;font-size:15px;z-index:3}.tcall.tside::before{left:var(--ax,50%)}
+/* Progress isn't being saved: a ! on the path's i button, the reason at the top of Settings, and the screen when it can't be read. */
+.ib{position:relative}.hero .ib{position:absolute}.ibw{position:absolute;top:-5px;right:-5px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:#c2263f;color:#fff;font:800 14px/1 Fredoka,sans-serif}
+.nosave{background:#fff;color:#2a1636;border:3px solid #c2263f;border-radius:16px;padding:12px 14px;margin:0 0 14px}
+.loadf{text-align:center}.loadf .pic{width:110px;height:110px}.loadf h2{font:600 26px/1.15 Fredoka,sans-serif;margin:12px 0 8px}.loadf p{margin:0 0 12px;max-width:44ch}

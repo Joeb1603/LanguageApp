@@ -3,6 +3,7 @@
  * so it uses plain English for things like backups.
  */
 import { useEffect, useRef, useState } from 'react';
+import { MemoryStorage } from '../storage/memory';
 import { makeBackup, parseBackup } from '../store';
 import { useApp } from './context';
 
@@ -75,6 +76,18 @@ export function Settings({ open }: { open: boolean }) {
         ✕
       </button>
       <h2>Settings</h2>
+      {/* At the top: the ! on the path's i button leads here. */}
+      {store.notSaving && (
+        <p className="nosave" role="alert">
+          <b>Your progress isn't being saved.</b>{' '}
+          {store.saveError !== null
+            ? "The app keeps trying. Export a backup below now, so you don't lose it if the app closes."
+            : store.storage instanceof MemoryStorage && store.storage.behind
+              ? // No backup here: importing it later would replace the progress that couldn't be opened (review, PR 49).
+                "Your saved progress couldn't be opened, so what you do now is gone when you close the app. Close it fully and reopen it to try again."
+              : "The app can't use this device's storage, so what you do now is gone when you close it. Export a backup to keep it."}
+        </p>
+      )}
       <button className="btn" style={{ marginBottom: 12 }} onClick={() => act({ type: 'tour' })}>
         Show the tour again
       </button>
@@ -110,7 +123,6 @@ export function Settings({ open }: { open: boolean }) {
           spelling line with the TOH-kee toggle on the path.
         </li>
       </ol>
-      {store.saveError != null && <small>Saving failed on this device. Export a backup so you don't lose progress.</small>}
       {msg && <small role="status">{msg}</small>}
       <div className="row" style={{ marginBottom: 10 }}>
         <button className="btn gh" onClick={exportFile}>

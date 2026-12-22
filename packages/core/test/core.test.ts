@@ -80,6 +80,11 @@ describe('text', () => {
     expect(norm('  Telo!! ')).toBe('telo');
     expect(norm('jan   li\tMOKU.')).toBe('jan li moku');
   });
+  // Review, 2026-12-22: soweli, sitelen and kalama had the stress on their second syllable. It's always the first.
+  it('stresses the first syllable of every word', () => {
+    for (const [w, x] of Object.entries(PH)) if (x.includes('-')) expect(x, w).toMatch(/^[A-Z]+(-[a-z]+)+$/);
+    expect([PH.soweli, PH.sitelen, PH.kalama]).toEqual(['SOH-weh-lee', 'SEE-teh-len', 'KAH-lah-mah']);
+  });
   it('spells pronunciation and blanks', () => {
     expect(ph('telo')).toBe('TEH-loh');
     expect(ph('ni li _')).toBe('nee lee ___');

@@ -80,6 +80,7 @@ export function Sheet({
 }) {
   const { p, run, act } = useApp();
   const f = demo ? demo.f : run!.fb!;
+  const settled = useSettled(GO_SETTLE_MS);
   // Three looks: green (right), coral (wrong), purple (helped by ?: Joe, 2026-12-18, red read as "you did
   // something wrong"). Purple has a ? badge, the answer, and ↻: it counts as a miss and the word comes back.
   const helped = f.ok === null;
@@ -161,7 +162,7 @@ export function Sheet({
         ))}
       {/* A demo panel never pins for real: without a demo 🎯 it shows none (the tour's ? step pinned for real). */}
       {(!demo || demo.pin) && <PinRow st={st} demo={demo?.pin} />}
-      <button className="btn" onClick={() => (demo ? demo.onGo?.() : act({ type: 'go' }))} autoFocus={!demo}>
+      <button className="btn" onClick={() => settled() && (demo ? demo.onGo?.() : act({ type: 'go' }))} autoFocus={!demo}>
         <Bl i="arrow" t="tawa" />
       </button>
     </div>
@@ -296,11 +297,16 @@ export function BuildTiles({
  * after it sit in the same place) answered the next question with ? (Joe, 2026-12-21, who asked for a delay).
  */
 export const IDK_SETTLE_MS = 600;
-/** True once the question on screen has been up long enough for its ? to take a tap. <Lesson> is keyed per question. */
-function useSettled() {
+/**
+ * The same for an answer panel's →: it comes up right where the ? or ✓ was, so a double tap on those skipped
+ * the answer (review, 2026-12-22). Shorter, so moving on still feels quick.
+ */
+export const GO_SETTLE_MS = 350;
+/** True once what's on screen has been up for `ms`, long enough to take a tap. <Lesson> is keyed per question. */
+function useSettled(ms = IDK_SETTLE_MS) {
   const at = useRef(0);
   if (!at.current) at.current = Date.now();
-  return () => Date.now() - at.current >= IDK_SETTLE_MS;
+  return () => Date.now() - at.current >= ms;
 }
 
 export function AnswerRow({ can, onIdk, onCheck, submit }: { can: boolean; onIdk: () => void; onCheck?: () => void; submit?: boolean }) {

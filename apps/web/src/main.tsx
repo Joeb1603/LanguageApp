@@ -10,25 +10,19 @@ import '@fontsource/nunito/latin-800.css';
 import './styles.css';
 import { App } from './App';
 import { Controller } from './controller';
+import { noteSaved, openStore, savedBefore } from './open';
 import { IdbStorage } from './storage/idb';
 import { MemoryStorage } from './storage/memory';
-import type { EventStorage } from './storage/types';
 import { ProgressStore } from './store';
-
-async function openStorage(): Promise<EventStorage> {
-  try {
-    return await IdbStorage.open();
-  } catch (e) {
-    console.warn('IndexedDB unavailable; progress will not be kept', e);
-    return new MemoryStorage();
-  }
-}
+import { LoadFailed } from './ui/LoadFailed';
+import { Updater } from './update';
 
 async function main() {
   // Ask the browser not to evict our data under storage pressure. Installed PWAs and
   // engaged sites are usually granted this; it's harmless if refused.
   navigator.storage?.persist?.().catch(() => undefined);
-  registerSW({ immediate: true });
+  const updater = new Updater();
+  registerSW({ immediate: true, onNeedReload: () => void updater.updated() });
   // Keep Chrome's install offer so the tour's Home Screen step can show an "Install now" button.
   // Chrome's own offer is left alone (no preventDefault), so it still appears as usual.
   addEventListener('beforeinstallprompt', (e) => {
@@ -40,7 +34,6 @@ async function main() {
     dispatchEvent(new Event('tp-install'));
   });
 
-  const store = await ProgressStore.open(await openStorage());
   // New learners start with the short English tour, once.
   const TOUR_KEY = 'toki-pona-tour';
   const seen = (() => {
@@ -50,6 +43,13 @@ async function main() {
       return false; // storage blocked: show the tour, at worst again next time
     }
   })();
+  const root = createRoot(document.getElementById('root')!);
+  const store =
+    (await openStore(() => IdbStorage.open(), savedBefore(seen))) ??
+    (await new Promise<ProgressStore>((res) =>
+      root.render(<LoadFailed onRetry={() => location.reload()} onSkip={() => void ProgressStore.open(new MemoryStorage([], true)).then(res)} />),
+    ));
+  noteSaved(store);
   const ctl = new Controller(store, Math.random, Date.now, {
     showTour: !seen,
     onTourDone: () => {
@@ -62,8 +62,14 @@ async function main() {
   });
   // Write anything pending before the page goes away.
   addEventListener('pagehide', () => void store.flush());
+  // Try anything unsaved again when the app comes back, and move to a new version if one is waiting.
+  document.addEventListener('visibilitychange', () => {
+    void store.flush().then(() => noteSaved(store));
+    if (document.visibilityState === 'visible') void updater.resumed();
+  });
+  updater.attach(ctl);
 
-  createRoot(document.getElementById('root')!).render(
+  root.render(
     <StrictMode>
       <App ctl={ctl} />
     </StrictMode>,
