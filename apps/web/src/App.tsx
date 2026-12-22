@@ -169,15 +169,16 @@ export function App({ ctl }: { ctl: Controller }) {
   useEffect(() => {
     const el = app.current!;
     const unscroll = () => {
-      // How much of the app the keyboard leaves in view (less the bar iPhones float above it): the picture fits to it.
-      const vv = window.visualViewport;
-      if (vv) el.style.setProperty('--kbh', `${Math.round(vv.offsetTop + vv.height - el.getBoundingClientRect().top - (IOS ? KB_BAR : 0))}px`);
       if (!el.classList.contains('kb')) return;
       window.scrollTo(0, 0);
       if (document.scrollingElement) document.scrollingElement.scrollTop = 0;
       el.scrollTop = 0;
       const b = el.querySelector('.body');
       if (b) b.scrollTop = 0;
+      // How much of the app the keyboard leaves in view, less the bar iPhones float above it: the picture fits to it.
+      // The page is back at its top by now, so any pan iOS made to show the box doesn't count as room.
+      const vv = window.visualViewport;
+      if (vv) el.style.setProperty('--kbh', `${Math.round(vv.height - Math.max(0, el.getBoundingClientRect().top) - (IOS ? KB_BAR : 0))}px`);
     };
     const fin = (e: FocusEvent) => {
       if ((e.target as HTMLElement).id === 'ans' && !WIDE()) {

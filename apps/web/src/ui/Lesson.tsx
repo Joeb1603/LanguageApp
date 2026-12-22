@@ -442,6 +442,8 @@ export function Lesson() {
   const hide = st.t === 'type' && !FB ? new Set(st.a.split(' ')) : null;
   let b: React.ReactNode = null;
   let f: React.ReactNode = null;
+  // sw: the card keeps a column for the swap button, once answered too, so its pictures don't change size.
+  const swc = `swc${canSwap(st) ? ' sw' : ''}`;
   const swap = !FB && canSwap(st) ? <SwapBtn onSwap={() => setSw((n) => n + 1)} /> : null;
 
   switch (st.t) {
@@ -555,7 +557,7 @@ export function Lesson() {
           ) : (
             <>
             <TypePrompt />
-            <div className="card tc swc">
+            <div className={`card tc ${swc}`}>
               <Scene items={st.sc} />
               {swap}
             </div>
@@ -573,7 +575,7 @@ export function Lesson() {
             <Icon n="tiles" />
             <Lbl t="o pali e toki" />
           </p>
-          <div className="card swc">
+          <div className={`card ${swc}`}>
             <Scene items={sceneOf(st.s)} />
             {swap}
           </div>

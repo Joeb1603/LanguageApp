@@ -151,8 +151,8 @@ describe('lesson screens keep their parts apart', () => {
   });
   it('arrows and the swap button have their own space beside the pictures', () => {
     expect(css).toMatch(/\.pbr\{[^}]*padding:0 42px 18px/);
-    expect(css).toMatch(/\.card\.swc\{[^}]*padding-right:58px/);
-    expect(css).toMatch(/#app\.kb \.card\.swc\{padding-right:58px\}/);
+    expect(css).toMatch(/\.card\.swc\.sw\{padding-right:58px/);
+    expect(css).toMatch(/#app\.kb \.card\.swc\.sw\{padding-right:58px\}/);
   });
   it('placed blocks are never squeezed onto each other', () => {
     expect(css).toMatch(/\.body>\.line,[^{]*\{flex:none\}/);
