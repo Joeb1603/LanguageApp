@@ -727,6 +727,36 @@ describe('lesson run', () => {
     run.answer('idk', '', T0);
     expect(run.steps.length).toBeGreaterThan(n);
   });
+  it('the progress bar never goes backwards, whatever is missed (Joe, 2026-12-22)', () => {
+    const bars = (missed: (s: Step, i: number) => boolean) => {
+      const run = new LessonRun(lesson('nimi-open'), emptyProgress(), seeded(6), T0);
+      const out = [run.progress];
+      while (!run.finished) {
+        const st = run.step!;
+        if (isQuestion(st)) {
+          const right = st.t === 'type' ? st.a : st.t === 'pick' ? st.k : '';
+          if (missed(st, run.i)) run.answer('idk', '', T0);
+          else run.answer(st.t === 'type' ? 'chk' : 'opt', right, T0);
+          expect(run.fb).toBeTruthy();
+          // Answering doesn't move it; going on does.
+          expect(run.progress).toBe(out.at(-1));
+        }
+        run.next();
+        out.push(run.progress);
+      }
+      return out;
+    };
+    const clean = bars(() => false);
+    // Nothing missed: even steps.
+    clean.forEach((x, i) => expect(x).toBeCloseTo((i / (clean.length - 1)) * 100));
+    const last = clean.length - 2;
+    for (const b of [bars((s) => !('re' in s && s.re)), bars((_, i) => i === last), bars((_, i) => i < 20)]) {
+      expect(b.length).toBeGreaterThan(clean.length);
+      expect(b[0]).toBe(0);
+      expect(b.at(-1)).toBeCloseTo(100);
+      b.slice(1).forEach((x, i) => expect(x).toBeGreaterThan(b[i]));
+    }
+  });
   it('a miss on the last question adds a different question before the repeat', () => {
     const p = emptyProgress();
     const run = new LessonRun(lesson('nimi-open'), p, seeded(7), T0);

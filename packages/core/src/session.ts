@@ -129,9 +129,15 @@ export class LessonRun {
     return this.i >= this.steps.length;
   }
 
+  /**
+   * The progress bar, in percent. It only moves forward (Joe, 2026-12-22): a miss adds a repeat, which used to
+   * shrink the filled share. Each step now fills an equal part of what's left, so repeats only make later steps
+   * smaller, and the last step always fills it.
+   */
   get progress(): number {
-    return Math.round((this.i / this.steps.length) * 100);
+    return this.filled * 100;
   }
+  private filled = 0;
 
   /**
    * Letter hints: in a typing question (not placement), ? reveals the answer one letter at a
@@ -308,10 +314,12 @@ export class LessonRun {
     this.fb = null;
     this.arr = [];
     this.hinted = 0;
+    if (!this.finished) this.filled += (1 - this.filled) / (this.steps.length - this.i);
     this.i++;
     if (this.place >= 0 && !this.finished && this.placementOver()) {
       this.stoppedEarly = true;
       this.i = this.steps.length;
+      this.filled = 1;
     }
   }
 
