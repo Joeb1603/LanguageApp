@@ -21,39 +21,78 @@ const done = (tx: IDBTransaction) =>
 /** The progress log in IndexedDB: one record per event, keyed by an increasing number. */
 export class IdbStorage implements EventStorage {
   readonly kind = 'indexeddb';
-  private constructor(private db: IDBDatabase) {}
+  /** The open connection, or null once it's gone (reopened on the next use). */
+  private db: IDBDatabase | null = null;
+  private constructor(
+    private factory: IDBFactory,
+    private name: string,
+  ) {}
 
   static async open(factory: IDBFactory = indexedDB, name = DB): Promise<IdbStorage> {
-    const r = factory.open(name, VERSION);
+    const s = new IdbStorage(factory, name);
+    await s.connect();
+    return s;
+  }
+
+  private async connect(): Promise<IDBDatabase> {
+    if (this.db) return this.db;
+    const r = this.factory.open(this.name, VERSION);
     r.onupgradeneeded = () => {
       if (!r.result.objectStoreNames.contains(STORE)) r.result.createObjectStore(STORE, { autoIncrement: true });
     };
     const db = await req(r);
-    return new IdbStorage(db);
+    const gone = () => {
+      if (this.db === db) this.db = null;
+    };
+    db.onclose = gone;
+    // Another tab needs the database to itself (a later version of the app): let go, and reopen when needed.
+    db.onversionchange = () => {
+      db.close();
+      gone();
+    };
+    this.db = db;
+    return db;
   }
 
-  async load(): Promise<ProgressEvent[]> {
-    const tx = this.db.transaction(STORE, 'readonly');
-    return req(tx.objectStore(STORE).getAll() as IDBRequest<ProgressEvent[]>);
+  /**
+   * Runs `f` on the database, and once more on a new connection if that fails. iPhones can drop the connection
+   * while the app is in the background; every later save then failed until the app was reopened (review, 2026-12-22).
+   */
+  private async run<T>(f: (db: IDBDatabase) => Promise<T>): Promise<T> {
+    try {
+      return await f(await this.connect());
+    } catch {
+      this.close();
+      return f(await this.connect());
+    }
+  }
+
+  load(): Promise<ProgressEvent[]> {
+    return this.run((db) => req(db.transaction(STORE, 'readonly').objectStore(STORE).getAll() as IDBRequest<ProgressEvent[]>));
   }
 
   async append(events: ProgressEvent[]): Promise<void> {
     if (!events.length) return;
-    const tx = this.db.transaction(STORE, 'readwrite');
-    const s = tx.objectStore(STORE);
-    for (const e of events) s.add(e);
-    await done(tx);
+    await this.run((db) => {
+      const tx = db.transaction(STORE, 'readwrite');
+      const s = tx.objectStore(STORE);
+      for (const e of events) s.add(e);
+      return done(tx);
+    });
   }
 
   async replaceAll(events: ProgressEvent[]): Promise<void> {
-    const tx = this.db.transaction(STORE, 'readwrite');
-    const s = tx.objectStore(STORE);
-    s.clear();
-    for (const e of events) s.add(e);
-    await done(tx);
+    await this.run((db) => {
+      const tx = db.transaction(STORE, 'readwrite');
+      const s = tx.objectStore(STORE);
+      s.clear();
+      for (const e of events) s.add(e);
+      return done(tx);
+    });
   }
 
   close() {
-    this.db.close();
+    this.db?.close();
+    this.db = null;
   }
 }

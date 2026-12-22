@@ -352,8 +352,10 @@ export function PathScreen() {
             <Icon n="stats" />
           </button>
         )}
-        <button className="ib" aria-label="settings" onClick={() => act({ type: 'notes' })}>
+        <button className="ib" aria-label="settings" aria-description={ctl.store.notSaving ? 'progress is not being saved' : undefined} onClick={() => act({ type: 'notes' })}>
           i
+          {/* Progress isn't being saved: Settings says so in words (review, 2026-12-22). */}
+          {ctl.store.notSaving && <span className="ibw">!</span>}
         </button>
       </div>
       <div className={`body pathb${simple ? ' simple' : ''}`}>

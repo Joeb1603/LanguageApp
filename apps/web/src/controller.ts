@@ -99,6 +99,7 @@ export class Controller {
     // on the tour from the start, whatever happened last time.
     this.scr = store.progress.started ? 'path' : 'tour';
     this.snapshotKnown();
+    store.onSaveState = () => this.emit();
   }
 
   get p(): Progress {
@@ -163,7 +164,9 @@ export class Controller {
   private endPlacement() {
     this.scr = 'res';
     this.keepHeld();
-    this.knownAtOpen = new Set(Object.keys(this.p.words).filter((w) => (this.p.words[w]?.r ?? 0) > 0));
+    // The whole snapshot, simpleAtOpen included: left true, passing the starter unit here counted as the path
+    // opening up, whose reveal skips scrolling to the current lesson (review, 2026-12-22; pitfall 43).
+    this.snapshotKnown();
   }
 
   act(a: Action) {

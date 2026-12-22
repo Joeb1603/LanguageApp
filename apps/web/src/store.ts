@@ -7,6 +7,8 @@ export class ProgressStore {
   progress: Progress;
   /** Set while some of the in-memory log is not saved; cleared once everything is. */
   saveError: unknown = null;
+  /** Told when saving starts failing or works again, so the warning can show. */
+  onSaveState: (() => void) | null = null;
   private queue: Promise<void> = Promise.resolve();
   /** Events in memory but not yet saved, oldest first. Kept until a write succeeds. */
   private pending: ProgressEvent[] = [];
@@ -23,6 +25,17 @@ export class ProgressStore {
   static async open(storage: EventStorage): Promise<ProgressStore> {
     const evs = (await storage.load()).filter(isProgressEvent);
     return new ProgressStore(storage, evs);
+  }
+
+  /** What happens now won't be there next time: saving fails, or there's nowhere to save. */
+  get notSaving(): boolean {
+    return this.saveError !== null || this.storage.kind === 'memory';
+  }
+
+  private setError(e: unknown) {
+    const was = this.saveError !== null;
+    this.saveError = e;
+    if (was !== (e !== null)) this.onSaveState?.();
   }
 
   append(evs: ProgressEvent[]) {
@@ -77,9 +90,9 @@ export class ProgressStore {
           // An import meanwhile reset pending and will rewrite everything anyway.
           if (this.generation === gen) this.pending.splice(0, batch.length);
         }
-        if (!this.pending.length && !this.rewrite) this.saveError = null;
+        if (!this.pending.length && !this.rewrite) this.setError(null);
       } catch (err) {
-        this.saveError = err;
+        this.setError(err ?? new Error('saving failed'));
         console.error('Saving progress failed', err);
       }
     });

@@ -8,11 +8,11 @@
 export const PH: Record<string, string> = {
   toki: 'TOH-kee', pona: 'POH-nah', ni: 'nee', li: 'lee', seme: 'SEH-meh', e: 'eh', o: 'oh', mi: 'mee',
   sina: 'SEE-nah', suno: 'SOO-noh', telo: 'TEH-loh', jan: 'yahn', moku: 'MOH-koo', kili: 'KEE-lee',
-  soweli: 'soh-WEH-lee', tomo: 'TOH-moh', waso: 'WAH-soh', kasi: 'KAH-see', lape: 'LAH-peh', suli: 'SOO-lee',
+  soweli: 'SOH-weh-lee', tomo: 'TOH-moh', waso: 'WAH-soh', kasi: 'KAH-see', lape: 'LAH-peh', suli: 'SOO-lee',
   lili: 'LEE-lee', ike: 'EE-keh', lukin: 'LOO-keen', ala: 'AH-lah', sona: 'SOH-nah', pana: 'PAH-nah',
   nimi: 'NEE-mee', luka: 'LOO-kah', pali: 'PAH-lee', tawa: 'TAH-wah', mute: 'MOO-teh', sin: 'seen',
-  open: 'OH-pen', nasin: 'NAH-seen', kama: 'KAH-mah', sitelen: 'see-TEH-len', kule: 'KOO-leh',
-  nanpa: 'NAHN-pah', en: 'en', lon: 'lohn', ijo: 'EE-yoh', kalama: 'kah-LAH-mah', ma: 'mah', pi: 'pee',
+  open: 'OH-pen', nasin: 'NAH-seen', kama: 'KAH-mah', sitelen: 'SEE-teh-len', kule: 'KOO-leh',
+  nanpa: 'NAHN-pah', en: 'en', lon: 'lohn', ijo: 'EE-yoh', kalama: 'KAH-lah-mah', ma: 'mah', pi: 'pee',
   la: 'lah',
 };
 
