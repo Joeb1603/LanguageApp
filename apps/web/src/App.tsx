@@ -40,11 +40,13 @@ function Screen({ ctl }: { ctl: Controller }) {
 }
 
 /** What to read aloud when a screen or step first appears. */
-function autoSayText(ctl: Controller): { key: unknown; t: string } | null {
+function autoSayText(ctl: Controller): { key: unknown; t: string; bell?: boolean } | null {
   // A checked typing answer reads the right word out, whether you got it or not.
   const fb = ctl.scr === 'les' ? ctl.run?.fb : null;
   const cur = ctl.run?.step;
-  if (fb && cur?.t === 'type') return { key: fb, t: cur.q === '_' ? cur.a : full(cur) };
+  if (fb && cur?.t === 'type') return { key: fb, t: cur.q === '_' ? cur.a : full(cur), bell: fb.ok === true };
+  // Every right answer gets the da-ding, then the answer read out (Joe, 2026-12-22). Wrong and helped ones never ring.
+  if (fb?.ok === true) return { key: fb, t: fb.txt, bell: true };
   const st = ctl.scr === 'les' && ctl.run && !ctl.run.fb ? ctl.run.step : undefined;
   if (!st) return null;
   const t = st.t === 'learn' || st.t === 'pick' ? st.k : st.t === 'rule' ? st.p : st.t === 'see' || st.t === 'pickS' ? st.s : null;
@@ -57,6 +59,7 @@ export function App({ ctl }: { ctl: Controller }) {
   const [hint, setHint] = useState<Hint | null>(null);
   const [kb, setKb] = useState(false);
   const lastSaid = useRef<unknown>(null);
+  const lastAnswer = useRef<unknown>(null);
   const lastScr = useRef<string | null>(null);
   // The learner has touched the screen since the path came up: don't move it under them.
   const touched = useRef(false);
@@ -75,8 +78,10 @@ export function App({ ctl }: { ctl: Controller }) {
   // Read new words and questions aloud.
   useEffect(() => {
     const a = autoSayText(ctl);
-    if (a && a.key !== lastSaid.current) say(a.t, p.mute);
+    if (a && a.key !== lastSaid.current && a.key !== lastAnswer.current) say(a.t, p.mute, !!a.bell);
     lastSaid.current = a?.key ?? null;
+    // An answer sounds once: coming back to a lesson left on its answer panel mustn't ring again.
+    if (a?.bell !== undefined) lastAnswer.current = a.key;
   });
 
   // Start each question at the top.

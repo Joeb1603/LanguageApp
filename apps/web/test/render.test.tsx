@@ -517,12 +517,45 @@ describe('app screens render', () => {
     const a = (ctl.run!.step as { a: string }).a;
     vi.mocked(say).mockClear();
     ract(() => ctl.act({ type: 'answer', kind: 'chk', value: 'xx' }));
-    expect(vi.mocked(say)).toHaveBeenLastCalledWith(a, false);
+    expect(vi.mocked(say)).toHaveBeenLastCalledWith(a, false, false);
     ract(() => ctl.act({ type: 'go' }));
     while (ctl.run!.step!.t !== 'type') ract(() => ctl.act({ type: 'go' }));
     const b = (ctl.run!.step as { a: string }).a;
     ract(() => ctl.act({ type: 'answer', kind: 'chk', value: b }));
-    expect(vi.mocked(say)).toHaveBeenLastCalledWith(b, false);
+    expect(vi.mocked(say)).toHaveBeenLastCalledWith(b, false, true);
+  });
+
+  // Joe, 2026-12-22: "a da ding when you get an answer right".
+  it('a right answer gets the da-ding, a wrong or helped one never', async () => {
+    const ctl = await setup();
+    const rang = () => vi.mocked(say).mock.calls.some((c) => c[2]);
+    const pick = () => {
+      if (ctl.run?.fb) ract(() => ctl.act({ type: 'go' }));
+      while (ctl.run!.step!.t !== 'pick') ract(() => ctl.act({ type: 'go' }));
+      vi.mocked(say).mockClear();
+      return ctl.run!.step as { k: string; o: string[] };
+    };
+    ract(() => ctl.act({ type: 'les', id: 'nimi-open' }));
+    let st = pick();
+    ract(() => ctl.act({ type: 'answer', kind: 'opt', value: st.k }));
+    // The word follows the da-ding, so a quick tap that cut the question's reading short still lets it be heard (review).
+    expect(vi.mocked(say).mock.calls).toEqual([[st.k, false, true]]);
+    // Leaving on the answer panel and coming back doesn't ring again (review).
+    vi.mocked(say).mockClear();
+    const run = ctl.run;
+    ract(() => ctl.act({ type: 'path' }));
+    ract(() => ctl.act({ type: 'les', id: 'nimi-open' }));
+    expect(ctl.run).toBe(run);
+    expect(ctl.run!.fb!.ok).toBe(true);
+    expect(say).not.toHaveBeenCalled();
+    st = pick();
+    ract(() => ctl.act({ type: 'answer', kind: 'opt', value: st.o.find((x) => x !== st.k)! }));
+    expect(ctl.run!.fb!.ok).toBe(false);
+    expect(rang()).toBe(false);
+    pick();
+    ract(() => ctl.act({ type: 'answer', kind: 'idk' }));
+    expect(ctl.run!.fb!.ok).toBeNull();
+    expect(rang()).toBe(false);
   });
 
   // Joe, 2026-12-21: audio sometimes went on playing after the app had moved on to the next page.
@@ -1156,13 +1189,13 @@ describe('every hands-on tour step uses the real lesson parts', () => {
     render(<AppContext.Provider value={ctl}>{st.task!(() => undefined, false)}</AppContext.Provider>);
     fireEvent.change(screen.getByLabelText('practice answer'), { target: { value: 'suno' } });
     fireEvent.submit(document.querySelector('form.tf')!);
-    expect(vi.mocked(say)).toHaveBeenCalledWith('suno', ctl.p.mute);
+    expect(vi.mocked(say)).toHaveBeenCalledWith('suno', ctl.p.mute, true);
     cleanup();
     vi.mocked(say).mockClear();
     const pk = STEPS.find((s) => s.h === 'Choosing a picture')!;
     render(<AppContext.Provider value={ctl}>{pk.task!(() => undefined, false)}</AppContext.Provider>);
     fireEvent.click(document.querySelector('.opt[aria-label=suno]')!);
-    expect(vi.mocked(say)).toHaveBeenCalledWith('suno', ctl.p.mute);
+    expect(vi.mocked(say)).toHaveBeenCalledWith('suno', ctl.p.mute, true);
   });
   // QA, 2026-12-18: a red box described the wrong-answer panel instead of showing it.
   it('a wrong typed answer shows the real coral panel', async () => {

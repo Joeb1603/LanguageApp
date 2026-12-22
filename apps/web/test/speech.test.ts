@@ -221,3 +221,52 @@ describe('Now Playing on iPhone', () => {
     expect(a.src).toBe('');
   });
 });
+
+// Joe, 2026-12-22: "a da ding when you get an answer right". It must not talk over the word, must follow the
+// mute button, and must use the words' own audio element (live Web Audio is silent on iPhones, pitfall 69).
+describe('the right-answer da-ding', () => {
+  it('plays before the word, and lets go of its clip after', async () => {
+    let last: FakeAudio | null = null;
+    class A extends FakeAudio {
+      constructor() {
+        super();
+        last = this;
+      }
+    }
+    FakeAudio.played = [];
+    vi.stubGlobal('Audio', A);
+    const { say } = await import('../src/speech');
+    say('suno', false, true);
+    const a = last as unknown as FakeAudio;
+    expect(FakeAudio.played).toEqual(['bell.mp3']);
+    a.onended!();
+    expect(FakeAudio.played).toEqual(['bell.mp3', 'suno.mp3']);
+    a.onended!();
+    expect(a.src).toBe(''); // out of the iPhone's Now Playing (pitfall 71)
+  });
+
+  it('still plays the word from its recording when only the bell fails to load (review)', async () => {
+    const played: string[] = [];
+    class A extends FakeAudio {
+      play() {
+        played.push(this.src.split('/').pop()!);
+        if (this.src.endsWith('bell.mp3')) return Promise.reject(Object.assign(new Error('no'), { name: 'NotSupportedError' }));
+        return Promise.resolve();
+      }
+    }
+    vi.stubGlobal('Audio', A);
+    const { say } = await import('../src/speech');
+    say('suno', false, true);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(played).toEqual(['bell.mp3', 'suno.mp3']);
+  });
+
+  it('is silent when muted', async () => {
+    FakeAudio.played = [];
+    vi.stubGlobal('Audio', FakeAudio);
+    const { say } = await import('../src/speech');
+    say('suno', true, true);
+    expect(FakeAudio.played).toEqual([]);
+  });
+});
