@@ -1,7 +1,7 @@
 import { Fragment, createContext, memo, useContext, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import type { SceneItem } from '@toki/core';
-import { ALT } from './alts';
+import { ALT, SENT_ALT } from './alts';
 import { D, HP, VAR } from './pictures';
 
 const cache = new Map<string, { cls?: string; viewBox?: string; width?: string; inner: string }>();
@@ -49,6 +49,14 @@ export const altPic = (k: string, v: number): string => {
   return a ? a[((v % a.length) + a.length) % a.length] : k;
 };
 
+/** The same for a word's picture in a sentence, which only takes pictures that can't read as another thing. */
+export const sentPic = (k: string, v: number): string => {
+  const a = SENT_ALT[k] ?? ALT[k];
+  return a ? a[((v % a.length) + a.length) % a.length] : k;
+};
+/** Whether a word has other pictures to swap to in a sentence. */
+export const hasSentAlts = (k: string): boolean => (SENT_ALT[k] ?? ALT[k] ?? []).length > 1;
+
 /**
  * Which version of each word's pictures to show. Questions provide it (rotating pictures of words
  * already met, moved on by the swap button); anywhere without it shows the main pictures.
@@ -56,10 +64,10 @@ export const altPic = (k: string, v: number): string => {
 export const AltCtx = createContext<((k: string) => number) | null>(null);
 const useVer = (k: string): number => useContext(AltCtx)?.(k) ?? 0;
 
-/** A word's picture, version v (by default, the version the question around it chose). */
-export function Pic({ k, v, className = 'pic' }: { k: string; v?: number; className?: string }) {
+/** A word's picture, version v (by default, the version the question around it chose). sent: it's part of a sentence. */
+export function Pic({ k, v, sent, className = 'pic' }: { k: string; v?: number; sent?: boolean; className?: string }) {
   const cv = useVer(k);
-  const a = altPic(k, v ?? cv);
+  const a = (sent ? sentPic : altPic)(k, v ?? cv);
   // A hint-only word (kama, lon...) has no D picture: its first alternative is its hint picture.
   return <Svg100 className={className} body={D[a] || D[k] || (ALT[k] ? HP[a] : '') || ''} />;
 }
@@ -147,7 +155,7 @@ export function Scene({ items }: { items: SceneItem[] }) {
         <Fragment key={j}>
           <div className={`it${i.f ? ' ref' : ''}`} style={{ width: `calc(${((i.s || 1) * u).toFixed(1)} * var(--su, 1cqw))` }}>
             {/* The faded copy (for suli and lili) is the same thing, so it shows the same version. */}
-            <Pic k={i.k} />
+            <Pic k={i.k} sent={items.length > 1} />
           </div>
           {up(j) && (
             <svg className="sup" viewBox="0 0 24 40" style={{ width: `calc(${(UP * u).toFixed(1)} * var(--su, 1cqw))` }} aria-hidden="true">

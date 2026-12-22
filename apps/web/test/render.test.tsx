@@ -9,7 +9,7 @@ import { IDK_SETTLE_MS } from '../src/ui/Lesson';
 import { UCOL, uink } from '../src/ui/Path';
 import { STEPS, wrongHint, BrowseStep, LetterStep, PinStep, SwapStep, TilesStep } from '../src/ui/Tour';
 import { ALT } from '../src/art/alts';
-import { Scene, hasAlts } from '../src/art/Art';
+import { AltCtx, Scene, Svg100, altPic, hasAlts, sentPic } from '../src/art/Art';
 import { D, HP } from '../src/art/pictures';
 import { say, stopSpeaking } from '../src/speech';
 
@@ -926,7 +926,7 @@ describe('starter test result', () => {
     expect(ctl.scr).toBe('done');
     // Joe, 2026-12-21: the practise button sits inside the red box, shown first, like a lesson's end screen.
     // Joe, 2026-12-21 (later): right words first, then the red box.
-    expect([...document.querySelectorAll('.body .grp')].map((e) => e.className)).toEqual(['grp g', 'grp b']);
+    expect([...document.querySelectorAll('.body .grp')].map((e) => e.className)).toEqual(['grp g sm', 'grp b']);
     const box = document.querySelector('.body .grp.b');
     const btn = box!.querySelector('.btn.prac') as HTMLButtonElement;
     expect(btn).toBeTruthy();
@@ -1246,7 +1246,7 @@ describe('lesson end screen', () => {
     expect(document.querySelector('.grp .grp')).toBeNull();
     expect(document.querySelector('.grp.g')).toBeTruthy();
     // Bug (Joe, 2026-12-21): wrong words came first; right words lead, the red box follows.
-    expect([...document.querySelectorAll('.body .grp')].map((e) => e.className)).toEqual(['grp g', 'grp b']);
+    expect([...document.querySelectorAll('.body .grp')].map((e) => e.className)).toEqual(['grp g sm', 'grp b']);
     // Practise, then replay that practice: it starts again with the same words (Codex, PR 28).
     ract(() => ctl.act({ type: 'prac' }));
     const w = ctl.run!.lesson.w;
@@ -1444,5 +1444,57 @@ describe('suli and lili scenes', () => {
     unmount();
     render(<Scene items={sceneOf('jan li lili')} />);
     expect(document.querySelector('.scene .sup')).toBeNull();
+  });
+});
+
+// User experience test, 2026-12-22 (Joe: fix all of these).
+describe('sentence pictures', () => {
+  // moku's fish made "jan li moku e kili" a person, a fish and an apple; lukin's reader and lape's bed added a person.
+  it('never swap to a picture that reads as another thing or person', () => {
+    const bad = ['fish', 'reading', 'bed', 'rotten', 'devil', 'rain'];
+    for (const k of ['moku', 'lukin', 'lape', 'ike', 'telo']) for (let v = 0; v < 12; v++) expect(bad).not.toContain(sentPic(k, v));
+    const { container } = render(
+      <AltCtx.Provider value={() => 1}>
+        <Scene items={sceneOf('jan li moku e kili')} />
+      </AltCtx.Provider>,
+    );
+    const art = (body: string) => render(<Svg100 body={body} />).container.querySelector('svg')!.innerHTML;
+    const shown = [...container.querySelectorAll('.it svg')].map((e) => e.innerHTML);
+    expect(shown[1]).toBe(art(D.moku));
+    expect(shown[1]).not.toBe(art(D.fish));
+    expect(shown[2]).toBe(art(D.pear)); // kili still takes its other pictures
+  });
+
+  it('a word on its own still shows all its pictures', () => {
+    expect([0, 1].map((v) => altPic('lape', v))).toEqual(['lape', 'bed']);
+  });
+});
+
+describe('the li and e cards', () => {
+  it('show each example word by word on one line, one picture a word, never a grid', async () => {
+    const ctl = new Controller(await ProgressStore.open(new MemoryStorage()), seeded(1));
+    render(<App ctl={ctl} />);
+    ract(() => ctl.act({ type: 'les', id: 'e' }));
+    expect(ctl.run!.step!.t).toBe('rule');
+    const cards = document.querySelectorAll('.body > .card');
+    expect(cards.length).toBe(2);
+    for (const c of cards) {
+      expect(c.querySelectorAll('.gl > .gw').length).toBe(5);
+      expect(c.querySelector('.vg, .scene')).toBeNull();
+    }
+  });
+});
+
+describe('typing questions', () => {
+  it('are ready to type in without a tap on the box', async () => {
+    const ctl = new Controller(await ProgressStore.open(new MemoryStorage()), seeded(1));
+    render(<App ctl={ctl} />);
+    ract(() => ctl.act({ type: 'les', id: 'nimi-open' }));
+    while (ctl.run!.step!.t !== 'type') {
+      const st = ctl.run!.step!;
+      if (st.t === 'pick') ract(() => ctl.act({ type: 'answer', kind: 'opt', value: st.k }));
+      ract(() => ctl.act({ type: 'go' }));
+    }
+    expect(document.activeElement?.id).toBe('ans');
   });
 });

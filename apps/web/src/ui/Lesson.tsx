@@ -1,6 +1,6 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { PATH_UNITS, UNITS, labelLearned, norm, ph, sceneOf, type Step } from '@toki/core';
-import { AltCtx, PicBrowser, Ppk, Scene, Vg, hasAlts } from '../art/Art';
+import { AltCtx, Pic, PicBrowser, Ppk, Scene, Vg, hasAlts, hasSentAlts } from '../art/Art';
 import { D, HP, VAR } from '../art/pictures';
 import { Bl, HideContext, Hw, Icon, Lbl, MuteBtn, PinB, Spk, SysIcon, Tp, phWord, type DemoPin } from './common';
 import { useApp } from './context';
@@ -8,14 +8,17 @@ import { UIP } from './Uip';
 
 type TypeStep = Extract<Step, { t: 'type' }>;
 
-/** Picture glosses under a sentence: each word with its picture, tap to hear it. */
+/**
+ * A sentence word by word, on one line: each word under one small picture, tap to hear it. One picture, not the
+ * word's grid: grids broke the sentence over several lines (user experience test, 2026-12-22).
+ */
 function Gl({ s }: { s: string }) {
   const { p } = useApp();
   return (
     <div className="gl">
       {s.split(' ').map((w, i) => (
         <button key={i} className={`gw${D[w] ? '' : ' pt'}`} data-say={w}>
-          {D[w] ? <Ppk k={w} /> : <span className="sp" />}
+          {D[w] ? <Pic k={w} sent /> : <span className="sp" />}
           <b>{w}</b>
           {p.phon && <i>{phWord(w)}</i>}
         </button>
@@ -30,7 +33,7 @@ function SentQ({ q, typed }: { q: TypeStep; typed: string }) {
   const fb = run!.fb;
   return (
     <>
-      <p className="sent">
+      <p className={`sent${q.q === '_' ? ' solo' : ''}`}>
         {q.q.split(' ').map((w, i) => (
           <span key={i}>
             {i > 0 && ' '}
@@ -325,6 +328,9 @@ export function AnswerRow({ can, onIdk, onCheck, submit }: { can: boolean; onIdk
 function TypeFoot({ hide, typed, setTyped }: { hide: Set<string> | null; typed: string; setTyped: (v: string) => void }) {
   const { ctl, act, p } = useApp();
   const settled = useSettled();
+  // Ready to type straight away. A layout effect, so it's still part of the tap that opened the question:
+  // iPhones only bring the keyboard up for a focus that comes from a tap.
+  useLayoutEffect(() => document.getElementById('ans')?.focus({ preventScroll: true }), []);
   // Letter hints: each ? fills in one more letter; once every letter is shown, ? shows the answer.
   // Any hint counts as not knowing the word (LessonRun.hintLetter).
   const letter = () => {
@@ -393,11 +399,16 @@ const SwapBtn = ({ onSwap }: { onSwap: () => void }) => (
   </button>
 );
 
-/** Words whose pictures a question shows. */
+/** Whether the swap button has another picture to show. */
+function canSwap(st: Step): boolean {
+  if (st.t === 'pick') return st.o.some(hasAlts);
+  const ks = pictured(st);
+  return ks.some(ks.length > 1 ? hasSentAlts : hasAlts);
+}
+
+/** Words whose pictures a sentence question shows. */
 function pictured(st: Step): string[] {
   switch (st.t) {
-    case 'pick':
-      return st.o;
     case 'pickS':
       return st.o.flatMap((s) => sceneOf(s).map((i) => i.k));
     case 'type':
@@ -431,7 +442,7 @@ export function Lesson() {
   const hide = st.t === 'type' && !FB ? new Set(st.a.split(' ')) : null;
   let b: React.ReactNode = null;
   let f: React.ReactNode = null;
-  const swap = !FB && pictured(st).some(hasAlts) ? <SwapBtn onSwap={() => setSw((n) => n + 1)} /> : null;
+  const swap = !FB && canSwap(st) ? <SwapBtn onSwap={() => setSw((n) => n + 1)} /> : null;
 
   switch (st.t) {
     case 'learn':
@@ -481,8 +492,8 @@ export function Lesson() {
             )}
           </div>
           {st.ex.map((s) => (
+            // The word-by-word line alone: its pictures are the scene, and both examples fit on one screen.
             <div className="card" key={s}>
-              <Scene items={sceneOf(s)} />
               <Gl s={s} />
             </div>
           ))}
@@ -602,7 +613,8 @@ export function Lesson() {
         <MuteBtn />
       </div>
       <AltCtx.Provider value={alt}>
-        <div className="body">{b}</div>
+        {/* fb: answered, so the instruction and spare blocks make room for the panel. */}
+        <div className={`body${FB ? ' fb' : ''}`}>{b}</div>
         {f}
       </AltCtx.Provider>
     </HideContext.Provider>

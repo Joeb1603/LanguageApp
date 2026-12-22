@@ -179,9 +179,56 @@ const Chip = ({ w }: { w: string }) =>
     </div>
   );
 
+/**
+ * The words asked, on a lesson's and a test's end screen: right ones first (Joe, 2026-12-21: wrong first read as
+ * messed up), then the wrong ones with their 🎯 practise button inside that box (Joe, 2026-12-18: loose at the
+ * bottom it was unclear). With any wrong, the right ones are small, and the button stays in view while the box
+ * scrolls: after a failed test both were out of sight (user experience test, 2026-12-22).
+ */
+function Words({ good, bad, onPrac }: { good: string[]; bad: string[]; onPrac: () => void }) {
+  const { p } = useApp();
+  return (
+    <>
+      {good.length > 0 && (
+        <div className={`grp g${bad.length ? ' sm' : ''}`}>
+          <h4>
+            <Icon n="yes" />
+            <span className="n">{good.length}</span>
+          </h4>
+          <div className="chips">
+            {good.map((w) => (
+              <Chip key={w} w={w} />
+            ))}
+          </div>
+        </div>
+      )}
+      {bad.length > 0 && (
+        <div className="grp b">
+          <h4>
+            <Icon n="no" />
+            <span className="n">{bad.length}</span>
+          </h4>
+          <div className="chips">
+            {bad.map((w) => (
+              <Chip key={w} w={w} />
+            ))}
+          </div>
+          {/* Always offered, the starter unit included (Joe, 2026-12-18): it used to need the practice words known.
+              The target, not ↻: beside "try the test again" two ↻ buttons looked the same (play-through, 2026-12-18). */}
+          {bad.some((w) => PICTURED.has(w)) && (
+            <button className="btn prac grpb" onClick={onPrac}>
+              <Bl i="tgt" t={canReview(p) ? 'o pali sin e nimi' : 'o lukin sin'} />
+            </button>
+          )}
+        </div>
+      )}
+    </>
+  );
+}
+
 /** End of a checkpoint: score against the 80% mark, right and wrong words. */
 function TestDone() {
-  const { p, run, act } = useApp();
+  const { run, act } = useApp();
   const r = run!;
   const ok = r.pass;
   const mw = [...new Set(r.mw)];
@@ -189,7 +236,7 @@ function TestDone() {
   const pct = Math.round((r.sc / r.tot) * 100);
   return (
     <>
-      <div className="hero">
+      <div className={`hero${ok ? '' : ' fail'}`}>
         {ok && <Sun />}
         <div className={`res ${ok ? 'g' : 'rd'}`}>
           <span className="bdg">
@@ -206,41 +253,7 @@ function TestDone() {
         <div className={`score ${ok ? 'g' : 'rd'}`}>{`${r.sc} / ${r.tot}`}</div>
       </div>
       <div className="body cen">
-        {gw.length > 0 && (
-          <div className="grp g">
-            <h4>
-              <Icon n="yes" />
-              <span className="n">{gw.length}</span>
-            </h4>
-            <div className="chips">
-              {gw.map((w) => (
-                <Chip key={w} w={w} />
-              ))}
-            </div>
-          </div>
-        )}
-        {/* As on a lesson's end screen: right words first (Joe, 2026-12-21), then the wrong ones with their
-            🎯 practise button inside that box. */}
-        {mw.length > 0 && (
-          <div className="grp b">
-            <h4>
-              <Icon n="no" />
-              <span className="n">{mw.length}</span>
-            </h4>
-            <div className="chips">
-              {mw.map((w) => (
-                <Chip key={w} w={w} />
-              ))}
-            </div>
-            {/* Always offered, the starter unit included (Joe, 2026-12-18): it used to need the practice words known.
-                The target, not ↻: beside "try the test again" two ↻ buttons looked the same (play-through, 2026-12-18). */}
-            {mw.some((w) => PICTURED.has(w)) && (
-              <button className="btn prac grpb" onClick={() => act({ type: 'tprac' })}>
-                <Bl i="tgt" t={canReview(p) ? 'o pali sin e nimi' : 'o lukin sin'} />
-              </button>
-            )}
-          </div>
-        )}
+        <Words good={gw} bad={mw} onPrac={() => act({ type: 'tprac' })} />
       </div>
       {/* Taking the test again is always offered with the yellow →, passed or not (Joe, 2026-12-21: a pass had no
           way back in). After a pass it's the small one beside →, as replay is on a lesson. After a fail it leads,
@@ -276,12 +289,6 @@ export function Done() {
   // The shuffle and weakest-words rounds can go again straight away, with fresh words.
   const again = low || r.lesson.mix === 1 || r.lesson.mix === 2;
   const rl = low ? 'o lukin sin' : again ? 'o pali sin' : '';
-  const ch = (w: string) => (
-    <div className="chip" key={w}>
-      <Pic k={w} />
-      <Tp t={w} />
-    </div>
-  );
   return (
     <>
       <div className="hero">
@@ -328,35 +335,7 @@ export function Done() {
           </>
         )}
         {/* Not W: the e lesson has no words of its own, but older ones are asked in it (review, 2026-12-22). */}
-        {r.asked && all.length > 0 && (
-          <>
-            {good.length > 0 && (
-              <div className="grp g">
-                <h4>
-                  <Icon n="yes" />
-                  <span className="n">{good.length}</span>
-                </h4>
-                <div className="chips">{good.map(ch)}</div>
-              </div>
-            )}
-            {/* Right words first, then the wrong ones (Joe, 2026-12-21: wrong first read as messed up). */}
-            {bad.length > 0 && (
-              <div className="grp b">
-                <h4>
-                  <Icon n="no" />
-                  <span className="n">{bad.length}</span>
-                </h4>
-                <div className="chips">{bad.map(ch)}</div>
-                {/* In the box with the words it practises (Joe, 2026-12-18: loose at the bottom it was unclear). */}
-                {bad.some((w) => PICTURED.has(w)) && (
-                  <button className="btn prac grpb" onClick={() => act({ type: 'prac' })}>
-                    <Bl i="tgt" t={canReview(p) ? 'o pali sin e nimi' : 'o lukin sin'} />
-                  </button>
-                )}
-              </div>
-            )}
-          </>
-        )}
+        {r.asked && <Words good={good} bad={bad} onPrac={() => act({ type: 'prac' })} />}
       </div>
       {/* Replay always sits beside the yellow → (Joe, 2026-12-18). It leads when the stars are too few to go on. */}
       <div className="act two">

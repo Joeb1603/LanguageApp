@@ -585,6 +585,20 @@ ALT.mute = ['mute', 'manydots', 'ball99'];
 ALT.ijo = ['ijo', 'things'];
 
 
+/**
+ * The pictures a word may take inside a sentence, where they differ from ALT. There, a picture that shows
+ * another thing or person reads as part of the sentence: moku's fish made "jan li moku e kili" a person, a
+ * fish and an apple; lukin's reader and lape's person in bed added a person; ike's rotten apple and devil
+ * added a thing and a character; telo's rain put a cloud in "soweli li moku e telo" (user experience test, 2026-12-22).
+ */
+export const SENT_ALT: Record<string, string[]> = {
+  moku: ['moku'],
+  lukin: ['lukin', 'binoc'],
+  lape: ['lape'],
+  ike: ['ike', 'thumbdown'],
+  telo: ['telo', 'wave'],
+};
+
 /** The swap button's icon: a turning arrow with a small picture. */
 IC.swap =
   '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.5 9.5A7 7 0 1 0 12 19" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M19 3.5v6.5h-6.5" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="13.5" y="13.5" width="9" height="8" rx="1.6" fill="currentColor"/><circle cx="20" cy="15.8" r="1" fill="#ce82ff"/><path d="M14.3 20.6l2.6-3 1.8 1.8 1.2-1.1 1.9 2.3z" fill="#ce82ff"/></svg>';
