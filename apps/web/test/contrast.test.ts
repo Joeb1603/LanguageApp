@@ -157,8 +157,12 @@ describe('lesson screens keep their parts apart', () => {
   it('placed blocks are never squeezed onto each other', () => {
     expect(css).toMatch(/\.body>\.line,[^{]*\{flex:none\}/);
   });
-  it('the practise button stays in view while its box scrolls', () => {
-    expect(css).toMatch(/\.grp\.b \.grpb\{position:sticky;bottom:/);
+  // Bug (Joe, 2026-12-22): it floated over the missed word, hiding its picture and name.
+  it('the practise button never floats over the missed words', () => {
+    expect(css).not.toMatch(/\.grpb\{[^}]*position:(sticky|absolute|fixed)/);
+  });
+  it('the sun on end screens is not cut off', () => {
+    expect(css).toMatch(/\.hero \.sun\{[^}]*top:\d+px;right:\d+px\}/);
   });
   // Joe, 2026-12-22: on his iPhone ? and ✓ sat behind the bar over the keyboard on moku.
   it('pictures fit the room the keyboard leaves', () => {
