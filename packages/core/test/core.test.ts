@@ -1134,3 +1134,48 @@ describe('placement forgives slips', () => {
     expect(r.okw).toContain('tomo');
   });
 });
+
+// Joe, 2026-12-22: pona came up as a new word, card and sona! button, in a lesson units after the one that introduced it.
+describe("a new word's card shows once", () => {
+  const cards = (id: string, p: Progress) =>
+    buildSteps(lesson(id), p, seeded(1), T0).steps.flatMap((s) => (s.t === 'learn' ? [s.k] : []));
+  /** Does every word lesson from path position `from` on, and returns the cards each one shows. */
+  const walk = (p: Progress, from: number) =>
+    ORDER.slice(from).flatMap((id) => {
+      const L = lesson(id);
+      if (L.chk || L.mix) return [];
+      const c = cards(id, p);
+      applyEvent(p, { type: 'lessonDone', t: T0, lesson: id, stars: 3 });
+      return [[id, c] as const];
+    });
+
+  it('only in the lesson that first introduces it, all along the path', () => {
+    const shown = walk(emptyProgress(), 0);
+    expect(shown.flatMap(([, c]) => c)).toEqual(ALL_WORDS);
+    const by = Object.fromEntries(shown);
+    expect(by['o-open']).toContain('pona');
+    expect(by['pona-ike']).toEqual(['ike']);
+    expect(by.lukin).toEqual([]);
+    expect(by['o-luka']).toEqual(['luka', 'nasin']);
+    expect(by['o-pana']).toEqual(['pana', 'toki']);
+  });
+  it('a learner placed past the intro still gets each card once, when they first reach the word', () => {
+    for (let k = 1; k < PATH_UNITS.length; k++) {
+      const p = emptyProgress();
+      for (const j of PATH_UNITS.slice(0, k)) {
+        applyEvent(p, { type: 'unitPassed', t: T0, unit: j, stars: {} });
+        // Right answers in the quiz aren't the same as seeing the card.
+        for (const w of testOf(j) ? lesson(testOf(j)!).w2! : [])
+          applyEvent(p, { type: 'answer', t: T0, lesson: testOf(j)!, step: 'type', word: w, ok: true, typed: true, expected: w, given: w });
+      }
+      const from = ORDER.indexOf(UNITS[PATH_UNITS[k]].ls[0]);
+      const want = [...new Set(ORDER.slice(from).flatMap((id) => [...(lesson(id).w || []), ...(lesson(id).n || [])]))];
+      expect(walk(p, from).flatMap(([, c]) => c), `placed at ${UNITS[PATH_UNITS[k]].t}`).toEqual(want);
+    }
+  });
+  it('doing the intro again shows its cards again: it has nothing else in it', () => {
+    const p = emptyProgress();
+    applyEvent(p, { type: 'lessonDone', t: T0, lesson: 'o-open' });
+    expect(cards('o-open', p)).toEqual(lesson('o-open').w);
+  });
+});
