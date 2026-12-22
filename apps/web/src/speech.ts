@@ -43,7 +43,7 @@ let queue: string[] = [];
 let turn = 0;
 
 function tts(t: string) {
-  if (!SS || !t) return;
+  if (!SS) return;
   try {
     const u = new SpeechSynthesisUtterance(t.replace(/_+/g, '').trim());
     if (!voice) pickVoice();
@@ -208,7 +208,12 @@ function play(t: string, ws: string[], chain = false) {
   };
   a.src = joined ?? url(ws[0]);
   // Not loaded or blocked: say it with the device's voice instead, unless something newer has started.
-  const fallback = () => mine === turn && tts(t);
+  const failed = (e: unknown) => {
+    if (mine !== turn) return;
+    // Only the bell didn't load: the word still plays from its own recording.
+    if (ws[0] === BELL && (e as { name?: string } | undefined)?.name !== 'NotAllowedError') play(t, ws.slice(1), chain);
+    else tts(t);
+  };
   try {
     const pr = a.play();
     if (pr)
@@ -220,12 +225,12 @@ function play(t: string, ws: string[], chain = false) {
           if (joined && mine === turn && (e as { name?: string } | undefined)?.name !== 'NotAllowedError') {
             badJoin = true;
             play(t, ws, true);
-          } else fallback();
+          } else failed(e);
         },
       );
     else unlocked = true;
-  } catch {
-    fallback();
+  } catch (e) {
+    failed(e);
   }
 }
 
@@ -246,7 +251,7 @@ function afterPaint(f: () => void) {
 }
 
 /**
- * Reads a text out, after the da-ding if `bell` (a right answer; with no text, the da-ding plays alone). The bell
+ * Reads a text out, after the da-ding if `bell` (a right answer). The bell
  * goes through the same element and joined clip as the words, so the mute button, the iPhone's silent switch and
  * Now Playing all treat it as they do a word (Joe, 2026-12-22).
  */
@@ -256,7 +261,7 @@ export function say(t: string, mute: boolean, bell = false) {
   const mine = ++turn;
   const words = hasAudio ? clipsFor(t) : null;
   // A text only the device's voice can read goes without the bell: that voice has to start from the tap.
-  const ws = bell && hasAudio && (words || !t) ? [BELL, ...(words ?? [])] : words;
+  const ws = bell && words ? [BELL, ...words] : words;
   const go = () => {
     if (mine !== turn) return; // something newer was said, or it was stopped
     if (ws) play(t, ws);

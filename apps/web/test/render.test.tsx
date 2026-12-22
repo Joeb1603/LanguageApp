@@ -530,15 +530,24 @@ describe('app screens render', () => {
     const ctl = await setup();
     const rang = () => vi.mocked(say).mock.calls.some((c) => c[2]);
     const pick = () => {
-      ract(() => ctl.act({ type: 'les', id: 'nimi-open' }));
+      if (ctl.run?.fb) ract(() => ctl.act({ type: 'go' }));
       while (ctl.run!.step!.t !== 'pick') ract(() => ctl.act({ type: 'go' }));
       vi.mocked(say).mockClear();
       return ctl.run!.step as { k: string; o: string[] };
     };
+    ract(() => ctl.act({ type: 'les', id: 'nimi-open' }));
     let st = pick();
     ract(() => ctl.act({ type: 'answer', kind: 'opt', value: st.k }));
-    // The word was read with the question, so the da-ding plays alone, once.
-    expect(vi.mocked(say).mock.calls).toEqual([['', false, true]]);
+    // The word follows the da-ding, so a quick tap that cut the question's reading short still lets it be heard (review).
+    expect(vi.mocked(say).mock.calls).toEqual([[st.k, false, true]]);
+    // Leaving on the answer panel and coming back doesn't ring again (review).
+    vi.mocked(say).mockClear();
+    const run = ctl.run;
+    ract(() => ctl.act({ type: 'path' }));
+    ract(() => ctl.act({ type: 'les', id: 'nimi-open' }));
+    expect(ctl.run).toBe(run);
+    expect(ctl.run!.fb!.ok).toBe(true);
+    expect(say).not.toHaveBeenCalled();
     st = pick();
     ract(() => ctl.act({ type: 'answer', kind: 'opt', value: st.o.find((x) => x !== st.k)! }));
     expect(ctl.run!.fb!.ok).toBe(false);
