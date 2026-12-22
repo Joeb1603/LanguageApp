@@ -195,6 +195,24 @@ describe('a new version of the app', () => {
     await up.resumed();
     expect(reload).not.toHaveBeenCalled();
   });
+  it('waits for something logged while it was saving', async () => {
+    const { up, reload, store, ctl } = await setup();
+    await store.flush();
+    const real = store.storage.append.bind(store.storage);
+    let saved = 0;
+    store.storage.append = async (e) => {
+      // The learner taps TOH-kee while the first write runs.
+      if (!saved) ctl.act({ type: 'phon' });
+      await new Promise((r) => setTimeout(r, 5));
+      await real(e);
+      saved += e.length;
+    };
+    ctl.act({ type: 'mute' });
+    reload.mockImplementation(() => expect(store.unsaved).toBe(false));
+    await up.updated();
+    expect(reload).toHaveBeenCalledOnce();
+    expect(saved).toBe(2);
+  });
   it('waits while anything is unsaved', async () => {
     quiet();
     const { up, reload, store } = await setup();

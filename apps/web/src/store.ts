@@ -32,6 +32,11 @@ export class ProgressStore {
     return this.saveError !== null || this.storage.kind === 'memory';
   }
 
+  /** Something logged isn't in storage yet (a write is running, waiting or failed). */
+  get unsaved(): boolean {
+    return this.pending.length > 0 || this.rewrite;
+  }
+
   private setError(e: unknown) {
     const was = this.saveError !== null;
     this.saveError = e;

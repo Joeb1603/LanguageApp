@@ -41,9 +41,12 @@ export class Updater {
   private async tryReload() {
     if (!this.idle()) return;
     if (this.app) {
-      await this.app.store.flush();
+      // Until nothing is left: flush only waits for what was queued when it was called (Codex, PR 49).
+      const s = this.app.store;
+      do await s.flush();
+      while (s.unsaved && !s.notSaving);
       // Something couldn't be saved, or the learner has moved on meanwhile.
-      if (this.app.store.notSaving || !this.idle()) return;
+      if (s.notSaving || !this.idle()) return;
     }
     this.ready = false;
     this.reload();
