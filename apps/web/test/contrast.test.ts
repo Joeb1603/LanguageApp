@@ -142,3 +142,27 @@ describe('replay button size', () => {
     expect(css).toMatch(/\.opts\.one \.scene\{--su:min\(1cqw,calc\([^}]*cqh[^}]*var\(--mw\)\)\)\}/);
   });
 });
+
+// User experience test, 2026-12-22 (Joe: fix all of these).
+describe('lesson screens keep their parts apart', () => {
+  it("picture choices shrink for the answer panel instead of going under it", () => {
+    expect(css).toMatch(/\.body>\.opts:not\(\.one\)\{flex:1 1 0;min-height:\d+px;/);
+    expect(css).toMatch(/\.body>\.opts:not\(\.one\)>\.opt\{container-type:size;min-height:0;/);
+  });
+  it('arrows and the swap button have their own space beside the pictures', () => {
+    expect(css).toMatch(/\.pbr\{[^}]*padding:0 42px 18px/);
+    expect(css).toMatch(/\.card\.swc\.sw\{padding-right:58px/);
+    expect(css).toMatch(/#app\.kb \.card\.swc\.sw\{padding-right:58px\}/);
+  });
+  it('placed blocks are never squeezed onto each other', () => {
+    expect(css).toMatch(/\.body>\.line,[^{]*\{flex:none\}/);
+  });
+  it('the practise button stays in view while its box scrolls', () => {
+    expect(css).toMatch(/\.grp\.b \.grpb\{position:sticky;bottom:/);
+  });
+  // Joe, 2026-12-22: on his iPhone ? and ✓ sat behind the bar over the keyboard on moku.
+  it('pictures fit the room the keyboard leaves', () => {
+    expect(css).toMatch(/#app\.kb \.pbr>\.vg:not\(\.two,\.three\)\{width:clamp\([^}]*--kbh/);
+    expect(css).toMatch(/#app\.kb \.swc \.scene\{--su:[^}]*--kbh/);
+  });
+});

@@ -13,6 +13,8 @@ import { Tour } from './ui/Tour';
 
 const WIDE = () => matchMedia('(min-width:1000px)').matches;
 /** iPhone and iPad: their keyboard has a bar of its own (^ v ✓) that floats over the page above it. */
+/** The bar (^ v ✓) iPhones float over the page above the keyboard, in px. */
+const KB_BAR = 60;
 const IOS = typeof navigator !== 'undefined' && (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
 
 function Screen({ ctl }: { ctl: Controller }) {
@@ -173,6 +175,10 @@ export function App({ ctl }: { ctl: Controller }) {
       el.scrollTop = 0;
       const b = el.querySelector('.body');
       if (b) b.scrollTop = 0;
+      // How much of the app the keyboard leaves in view, less the bar iPhones float above it: the picture fits to it.
+      // The page is back at its top by now, so any pan iOS made to show the box doesn't count as room.
+      const vv = window.visualViewport;
+      if (vv) el.style.setProperty('--kbh', `${Math.round(vv.height - Math.max(0, el.getBoundingClientRect().top) - (IOS ? KB_BAR : 0))}px`);
     };
     const fin = (e: FocusEvent) => {
       if ((e.target as HTMLElement).id === 'ans' && !WIDE()) {
