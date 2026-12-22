@@ -223,6 +223,7 @@ function session(type: 'playback' | 'auto') {
 export function wakeAudio(muted = false) {
   if (!ctx || !wanted || muted || (ctx.state === 'running' && !resting)) return;
   resting = false;
+  restLater(0); // a press that says nothing mustn't keep it either (Codex, PR 58)
   session('playback');
   ctx.resume().catch(() => undefined);
 }
@@ -235,6 +236,12 @@ export function restAudio(muted = false) {
   stopSpeaking();
   if (muted) wanted = false;
   letGo();
+}
+
+/** Lets go once the sound now playing (`secs` long) has ended and nothing else has been said for a while. */
+function restLater(secs: number) {
+  clearTimeout(idle);
+  idle = setTimeout(letGo, secs * 1000 + IDLE_MS);
 }
 
 function letGo() {
@@ -266,8 +273,7 @@ function playLive(ws: string[], instead: () => void): boolean {
     src.start();
     live = { src, gain };
     const mine = turn;
-    clearTimeout(idle);
-    idle = setTimeout(letGo, buf.duration * 1000 + IDLE_MS);
+    restLater(buf.duration);
     if (!sure)
       setTimeout(() => {
         if (mine !== turn || c.state === 'running') return;

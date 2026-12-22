@@ -407,7 +407,7 @@ describe('live sound', () => {
 
   it('lets go after a quiet spell, but not between questions (review)', async () => {
     const audioSession = { type: 'auto' };
-    const { say } = await live({ userAgent: 'iPhone', audioSession });
+    const { say, wakeAudio } = await live({ userAgent: 'iPhone', audioSession });
     vi.useFakeTimers();
     say('suno', false);
     await vi.advanceTimersByTimeAsync(15_000);
@@ -415,6 +415,12 @@ describe('live sound', () => {
     await vi.advanceTimersByTimeAsync(15_000);
     expect([ctxs[0].state, audioSession.type]).toEqual(['running', 'playback']);
     await vi.advanceTimersByTimeAsync(6_000);
+    expect([ctxs[0].state, audioSession.type]).toEqual(['suspended', 'auto']);
+    // A press that says nothing (Settings, scrolling the path) wakes it, but not for good (Codex, PR 58).
+    wakeAudio();
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(ctxs[0].state).toBe('running');
+    await vi.advanceTimersByTimeAsync(20_000);
     expect([ctxs[0].state, audioSession.type]).toEqual(['suspended', 'auto']);
     say('telo', false);
     await vi.advanceTimersByTimeAsync(500);
