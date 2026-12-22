@@ -121,28 +121,28 @@ describe('a sentence cut off by iOS taking sound back', () => {
   });
 });
 
+function fakeDecoder() {
+  // Each clip: 0.1 s of silence, 0.4 s of word, 0.3 s of silence (as Linku's untrimmed ones were), at 1000 Hz.
+  class Off {
+    decodeAudioData(b: ArrayBuffer, ok: (x: unknown) => void) {
+      const d = new Float32Array(800);
+      d.fill(0.5, 100, 500);
+      void b;
+      ok({ sampleRate: 1000, getChannelData: () => d });
+    }
+  }
+  vi.stubGlobal('window', { OfflineAudioContext: Off });
+  vi.stubGlobal('fetch', () => Promise.resolve({ ok: true, arrayBuffer: () => Promise.resolve(new ArrayBuffer(1)) }));
+  const blobs: Blob[] = [];
+  vi.spyOn(URL, 'createObjectURL').mockImplementation((b) => (blobs.push(b as Blob), `blob:${blobs.length}`));
+  vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+  return blobs;
+}
+
 // Joe, 2026-12-21: "jan li moku" still had long gaps after the clips were trimmed: chaining a clip per word
 // waited for each next file to load on an iPhone. Then live Web Audio was silent on his iPhone. Now each
 // sentence's words are decoded ahead and joined into one clip, played by the same element as single words.
 describe('sentences as one joined clip', () => {
-  function fakeDecoder() {
-    // Each clip: 0.1 s of silence, 0.4 s of word, 0.3 s of silence (as Linku's untrimmed ones were), at 1000 Hz.
-    class Off {
-      decodeAudioData(b: ArrayBuffer, ok: (x: unknown) => void) {
-        const d = new Float32Array(800);
-        d.fill(0.5, 100, 500);
-        void b;
-        ok({ sampleRate: 1000, getChannelData: () => d });
-      }
-    }
-    vi.stubGlobal('window', { OfflineAudioContext: Off });
-    vi.stubGlobal('fetch', () => Promise.resolve({ ok: true, arrayBuffer: () => Promise.resolve(new ArrayBuffer(1)) }));
-    const blobs: Blob[] = [];
-    vi.spyOn(URL, 'createObjectURL').mockImplementation((b) => (blobs.push(b as Blob), `blob:${blobs.length}`));
-    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
-    return blobs;
-  }
-
   it('play a sentence as one clip, each word straight after the one before', async () => {
     FakeAudio.played = [];
     vi.stubGlobal('Audio', FakeAudio);
@@ -236,7 +236,7 @@ describe('the right-answer da-ding', () => {
     FakeAudio.played = [];
     vi.stubGlobal('Audio', A);
     const { say } = await import('../src/speech');
-    say('suno', false, true);
+    say('suno', false, 'bell');
     const a = last as unknown as FakeAudio;
     expect(FakeAudio.played).toEqual(['bell.mp3']);
     a.onended!();
@@ -256,7 +256,7 @@ describe('the right-answer da-ding', () => {
     }
     vi.stubGlobal('Audio', A);
     const { say } = await import('../src/speech');
-    say('suno', false, true);
+    say('suno', false, 'bell');
     await Promise.resolve();
     await Promise.resolve();
     expect(played).toEqual(['bell.mp3', 'suno.mp3']);
@@ -266,7 +266,211 @@ describe('the right-answer da-ding', () => {
     FakeAudio.played = [];
     vi.stubGlobal('Audio', FakeAudio);
     const { say } = await import('../src/speech');
-    say('suno', true, true);
+    say('suno', true, 'bell');
     expect(FakeAudio.played).toEqual([]);
+  });
+
+  // Joe, 2026-12-22: the soft wood sound on a new word's sona! button.
+  it('the new-word sound plays before the next word, or alone', async () => {
+    let last: FakeAudio | null = null;
+    class A extends FakeAudio {
+      constructor() {
+        super();
+        last = this;
+      }
+    }
+    FakeAudio.played = [];
+    vi.stubGlobal('Audio', A);
+    const { say } = await import('../src/speech');
+    say('', false, 'wood');
+    const a = last as unknown as FakeAudio;
+    expect(FakeAudio.played).toEqual(['wood.mp3']);
+    a.onended!();
+    expect(a.src).toBe('');
+    say('suno', false, 'wood');
+    a.onended!();
+    expect(FakeAudio.played).toEqual(['wood.mp3', 'wood.mp3', 'suno.mp3']);
+    FakeAudio.played = [];
+    say('', true, 'wood');
+    expect(FakeAudio.played).toEqual([]);
+  });
+});
+
+// Joe, 2026-12-22: the da-ding and the word blocks started late, a word played on over the next question, and the
+// player was still on the lock screen. Decoded clips now play live (Web Audio), from the tap, on phones that let
+// a page say it plays media; the audio element is the fallback.
+describe('live sound', () => {
+  const nodes: { start: number; stop: number; len: number }[] = [];
+  const ctxs: FakeCtx[] = [];
+  let first: 'running' | 'suspended' = 'running';
+  let resumes = true;
+  class FakeCtx {
+    state: string = first;
+    currentTime = 0;
+    destination = {};
+    constructor() {
+      ctxs.push(this);
+    }
+    resume() {
+      return Promise.resolve().then(() => void (resumes && (this.state = 'running')));
+    }
+    // Like the real one, it goes on saying 'running' until its pause has gone through.
+    suspend() {
+      return Promise.resolve().then(() => void (this.state = 'suspended'));
+    }
+    createBuffer(_: number, length: number) {
+      return { length, duration: length / 1000, copyToChannel() {} };
+    }
+    createGain() {
+      return { gain: { setValueAtTime() {}, linearRampToValueAtTime() {} }, connect: (x: unknown) => x };
+    }
+    createBufferSource() {
+      const n = { start: 0, stop: 0, len: 0 };
+      nodes.push(n);
+      return {
+        set buffer(b: { length: number }) {
+          n.len = b.length;
+        },
+        connect: (x: unknown) => x,
+        start: () => n.start++,
+        stop: () => n.stop++,
+      };
+    }
+  }
+  async function live(navigator?: object) {
+    nodes.length = ctxs.length = 0;
+    FakeAudio.played = [];
+    vi.stubGlobal('Audio', FakeAudio);
+    vi.stubGlobal('AudioContext', FakeCtx);
+    if (navigator) vi.stubGlobal('navigator', navigator);
+    fakeDecoder();
+    const m = await import('../src/speech');
+    await m.prepareClips();
+    return m;
+  }
+  afterEach(() => {
+    first = 'running';
+    resumes = true;
+  });
+
+  it('starts in the tap itself, chime and words as one sound with no gaps, without loading a clip', async () => {
+    const { say } = await live();
+    say('jan li moku', false, 'bell');
+    expect(FakeAudio.played).toEqual([]);
+    expect(nodes.length).toBe(1);
+    expect(nodes[0].start).toBe(1);
+    // Words keep 10 ms before and 30 ms after, as in the joined clip (pitfall 69); the chime starts at once.
+    expect(nodes[0].len).toBe(430 + 3 * 440);
+    say('jan', false); // a word block
+    expect(nodes[0].stop).toBe(1);
+    expect(nodes[1].start).toBe(1);
+  });
+
+  it('moving on stops the da-ding and the word waiting behind it', async () => {
+    const { say, stopSpeaking } = await live();
+    say('jan', false, 'bell');
+    stopSpeaking();
+    expect(nodes.map((n) => n.stop)).toEqual([1]);
+    expect(FakeAudio.played).toEqual([]);
+  });
+
+  it('lets go of the phone when the app is hidden or muted, and wakes on the next press', async () => {
+    const audioSession = { type: 'auto' };
+    const { say, restAudio, wakeAudio } = await live({ userAgent: 'iPhone', audioSession });
+    wakeAudio();
+    expect(ctxs.length).toBe(0); // nothing is held until something is said
+    say('suno', false);
+    expect(audioSession.type).toBe('playback'); // or the silent switch mutes it (pitfall 69)
+    const tick = () => Promise.resolve().then(() => undefined);
+    restAudio();
+    await tick();
+    expect([ctxs[0].state, audioSession.type]).toEqual(['suspended', 'auto']);
+    wakeAudio();
+    await tick();
+    expect([ctxs[0].state, audioSession.type]).toEqual(['running', 'playback']);
+    // Back at once, while it still says 'running' (review): it wakes all the same.
+    restAudio();
+    wakeAudio();
+    await tick();
+    expect([ctxs[0].state, audioSession.type]).toEqual(['running', 'playback']);
+    // A sound while muted (the tour's speaker demo) doesn't make later presses take the phone's sound (review).
+    restAudio();
+    await tick();
+    wakeAudio(true);
+    await tick();
+    expect(audioSession.type).toBe('auto');
+    restAudio(true);
+    wakeAudio();
+    await tick();
+    expect([ctxs[0].state, audioSession.type]).toEqual(['suspended', 'auto']); // muted: other apps' music is left alone
+  });
+
+  it('lets go after a quiet spell, but not between questions (review)', async () => {
+    const audioSession = { type: 'auto' };
+    const { say, wakeAudio } = await live({ userAgent: 'iPhone', audioSession });
+    vi.useFakeTimers();
+    say('suno', false);
+    await vi.advanceTimersByTimeAsync(15_000);
+    say('jan', false);
+    await vi.advanceTimersByTimeAsync(15_000);
+    expect([ctxs[0].state, audioSession.type]).toEqual(['running', 'playback']);
+    await vi.advanceTimersByTimeAsync(6_000);
+    expect([ctxs[0].state, audioSession.type]).toEqual(['suspended', 'auto']);
+    // A press that says nothing (Settings, scrolling the path) wakes it, but not for good (Codex, PR 58).
+    wakeAudio();
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(ctxs[0].state).toBe('running');
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect([ctxs[0].state, audioSession.type]).toEqual(['suspended', 'auto']);
+    say('telo', false);
+    await vi.advanceTimersByTimeAsync(500);
+    expect([ctxs[0].state, audioSession.type]).toEqual(['running', 'playback']);
+    expect(FakeAudio.played).toEqual([]);
+  });
+
+  it('keeps the audio element on an iPhone that would mute it', async () => {
+    const { say } = await live({ userAgent: 'iPhone' });
+    say('suno', false);
+    expect(nodes.length).toBe(0);
+    expect(FakeAudio.played).toEqual(['suno.mp3']);
+  });
+
+  it('plays through the audio element when live sound does not start, and does not wait for it twice', async () => {
+    first = 'suspended';
+    resumes = false;
+    const { say, stopSpeaking } = await live();
+    vi.useFakeTimers();
+    say('suno', false);
+    stopSpeaking();
+    await vi.advanceTimersByTimeAsync(500);
+    expect(FakeAudio.played).toEqual([]); // moved on: nothing comes in late
+    say('suno', false);
+    await vi.advanceTimersByTimeAsync(500);
+    expect(FakeAudio.played).toEqual(['suno.mp3']);
+    say('jan', false);
+    await vi.advanceTimersByTimeAsync(50);
+    expect(FakeAudio.played).toEqual(['suno.mp3', 'jan.mp3']);
+  });
+
+  it('a clip still starting when the learner moves on is stopped once it starts', async () => {
+    let started = () => {};
+    const pauses: number[] = [];
+    class A extends FakeAudio {
+      play() {
+        return new Promise<undefined>((ok) => (started = () => ok(undefined)));
+      }
+      pause() {
+        pauses.push(1);
+      }
+    }
+    vi.stubGlobal('Audio', A);
+    const { say, stopSpeaking } = await import('../src/speech');
+    say('suno', false);
+    stopSpeaking();
+    const n = pauses.length;
+    started();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(pauses.length).toBe(n + 1);
   });
 });

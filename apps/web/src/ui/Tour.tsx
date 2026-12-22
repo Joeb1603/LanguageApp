@@ -183,7 +183,7 @@ const TourNext = createContext<() => void>(() => undefined);
 /** Reads an answer out as a lesson does, after the da-ding if it's right: from the tap (iPhones need that), and only if the app isn't muted. */
 function useSpeak() {
   const { p } = useApp();
-  return (t: string, right: boolean) => say(t, p.mute, right);
+  return (t: string, right: boolean) => say(t, p.mute, right ? 'bell' : undefined);
 }
 
 function PickStep({ done, ok }: { done: Done; ok: boolean }) {
