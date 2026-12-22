@@ -189,8 +189,8 @@ const Chip = ({ w }: { w: string }) =>
 /**
  * The words asked, on a lesson's and a test's end screen: right ones first (Joe, 2026-12-21: wrong first read as
  * messed up), then the wrong ones with their 🎯 practise button inside that box (Joe, 2026-12-18: loose at the
- * bottom it was unclear). With any wrong, the right ones are small, and the button stays in view while the box
- * scrolls: after a failed test both were out of sight (user experience test, 2026-12-22).
+ * bottom it was unclear). With any wrong, everything above them is small, so they're on screen (user experience
+ * test, 2026-12-22). The button just sits under the words in its box: kept in view, it covered them (Joe, 2026-12-22).
  */
 function Words({ good, bad, prac, onPrac }: { good: string[]; bad: string[]; prac: boolean; onPrac: () => void }) {
   const { p } = useApp();
@@ -243,8 +243,8 @@ function TestDone() {
   const pct = Math.round((r.sc / r.tot) * 100);
   return (
     <>
-      <div className={`hero${ok ? '' : ' fail'}`}>
-        {ok && <Sun />}
+      <div className={`hero${ok && !mw.length ? '' : ' mini'}`}>
+        {ok && !mw.length && <Sun />}
         <div className={`res ${ok ? 'g' : 'rd'}`}>
           <span className="bdg">
             <Icon n={ok ? 'yes' : 'no'} />
@@ -300,8 +300,9 @@ export function Done() {
   const rl = low ? 'o lukin sin' : again ? 'o pali sin' : '';
   return (
     <>
-      <div className="hero">
-        <Sun />
+      {/* With words to go over, the smile and stars are one short row, so those words are on screen (Joe, 2026-12-22). */}
+      <div className={`hero${bad.length ? ' mini' : ''}`}>
+        {!bad.length && <Sun />}
         <h2>
           <Lbl t="pona!" />
         </h2>

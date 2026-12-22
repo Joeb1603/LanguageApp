@@ -930,6 +930,9 @@ describe('starter test result', () => {
     const box = document.querySelector('.body .grp.b');
     const btn = box!.querySelector('.btn.prac') as HTMLButtonElement;
     expect(btn).toBeTruthy();
+    // Joe, 2026-12-22: it covered the missed word. It sits under the words in their box, and the header is short.
+    expect(btn.previousElementSibling!.className).toBe('chips');
+    expect(document.querySelector('.hero.mini')).toBeTruthy();
     expect(document.querySelector('.act .btn.prac')).toBeNull();
     fireEvent.click(btn);
     expect(ctl.scr).toBe('les');

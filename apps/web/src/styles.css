@@ -141,7 +141,7 @@ button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .pat span{width:46px;height:46px;border-radius:12px;border:3px dashed var(--mut)}
 .pat b{background:var(--coral);color:#fff;padding:0 12px;border-radius:10px}
 .hero{background:var(--sky);position:relative;padding:22px 20px 0;text-align:center;overflow:hidden;flex:none;display:flex;flex-direction:column}
-.hero .sun{position:absolute;width:132px;top:-26px;right:-26px}
+.hero .sun{position:absolute;width:clamp(52px,20vw,84px);top:14px;right:10px}
 .hero h2{font:600 54px/1 Fredoka,sans-serif;margin:30px 0 0;color:var(--hd);display:flex;justify-content:center;align-items:flex-start;gap:12px}
 .hero .w i{color:var(--hd);opacity:.75}
 .hero p{margin:10px 0 0;color:var(--hd);font-size:22px}
@@ -413,17 +413,21 @@ aside,aside.open{display:none}aside.open .x{display:grid;position:sticky;top:0;m
 /* The card is light in both themes. */
 .card .gl .gw b{color:#2a1636}.card .gl .gw i{color:#6f5f84}.card .gl .gw.pt b{color:#fff}
 .gl .gw b{font-size:min(23px,7cqw)}.gl .gw i{font-size:min(12px,4.4cqw)}.gl .gw.pt b{padding:0 8px}
-/* End screens with wrong words: small right words, and a practise button that stays in view while its box scrolls. */
+/* End screens with wrong words: small right words, and the practise button under the missed ones in their box, never over a word. */
 .grp.sm{padding:8px 12px;display:flex;gap:10px;align-items:flex-start}.grp.sm h4{flex:none;margin:4px 0 0;font-size:18px;gap:4px}
 .grp.sm .chips{display:flex;flex-wrap:wrap;gap:6px}.grp.sm .chip{flex-direction:row;gap:4px;padding:2px 10px 2px 4px;border-radius:12px;font-size:16px}
 .grp.sm .chip>.pic{width:28px;height:28px;padding:2px;border-radius:8px}.grp.sm .chip .w i{display:none}
-.grp.b .grpb{position:sticky;bottom:4px;z-index:1}
+.grp.b .chips{grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:8px}.grp.b .chip.st{grid-column:1/-1}.grp.b .chip{flex-direction:row;gap:8px;padding:6px 14px 6px 6px;font-size:20px}.grp.b .chip>.pic{width:44px;height:44px}.grp.b .chip.st{padding:8px 14px}
 /* A failed test's score is one short row, so the words to practise are on screen. */
-.hero.fail{padding:14px 20px 12px;display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:16px}
-.hero.fail .res{margin:0;gap:8px;grid-row:1/3}.hero.fail .res .bdg .ic{width:52px;height:52px;padding:4px;display:block}.hero.fail .res .lk{width:52px;height:52px}
-.hero.fail .sbar{width:100%;margin:0;order:2}.hero.fail .score{font-size:30px;margin:0;line-height:1.2}
+.hero.mini{padding:14px 20px 12px;display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:16px}
+.hero.mini .res{margin:0;gap:8px;grid-row:1/3}.hero.mini .res .bdg .ic{width:52px;height:52px;padding:4px;display:block}.hero.mini .res .lk{width:52px;height:52px}
+.hero.mini .sbar{width:100%;margin:0;order:2}.hero.mini .score{font-size:30px;margin:0;line-height:1.2}
+.hero.mini:has(>.land){display:flex;flex-direction:row;flex-wrap:wrap;justify-content:center;gap:8px 16px}.hero.mini .land{order:-1;margin:0;display:block;container-type:normal}.hero.mini .land::after{display:none}.hero.mini .land .it{width:64px!important;margin:0}
+.hero.mini h2{margin:0;font-size:34px}.hero.mini .strs.big{margin:0;font-size:32px}.hero.mini .need{margin:0}
+@media (max-width:360px){.hero.mini:has(>.land){gap:8px 10px}.hero.mini h2{font-size:28px}.hero.mini .strs.big{font-size:26px;padding:2px 10px 5px}}
 /* Short screens: a leaner answer panel, so the choices stay in view above it. */
 @media (max-height:640px){
+.body:has(>.grp.b){padding-top:8px;padding-bottom:8px}.grp.sm{padding:6px 10px;margin-bottom:0}.grp.b{padding:8px;margin-bottom:0}.grp.b h4{margin:0 0 6px}.grp.b .grpb{margin-top:8px}.grp.b .chip>.pic{width:34px;height:34px}.grp.b .chip{padding:3px 10px 3px 4px;font-size:18px}.hero.mini{padding-top:8px;padding-bottom:8px}.hero.mini .land .it{width:48px!important}.body:has(>.grp.b){gap:8px}
 .sheet{gap:6px;padding-top:12px;position:relative}.sheet h3{min-height:42px}.cmp{margin:0}.pinr{margin:0 0 4px}
 .sheet:not(.tsheet) .pinr:not(:has(>:nth-child(3))){position:absolute;top:10px;right:16px;margin:0}
 .cmp:not(.t) .cm{display:flex;align-items:center;justify-content:center;gap:4px;padding:6px 4px}.cmp:not(.t) .cm>.pic,.cmp:not(.t) .cm>.vg{width:44px;height:auto;margin:0}.cmp:not(.t) .cm .w i{font-size:11px;white-space:nowrap}.cmp:not(.t) .cm .ic{width:18px;height:18px}
@@ -438,7 +442,7 @@ aside,aside.open{display:none}aside.open .x{display:grid;position:sticky;top:0;m
 /* Fixes from the user experience test, second batch (2026-12-22). */
 /* Stars and scores on the sky header sit on their own plate. */
 .hero .strs.big{align-self:center;background:#2a1636;color:#fff;border-radius:20px;padding:2px 16px 6px;margin-top:10px}.hero .need .strs,.hero .need.strs{background:#2a1636;color:#fff;border-radius:14px;padding:4px 12px;opacity:1;align-self:center}
-.hero .score{align-self:center;background:#fff;color:#2a1636;border-radius:16px;padding:0 16px;margin:10px 0}.hero .score.g{color:#17804a}.hero .score.rd{color:#c2263f}.hero.fail .score{justify-self:center;margin-bottom:6px}
+.hero .score{align-self:center;background:#fff;color:#2a1636;border-radius:16px;padding:0 16px;margin:10px 0}.hero .score.g{color:#17804a}.hero .score.rd{color:#c2263f}.hero.mini .score{justify-self:center;margin-bottom:6px}
 /* The right answer lines up with the wrong one under it. */
 .cmp.t .cm .w{align-items:flex-start}
 /* The pinned unit card keeps one height, so it never slides over the current circle. */
@@ -453,6 +457,8 @@ aside,aside.open{display:none}aside.open .x{display:grid;position:sticky;top:0;m
 .urow.nx{border-color:#1f78d6;color:light-dark(#1f78d6,#5bb8ff)}
 /* A phone on its side: the whole width, the question beside its picture, the answer panel beside the question. */
 @media (max-height:500px) and (orientation:landscape) and (max-width:999px){
+/* Right words on the left, missed ones on the right, so both are on screen. */
+.body.cen:has(>.grp.sm){display:grid;grid-template-columns:1fr 1fr;align-items:start;align-content:start;gap:12px}.body.cen:has(>.grp.sm)>.grp{margin:0}
 .stage{padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}#app{width:100%;height:100%;border-radius:0;box-shadow:none}
 .bar{padding:8px 16px 4px}.ib{height:38px}.act:not(.tf){flex-direction:row;padding-top:8px;padding-bottom:max(8px,env(safe-area-inset-bottom))}.act .btn{min-height:44px}.act:not(.tf) .row{flex:1}.mixrow{position:static}.pcol>.ubar{top:0}
 #app[data-scr=les] .body{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);grid-auto-rows:min-content;gap:8px 20px;align-items:center;align-content:safe center;padding:4px 20px 8px}#app[data-scr=les] .body>.tag{justify-self:center}#app[data-scr=les] .body:has(>.pat){gap:6px 20px}#app[data-scr=les] .body:has(>.pat)>.big{font-size:40px}#app[data-scr=les] .body .card:has(>.gl){padding:4px 14px}#app[data-scr=les] .card .gl .gw .pic,#app[data-scr=les] .card .gl .gw .sp{height:36px}
@@ -464,7 +470,7 @@ aside,aside.open{display:none}aside.open .x{display:grid;position:sticky;top:0;m
 #app[data-scr=les]:not(.kb) .pbr>.vg:not(.two,.three),#app[data-scr=les]:not(.kb) .pbr>.pic{width:min(100%,38vh)}#app[data-scr=les]:not(.kb) .body>.card .scene{--su:min(1cqw,calc(46vh/var(--mw)))}
 /* With the keyboard up there's room for little more than the box: top-aligned, the picture small beside it. */
 #app[data-scr=les].kb .body{align-content:start}#app[data-scr=les].kb .pbr>.vg:not(.two,.three),#app[data-scr=les].kb .pbr>.pic{width:clamp(56px,calc(var(--kbh,100vh) - 90px),38vh)}#app[data-scr=les].kb .pbr>.vg.two{width:clamp(110px,calc((var(--kbh,100vh) - 90px)*2),190px)}#app[data-scr=les].kb .swc .scene{--su:min(1cqw,calc(clamp(48px,calc(var(--kbh,100vh) - 90px),38vh)/var(--mw)))}#app.kb .bar{padding:4px 16px 0}#app.kbbar .act{padding-bottom:0}
-.hero .land,.hero>.sun{display:none}.hero:not(.fail){padding:10px 20px;flex-direction:row;align-items:center;justify-content:center;gap:16px}.hero h2{font-size:32px;margin:0}.hero .strs.big{font-size:30px;margin:0}.hero .need{margin:0}.hero .res{margin:0}.hero .res .bdg .ic,.hero .res .lk{width:48px;height:48px}.hero .sbar{width:160px;margin:0}.hero .score{font-size:28px;margin:0}
+.hero .land,.hero>.sun{display:none}.hero:not(.mini){padding:10px 20px;flex-direction:row;align-items:center;justify-content:center;gap:16px}.hero h2{font-size:32px;margin:0}.hero .strs.big{font-size:30px;margin:0}.hero .need{margin:0}.hero .res{margin:0}.hero .res .bdg .ic,.hero .res .lk{width:48px;height:48px}.hero .sbar{width:160px;margin:0}.hero .score{font-size:28px;margin:0}
 #app[data-scr=les]:has(>.sheet){display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,44%);grid-template-rows:auto minmax(0,1fr)}
 #app[data-scr=les]:has(>.sheet)>.sheet{grid-column:2;grid-row:1/3;overflow-y:auto;justify-content:center;padding-bottom:max(12px,env(safe-area-inset-bottom))}#app .sheet .btn:not(.pin){flex:none}
 #app[data-scr=les] .body.fb{display:flex;justify-content:safe center;align-items:stretch}#app[data-scr=les] .body.fb>.card{align-self:center}#app[data-scr=les] .body.fb>.card{width:80%}
