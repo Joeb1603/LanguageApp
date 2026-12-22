@@ -11,7 +11,7 @@ It runs in the browser, works offline, and can be added to your Home Screen. Pro
 | `packages/core` | Course content and all learning logic, no UI: lessons, word strength (each word has its own memory rate), stars, checkpoints, review modes, and the progress event log. Fully tested. |
 | `apps/web` | The React app (Vite, TypeScript, PWA). |
 | `docs/DEPLOY.md` | Cloudflare Pages setup. |
-| `ROADMAP.md` | What's planned next: recorded audio, listening questions, accounts and sync, app store apps. |
+| `ROADMAP.md` | What's planned next: listening questions, accounts and sync, app store apps. |
 
 ## Progress storage
 
@@ -32,7 +32,7 @@ npm run preview    # serve the build (service worker included)
 
 ## How the course works
 
-- **Placement:** "sona" runs unit checkpoints in order until one is failed; passed units are unlocked. "sona ala" starts the intro.
+- **Placement:** answering Yes at the end of the tour runs unit checkpoints in order until one is failed; passed units are unlocked. No starts the first lesson.
 - **Lessons:** show each new word, then pick its picture, then type it. Grammar (li, e) is taught by pattern and example sentences, never explained.
 - **Missed questions** come back two questions later. Typing questions repeat until right.
 - **Stars:** three for no first-try misses, two for one or two, one for more. The best is kept.

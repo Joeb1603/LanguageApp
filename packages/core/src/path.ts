@@ -159,7 +159,8 @@ function introWord(p: Progress, w: string): boolean {
   return false;
 }
 
-function taughtWord(p: Progress, w: string): boolean {
+/** Whether a word was taught in a lesson the learner actually did. */
+export function taughtWord(p: Progress, w: string): boolean {
   for (const id of p.taught) {
     const l = LESSONS.get(id);
     if (l && !l.mix && !l.prac && lessonWords(l).includes(w)) return true;

@@ -23,12 +23,18 @@ export interface WordStat {
 
 const stab0 = (o: WordStat): number => 1 + 2 * (o.r + o.w ? o.r / (o.r + o.w) : 0);
 
+/**
+ * Days since the last answer. Never negative: a clock set ahead and then corrected made the memory rate go
+ * negative, and the word counted as mastered for good (review, 2026-12-22).
+ */
+const days = (o: WordStat, now: number): number => (o.t ? Math.max(0, now - o.t) / DAY : 0);
+
 /** Returns the stats after one answer at time `now`. Does not modify `prev`. */
 export function recordAnswer(prev: WordStat | undefined, ok: boolean, typed: boolean, now: number): WordStat {
   const o: WordStat = prev ? { ...prev, h: prev.h ? [...prev.h] : undefined } : { r: 0, w: 0, ty: 0 };
   if (ok) o.r++;
   else o.w++;
-  const d = o.t ? (now - o.t) / DAY : 0;
+  const d = days(o, now);
   const e = o.r / (o.r + o.w);
   const st = o.s || stab0(o);
   o.s = ok ? Math.min(365, st * (1 + 1.5 * e * Math.min(1, d / st + 0.1))) : Math.max(0.3, st * 0.5);
@@ -42,7 +48,7 @@ export function recordAnswer(prev: WordStat | undefined, ok: boolean, typed: boo
 /** How much of the word is still remembered, 1 just after answering, falling over time. */
 export function fade(o: WordStat | undefined, now: number): number {
   if (!o || !o.t) return 1;
-  const d = (now - o.t) / DAY;
+  const d = days(o, now);
   return 1 / (1 + d / (9 * (o.s || stab0(o))));
 }
 

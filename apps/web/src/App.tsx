@@ -7,7 +7,7 @@ import { AppContext } from './ui/context';
 import { HintPop, type Hint } from './ui/HintPop';
 import { Lesson } from './ui/Lesson';
 import { PathScreen } from './ui/Path';
-import { Ask, Done, Home, Overview, PlaceResults, Stats } from './ui/Screens';
+import { Done, Overview, PlaceResults, Stats } from './ui/Screens';
 import { Settings } from './ui/Settings';
 import { Tour } from './ui/Tour';
 
@@ -17,10 +17,6 @@ const IOS = typeof navigator !== 'undefined' && (/iPhone|iPad|iPod/.test(navigat
 
 function Screen({ ctl }: { ctl: Controller }) {
   switch (ctl.scr) {
-    case 'home':
-      return <Home />;
-    case 'ask':
-      return <Ask />;
     case 'res':
       return <PlaceResults />;
     case 'path':
@@ -40,8 +36,6 @@ function Screen({ ctl }: { ctl: Controller }) {
 
 /** What to read aloud when a screen or step first appears. */
 function autoSayText(ctl: Controller): { key: unknown; t: string } | null {
-  if (ctl.scr === 'home') return { key: 'home', t: 'toki' };
-  if (ctl.scr === 'ask') return { key: 'ask', t: 'sina sona ala sona e toki pona' };
   // A checked typing answer reads the right word out, whether you got it or not.
   const fb = ctl.scr === 'les' ? ctl.run?.fb : null;
   const cur = ctl.run?.step;

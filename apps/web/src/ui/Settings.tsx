@@ -105,7 +105,7 @@ export function Settings({ open }: { open: boolean }) {
         </li>
         <li>
           <b>Moving from Safari to the Home Screen app on iPhone?</b> Your progress stays in Safari unless you move it. Tap <b>Export</b> in
-          Safari, then open the Home Screen app and tap <b>Import</b> in Settings. Import replaces any progress already in the Home Screen app.
+          Safari, then open the Home Screen app and tap <b>Import</b> in Settings. (A new app opens on the tour: skip it, answer No, then close the lesson to reach the <b>i</b> button.) Import replaces any progress already in the Home Screen app.
         </li>
         <li>
           <b>Tap any underlined word</b> for a picture hint and its sound. On buttons, press and hold.

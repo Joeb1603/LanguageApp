@@ -364,7 +364,7 @@ describe('app screens render', () => {
       const ctl = await setup();
       const pop = { k: 'open', s: 'start' };
       // The hint for open in "o open" (start): the start set, not door or first.
-      ract(() => ctl.act({ type: 'home' }));
+      ract(() => ctl.act({ type: 'path' }));
       const el = document.createElement('span');
       el.dataset.h = pop.k;
       el.dataset.s = pop.s;
@@ -390,7 +390,7 @@ describe('app screens render', () => {
     // Joe's picture review, 2026-12-21: hint-only words got alternatives (kama's door).
     it('a hint-only word starts on its hint picture and browses its alternatives', async () => {
       const ctl = await setup();
-      ract(() => ctl.act({ type: 'home' }));
+      ract(() => ctl.act({ type: 'path' }));
       const el = document.createElement('span');
       el.dataset.h = 'kama';
       el.textContent = 'kama';
@@ -409,7 +409,7 @@ describe('app screens render', () => {
   it('new learners get the hands-on tour: Next waits for each task, and finishing goes home', async () => {
     const store = await ProgressStore.open(new MemoryStorage());
     let seen = 0;
-    const ctl = new Controller(store, seeded(3), Date.now, { showTour: true, onTourDone: () => seen++ });
+    const ctl = new Controller(store, seeded(3), Date.now, { onTourDone: () => seen++ });
     render(<App ctl={ctl} />);
     expect(ctl.scr).toBe('tour');
     const next = () => screen.getByRole('button', { name: /Next|Try it first|Start learning|Continue in the browser/ });
@@ -444,10 +444,8 @@ describe('app screens render', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Yes/ }));
     expect(ctl.scr).toBe('les');
     expect(seen).toBe(1);
-    ract(() => ctl.act({ type: 'home' }));
-    // The first screen keeps its words; later buttons are icon-only for a new learner,
-    // but still named for screen readers.
-    expect(document.querySelector('.act .btn .sr')).toBeNull();
+    ract(() => ctl.act({ type: 'path' }));
+    // Buttons are icon-only for a new learner, but still named for screen readers.
     ract(() => ctl.act({ type: 'les', id: 'nimi-open' }));
     while (ctl.run!.step!.t === 'learn') ract(() => ctl.act({ type: 'go' }));
     const st = ctl.run!.step!;
@@ -1063,15 +1061,14 @@ describe('getting started is all or nothing', () => {
   };
   it('a new learner always opens on the tour from the start, even after seeing it', async () => {
     const store = await ProgressStore.open(new MemoryStorage());
-    const ctl = new Controller(store, seeded(1), Date.now, { showTour: false });
+    const ctl = new Controller(store, seeded(1));
     expect(ctl.scr).toBe('tour');
     expect(ctl.tourAtEnd).toBe(false);
   });
   it('leaving the placement quiz part way keeps nothing', async () => {
     const store = await ProgressStore.open(new MemoryStorage());
     const ctl = new Controller(store, seeded(1));
-    ract(() => ctl.act({ type: 'tourDone', then: 'ask' }));
-    ract(() => ctl.act({ type: 'test' }));
+    ract(() => ctl.act({ type: 'tourDone', then: 'test' }));
     quiz(ctl, 1);
     expect(ctl.scr).toBe('les');
     // Unsaved, but the quiz itself sees its answers (code review).
@@ -1094,8 +1091,7 @@ describe('getting started is all or nothing', () => {
   it('finishing the placement quiz keeps it all', async () => {
     const store = await ProgressStore.open(new MemoryStorage());
     const ctl = new Controller(store, seeded(1));
-    ract(() => ctl.act({ type: 'tourDone', then: 'ask' }));
-    ract(() => ctl.act({ type: 'test' }));
+    ract(() => ctl.act({ type: 'tourDone', then: 'test' }));
     quiz(ctl, 200);
     expect(ctl.scr).toBe('res');
     expect(ctl.p.started).toBe(true);

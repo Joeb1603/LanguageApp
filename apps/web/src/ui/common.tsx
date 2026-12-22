@@ -2,6 +2,7 @@ import { createContext, Fragment, useContext, useEffect, useRef } from 'react';
 import { clean, labelLearned, norm, ph, PH } from '@toki/core';
 import { RawSvg, Svg100 } from '../art/Art';
 import { D, HP, HPAT, I, IC } from '../art/pictures';
+import { SEEN_KEY } from '../seen';
 import { useApp } from './context';
 
 /** Words that have a tap hint (a picture or a pattern). */
@@ -84,8 +85,6 @@ export const Icon = ({ n }: { n: keyof typeof IC | string }) => <RawSvg html={IC
 export const SysIcon = ({ n }: { n: string }) => <RawSvg html={I[n]} />;
 
 /** Icon followed by a label: the icon carries the meaning. */
-const SEEN_KEY = 'toki-pona-labels';
-
 const seenLabels = (): Set<string> => {
   try {
     return new Set(JSON.parse(localStorage.getItem(SEEN_KEY) || '[]') as string[]);
