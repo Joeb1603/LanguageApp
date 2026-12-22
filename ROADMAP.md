@@ -52,6 +52,30 @@ Rework the units into three stages, bringing the most-used words in early:
 2. **Basic conversation words**: mi, sina, toki, jan, li, e, wile, ala.
 3. **Topics.**
 
+### Teaching harder words without English
+
+The words taught so far are mostly easy to picture. The next ones are harder.
+
+Where trouble is likely:
+
+- **Wide meanings.** pona is good, simple, friendly, and to fix or improve. A smiley only teaches "good", and nothing tells a learner there is more to find.
+- **Quiet misunderstandings.** Someone can match every picture and still have the wrong idea (that pona means "happy", say) and never find out. This is the biggest worry.
+- **Words with no obvious picture:** ken (can), wile (want), taso (but). sona (know) is already taught, with a lightbulb, and has the same problem.
+- **Grammar words.** li and e work with side-by-side pictures. pi (regroups words) and la (sets the context, like "if" or "when") are much harder.
+- **Word combinations.** tomo telo is often a bathroom, but it depends on the context, so there isn't one right answer.
+
+Ideas to try:
+
+- **Contrast pairs:** the same scene with one thing changed, such as "mi moku" (someone eating) next to "mi wile moku" (someone imagining food).
+- **Short picture stories,** where the meaning comes from what happens. Best for la, taso and wile.
+- **Trap questions,** where a wrong choice matches the common misunderstanding, so the app catches it.
+- **Meanings spread over time:** teach one meaning, then bring in the next in a later lesson.
+- **Known words explain new ones,** once a learner has about 50.
+
+Decided (Joe, 2026-12-22): this stays without English. There will be no hint in the learner's own language, not even a hidden one.
+
+Parked (Joe, 2026-12-22): a separate menu that explains the pictures in English. Not for now; look at it again once there is feedback from real learners. A picture-only version, showing a met word's pictures with an example scene for each meaning, would keep to no English, but Joe hasn't agreed to it.
+
 ## Phase 2: optional accounts and sync
 
 - Accounts stay optional. The app keeps working fully offline with no sign-in.
