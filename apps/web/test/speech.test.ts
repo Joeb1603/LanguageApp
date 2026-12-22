@@ -221,3 +221,44 @@ describe('Now Playing on iPhone', () => {
     expect(a.src).toBe('');
   });
 });
+
+// Joe, 2026-12-22: "a da ding when you get an answer right". It must not talk over the word, must follow the
+// mute button, and must use the words' own audio element (live Web Audio is silent on iPhones, pitfall 69).
+describe('the right-answer da-ding', () => {
+  it('plays before the word, alone when there is no word, and lets go of its clip after', async () => {
+    let last: FakeAudio | null = null;
+    class A extends FakeAudio {
+      constructor() {
+        super();
+        last = this;
+      }
+    }
+    FakeAudio.played = [];
+    vi.stubGlobal('Audio', A);
+    vi.stubGlobal('requestAnimationFrame', (f: () => void) => f());
+    vi.useFakeTimers();
+    const { say } = await import('../src/speech');
+    say('suno', false, true);
+    const a = last as unknown as FakeAudio;
+    expect(FakeAudio.played).toEqual(['bell.mp3']);
+    a.onended!();
+    expect(FakeAudio.played).toEqual(['bell.mp3', 'suno.mp3']);
+    a.onended!();
+    expect(a.src).toBe(''); // out of the iPhone's Now Playing (pitfall 71)
+    await vi.advanceTimersByTimeAsync(0);
+    say('', false, true);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(FakeAudio.played).toEqual(['bell.mp3', 'suno.mp3', 'bell.mp3']);
+    a.onended!();
+    expect(a.src).toBe('');
+  });
+
+  it('is silent when muted', async () => {
+    FakeAudio.played = [];
+    vi.stubGlobal('Audio', FakeAudio);
+    const { say } = await import('../src/speech');
+    say('suno', true, true);
+    say('', true, true);
+    expect(FakeAudio.played).toEqual([]);
+  });
+});

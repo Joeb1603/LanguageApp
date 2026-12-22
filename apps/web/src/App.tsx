@@ -40,11 +40,13 @@ function Screen({ ctl }: { ctl: Controller }) {
 }
 
 /** What to read aloud when a screen or step first appears. */
-function autoSayText(ctl: Controller): { key: unknown; t: string } | null {
+function autoSayText(ctl: Controller): { key: unknown; t: string; bell?: boolean } | null {
   // A checked typing answer reads the right word out, whether you got it or not.
   const fb = ctl.scr === 'les' ? ctl.run?.fb : null;
   const cur = ctl.run?.step;
-  if (fb && cur?.t === 'type') return { key: fb, t: cur.q === '_' ? cur.a : full(cur) };
+  if (fb && cur?.t === 'type') return { key: fb, t: cur.q === '_' ? cur.a : full(cur), bell: fb.ok === true };
+  // Other right answers get the da-ding alone (Joe, 2026-12-22). Wrong and helped ones never do.
+  if (fb?.ok === true) return { key: fb, t: '', bell: true };
   const st = ctl.scr === 'les' && ctl.run && !ctl.run.fb ? ctl.run.step : undefined;
   if (!st) return null;
   const t = st.t === 'learn' || st.t === 'pick' ? st.k : st.t === 'rule' ? st.p : st.t === 'see' || st.t === 'pickS' ? st.s : null;
@@ -75,7 +77,7 @@ export function App({ ctl }: { ctl: Controller }) {
   // Read new words and questions aloud.
   useEffect(() => {
     const a = autoSayText(ctl);
-    if (a && a.key !== lastSaid.current) say(a.t, p.mute);
+    if (a && a.key !== lastSaid.current) say(a.t, p.mute, !!a.bell);
     lastSaid.current = a?.key ?? null;
   });
 

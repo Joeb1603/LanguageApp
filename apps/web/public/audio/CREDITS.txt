@@ -2,3 +2,4 @@ Word recordings by kala Asi (2023), from Linku: https://linku.la
 Source: https://github.com/lipu-linku/ijo/tree/main/kalama/kalaasi2023
 Licence: CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/
 Changes: the silence before and after each word is trimmed (scripts/trim-audio.mjs), so words in a sentence follow each other without long gaps.
+bell.mp3 (the right-answer sound) is not from Linku: it was made for this app with scripts/make-bell.mjs.

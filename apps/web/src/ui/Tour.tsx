@@ -180,10 +180,10 @@ function SayLineStep({ done, ok }: { done: Done; ok: boolean }) {
 /** The tour's Next, for demo answer panels whose → should move on like in a lesson. */
 const TourNext = createContext<() => void>(() => undefined);
 
-/** Reads an answer out as a lesson does: from the tap (iPhones need that), and only if the app isn't muted. */
+/** Reads an answer out as a lesson does, after the da-ding if it's right: from the tap (iPhones need that), and only if the app isn't muted. */
 function useSpeak() {
   const { p } = useApp();
-  return (t: string) => say(t, p.mute);
+  return (t: string, right: boolean) => say(t, p.mute, right);
 }
 
 function PickStep({ done, ok }: { done: Done; ok: boolean }) {
@@ -205,7 +205,7 @@ function PickStep({ done, ok }: { done: Done; ok: boolean }) {
           onPick={(k) => {
             setSel(k);
             if (k === 'suno') {
-              speak('suno');
+              speak('suno', true);
               done();
             }
           }}
@@ -296,7 +296,7 @@ function TypeStep({ done, ok }: { done: Done; ok: boolean }) {
     const good = v.trim().toLowerCase() === 'suno';
     setFb(good);
     // Spoken as in a lesson (unless muted), from the tap itself so iPhones allow it (Joe, 2026-12-18: the step promised a sound that never came).
-    speak('suno');
+    speak('suno', good);
     if (good) done();
   };
   return (
@@ -344,7 +344,7 @@ function TypeStep({ done, ok }: { done: Done; ok: boolean }) {
       {fb === true && (
         <>
           <Sheet st={{ t: 'type', k: 'suno' } as unknown as LessonStep} demo={{ f: { ok: true, txt: 'suno', v: 'suno' }, onGo: next }} />
-          <Callout ok>Right! You'll hear the word too.</Callout>
+          <Callout ok>Right! You'll hear a da-ding, then the word.</Callout>
         </>
       )}
     </>
@@ -374,7 +374,7 @@ export function LetterStep({ done, ok }: { done: Done; ok: boolean }) {
     // Typed it without a hint: fine, but the step wants a try of ?.
     setFb(good && !n ? null : good);
     // Lessons read each answer out; so does the tour.
-    if (good || n > 0) speak(A);
+    if (good || n > 0) speak(A, good && !n);
     if (good && n > 0) done();
   };
   let hint: string | null = null;
@@ -492,7 +492,7 @@ function IdkStep({ done, ok }: { done: Done; ok: boolean }) {
                 className="btn gh q wide tq"
                 aria-label="I don't know"
                 onClick={() => {
-                  speak('moku');
+                  speak('moku', false);
                   done();
                 }}
               >
@@ -533,7 +533,7 @@ export function TilesStep({ done, ok }: { done: Done; ok: boolean }) {
     else if (!full) guide = { i: MOKU, tip: 'Put moku back' };
   }
   const check = () => {
-    speak(words.join(' '));
+    speak(words.join(' '), true);
     done();
   };
   return (

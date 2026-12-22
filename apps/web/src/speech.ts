@@ -10,6 +10,9 @@ let voice: SpeechSynthesisVoice | null = null;
 /** Words with a recording in public/audio (a test checks each file exists and every word taught has one). */
 export const RECORDED: ReadonlySet<string> = new Set(['a', 'ala', 'ale', 'e', 'en', 'ijo', 'ike', 'jan', 'kasi', 'kili', 'kule', 'la', 'lape', 'len', 'li', 'lili', 'luka', 'lukin', 'ma', 'mi', 'moku', 'mute', 'nanpa', 'nasin', 'nimi', 'o', 'open', 'pali', 'pana', 'pi', 'pona', 'seme', 'sin', 'sina', 'sitelen', 'sona', 'soweli', 'suli', 'suno', 'tawa', 'telo', 'toki', 'tomo', 'waso']);
 
+/** The right-answer da-ding (public/audio/bell.mp3): played as the first clip, so the word follows it, never under it. */
+const BELL = 'bell';
+
 function pickVoice() {
   try {
     const v = SS!.getVoices();
@@ -40,7 +43,7 @@ let queue: string[] = [];
 let turn = 0;
 
 function tts(t: string) {
-  if (!SS) return;
+  if (!SS || !t) return;
   try {
     const u = new SpeechSynthesisUtterance(t.replace(/_+/g, '').trim());
     if (!voice) pickVoice();
@@ -104,7 +107,7 @@ export function prepareClips(): Promise<void> {
     return Promise.resolve();
   }
   decoding = Promise.all(
-    [...RECORDED].map((w) =>
+    [...RECORDED, BELL].map((w) =>
       fetch(url(w))
         .then((r) => {
           if (!r.ok) throw new Error(`${w}: ${r.status}`);
@@ -116,7 +119,7 @@ export function prepareClips(): Promise<void> {
     ),
   ).then(() => {
     // Words that failed (offline before the app was cached) are tried again on the next sentence.
-    if (decoded.size < RECORDED.size) decoding = null;
+    if (decoded.size < RECORDED.size + 1) decoding = null;
   });
   return decoding;
 }
@@ -242,11 +245,18 @@ function afterPaint(f: () => void) {
   else setTimeout(f, 0);
 }
 
-export function say(t: string, mute: boolean) {
+/**
+ * Reads a text out, after the da-ding if `bell` (a right answer; with no text, the da-ding plays alone). The bell
+ * goes through the same element and joined clip as the words, so the mute button, the iPhone's silent switch and
+ * Now Playing all treat it as they do a word (Joe, 2026-12-22).
+ */
+export function say(t: string, mute: boolean, bell = false) {
   if (mute) return;
   stopSpeaking();
   const mine = ++turn;
-  const ws = hasAudio ? clipsFor(t) : null;
+  const words = hasAudio ? clipsFor(t) : null;
+  // A text only the device's voice can read goes without the bell: that voice has to start from the tap.
+  const ws = bell && hasAudio && (words || !t) ? [BELL, ...(words ?? [])] : words;
   const go = () => {
     if (mine !== turn) return; // something newer was said, or it was stopped
     if (ws) play(t, ws);
