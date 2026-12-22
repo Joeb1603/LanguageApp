@@ -6,7 +6,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { PATH_UNITS, currentLesson, replay, seeded, type ProgressEvent } from '@toki/core';
 import { App } from '../src/App';
 import { Controller } from '../src/controller';
-import { openStore } from '../src/open';
+import { noteSaved, openStore, savedBefore } from '../src/open';
 import { IdbStorage } from '../src/storage/idb';
 import { MemoryStorage } from '../src/storage/memory';
 import { ProgressStore } from '../src/store';
@@ -46,6 +46,19 @@ describe('a dropped database connection', () => {
     expect(s.saveError).toBeNull();
     const again = await ProgressStore.open(await IdbStorage.open(f, 't'));
     expect(again.events.map((e) => e.type === 'answer' && e.word)).toEqual(['telo', 'jan', 'kili']);
+  });
+  // Review, PR 49: with the database deleted (site data cleared), only the newest answer was saved.
+  it('a deleted database is saved again in full, not just the newest answer', async () => {
+    const f = new IDBFactory();
+    const idb = await IdbStorage.open(f, 't');
+    const s = await ProgressStore.open(idb);
+    s.append([ev('telo'), ev('jan')]);
+    await s.flush();
+    await new Promise((r) => (f.deleteDatabase('t').onsuccess = r));
+    s.append([ev('kili')]);
+    await s.flush();
+    expect(s.saveError).toBeNull();
+    expect(await (await IdbStorage.open(f, 't')).load()).toHaveLength(3);
   });
   it('an import survives it too', async () => {
     const f = new IDBFactory();
@@ -107,6 +120,31 @@ describe('saved progress that cannot be read', () => {
     expect(await openStore(never, true, 0)).toBeNull();
     // Nothing to miss on a device that has never been used: in memory, as before.
     expect((await openStore(never, false, 0))!.storage.kind).toBe('memory');
+  });
+  it('knows whether there is saved progress to miss', async () => {
+    // From before this was kept: go by the tour having been seen.
+    expect(savedBefore(true)).toBe(true);
+    expect(savedBefore(false)).toBe(false);
+    // A browser that can't save never has any, tour or not.
+    noteSaved(await ProgressStore.open(new MemoryStorage()));
+    expect(savedBefore(true)).toBe(false);
+    const s = await ProgressStore.open(await IdbStorage.open(new IDBFactory(), 't'));
+    noteSaved(s);
+    expect(savedBefore(true)).toBe(false);
+    s.append([ev('telo')]);
+    await s.flush();
+    noteSaved(s);
+    expect(savedBefore(false)).toBe(true);
+    // Carrying on without it doesn't mean there is none.
+    noteSaved(await ProgressStore.open(new MemoryStorage([], true)));
+    expect(savedBefore(false)).toBe(true);
+  });
+  it('carrying on without it never suggests a backup that would replace it', async () => {
+    const ctl = new Controller(await ProgressStore.open(new MemoryStorage([], true)), seeded(3));
+    render(<App ctl={ctl} />);
+    const t = document.querySelector('.nosave')!.textContent!;
+    expect(t).toContain("couldn't be opened");
+    expect(t).not.toMatch(/backup/i);
   });
   it('says so, with a way to try again and a way on', () => {
     const retry = vi.fn();

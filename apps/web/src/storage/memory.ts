@@ -5,7 +5,11 @@ import type { EventStorage } from './types';
 export class MemoryStorage implements EventStorage {
   readonly kind = 'memory';
   private events: ProgressEvent[];
-  constructor(initial: ProgressEvent[] = []) {
+  /** behind: saved progress exists on the device but couldn't be read, and the learner carried on without it. */
+  constructor(
+    initial: ProgressEvent[] = [],
+    readonly behind = false,
+  ) {
     this.events = structuredClone(initial);
   }
   async load() {

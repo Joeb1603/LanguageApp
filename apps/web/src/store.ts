@@ -1,5 +1,5 @@
 import { applyEvent, isProgressEvent, replay, type Progress, type ProgressEvent } from '@toki/core';
-import type { EventStorage } from './storage/types';
+import { StorageLost, type EventStorage } from './storage/types';
 
 /** Holds the progress log in memory, derives progress from it, and writes new events through. */
 export class ProgressStore {
@@ -72,23 +72,13 @@ export class ProgressStore {
   private save() {
     this.queue = this.queue.then(async () => {
       try {
-        if (this.rewrite) {
-          const gen = this.generation;
-          const all = [...this.events];
-          const before = this.pending.length;
-          await this.storage.replaceAll(all);
-          // If another import happened meanwhile, its own rewrite is still needed.
-          if (this.generation === gen) {
-            this.rewrite = false;
-            // Everything logged so far is in that write.
-            this.pending.splice(0, before);
-          }
-        } else if (this.pending.length) {
-          const gen = this.generation;
-          const batch = this.pending.slice();
-          await this.storage.append(batch);
-          // An import meanwhile reset pending and will rewrite everything anyway.
-          if (this.generation === gen) this.pending.splice(0, batch.length);
+        try {
+          await this.write();
+        } catch (err) {
+          if (!(err instanceof StorageLost)) throw err;
+          // The saved log is gone, but all of it is still in memory: save the whole of it again.
+          this.rewrite = true;
+          await this.write();
         }
         if (!this.pending.length && !this.rewrite) this.setError(null);
       } catch (err) {
@@ -96,6 +86,26 @@ export class ProgressStore {
         console.error('Saving progress failed', err);
       }
     });
+  }
+
+  private async write() {
+    const gen = this.generation;
+    if (this.rewrite) {
+      const all = [...this.events];
+      const before = this.pending.length;
+      await this.storage.replaceAll(all);
+      // If another import happened meanwhile, its own rewrite is still needed.
+      if (this.generation === gen) {
+        this.rewrite = false;
+        // Everything logged so far is in that write.
+        this.pending.splice(0, before);
+      }
+    } else if (this.pending.length) {
+      const batch = this.pending.slice();
+      await this.storage.append(batch);
+      // An import meanwhile reset pending and will rewrite everything anyway.
+      if (this.generation === gen) this.pending.splice(0, batch.length);
+    }
   }
 
   /** Tries to save anything unsaved; resolves once writing has finished. */

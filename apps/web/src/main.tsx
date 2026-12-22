@@ -10,7 +10,7 @@ import '@fontsource/nunito/latin-800.css';
 import './styles.css';
 import { App } from './App';
 import { Controller } from './controller';
-import { openStore } from './open';
+import { noteSaved, openStore, savedBefore } from './open';
 import { IdbStorage } from './storage/idb';
 import { MemoryStorage } from './storage/memory';
 import { ProgressStore } from './store';
@@ -45,10 +45,11 @@ async function main() {
   })();
   const root = createRoot(document.getElementById('root')!);
   const store =
-    (await openStore(() => IdbStorage.open(), seen)) ??
+    (await openStore(() => IdbStorage.open(), savedBefore(seen))) ??
     (await new Promise<ProgressStore>((res) =>
-      root.render(<LoadFailed onRetry={() => location.reload()} onSkip={() => void ProgressStore.open(new MemoryStorage()).then(res)} />),
+      root.render(<LoadFailed onRetry={() => location.reload()} onSkip={() => void ProgressStore.open(new MemoryStorage([], true)).then(res)} />),
     ));
+  noteSaved(store);
   const ctl = new Controller(store, Math.random, Date.now, {
     showTour: !seen,
     onTourDone: () => {
@@ -63,7 +64,7 @@ async function main() {
   addEventListener('pagehide', () => void store.flush());
   // Try anything unsaved again when the app comes back, and move to a new version if one is waiting.
   document.addEventListener('visibilitychange', () => {
-    void store.flush();
+    void store.flush().then(() => noteSaved(store));
     if (document.visibilityState === 'visible') void updater.resumed();
   });
   updater.attach(ctl);

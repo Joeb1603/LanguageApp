@@ -1,5 +1,5 @@
 import type { ProgressEvent } from '@toki/core';
-import type { EventStorage } from './types';
+import { StorageLost, type EventStorage } from './types';
 
 const DB = 'toki-pona';
 const STORE = 'events';
@@ -23,6 +23,8 @@ export class IdbStorage implements EventStorage {
   readonly kind = 'indexeddb';
   /** The open connection, or null once it's gone (reopened on the next use). */
   private db: IDBDatabase | null = null;
+  /** The database has been open in this session, so finding none later means it was deleted. */
+  private had = false;
   private constructor(
     private factory: IDBFactory,
     private name: string,
@@ -37,7 +39,9 @@ export class IdbStorage implements EventStorage {
   private async connect(): Promise<IDBDatabase> {
     if (this.db) return this.db;
     const r = this.factory.open(this.name, VERSION);
+    let made = false;
     r.onupgradeneeded = () => {
+      made = true;
       if (!r.result.objectStoreNames.contains(STORE)) r.result.createObjectStore(STORE, { autoIncrement: true });
     };
     const db = await req(r);
@@ -51,6 +55,10 @@ export class IdbStorage implements EventStorage {
       gone();
     };
     this.db = db;
+    const lost = made && this.had;
+    this.had = true;
+    // Saving only the newest events into an empty database would look fine and lose the rest (review, PR 49).
+    if (lost) throw new StorageLost('the saved log was deleted');
     return db;
   }
 
@@ -61,7 +69,8 @@ export class IdbStorage implements EventStorage {
   private async run<T>(f: (db: IDBDatabase) => Promise<T>): Promise<T> {
     try {
       return await f(await this.connect());
-    } catch {
+    } catch (e) {
+      if (e instanceof StorageLost) throw e;
       this.close();
       return f(await this.connect());
     }
