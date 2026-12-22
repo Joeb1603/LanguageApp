@@ -1498,3 +1498,99 @@ describe('typing questions', () => {
     expect(document.activeElement?.id).toBe('ans');
   });
 });
+
+// User experience test, 2026-12-22, second batch (Joe: fix everything you found).
+describe('second batch of experience test fixes', () => {
+  const open = async (n: number) => {
+    const ctl = new Controller(await ProgressStore.open(new MemoryStorage()), seeded(n));
+    render(<App ctl={ctl} />);
+    return ctl;
+  };
+  const right = (ctl: Controller) => {
+    const st = ctl.run!.step!;
+    if (st.t === 'pick') ract(() => ctl.act({ type: 'answer', kind: 'opt', value: st.k }));
+    else if (st.t === 'pickS') ract(() => ctl.act({ type: 'answer', kind: 'opt', value: st.s }));
+    else if (st.t === 'type') ract(() => ctl.act({ type: 'answer', kind: 'chk', value: st.a }));
+    else if (st.t === 'build') {
+      for (const w of st.s.split(' ')) ract(() => ctl.act({ type: 'tile', i: st.tiles.findIndex((t, j) => t === w && !ctl.run!.arr.includes(j)) }));
+      ract(() => ctl.act({ type: 'answer', kind: 'chk' }));
+    }
+  };
+
+  it('tour instructions are never in the red that means wrong', () => {
+    for (const s of STEPS) {
+      if (!s.task || s.h === 'The path') continue;
+      const ctl = new Controller({ progress: emptyProgress(), events: [] } as unknown as ProgressStore, seeded(1));
+      const { container, unmount } = render(<AppContext.Provider value={ctl}>{s.task(() => undefined, false)}</AppContext.Provider>);
+      expect(container.querySelector('.tcall.no'), s.h).toBeNull();
+      unmount();
+    }
+  });
+
+  it('a lesson left with ✕ picks up where it was, and another lesson starts afresh', async () => {
+    const ctl = await open(1);
+    ract(() => ctl.act({ type: 'new' }));
+    for (let k = 0; k < 4; k++) {
+      right(ctl);
+      ract(() => ctl.act({ type: 'go' }));
+    }
+    const { i } = ctl.run!;
+    expect(i).toBe(4);
+    ract(() => ctl.act({ type: 'path' }));
+    ract(() => ctl.act({ type: 'les', id: 'nimi-open' }));
+    expect(ctl.run!.i).toBe(i);
+    ract(() => ctl.act({ type: 'path' }));
+    ract(() => ctl.act({ type: 'les', id: 'moku' }));
+    expect(ctl.run!.i).toBe(0);
+    ract(() => ctl.act({ type: 'path' }));
+    ract(() => ctl.act({ type: 'les', id: 'nimi-open' }));
+    expect(ctl.run!.i).toBe(0);
+  });
+
+  it('a missed sentence in the e lesson lists the sentence, not every word in it', async () => {
+    const ctl = await open(1);
+    ract(() => ctl.act({ type: 'les', id: 'e' }));
+    let missed = '';
+    let g = 0;
+    while (ctl.scr === 'les' && g++ < 80) {
+      const st = ctl.run!.step!;
+      if (!missed && st.t === 'pickS') {
+        missed = st.s;
+        ract(() => ctl.act({ type: 'answer', kind: 'opt', value: st.o.find((x) => x !== st.s)! }));
+      } else right(ctl);
+      ract(() => ctl.act({ type: 'go' }));
+    }
+    const red = [...document.querySelectorAll('.grp.b .chip')];
+    expect(red.length).toBe(1);
+    expect(red[0].textContent).toContain(missed);
+    expect(document.querySelector('.grp.b .prac')).toBeTruthy();
+  });
+
+  it('the sound line fills its gap once a sentence is answered', async () => {
+    const ctl = await open(1);
+    ract(() => ctl.act({ type: 'les', id: 'li' }));
+    let g = 0;
+    while (!(ctl.run!.step!.t === 'type' && (ctl.run!.step as { q: string }).q !== '_') && g++ < 40) {
+      right(ctl);
+      ract(() => ctl.act({ type: 'go' }));
+    }
+    expect(document.querySelector('.sph')!.textContent).toContain('_');
+    right(ctl);
+    expect(document.querySelector('.sph')!.textContent).not.toContain('_');
+  });
+
+  it('placement counts its own tests, and the results leave no unit number out', async () => {
+    const ctl = await open(1);
+    ract(() => ctl.act({ type: 'tourDone', then: 'test' }));
+    expect(document.querySelector('.plu')!.textContent).toContain('1 / 5');
+    let g = 0;
+    while (ctl.scr === 'les' && g++ < 200) {
+      if (ctl.run!.place === STARTER_UNIT) right(ctl);
+      else ract(() => ctl.act({ type: 'answer', kind: 'idk' }));
+      ract(() => ctl.act({ type: 'go' }));
+    }
+    expect(ctl.scr).toBe('res');
+    expect([...document.querySelectorAll('.urow .un')].map((e) => e.textContent)).toEqual(['1', '2', '3']);
+    expect([...document.querySelectorAll('.urow')].map((e) => e.className)).toEqual(['urow g', 'urow nx', 'urow rd']);
+  });
+});

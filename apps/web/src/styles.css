@@ -8,7 +8,7 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 /* Quick taps are taps, not a double-tap zoom: on iPhones a quick second tap could be dropped, so a tap seemed to do nothing (Joe, 2026-12-20). */
 button{touch-action:manipulation}
 /* Blue, never coral (coral means wrong: Joe saw the green panel's → ringed in red after Enter). Phones get none: the ring is for keyboard users on a computer. */
-@media (hover:hover){button:focus-visible,input:focus-visible{outline:3px solid var(--sky);outline-offset:2px}}
+@media (hover:hover){button:focus-visible,input:focus-visible{outline:3px solid light-dark(#1f78d6,#5bb8ff);outline-offset:2px}}
 @media (hover:none){button:focus{outline:none}}
 .stage{height:100%;display:flex;align-items:center;justify-content:center;gap:48px;padding:24px}
 #app{width:400px;height:min(860px,100%);background:var(--bg);border-radius:36px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 30px 60px -20px rgba(20,10,40,.45);position:relative}
@@ -31,13 +31,13 @@ aside .x{display:none}
 .row{display:flex;gap:10px}
 .btn{flex:1;min-height:54px;border:0;border-radius:16px;background:var(--sun);color:var(--plum);font:600 20px Fredoka,sans-serif;box-shadow:0 4px 0 var(--sund)}
 /* Dimmed with real colours, not opacity, so what's on it stays readable (QA, 2026-12-18: 1.1:1). */
-.btn:disabled{background:#efe9f4;color:#6b5a7d;box-shadow:none;transform:none;cursor:default}.btn:disabled .nbdg{display:none}
+.btn:disabled{background:light-dark(#efe9f4,#33234a);color:light-dark(#6b5a7d,#bcaccb);box-shadow:none;transform:none;cursor:default}.btn:disabled .nbdg{display:none}
 .btn:not(:disabled):active{transform:translateY(3px);box-shadow:0 1px 0 var(--sund)}
 .btn.gh{background:var(--soft);color:var(--ink);box-shadow:0 4px 0 var(--line)}
 .btn.q{flex:0 0 58px;font-size:26px}
 .in{width:100%;font:600 20px Fredoka,sans-serif;padding:12px 16px;border:2px solid var(--line);border-radius:16px;background:var(--soft);color:var(--ink)}
 .inw{position:relative;display:block}.inw .ic{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:#5bb8ff;pointer-events:none}.inw .in{padding-left:48px}
-.in:focus{outline:none;border-color:var(--sky)}
+.in:focus{outline:none;border-color:#5bb8ff}
 .sheet{padding:16px 16px max(16px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
 .sheet.ok{background:#22a45d;color:#fff}.sheet.no{background:var(--coral);color:#fff}.sheet.q{background:#4a2d63;color:#fff}
 .sheet h3{margin:0;font:600 26px/1.1 Fredoka,sans-serif}
@@ -58,7 +58,7 @@ aside .x{display:none}
 .btn.no{background:#f1ebf7;color:#2a1636;box-shadow:0 4px 0 #dcd0e8}.btn .th{width:30px;height:30px}
 .ar{display:flex;align-items:center;justify-content:space-between;gap:10px}.sheet .spk{width:40px;height:40px;background:rgba(255,255,255,.25)}.nosay .spk{display:none}
 #app.mu .spk{opacity:.35}
-.uip .btn{cursor:default}.uip .btn,.uip .btn:active{transform:none!important;box-shadow:0 4px 0 var(--sund)!important}.uip .btn.retk,.uip .btn.retk:active{box-shadow:0 4px 0 #1f78d6!important}.uip .btn.mixc.wk,.uip .btn.mixc.wk:active{box-shadow:0 4px 0 #7a4fd6!important}.uip .btn.mixc,.uip .btn.mixc:active{box-shadow:0 4px 0 #1f78d6!important}.uip{gap:10px}.ur{display:flex;align-items:center;gap:10px}.ur>.pic{width:44px;flex:none;background:var(--card);border-radius:10px;padding:4px}.ur>*:last-child{flex:1}.in.fake{display:flex;align-items:center;gap:12px;font-size:18px;padding:8px 14px}.in.fake .ic{color:#5bb8ff}.in.fake .w{align-items:flex-start}.uip{border:2px dashed var(--line);border-radius:20px;padding:12px;display:flex;flex-direction:column}.uip .sheet{border-radius:14px;padding:10px 14px}
+.uip .btn{cursor:default}.uip .btn,.uip .btn:active{transform:none!important;box-shadow:0 4px 0 var(--sund)!important}.uip .btn.retk,.uip .btn.retk:active{box-shadow:0 4px 0 #1f78d6!important}.uip .btn.mixc.wk,.uip .btn.mixc.wk:active{box-shadow:0 4px 0 #5a35ad!important}.uip .btn.mixc,.uip .btn.mixc:active{box-shadow:0 4px 0 #155a9f!important}.uip{gap:10px}.ur{display:flex;align-items:center;gap:10px}.ur>.pic{width:44px;flex:none;background:var(--card);border-radius:10px;padding:4px}.ur>*:last-child{flex:1}.in.fake{display:flex;align-items:center;gap:12px;font-size:18px;padding:8px 14px}.in.fake .ic{color:#5bb8ff}.in.fake .w{align-items:flex-start}.uip{border:2px dashed var(--line);border-radius:20px;padding:12px;display:flex;flex-direction:column}.uip .sheet{border-radius:14px;padding:10px 14px}
 /* Every example row in a preview box lines up the same way: full width, icon then words, left-aligned, so mixed rows (prompt, input, tag, buttons) read as one list. */
 .uip .btn,.uip .btn.retk,.uip .btn.mixc,.uip .prompt,.uip .tag{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:12px;align-self:stretch;min-height:50px;padding:8px 14px;text-align:left}.uip .w{align-items:flex-start}.uip .node .w{align-items:center}
 /* Where a word sits at the left of its row, its pronunciation lines up under it instead of being centred against it. */
@@ -108,7 +108,7 @@ button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .btn.prac{margin-top:12px;width:100%;background:#e5484d;color:#fff;box-shadow:0 4px 0 #b83238}.btn.prac .ic{color:#fff}
 .res{display:flex;align-items:center;justify-content:center;gap:14px;margin:34px auto 6px;position:relative;z-index:1}.res .bdg .ic{width:84px;height:84px;padding:6px;border-radius:50%;color:#fff}.res.g .bdg .ic{background:#22a45d}.res.rd .bdg .ic{background:#e5484d}.res .lk{width:90px;height:90px}.res .lk .pic{width:100%}.sbar{position:relative;z-index:1;width:min(78%,300px);height:14px;margin:8px auto 0;border-radius:8px;background:#ffffff66}.sbar i{display:block;height:100%;border-radius:8px}.sbar i.g{background:#22a45d}.sbar i.rd{background:#e5484d}.sbar b{position:absolute;left:80%;top:-5px;width:3px;height:24px;border-radius:2px;background:#2a1636;box-shadow:0 0 0 2px #fff}.hero .score{position:relative;z-index:1;margin:4px 0 0;text-align:center}.chip.st{font-size:16px;justify-content:center}
 .mg{display:grid;grid-template-columns:1fr 1fr;width:calc(100% + 10px);height:calc(100% + 10px);margin:-5px;padding:9px;gap:1px;align-items:center;justify-items:center;background:#fff;border-radius:50%;box-sizing:border-box}.mg .pic{width:100%;height:100%}.mg.n3 .pic:first-child{grid-column:1/-1;width:50%}.mg.n2{grid-template-columns:1fr 1fr}
-.strs{display:flex;gap:1px;font-size:18px;line-height:1}.strs b{color:#9a8bab;text-shadow:0 1px 0 #0002}.strs b.on{color:#ffc93c}.strs.big{justify-content:center;font-size:44px;gap:6px;position:relative;z-index:1;margin-top:2px}.chip .vg{width:60px;height:60px;align-content:center;background:var(--card);border-radius:12px;padding:3px;margin:0}.chip .vg.two{width:84px}.chip .vg.three{width:86px}.chip .vg>div{padding:2px;border-width:2px}.chip .vg .pic{width:100%;height:auto;background:none;padding:0;border-radius:0}.chip>.pic{height:60px;width:60px}.chip .spk{transform:scale(.8);margin-top:2px}.mixw{display:flex;flex-direction:column;align-items:center;gap:1px;font-size:13px;line-height:1.1}.mixw .w i{font-size:10px}section.unit{scroll-margin-top:120px}.mixrow{position:sticky;top:68px;z-index:4;display:flex;gap:10px;margin:4px 0 14px;background:var(--bg);box-shadow:0 -12px 0 8px var(--bg)}.mixrow .btn.mixc{position:static;margin:0;flex:1;flex-direction:column;gap:2px;padding:10px 6px}.mixrow .w i{font-size:11px;white-space:nowrap}.btn.mixc.wk{background:#a77bff;box-shadow:0 4px 0 #7a4fd6}.mixc .mi .ic.sn{width:30px;height:30px}.btn.mixc{flex:none;margin:4px 0 14px;position:sticky;top:4px;z-index:4;background:#5bb8ff;color:#fff;box-shadow:0 4px 0 #1f78d6,0 -12px 0 8px var(--bg);display:flex;gap:12px;justify-content:center;align-items:center}.mixc .mi{display:flex;gap:4px}.mixc .mi .ic{width:24px;height:24px;color:#fff}.mixc .w i{color:#fff;opacity:.85}.ib.mixb{background:#5bb8ff;color:#fff;box-shadow:0 3px 0 #1f78d6}/* A real bar: 0 / 29 showed a full green one (QA, 2026-12-18). */
+.strs{display:flex;gap:1px;font-size:18px;line-height:1}.strs b{color:#9a8bab;text-shadow:0 1px 0 #0002}.strs b.on{color:#ffc93c}.strs.big{justify-content:center;font-size:44px;gap:6px;position:relative;z-index:1;margin-top:2px}.chip .vg{width:60px;height:60px;align-content:center;background:var(--card);border-radius:12px;padding:3px;margin:0}.chip .vg.two{width:84px}.chip .vg.three{width:86px}.chip .vg>div{padding:2px;border-width:2px}.chip .vg .pic{width:100%;height:auto;background:none;padding:0;border-radius:0}.chip>.pic{height:60px;width:60px}.chip .spk{transform:scale(.8);margin-top:2px}.mixw{display:flex;flex-direction:column;align-items:center;gap:1px;font-size:13px;line-height:1.1}.mixw .w i{font-size:10px}section.unit{scroll-margin-top:120px}.mixrow{position:sticky;top:68px;z-index:4;display:flex;gap:10px;margin:4px 0 14px;background:var(--bg);box-shadow:0 -12px 0 8px var(--bg)}.mixrow .btn.mixc{position:static;margin:0;flex:1;flex-direction:column;gap:2px;padding:10px 6px}.mixrow .w i{font-size:11px;white-space:nowrap}.btn.mixc.wk{background:#7a4fd6;box-shadow:0 4px 0 #5a35ad}.mixc .mi .ic.sn{width:30px;height:30px}.btn.mixc{flex:none;margin:4px 0 14px;position:sticky;top:4px;z-index:4;background:#1f78d6;color:#fff;box-shadow:0 4px 0 #155a9f,0 -12px 0 8px var(--bg);display:flex;gap:12px;justify-content:center;align-items:center}.mixc .mi{display:flex;gap:4px}.mixc .mi .ic{width:24px;height:24px;color:#fff}.mixc .w i{color:#fff;opacity:.85}.ib.mixb{background:#5bb8ff;color:#fff;box-shadow:0 3px 0 #1f78d6}/* A real bar: 0 / 29 showed a full green one (QA, 2026-12-18). */
 .mbar{display:inline-block;width:40px;height:9px;border-radius:5px;background:var(--line);margin-right:4px;overflow:hidden}.mbar b{display:block;height:100%;background:#22a45d;color:#fff;border-radius:5px}
 .tag{align-self:center;background:var(--coral);color:#fff;font:600 15px Fredoka,sans-serif;padding:4px 14px;border-radius:20px}
 /* Rows of equal height (QA, 2026-12-18: uneven tiles). */
@@ -179,7 +179,7 @@ button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .tg{display:flex;align-items:center;gap:8px;min-height:44px;border:0;border-radius:14px;background:var(--soft);padding:6px 12px;font:600 15px Fredoka,sans-serif}
 .tg s{text-decoration:none;width:34px;height:20px;border-radius:10px;background:var(--line);position:relative}
 .tg s::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .2s}
-.tg.on s{background:var(--sky)}.tg.on s::after{left:16px}
+.tg.on s{background:#1f78d6}.tg.on s::after{left:16px}
 .hint{font-size:22px;display:flex;align-items:center;justify-content:center;gap:10px;color:var(--mut);font-weight:700}
 .hint>b{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--soft);color:var(--ink);font:600 22px Fredoka,sans-serif}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -252,7 +252,7 @@ aside,aside.open{display:none}aside.open .x{display:grid;position:sticky;top:0;m
 .tcall::before{content:'';position:absolute;left:50%;transform:translateX(-50%);border:10px solid transparent}
 .tcall.up::before{bottom:100%;border-bottom-color:#ffb703}
 .tcall.down{margin:0 auto 12px}.tcall.down::before{top:100%;border-top-color:#ffb703}
-.tcall.ok{background:#22a45d;color:#fff;box-shadow:0 3px 0 #17733f}.tcall.ok.up::before{border-bottom-color:#22a45d}.tcall.no{background:#d63f48;color:#fff;box-shadow:0 3px 0 #a52a32}.tcall.no.up::before{border-bottom-color:#d63f48}.tcall.no.down::before{border-top-color:#d63f48}
+.tcall.ok{background:#22a45d;color:#fff;box-shadow:0 3px 0 #17733f}.tcall.ok.up::before{border-bottom-color:#22a45d}.tcall.no{background:#d63f48;color:#fff;box-shadow:0 3px 0 #a52a32}.tcall.no.up::before{border-bottom-color:#d63f48}.tcall.no.down::before{border-top-color:#d63f48}.tcall.ok.down::before{border-top-color:#22a45d}
 .tdemo.tight{margin:6px 0;gap:10px}
 .tword b.nd{border-bottom:0}
 .tpics.small{width:90px;height:90px}
@@ -325,8 +325,8 @@ aside,aside.open{display:none}aside.open .x{display:grid;position:sticky;top:0;m
 .tarrow{text-align:center;font-size:26px;margin:2px 0;color:var(--mut)}
 /* Tour icon tiles: one width, so the text lines up, and colours like the real buttons */
 .tico{width:96px;min-width:96px;color:#2a1636}
-.tico.mix{background:#5bb8ff;color:#fff;box-shadow:0 4px 0 #1f78d6}
-.tico.wk{background:#a77bff;color:#fff;box-shadow:0 4px 0 #7a4fd6}
+.tico.mix{background:#1f78d6;color:#fff;box-shadow:0 4px 0 #155a9f}
+.tico.wk{background:#7a4fd6;color:#fff;box-shadow:0 4px 0 #5a35ad}
 .tico.dk{background:var(--soft);color:var(--ink)}
 .tico.yes{background:#3ec46d;color:#fff}
 .tico.no{background:#ff5a5f;color:#fff}
@@ -347,7 +347,7 @@ aside,aside.open{display:none}aside.open .x{display:grid;position:sticky;top:0;m
 .tpopw{display:grid;grid-template-rows:0fr;width:100%;transition:grid-template-rows .45s cubic-bezier(.2,.9,.3,1)}.tpopw>div{overflow:hidden;min-height:0;display:flex;justify-content:center}.tpopw.on{grid-template-rows:1fr}.tpopw .pop.tpop{animation:none;margin:4px 0 14px}.tpopw:not(.on) .pop.tpop{visibility:hidden}
 @media (prefers-reduced-motion:reduce){.tpopw{transition:none}}
 /* Contrast (Joe, 2026-12-18): these light or coloured backgrounds inherited the near-white ink in dark mode. */
-.tag.rv,.go.sk,.go.rv,.tfb.ok,.tcell,.tkey{color:#2a1636}.tkey{background:#e9f3ff;border-color:#b9d3f0}
+.tag.rv,.go.rv,.tfb.ok,.tcell,.tkey{color:#2a1636}.tkey{background:#e9f3ff;border-color:#b9d3f0}
 
 .tico.strs{background:#2a1636}
 /* The tour's pick question: the real one, small enough that its docked answer panel leaves it in view. */
@@ -434,4 +434,38 @@ aside,aside.open{display:none}aside.open .x{display:grid;position:sticky;top:0;m
 @media (max-height:700px){
 #app.kb .bar{padding:6px 16px 4px}#app.kb .bar .ib{height:38px}#app.kb .in{padding-top:8px;padding-bottom:8px}#app.kb .act .btn{min-height:46px}#app.kb .btn .w i,#app.kb .sph{display:none}
 #app.kb .pbr>.vg:not(.two,.three){width:clamp(68px,calc(var(--kbh,100vh) - 236px),160px)}#app.kb .pbr>.pic{width:clamp(68px,calc(var(--kbh,100vh) - 236px),130px)}
+}
+/* Fixes from the user experience test, second batch (2026-12-22). */
+/* Stars and scores on the sky header sit on their own plate. */
+.hero .strs.big{align-self:center;background:#2a1636;color:#fff;border-radius:20px;padding:2px 16px 6px;margin-top:10px}.hero .need .strs,.hero .need.strs{background:#2a1636;color:#fff;border-radius:14px;padding:4px 12px;opacity:1;align-self:center}
+.hero .score{align-self:center;background:#fff;color:#2a1636;border-radius:16px;padding:0 16px;margin:10px 0}.hero .score.g{color:#17804a}.hero .score.rd{color:#c2263f}.hero.fail .score{justify-self:center;margin-bottom:6px}
+/* The right answer lines up with the wrong one under it. */
+.cmp.t .cm .w{align-items:flex-start}
+/* The pinned unit card keeps one height, so it never slides over the current circle. */
+.unm .w b{white-space:nowrap}.unm .w i{white-space:nowrap;font-size:11px}
+@media(max-width:560px){.ubar .uprog{width:36px}.unm{font-size:18px}}
+@media(max-width:350px){.ubar .uprog{display:none}}
+.pendc .btn.mixc{position:static;margin:0;box-shadow:0 4px 0 #155a9f}.pendc .btn.mixc.wk{box-shadow:0 4px 0 #5a35ad}
+@media(max-width:350px){.mixrow .btn.mixc{font-size:16px;padding:10px 4px}.mixrow .w i{font-size:10px;white-space:normal;text-align:center}.mixrow .w b{text-align:center}}
+/* Settings */
+.set{display:flex;flex-direction:column;gap:10px;margin:0 0 22px}.set h3{font:600 22px/1.1 Fredoka,sans-serif;margin:0}.set p{margin:0}.set .sub{font-size:14px;opacity:.85}.set .btn,aside .rst{flex:none;width:100%}.set .row .btn{flex:1;width:auto}.set small{margin:0}
+.set details{border-top:2px solid light-dark(#2a163626,#ffffff2e);padding-top:10px}.set summary{cursor:pointer;font-weight:700;min-height:30px}.set details p{margin-top:6px}
+.urow.nx{border-color:#1f78d6;color:light-dark(#1f78d6,#5bb8ff)}
+/* A phone on its side: the whole width, the question beside its picture, the answer panel beside the question. */
+@media (max-height:500px) and (orientation:landscape) and (max-width:999px){
+.stage{padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}#app{width:100%;height:100%;border-radius:0;box-shadow:none}
+.bar{padding:8px 16px 4px}.ib{height:38px}.act:not(.tf){flex-direction:row;padding-top:8px;padding-bottom:max(8px,env(safe-area-inset-bottom))}.act .btn{min-height:44px}.act:not(.tf) .row{flex:1}.mixrow{position:static}.pcol>.ubar{top:0}
+#app[data-scr=les] .body{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);grid-auto-rows:min-content;gap:8px 20px;align-items:center;align-content:safe center;padding:4px 20px 8px}#app[data-scr=les] .body>.tag{justify-self:center}#app[data-scr=les] .body:has(>.pat){gap:6px 20px}#app[data-scr=les] .body:has(>.pat)>.big{font-size:40px}#app[data-scr=les] .body .card:has(>.gl){padding:4px 14px}#app[data-scr=les] .card .gl .gw .pic,#app[data-scr=les] .card .gl .gw .sp{height:36px}
+#app[data-scr=les] .body>*{grid-column:2}
+#app[data-scr=les] .body>.card,#app[data-scr=les] .body>.prompt,#app[data-scr=les] .body>.tag,#app[data-scr=les] .body:has(>.opts)>.big,#app[data-scr=les] .body:has(>.pat)>*{grid-column:1}
+#app[data-scr=les] .body>.card{width:100%;grid-row:auto/span 6}
+#app[data-scr=les] .body:has(>.pat)>.card{grid-column:2;grid-row:3/span 2}#app[data-scr=les] .body>.pat+.card{grid-row:1/span 2}
+#app[data-scr=les] .body>.opts{grid-column:2;grid-row:1/span 6;max-height:none;min-height:0;height:calc(100vh - 140px)}#app[data-scr=les] .body.fb>.opts{height:auto}
+#app[data-scr=les]:not(.kb) .pbr>.vg:not(.two,.three),#app[data-scr=les]:not(.kb) .pbr>.pic{width:min(100%,38vh)}#app[data-scr=les]:not(.kb) .body>.card .scene{--su:min(1cqw,calc(46vh/var(--mw)))}
+/* With the keyboard up there's room for little more than the box: top-aligned, the picture small beside it. */
+#app[data-scr=les].kb .body{align-content:start}#app[data-scr=les].kb .pbr>.vg:not(.two,.three),#app[data-scr=les].kb .pbr>.pic{width:clamp(56px,calc(var(--kbh,100vh) - 90px),38vh)}#app[data-scr=les].kb .pbr>.vg.two{width:clamp(110px,calc((var(--kbh,100vh) - 90px)*2),190px)}#app[data-scr=les].kb .swc .scene{--su:min(1cqw,calc(clamp(48px,calc(var(--kbh,100vh) - 90px),38vh)/var(--mw)))}#app.kb .bar{padding:4px 16px 0}#app.kbbar .act{padding-bottom:0}
+.hero .land,.hero>.sun{display:none}.hero:not(.fail){padding:10px 20px;flex-direction:row;align-items:center;justify-content:center;gap:16px}.hero h2{font-size:32px;margin:0}.hero .strs.big{font-size:30px;margin:0}.hero .need{margin:0}.hero .res{margin:0}.hero .res .bdg .ic,.hero .res .lk{width:48px;height:48px}.hero .sbar{width:160px;margin:0}.hero .score{font-size:28px;margin:0}
+#app[data-scr=les]:has(>.sheet){display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,44%);grid-template-rows:auto minmax(0,1fr)}
+#app[data-scr=les]:has(>.sheet)>.sheet{grid-column:2;grid-row:1/3;overflow-y:auto;justify-content:center;padding-bottom:max(12px,env(safe-area-inset-bottom))}#app .sheet .btn:not(.pin){flex:none}
+#app[data-scr=les] .body.fb{display:flex;justify-content:safe center;align-items:stretch}#app[data-scr=les] .body.fb>.card{align-self:center}#app[data-scr=les] .body.fb>.card{width:80%}
 }

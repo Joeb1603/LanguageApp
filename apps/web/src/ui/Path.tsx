@@ -1,5 +1,5 @@
 import {
-  DUE_ID, LOCKED_UNIT, PASS_MARK, PATH_UNITS, UNITS, isSimplePath, barPercent, currentLesson, isBakedReview, reviewOpenable, isLocked, knownWords, lesson, mastered, testOf,
+  DUE_ID, LOCKED_UNIT, PASS_MARK, PLACE_PASS, PATH_UNITS, UNITS, isSimplePath, barPercent, currentLesson, isBakedReview, reviewOpenable, isLocked, knownWords, lesson, mastered, testOf,
   weakestFirst,
   type Lesson,
 } from '@toki/core';
@@ -72,7 +72,7 @@ function Node({ id, skip }: { id: string; skip?: boolean }) {
           <Stars n={p.stars[id]} />
         </span>
       )}
-      {L.chk && ts && <span className={`tsc${ts.sc / ts.tot >= PASS_MARK ? ' g' : ' rd'}`}>{`${ts.sc} / ${ts.tot}`}</span>}
+      {L.chk && ts && <span className={`tsc${ts.sc / ts.tot >= (dn ? PLACE_PASS : PASS_MARK) ? ' g' : ' rd'}`}>{`${ts.sc} / ${ts.tot}`}</span>}
       {id === c && (
         <span className="go">
           <Icon n="play" />
@@ -143,7 +143,9 @@ function Side() {
           <Icon n="stats" />
           <Lbl t="sona" />
           <span className="mst">
-            <i className="mbar" />
+            <i className="mbar">
+              <b style={{ width: `${kw.length ? (nm / kw.length) * 100 : 0}%` }} />
+            </i>
             {`${nm} / ${kw.length}`}
           </span>
         </div>

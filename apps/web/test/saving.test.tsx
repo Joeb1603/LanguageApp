@@ -179,6 +179,17 @@ describe('a new version of the app', () => {
     await up.updated();
     await up.resumed();
     expect(reload).not.toHaveBeenCalled();
+    // Left part way with ✕, it's waiting to be picked up: a reload would lose its place (review, 2026-12-22).
+    ctl.act({ type: 'path' });
+    await up.resumed();
+    expect(reload).not.toHaveBeenCalled();
+    ctl.act({ type: 'les', id: 'nimi-open' });
+    while (ctl.scr === 'les') {
+      const st = ctl.run!.step!;
+      if (st.t === 'pick') ctl.act({ type: 'answer', kind: 'opt', value: st.k });
+      else if (st.t === 'type') ctl.act({ type: 'answer', kind: 'chk', value: st.a });
+      ctl.act({ type: 'go' });
+    }
     ctl.act({ type: 'path' });
     expect(reload).not.toHaveBeenCalled();
     await up.resumed();

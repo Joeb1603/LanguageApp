@@ -19,7 +19,7 @@ const Retk = () => (
   </div>
 );
 const Weak = () => (
-  <div className="btn mixc wk" style={{ position: 'static', margin: 0, background: '#a77bff', boxShadow: '0 4px 0 #7a4fd6' }}>
+  <div className="btn mixc wk" style={{ position: 'static', margin: 0 }}>
     <span className="mi">
       <Icon n="sona" />
       <Icon n="tgt" />
@@ -28,7 +28,7 @@ const Weak = () => (
   </div>
 );
 const Mix = () => (
-  <div className="btn mixc" style={{ position: 'static', margin: 0, background: '#5bb8ff', boxShadow: '0 4px 0 #1f78d6' }}>
+  <div className="btn mixc" style={{ position: 'static', margin: 0 }}>
     <span className="mi">
       <Icon n="redo" />
       <Icon n="mix" />

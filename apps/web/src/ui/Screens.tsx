@@ -27,6 +27,13 @@ const Sun = () => (
 export function PlaceResults() {
   const { ctl, act } = useApp();
   const R = ctl.placeRes;
+  // A unit with no test (the one that shows the buttons) counts as passed once a later one is, and is where you
+  // start when the next one isn't: leaving it out made the numbers jump from 1 to 3 (user experience test, 2026-12-22).
+  const at = (j: number, k: number): 'g' | 'rd' | 'nx' | null => {
+    if (j in R) return R[j] ? 'g' : 'rd';
+    if (!UNITS[j].nt || !PATH_UNITS.slice(0, k).some((x) => R[x])) return null;
+    return PATH_UNITS.slice(k + 1).some((x) => R[x]) ? 'g' : 'nx';
+  };
   return (
     <>
       <div className="hero">
@@ -39,13 +46,13 @@ export function PlaceResults() {
       <div className="body">
         {/* Number and picture as on the path; the name only once its words are learned (review, 2026-12-22). */}
         {PATH_UNITS.map((j, k) =>
-          j in R ? (
-            <div key={j} className={`urow ${R[j] ? 'g' : 'rd'}`}>
-              <Icon n={R[j] ? 'yes' : 'no'} />
+          at(j, k) ? (
+            <div key={j} className={`urow ${at(j, k)}`}>
+              <Icon n={{ g: 'yes', rd: 'no', nx: 'play' }[at(j, k)!]} />
               <b className="un">{k + 1}</b>
               <Pic k={lesson(UNITS[j].ls[0]).ic} />
               <Lbl t={UNITS[j].t} />
-              <Pic k={R[j] ? 'unlock' : 'lock'} />
+              <Pic k={at(j, k) === 'rd' ? 'lock' : 'unlock'} />
             </div>
           ) : null,
         )}
@@ -185,7 +192,7 @@ const Chip = ({ w }: { w: string }) =>
  * bottom it was unclear). With any wrong, the right ones are small, and the button stays in view while the box
  * scrolls: after a failed test both were out of sight (user experience test, 2026-12-22).
  */
-function Words({ good, bad, onPrac }: { good: string[]; bad: string[]; onPrac: () => void }) {
+function Words({ good, bad, prac, onPrac }: { good: string[]; bad: string[]; prac: boolean; onPrac: () => void }) {
   const { p } = useApp();
   return (
     <>
@@ -215,7 +222,7 @@ function Words({ good, bad, onPrac }: { good: string[]; bad: string[]; onPrac: (
           </div>
           {/* Always offered, the starter unit included (Joe, 2026-12-18): it used to need the practice words known.
               The target, not ↻: beside "try the test again" two ↻ buttons looked the same (play-through, 2026-12-18). */}
-          {bad.some((w) => PICTURED.has(w)) && (
+          {prac && (
             <button className="btn prac grpb" onClick={onPrac}>
               <Bl i="tgt" t={canReview(p) ? 'o pali sin e nimi' : 'o lukin sin'} />
             </button>
@@ -253,7 +260,7 @@ function TestDone() {
         <div className={`score ${ok ? 'g' : 'rd'}`}>{`${r.sc} / ${r.tot}`}</div>
       </div>
       <div className="body cen">
-        <Words good={gw} bad={mw} onPrac={() => act({ type: 'tprac' })} />
+        <Words good={gw} bad={mw} prac={mw.some((w) => PICTURED.has(w))} onPrac={() => act({ type: 'tprac' })} />
       </div>
       {/* Taking the test again is always offered with the yellow →, passed or not (Joe, 2026-12-21: a pass had no
           way back in). After a pass it's the small one beside →, as replay is on a lesson. After a fail it leads,
@@ -282,8 +289,10 @@ export function Done() {
   const W = r.lesson.w || r.lesson.n || [];
   // Every word asked, the lesson's own first, then older ones mixed in (Joe, 2026-12-18: waso was left out).
   const all = [...W, ...r.seen.filter((w) => !W.includes(w))];
-  const bad = all.filter((w) => r.bad.has(w));
-  const good = all.filter((w) => !r.bad.has(w));
+  // A lesson with no words of its own (e) lists the sentences missed, not every word in them: three slips listed
+  // all seven words as wrong (user experience test, 2026-12-22).
+  const bad = [...all.filter((w) => r.badOwn.has(w)), ...r.badS];
+  const good = all.filter((w) => !r.badOwn.has(w) && (r.right.has(w) || !r.bad.has(w)));
   // A course lesson with too few stars to open the next one: offer it again, and say why.
   const low = !r.lesson.prac && r.stars > 0 && r.stars < UNLOCK_STARS && currentLesson(p) === r.id;
   // The shuffle and weakest-words rounds can go again straight away, with fresh words.
@@ -335,7 +344,7 @@ export function Done() {
           </>
         )}
         {/* Not W: the e lesson has no words of its own, but older ones are asked in it (review, 2026-12-22). */}
-        {r.asked && <Words good={good} bad={bad} onPrac={() => act({ type: 'prac' })} />}
+        {r.asked && <Words good={good} bad={bad} prac={[...r.bad].some((w) => PICTURED.has(w))} onPrac={() => act({ type: 'prac' })} />}
       </div>
       {/* Replay always sits beside the yellow → (Joe, 2026-12-18). It leads when the stars are too few to go on. */}
       <div className="act two">

@@ -88,50 +88,64 @@ export function Settings({ open }: { open: boolean }) {
               : "The app can't use this device's storage, so what you do now is gone when you close it. Export a backup to keep it."}
         </p>
       )}
-      <button className="btn" style={{ marginBottom: 12 }} onClick={() => act({ type: 'tour' })}>
-        Show the tour again
-      </button>
-      <button className="btn" style={{ marginBottom: 12 }} onClick={() => act({ type: 'test' })}>
-        Take the placement test
-      </button>
-      <ol>
-        <li>
-          <b>Your progress</b> is saved on this device only, as a history of your answers. No account is needed.
+      <section className="set">
+        <button className="btn" onClick={() => act({ type: 'tour' })}>
+          Show the tour again
+        </button>
+        <button className="btn" onClick={() => act({ type: 'test' })}>
+          Take the placement test
+        </button>
+      </section>
+      <section className="set">
+        <h3>Your progress</h3>
+        <p>
+          Saved on this device only. No account is needed.
           {info.persisted === false && ' Your browser may clear it if space runs low, so export a backup now and then.'}
           {info.persisted === true && ' Your browser has agreed to keep it.'}
-        </li>
-        <li>
-          <b>Backups.</b> Export saves a backup of your whole history. Import restores a backup instead of merging it with existing progress.
-        </li>
-        <li>
-          <b>Moving from Safari to the Home Screen app on iPhone?</b> Your progress stays in Safari unless you move it. Tap <b>Export</b> in
-          Safari, then open the Home Screen app and tap <b>Import</b> in Settings. (A new app opens on the tour: skip it, answer No, then close the lesson to reach the <b>i</b> button.) Import replaces any progress already in the Home Screen app.
-        </li>
-        <li>
-          <b>Tap any underlined word</b> for a picture hint and its sound. On buttons, press and hold.
-        </li>
-        <li>
-          <b>Pronunciation.</b> The speaker plays recordings of each word by kala Asi, from{' '}
-          <a href="https://linku.la" target="_blank" rel="noreferrer">
-            Linku
-          </a>{' '}
-          (
-          <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">
-            CC BY-SA 4.0
-          </a>
-          ). A word with no recording yet uses your device's Italian voice, which is close to toki pona. Switch the second
-          spelling line with the TOH-kee toggle on the path.
-        </li>
-      </ol>
-      {msg && <small role="status">{msg}</small>}
-      <div className="row" style={{ marginBottom: 10 }}>
-        <button className="btn gh" onClick={exportFile}>
-          Export
-        </button>
-        <button className="btn gh" onClick={() => file.current?.click()}>
-          Import
-        </button>
-      </div>
+        </p>
+        <div className="row">
+          <button className="btn gh" onClick={exportFile}>
+            Export
+          </button>
+          <button className="btn gh" onClick={() => file.current?.click()}>
+            Import
+          </button>
+        </div>
+        {msg && <small role="status">{msg}</small>}
+        <p className="sub">Export saves a backup of your whole history. Import replaces the progress on this device with one.</p>
+        <details>
+          <summary>Moving from Safari to the Home Screen app on iPhone</summary>
+          <p>
+            Your progress stays in Safari unless you move it. Tap <b>Export</b> in Safari, then open the Home Screen app and tap{' '}
+            <b>Import</b> in Settings. (A new app opens on the tour: skip it, answer No, then close the lesson to reach the <b>i</b> button.)
+            Import replaces any progress already in the Home Screen app.
+          </p>
+        </details>
+      </section>
+      <section className="set">
+        <h3>Help</h3>
+        <details>
+          <summary>Hints</summary>
+          <p>
+            <b>Tap any underlined word</b> for a picture hint and its sound. On buttons, press and hold.
+          </p>
+        </details>
+        <details>
+          <summary>Pronunciation and credits</summary>
+          <p>
+            The speaker plays recordings of each word by kala Asi, from{' '}
+            <a href="https://linku.la" target="_blank" rel="noreferrer">
+              Linku
+            </a>{' '}
+            (
+            <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">
+              CC BY-SA 4.0
+            </a>
+            ). A word with no recording yet uses your device's Italian voice, which is close to toki pona. Switch the second spelling line
+            with the TOH-kee toggle on the path.
+          </p>
+        </details>
+      </section>
       <input
         ref={file}
         type="file"
@@ -144,7 +158,7 @@ export function Settings({ open }: { open: boolean }) {
         }}
       />
       <button
-        className="btn gh"
+        className="btn gh rst"
         onClick={() => {
           if (confirm('Reset all progress on this device? Export a backup first if you might want it back.')) act({ type: 'reset' });
         }}

@@ -120,6 +120,7 @@ export class Controller {
       // Progress was replaced (a backup was imported): its words aren't news.
       this.snapshotKnown();
       this.run = null;
+      this.paused = null;
       this.held = null;
       this.placeRes = {};
       this.scr = this.p.started ? 'path' : 'tour';
@@ -141,11 +142,34 @@ export class Controller {
    */
   metAtRun = new Set<string>();
 
+  /**
+   * A path lesson left part way with ✕: opening it again picks up where it was, so a stray tap (or Android's back
+   * button) doesn't lose it (user experience test, 2026-12-22). Kept while the app is open; answers are saved anyway.
+   */
+  private paused: { run: LessonRun; met: Set<string> } | null = null;
+
+  /** A lesson is waiting to be picked up, so an update shouldn't reload the app yet. */
+  get hasPaused(): boolean {
+    return !!this.paused;
+  }
+
+  /** Back to the lesson left part way, if it's this one. */
+  private resume(id: string): boolean {
+    const w = this.paused;
+    this.paused = null;
+    if (!w || w.run.id !== id) return false;
+    this.run = w.run;
+    this.metAtRun = w.met;
+    this.scr = 'les';
+    return true;
+  }
+
   private startLesson(L: Lesson, place = -1) {
     const run = new LessonRun(L, this.p, this.rng, this.now(), place);
     // Nothing to ask (for example a practice run with no pictured words): stay put.
     if (!run.steps.length) return;
     this.runSerial++;
+    this.paused = null;
     this.metAtRun = new Set([...knownWords(this.p), ...Object.keys(this.p.words).filter((w) => (this.p.words[w]?.r ?? 0) > 0)]);
     this.run = run;
     this.scr = 'les';
@@ -186,6 +210,7 @@ export class Controller {
           this.scr = 'tour';
           break;
         }
+        if (this.scr === 'les' && r && !r.finished && r.place < 0 && ORDER.includes(r.id)) this.paused = { run: r, met: this.metAtRun };
         this.scr = a.type;
         break;
       case 'notes':
@@ -219,7 +244,10 @@ export class Controller {
         break;
       case 'les':
         // Words may have faded while the path was open: the review comes first.
-        this.startLesson(lesson(a.id === currentLesson(this.p) && this.needsReview() ? DUE_ID : a.id));
+        {
+          const id = a.id === currentLesson(this.p) && this.needsReview() ? DUE_ID : a.id;
+          if (!this.resume(id)) this.startLesson(lesson(id));
+        }
         break;
       case 'ov':
         this.ov = a.id;
@@ -283,6 +311,7 @@ export class Controller {
       case 'reset':
         this.store.append([{ type: 'reset', t: now, scope: 'all' }]);
         this.run = null;
+        this.paused = null;
         this.placeRes = {};
         this.held = null;
         this.notes = false;

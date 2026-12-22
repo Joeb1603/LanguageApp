@@ -10,7 +10,7 @@ import { ALL_WORDS, PATH_UNITS, UNLOCK_STARS, ph, replay, sceneOf, type Progress
 import { AltCtx, Pic, PicBrowser, Scene, Svg100, Vg } from '../art/Art';
 import { D } from '../art/pictures';
 import { canSpeak, say, stopSpeaking } from '../speech';
-import { Icon, Stars, SysIcon } from './common';
+import { Icon, SysIcon } from './common';
 import { AnswerRow, BuildTiles, PickCard, Sheet, TypeCard } from './Lesson';
 import { HintCard } from './HintPop';
 import { AppContext, useApp } from './context';
@@ -89,7 +89,7 @@ function WordStep({ done, ok }: { done: Done; ok: boolean }) {
             <Word w="suno" />
           </button>
         </Glow>
-        <Callout ok={ok}>{ok ? 'A hint shows a picture of the word. In lessons it closes by itself.' : 'Tap the word'}</Callout>
+        <Callout ok={ok || undefined}>{ok ? 'A hint shows a picture of the word. In lessons it closes by itself.' : 'Tap the word'}</Callout>
       </div>
     </>
   );
@@ -238,14 +238,13 @@ export function SwapStep({ done, ok }: { done: Done; ok: boolean }) {
   return (
     <>
       <p>
-        When a question shows several pictures and you're not sure what one shows, tap the <b>purple button</b> next to the word for
-        different pictures.
+        Not sure what a picture shows? Tap the <b>purple button</b> next to the word for different ones.
       </p>
-      <Callout dir="down" ok={ok}>
-        {ok ? 'Same words, new pictures. Tap it again to see more. With just one picture, you swipe it instead.' : 'Tap the purple button'}
+      <Callout dir="down" ok={ok || undefined}>
+        {ok ? 'Same words, new pictures. When there is just one, you swipe it.' : 'Tap the purple button'}
       </Callout>
       <AltCtx.Provider value={() => v}>
-        <div className={`tpick${ok ? '' : ' tswp'}`}>
+        <div className={`tpick tsm${ok ? '' : ' tswp'}`}>
           <PickCard
             target="waso"
             opts={['waso', 'tomo', 'suno', 'telo']}
@@ -283,7 +282,7 @@ export function BrowseStep({ done, ok }: { done: Done; ok: boolean }) {
           <Word w="waso" dots={false} />
         </span>
       </div>
-      <Callout ok={ok}>{ok ? 'Keep going to see them all. The dots show how many there are.' : 'Swipe the picture sideways, or tap the arrow on its right'}</Callout>
+      <Callout ok={ok || undefined}>{ok ? 'Keep going to see them all. The dots show how many there are.' : 'Swipe the picture sideways, or tap the arrow on its right'}</Callout>
     </>
   );
 }
@@ -451,7 +450,7 @@ export function PinStep({ done, ok }: { done: Done; ok: boolean }) {
       <div className={!ok ? 'tglowpin' : undefined}>
         <Sheet st={{ t: 'pick', k: 'kili' } as LessonStep} demo={{ f: { ok: true, txt: 'kili', v: 'kili' }, pin, onGo: next }} />
       </div>
-      <Callout ok={ok}>
+      <Callout ok={ok || undefined}>
         {ok
           ? on
             ? 'Marked! Marked words always come up in your purple practice rounds until you unmark them.'
@@ -471,8 +470,7 @@ function IdkStep({ done, ok }: { done: Done; ok: boolean }) {
   return (
     <>
       <p>
-        Don't know an answer? Tap <b>?</b>: it helps the app know what to teach you. You haven't met <b>moku</b> yet, so tap the glowing{' '}
-        <b>?</b> under the pictures.
+        Don't know an answer? Tap <b>?</b>, and the app knows what to teach you. You haven't met <b>moku</b> yet, so tap <b>?</b>.
       </p>
       <div className="tpick tsm">
         <PickCard target="moku" opts={['telo', 'moku', 'waso', 'tomo']} fb={ok ? { v: '' } : null} onPick={() => undefined} />
@@ -622,7 +620,7 @@ const SPOTS: Spot[] = [
     at: 'o-tawa',
     tip: `Finished lessons turn gold with a tick. Stars show how well you did: ${UNLOCK_STARS} stars open the next lesson. Redo one any time for more.`,
   },
-  { at: 'review-1', tip: '↻ circles are quick recaps of older words, so you don\'t forget them.' },
+  { at: 'review-1', tip: '↻ circles are quick recaps of older words. One also turns up when words start to fade.' },
   { at: 'learn-1', tip: '🧠🎯 circles practise the words you find hardest, just before the test.' },
   { at: 'test-1', tip: '🏁 is the unit test. Pass it to finish the unit and open the next one. You can try it early to skip ahead.' },
   { at: 'o-luka', tip: 'Grey circles are locked until you get there. Your first unit is just easy picture words.' },
@@ -738,7 +736,7 @@ function HomeScreenStep() {
     iphone: [
       <>
         In Safari, tap the <Key>☰</Key> menu button on the left of the address bar.
-        <span className="tsub"> On older iPhones, skip to the next step: the Share button is at the bottom of the screen.</span>
+        <span className="tsub"> No ☰? Tap <Key>•••</Key> on the right of it. No ••• either? Go to step 2: Share is at the bottom of the screen.</span>
       </>,
       <>
         Tap <Key>⇧ Share</Key>.
@@ -969,44 +967,6 @@ export const STEPS: Step[] = [
   // One step per kind of circle (Joe, 2026-12-18): the first has you tap the next lesson.
   { h: 'The path', task: (d) => <PathWalk i={0} done={d} /> },
   ...SPOTS.slice(1).map((_, j): Step => ({ h: 'The path', body: <PathWalk i={j + 1} /> })),
-  {
-    h: 'Signs on the path',
-    body: (
-      <ul className="tlist">
-        <li>
-          <span className="tico strs">
-            <Stars n={2} />
-          </span>
-          Two stars open the next lesson. Fewer mistakes, more stars.
-        </li>
-        <li>
-          <span className="tico">
-            <Svg100 className="pic" body={D.flag} />
-          </span>
-          A test ends each part. Pass it to move on, or take it early to skip ahead.
-        </li>
-        <li>
-          <span className="tico rv">
-            <Icon n="redo" />
-          </span>
-          A blue recap of words you've met. One sits halfway through each part, and one turns up when words start to fade.
-        </li>
-        <li>
-          <span className="tico">
-            <Icon n="sona" />
-            <Icon n="tgt" />
-          </span>
-          A purple practice of your hardest words, just before each test.
-        </li>
-        <li>
-          <span className="tico">
-            <Svg100 className="pic" body={D.lock} />
-          </span>
-          Grey circles are locked until you get there.
-        </li>
-      </ul>
-    ),
-  },
   {
     h: 'Buttons at the top',
     body: (
