@@ -52,6 +52,14 @@ export const PLACE_PASS = 0.7;
 /** Placement stops after this many misses in a row. */
 export const PLACE_STOP = 3;
 
+/** toki pona words the course doesn't use: typing one is a different word, not a typo (tawa / lawa, suli / suwi). */
+const OTHER_WORDS = new Set(
+  `a akesi alasa ale ali anpa ante anu awen esun insa jaki jelo jo kala ken kepeken kin kipisi kiwen ko kon kulupu kute
+  lanpan lawa leko len lete linja lipu loje lupa mama mani meli meso mije misikeke moli monsi monsuta mun musi namako nasa
+  nena noka oko olin ona pake palisa pan pilin pimeja pini pipi poka poki pu sama seli selo sewi sijelo sike sinpin sona
+  soko sonko suwi taso tan tenpo toki tonsi tu uta utala walo wan waso wawa weka wile`.split(/\s+/),
+);
+
 /** Whether two words differ by one letter: changed, missing, extra, or two neighbours swapped. */
 function oneSlip(a: string, b: string): boolean {
   if (a === b || Math.abs(a.length - b.length) > 1) return false;
@@ -149,7 +157,7 @@ export class LessonRun {
     const st = this.step;
     if (this.place < 0 || !st || st.t !== 'type' || st.a.length < 4) return false;
     const v = norm(typed);
-    return !(v in PH) && oneSlip(v, st.a);
+    return !(v in PH) && !OTHER_WORDS.has(v) && oneSlip(v, st.a);
   }
 
   hintLetter(typed = ''): string | null {

@@ -1,7 +1,7 @@
 import type { Controller } from './controller';
 
 /** What the updater needs from the app, so tests can stand in for it. */
-type App = Pick<Controller, 'scr' | 'notes' | 'runSerial' | 'store'>;
+type App = Pick<Controller, 'scr' | 'notes' | 'hasPaused' | 'runSerial' | 'store'>;
 
 /**
  * Reloads into a new version only when that loses nothing (review, 2026-12-22: the app reloaded itself as soon
@@ -35,7 +35,7 @@ export class Updater {
 
   private idle(): boolean {
     const a = this.app;
-    return !a || (a.scr === 'path' && !a.notes);
+    return !a || (a.scr === 'path' && !a.notes && !a.hasPaused);
   }
 
   private async tryReload() {

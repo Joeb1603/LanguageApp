@@ -126,17 +126,32 @@ export function App({ ctl }: { ctl: Controller }) {
   // Android's back button goes back to the path instead of leaving the app. (Not on iPhones: a history entry there
   // turns a swipe from the screen's edge, as when browsing pictures, into "back".)
   const deep = ctl.notes || (ctl.scr !== 'path' && ctl.scr !== 'tour');
+  // One history entry while there's somewhere to go back to (guard). Closing a screen with its own button takes the
+  // entry away again (undoing: that step back is ours, not the learner's), so back on the path still leaves the app.
   const guard = useRef(false);
+  const undoing = useRef(false);
   useEffect(() => {
     if (!ANDROID) return;
-    if (deep && !guard.current) {
-      history.pushState({ toki: 1 }, '');
-      guard.current = true;
-    }
+    const sync = () => {
+      const d = ctl.notes || (ctl.scr !== 'path' && ctl.scr !== 'tour');
+      if (undoing.current || d === guard.current) return;
+      guard.current = d;
+      if (d) history.pushState({ toki: 1 }, '');
+      else {
+        undoing.current = true;
+        history.back();
+      }
+    };
+    sync();
     const back = () => {
-      guard.current = false;
-      if (ctl.notes) ctl.act({ type: 'notes' });
-      else if (ctl.scr !== 'path' && ctl.scr !== 'tour') ctl.act({ type: 'path' });
+      if (undoing.current) undoing.current = false;
+      else {
+        guard.current = false;
+        if (ctl.notes) ctl.act({ type: 'notes' });
+        else if (ctl.scr !== 'path' && ctl.scr !== 'tour') ctl.act({ type: 'path' });
+      }
+      // Still somewhere to go back to (Settings was open over a lesson): keep an entry for the next press.
+      sync();
     };
     addEventListener('popstate', back);
     return () => removeEventListener('popstate', back);

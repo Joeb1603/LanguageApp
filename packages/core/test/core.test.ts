@@ -1097,4 +1097,10 @@ describe('placement forgives slips', () => {
     expect(quiz(STARTER_UNIT, (st) => swap(st.a)).sc).toBe(quiz(STARTER_UNIT, (st) => st.a).sc);
     expect(quiz(-1, (st) => swap(st.a)).pass).toBe(false);
   });
+  it('another real word is not a typo, even one the course does not teach', () => {
+    const near: Record<string, string> = { waso: 'walo', telo: 'selo', tomo: 'toma' };
+    const r = quiz(STARTER_UNIT, (st) => near[st.a] ?? st.a);
+    for (const w of ['waso', 'telo']) expect(r.mw).toContain(w);
+    expect(r.okw).toContain('tomo');
+  });
 });

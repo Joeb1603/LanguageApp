@@ -148,6 +148,11 @@ export class Controller {
    */
   private paused: { run: LessonRun; met: Set<string> } | null = null;
 
+  /** A lesson is waiting to be picked up, so an update shouldn't reload the app yet. */
+  get hasPaused(): boolean {
+    return !!this.paused;
+  }
+
   /** Back to the lesson left part way, if it's this one. */
   private resume(id: string): boolean {
     const w = this.paused;
