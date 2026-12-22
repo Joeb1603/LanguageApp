@@ -2,7 +2,7 @@
  * A lesson in progress: answers, feedback, re-asking missed questions, and the events
  * to log when it ends. Mutable on purpose; the UI re-renders after each call.
  */
-import { NOUN, UNITS, lesson as getLesson, type Lesson } from './content';
+import { NOUN, PICTURED, UNITS, lesson as getLesson, type Lesson } from './content';
 import { buildSteps, isQuestion, type Step } from './lessons';
 import { wordsUpTo } from './path';
 import type { Progress, ProgressEvent } from './progress';
@@ -125,7 +125,11 @@ export class LessonRun {
     // The placement quiz too (Joe, 2026-12-18: be consistent). A hinted answer counts as not known there,
     // and toward the PLACE_STOP run, so hints can't place anyone too far ahead.
     if (!st || st.t !== 'type' || this.fb) return null;
-    const t = typed.toLowerCase();
+    // Typing the whole sentence is fine too, so count letters from where the blank starts (review, 2026-12-22:
+    // ? part way through a sentence threw the right letters away).
+    let t = typed.toLowerCase().trimStart();
+    const before = st.q === '_' ? 'ni li ' : st.q.slice(0, st.q.indexOf('_'));
+    if (before && t.startsWith(before)) t = t.slice(before.length);
     let ok = 0;
     while (ok < t.length && ok < st.a.length && t[ok] === st.a[ok]) ok++;
     // The next letter, not a space: spaces come free.
@@ -191,7 +195,9 @@ export class LessonRun {
     if (ok !== true && !st.re) this.nmiss++;
     const LW = this.lesson.w || this.lesson.n || [];
     const s = st.t === 'build' || st.t === 'pickS' ? st.s : '';
-    const asked = wk ? [wk] : s.split(' ').filter((x) => LW.includes(x));
+    // A lesson with no words of its own (e) counts every pictured word in its sentences: otherwise its end screen
+    // had nothing to show for a missed sentence (review, 2026-12-22).
+    const asked = wk ? [wk] : s.split(' ').filter((x) => (LW.length ? LW.includes(x) : PICTURED.has(x)));
     asked.forEach((x) => !this.seen.includes(x) && this.seen.push(x));
     if (ok !== true) asked.forEach((x) => this.bad.add(x));
     this.fb = { ok, txt, v };

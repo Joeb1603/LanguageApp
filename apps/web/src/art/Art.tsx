@@ -36,8 +36,6 @@ export const Svg100 = memo(function Svg100({ body, className }: { body: string; 
   return <svg className={className} viewBox="0 0 100 100" aria-hidden="true" dangerouslySetInnerHTML={{ __html: body }} />;
 });
 
-export const hasPic = (k: string) => !!D[k];
-
 /* Alternative pictures: see ALT in alts.ts. */
 
 /** The pictures a word shows at once: its grid (VAR) or just its own. */

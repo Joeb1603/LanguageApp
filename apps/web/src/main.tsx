@@ -51,7 +51,6 @@ async function main() {
     ));
   noteSaved(store);
   const ctl = new Controller(store, Math.random, Date.now, {
-    showTour: !seen,
     onTourDone: () => {
       try {
         localStorage.setItem(TOUR_KEY, '1');

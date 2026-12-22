@@ -5,7 +5,7 @@
 import type { ReactNode } from 'react';
 import { lesson } from '@toki/core';
 import { Pic, Svg100 } from '../art/Art';
-import { D } from '../art/pictures';
+import { D, I } from '../art/pictures';
 import { Bl, Icon, Tp } from './common';
 import { Ricon } from './Path';
 
@@ -133,11 +133,17 @@ export const UIP: Record<string, () => ReactNode> = {
       </span>
     </div>
   ),
+  // The path itself: done, next, still to come (review, 2026-12-22: it showed a page title the path no longer has).
   nasin: () => (
-    <div className="bar" style={{ padding: 0 }}>
-      <h1>
-        <Tp t="nasin" />
-      </h1>
+    <div className="upath">
+      {(['dn', 'cu', 'lk'] as const).map((c, i) => (
+        <div className={`node ${c}`} key={c}>
+          <div className="ring">
+            <Ricon L={lesson(['nimi-open', 'moku', 'ma'][i])} />
+            {c === 'dn' && <span className="ok" dangerouslySetInnerHTML={{ __html: I.ok }} />}
+          </div>
+        </div>
+      ))}
     </div>
   ),
   pana: () => <Prompt i="pen" t="o pana e nimi" />,

@@ -7,6 +7,7 @@ import { Hsvg, Pic } from '../art/Art';
 import { D, I } from '../art/pictures';
 import { useEffect, useRef, useState } from 'react';
 import { Icon, Lbl, Stars, Tp } from './common';
+import { REVEAL_KEY } from '../seen';
 import { useApp } from './context';
 
 /** Path node picture: up to four of the lesson's word pictures, or its icon. */
@@ -140,7 +141,7 @@ function Side() {
       <div className="sbx">
         <div className="sh">
           <Icon n="stats" />
-          <Tp t="sona" />
+          <Lbl t="sona" />
           <span className="mst">
             <i className="mbar" />
             {`${nm} / ${kw.length}`}
@@ -162,7 +163,7 @@ function Side() {
         })}
         <button className="btn stl" onClick={() => act({ type: 'stats' })}>
           <Icon n="stats" />
-          <Tp t="sona" />
+          <Lbl t="sona" />
         </button>
       </div>
     </div>
@@ -236,8 +237,6 @@ function UnitDivider({ k }: { k: number }) {
     </div>
   );
 }
-
-const REVEAL_KEY = 'toki-pona-path-open';
 
 /**
  * The path stays simple (the starter unit only) until the starter unit is passed. Passing it

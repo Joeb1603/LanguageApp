@@ -1,17 +1,18 @@
 import {
   DUE_ID, LessonRun, applyEvent, replay, knownWords, MIX_ID, ORDER, PATH_UNITS, isSimplePath, currentLesson, reviewDue, PICTURED, PRAC_ID, UNITS, WEAK_ID, isQuestion, lesson, testOf, type Lesson, type Progress, type ProgressEvent, type Rng,
 } from '@toki/core';
+import { forgetSeen } from './seen';
 import type { ProgressStore } from './store';
 
-export type Screen = 'home' | 'ask' | 'res' | 'path' | 'les' | 'ov' | 'stats' | 'done' | 'tour';
+export type Screen = 'res' | 'path' | 'les' | 'ov' | 'stats' | 'done' | 'tour';
 
 export type Action =
-  | { type: 'home' | 'ask' | 'path' | 'stats' | 'notes' }
+  | { type: 'path' | 'stats' | 'notes' }
   /** Show the English tour; at 'end' opens it at its last step, the start question. */
   | { type: 'tour'; at?: 'end' }
   /** Finish or skip the tour. On a first run its last step asks, in English, whether you've learned
-   *  any toki pona: then goes on to the toki pona question (ask) or the first lesson (new). */
-  | { type: 'tourDone'; then?: 'ask' | 'new' | 'test' }
+   *  any toki pona: then goes on to the placement quiz (test) or the first lesson (new). */
+  | { type: 'tourDone'; then?: 'new' | 'test' }
   /** "I know some": start the placement checkpoints. */
   | { type: 'test' }
   /** "I'm new": start from the first lesson of the starter unit. */
@@ -52,7 +53,7 @@ export class Controller {
     this.knownAtOpen = new Set(Object.keys(this.p.words).filter((w) => (this.p.words[w]?.r ?? 0) > 0));
   }
   /** Where the tour returns to. */
-  private tourBack: Screen = 'home';
+  private tourBack: Screen = 'path';
   /** Someone who hasn't started yet: the tour ends by asking, in English, where to start. */
   get tourFirstRun(): boolean {
     return !this.p.started;
@@ -92,8 +93,8 @@ export class Controller {
     readonly store: ProgressStore,
     private rng: Rng = Math.random,
     private now: () => number = Date.now,
-    /** showTour: start new learners on the English tour; onTourDone: remember it was seen. */
-    private opts: { showTour?: boolean; onTourDone?: () => void } = {},
+    /** onTourDone: remember the tour was seen. */
+    private opts: { onTourDone?: () => void } = {},
   ) {
     // Getting started is all or nothing (Joe, 2026-12-18): until it's finished, the app opens
     // on the tour from the start, whatever happened last time.
@@ -173,7 +174,6 @@ export class Controller {
     const r = this.run;
     const now = this.now();
     switch (a.type) {
-      case 'home':
       case 'path':
       case 'stats':
         if (!this.store.progress.started) {
@@ -181,14 +181,11 @@ export class Controller {
           this.held = null;
           this.run = null;
           this.placeRes = {};
-          this.tourBack = 'home';
+          this.tourBack = 'path';
           this.tourAtEnd = true;
           this.scr = 'tour';
           break;
         }
-        this.scr = a.type;
-        break;
-      case 'ask':
         this.scr = a.type;
         break;
       case 'notes':
@@ -215,7 +212,6 @@ export class Controller {
         this.placeFrom(0);
         break;
       case 'new':
-        if (this.p.started) this.store.append([{ type: 'reset', t: now, scope: 'progress' }]);
         this.held = null;
         this.store.append([{ type: 'onboarded', t: now }]);
         // The starter unit's first lesson: easy picture words, nothing about the interface yet.
@@ -291,6 +287,9 @@ export class Controller {
         this.held = null;
         this.notes = false;
         this.tourAtEnd = false;
+        this.tourBack = 'path';
+        forgetSeen();
+        this.snapshotKnown();
         this.scr = 'tour';
         break;
     }

@@ -1,0 +1,119 @@
+// @vitest-environment jsdom
+// Code review, 2026-12-22: findings 7 to 12 and the small ones that show on screen.
+import { readFileSync } from 'node:fs';
+import { act as ract, cleanup, render } from '@testing-library/react';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { ORDER, isQuestion, lesson, seeded, type ProgressEvent } from '@toki/core';
+import { App } from '../src/App';
+import { Controller } from '../src/controller';
+import { REVEAL_KEY, SEEN_KEY } from '../src/seen';
+import { MemoryStorage } from '../src/storage/memory';
+import { ProgressStore } from '../src/store';
+
+vi.mock('../src/speech', async (orig) => ({ ...(await orig<typeof import('../src/speech')>()), say: vi.fn(), stopSpeaking: vi.fn() }));
+
+beforeAll(() => {
+  window.matchMedia ||= ((q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} })) as never;
+  Element.prototype.scrollTo ||= function () {};
+});
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
+
+const T = Date.now();
+const upTo = (id: string) => ORDER.slice(0, ORDER.indexOf(id)).map((l): ProgressEvent => ({ type: 'lessonDone', t: T, lesson: l, stars: 3 }));
+const answer = (word: string, ok: boolean): ProgressEvent => ({
+  type: 'answer', t: T, lesson: 'x', step: 'type', word, ok, typed: true, expected: word, given: word,
+});
+async function app(evs: ProgressEvent[]) {
+  const ctl = new Controller(await ProgressStore.open(new MemoryStorage(evs)), seeded(3));
+  render(<App ctl={ctl} />);
+  return ctl;
+}
+
+it("the e lesson's end screen lists the older words it asked, with the practise button", async () => {
+  const ctl = await app([...upTo('e'), answer('telo', false)]);
+  ract(() => ctl.act({ type: 'les', id: 'e' }));
+  for (let g = 0; ctl.scr === 'les' && g < 60; g++)
+    ract(() => {
+      const st = ctl.run!.step!;
+      if (isQuestion(st)) ctl.act(st.t === 'type' && st.re ? { type: 'answer', kind: 'chk', value: st.a } : { type: 'answer', kind: 'idk' });
+      ctl.act({ type: 'go' });
+    });
+  expect(ctl.scr).toBe('done');
+  expect(document.querySelector('.grp.b')!.textContent).toContain('telo');
+  expect(document.querySelector('.grp.b .btn.prac')).toBeTruthy();
+});
+
+it("the e lesson's end screen lists the words of missed sentences too", async () => {
+  const ctl = await app(upTo('e'));
+  ract(() => ctl.act({ type: 'les', id: 'e' }));
+  for (let g = 0; ctl.scr === 'les' && g < 60; g++)
+    ract(() => {
+      if (isQuestion(ctl.run!.step!)) ctl.act({ type: 'answer', kind: 'idk' });
+      ctl.act({ type: 'go' });
+    });
+  expect(document.querySelector('.grp.b')!.textContent).toContain('moku');
+  expect(document.querySelector('.grp.b .btn.prac')).toBeTruthy();
+  expect(document.querySelector('.grp.g')).toBeNull();
+});
+
+describe('names show only once their words are learned', () => {
+  const shown = (el: Element) => [...el.querySelectorAll('.w')].map((x) => x.querySelector('b')!.textContent);
+  it('on a lesson overview', async () => {
+    const ctl = await app([{ type: 'onboarded', t: T }]);
+    ract(() => ctl.act({ type: 'ov', id: 'nimi-open' }));
+    expect(shown(document.querySelector('.bar h1')!)).toEqual([]);
+    cleanup();
+    const c2 = await app([{ type: 'onboarded', t: T }, answer('nimi', true), answer('open', true)]);
+    ract(() => c2.act({ type: 'ov', id: 'nimi-open' }));
+    expect(shown(document.querySelector('.bar h1')!)).toEqual(['nimi open']);
+  });
+  it('on the placement results, which still say which unit by number and picture', async () => {
+    const ctl = await app([]);
+    ract(() => ctl.act({ type: 'test' }));
+    for (let g = 0; ctl.scr === 'les' && g < 20; g++)
+      ract(() => {
+        ctl.act({ type: 'answer', kind: 'idk' });
+        ctl.act({ type: 'go' });
+      });
+    const row = document.querySelector('.urow')!;
+    expect(shown(row)).toEqual([]);
+    expect(row.querySelector('.un')!.textContent).toBe('1');
+    expect(row.querySelectorAll('.pic')).toHaveLength(2);
+  });
+  it('in the side panel', async () => {
+    await app(upTo('o-open'));
+    expect(document.querySelector('.side .stl')).toBeTruthy();
+    expect(shown(document.querySelector('.side .sh')!)).toEqual([]);
+    expect(shown(document.querySelector('.side .stl')!)).toEqual([]);
+  });
+});
+
+it('settings is hidden until opened at every window width', () => {
+  const styles = readFileSync('src/styles.css', 'utf8');
+  // The phone rule stopped at 899px and the computer one starts at 1000px, so it was stuck open in between.
+  expect(styles).toMatch(/@media\(max-width:999px\)\{aside\{display:none\}/);
+  expect(styles).toMatch(/@media\(min-width:1000px\)\{/);
+});
+
+it("nasin's example is the path, not a page title that's gone", async () => {
+  const ctl = await app(upTo('o-luka'));
+  ract(() => ctl.act({ type: 'les', id: lesson('o-luka').id }));
+  while (!(ctl.run!.step!.t === 'learn' && (ctl.run!.step as { k: string }).k === 'nasin')) ract(() => ctl.act({ type: 'go' }));
+  expect(document.querySelector('.uip h1')).toBeNull();
+  expect(document.querySelectorAll('.uip .node')).toHaveLength(3);
+});
+
+it('a full reset makes the path opening and the new labels new again', async () => {
+  localStorage.setItem(SEEN_KEY, '["tawa"]');
+  localStorage.setItem(REVEAL_KEY, '1');
+  const ctl = await app([...upTo('e'), answer('tawa', true)]);
+  expect(ctl.simpleAtOpen).toBe(false);
+  ract(() => ctl.act({ type: 'reset' }));
+  expect(localStorage.getItem(REVEAL_KEY)).toBeNull();
+  expect(JSON.parse(localStorage.getItem(SEEN_KEY) ?? '[]')).not.toContain('tawa');
+  expect(ctl.simpleAtOpen).toBe(true);
+  expect(ctl.knownAtOpen.size).toBe(0);
+});

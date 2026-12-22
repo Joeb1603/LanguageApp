@@ -12,8 +12,8 @@ import {
   lesson,
   mastered,
 } from '@toki/core';
-import { Pic, Ppk, RawSvg, Scene, Svg100, Vg, Hsvg } from '../art/Art';
-import { BRAIN, D, TPB, VAR, WAVE } from '../art/pictures';
+import { Pic, Ppk, Svg100, Vg } from '../art/Art';
+import { D, VAR } from '../art/pictures';
 import { Bl, Icon, Lbl, PinB, Spk, Stars, SysIcon, Tp } from './common';
 import { useApp } from './context';
 
@@ -22,67 +22,6 @@ const Sun = () => (
     <Pic k="suno" />
   </div>
 );
-
-export function Home() {
-  const { act, p } = useApp();
-  return (
-    <>
-      <div className="hero tall">
-        <button className="ib" aria-label="settings" onClick={() => act({ type: 'notes' })}>
-          i
-        </button>
-        <Sun />
-        <div className="wave">
-          <RawSvg html={WAVE} />
-        </div>
-        <h2 style={{ marginTop: 8 }}>
-          <Tp t="toki!" />
-          <Spk t="toki" />
-        </h2>
-        <div className="land">
-          <Scene items={[{ k: 'tomo', s: 1.15 }, { k: 'jan' }, { k: 'soweli', s: 0.75 }, { k: 'kasi', s: 0.7 }, { k: 'waso', s: 0.6 }]} />
-        </div>
-      </div>
-      <div className="act">
-        {/* No English outside the tour: someone who hasn't started answers the start question there. */}
-        <button className="btn" onClick={() => act(p.started ? { type: 'ask' } : { type: 'tour', at: 'end' })}>
-          <Bl show i="wave" t="toki!" />
-        </button>
-      </div>
-    </>
-  );
-}
-
-export function Ask() {
-  const { act } = useApp();
-  return (
-    <>
-      <div className="bar">
-        <button className="ib" aria-label="weka" onClick={() => act({ type: 'home' })}>
-          <Icon n="back" />
-        </button>
-      </div>
-      <div className="body cen">
-        <div className="card ask">
-          <RawSvg html={BRAIN} />
-          <RawSvg html={TPB} />
-          <Hsvg k="seme" />
-        </div>
-        <p className="sent">
-          <Tp t="sina sona ala sona e toki pona?" />
-        </p>
-      </div>
-      <div className="act">
-        <button className="btn yes" onClick={() => act({ type: 'test' })}>
-          <Bl show i="up" t="sona" />
-        </button>
-        <button className="btn no" onClick={() => act({ type: 'new' })}>
-          <Bl show i="down" t="sona ala" />
-        </button>
-      </div>
-    </>
-  );
-}
 
 /** Placement results: which units were passed. */
 export function PlaceResults() {
@@ -98,11 +37,14 @@ export function PlaceResults() {
         <div className="land" style={{ height: 40 }} />
       </div>
       <div className="body">
-        {PATH_UNITS.map((j) => [UNITS[j], j] as const).map(([u, j]) =>
+        {/* Number and picture as on the path; the name only once its words are learned (review, 2026-12-22). */}
+        {PATH_UNITS.map((j, k) =>
           j in R ? (
             <div key={j} className={`urow ${R[j] ? 'g' : 'rd'}`}>
               <Icon n={R[j] ? 'yes' : 'no'} />
-              <Tp t={u.t} />
+              <b className="un">{k + 1}</b>
+              <Pic k={lesson(UNITS[j].ls[0]).ic} />
+              <Lbl t={UNITS[j].t} />
               <Pic k={R[j] ? 'unlock' : 'lock'} />
             </div>
           ) : null,
@@ -129,7 +71,8 @@ export function Overview() {
           <SysIcon n="x" />
         </button>
         <h1>
-          <Tp t={L.t} />
+          {/* Its name only once learned (review, 2026-12-22: "nimi open" showed in the starter unit). */}
+          <Lbl t={L.t} />
         </h1>
       </div>
       <div className="body ovw">
@@ -384,7 +327,8 @@ export function Done() {
             </div>
           </>
         )}
-        {r.asked && W.length > 0 && (
+        {/* Not W: the e lesson has no words of its own, but older ones are asked in it (review, 2026-12-22). */}
+        {r.asked && all.length > 0 && (
           <>
             {good.length > 0 && (
               <div className="grp g">

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   ALL_WORDS, DAY, PATH_UNITS, LESSONS, LessonRun, MIX_ID, NOUN, ORDER, PH, PICTURED, PRAC_ID, UNITS, WEAK_ID,
-  applyEvent, barPercent, buildSteps, canReview, currentLesson, emptyProgress, full, isLocked, isProgressEvent,
+  applyEvent, barPercent, buildSteps, canReview, currentLesson, emptyProgress, fade, full, isLocked, isProgressEvent,
   knownWords, lesson, lessonWords, mastered, norm, ph, recordAnswer, replay, sceneOf, seeded, shuffle, starsFor,
   labelLearned, isQuestion, veryWeak, PATH_REVIEWS_SINCE, reviewOpenable, isSimplePath, STARTER_UNIT, isBakedReview, PATH_LEARN_SINCE, PLACE_STOP, strength, testOf, typeStep, unitStars, weakestFirst, wordsUpTo, UNLOCK_STARS, REVIEW_MIN, DUE_ID, dueWords, reviewDue, type Progress, type ProgressEvent, type Step,
 } from '../src';
@@ -1007,10 +1007,43 @@ describe('words in a lesson', () => {
           run.i = run.steps.length - 1;
           if (isQuestion(run.step!)) run.answer('idk', '', T0);
           for (const st of run.steps)
-            for (const w of words(st)) if (PICTURED.has(w)) expect(ok.has(w) ? w : `${w} (in ${L.id}, at ${here})`).toBe(w);
+            for (const w of words(st)) if (PICTURED.has(w) || ['li', 'e'].includes(w)) expect(ok.has(w) ? w : `${w} (in ${L.id}, at ${here})`).toBe(w);
         }
       }
     }
+  });
+  // Code review, 2026-12-22.
+  it('a lesson only covered by a test still shows its words; one actually done does not', () => {
+    const p = replay([{ type: 'unitPassed', t: T0, unit: 3, stars: {} }]);
+    const cards = () => buildSteps(lesson('ma'), p, seeded(1), T0).steps.flatMap((s) => (s.t === 'learn' ? [s] : []));
+    // waso was never answered right, so its card says it's new; kasi was.
+    applyEvent(p, { type: 'answer', t: T0, lesson: 'test-3', step: 'type', word: 'kasi', ok: true, typed: true, expected: 'kasi', given: 'kasi' });
+    expect(cards().map((c) => [c.k, c.kn])).toEqual([['tomo', false], ['waso', false], ['kasi', true]]);
+    applyEvent(p, { type: 'lessonDone', t: T0, lesson: 'ma', stars: 3 });
+    expect(cards()).toHaveLength(0);
+  });
+  it('an interface lesson after an intro only skipped by a test shows its words too', () => {
+    const p = replay([{ type: 'unitPassed', t: T0, unit: 1, stars: {} }]);
+    const cards = () => buildSteps(lesson('o-tawa'), p, seeded(1), T0).steps.filter((s) => s.t === 'learn').length;
+    expect(cards()).toBe(3);
+    applyEvent(p, { type: 'lessonDone', t: T0, lesson: 'o-open' });
+    expect(cards()).toBe(0);
+  });
+  it('? part way through a whole typed sentence keeps the right letters', () => {
+    const run = new LessonRun(lesson('li'), emptyProgress(), seeded(2), T0);
+    run.steps = [{ t: 'type', sc: [], q: 'soweli li _', a: 'lape' }];
+    expect(run.hintLetter('soweli li la')).toBe('lap');
+    expect(run.hintLetter(' la')).toBe('lap');
+    expect(run.hintLetter('soweli')).toBe('l');
+    run.steps = [{ t: 'type', sc: [], q: '_', a: 'telo' }];
+    expect(run.hintLetter('ni li te')).toBe('tel');
+  });
+  it('a clock set ahead and then corrected never breaks a word', () => {
+    let o = recordAnswer(undefined, true, true, T0 + 10 * DAY);
+    o = recordAnswer(o, true, true, T0);
+    expect(o.s!).toBeGreaterThan(0);
+    expect(fade(recordAnswer(undefined, true, true, T0 + 10 * DAY), T0)).toBe(1);
+    expect(fade(o, T0 + 60 * DAY)).toBeLessThan(1);
   });
   it('the end screen lists every word asked, older ones mixed in included', () => {
     const p = emptyProgress();

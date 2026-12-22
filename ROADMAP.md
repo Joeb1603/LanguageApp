@@ -8,24 +8,19 @@ Every change still goes branch → Claude code review → PR with Codex review �
 
 ### Recorded audio
 
-Today the speaker button uses the device's speech voice (Italian, then Spanish, from `apps/web/src/speech.ts`). How good it sounds depends on the phone, and some devices have no suitable voice.
+Done: every word and sentence plays kala Asi's recordings from Linku (`apps/web/src/speech.ts`), offline too, with the device's voice as the fallback. Still possible:
 
-- Ship one short audio clip for each word and each example sentence. A few hundred clips is only a few MB.
-- **Generate the clips first** with a text-to-speech service, run once at build time. A Spanish or Italian voice suits toki pona's sounds. The script reads the course content from `packages/core`, so new words get clips when it is re-run.
-- **Joe's own recordings can replace them later.** Add a simple recording page that steps through every word and sentence and saves clips under the same names. A recorded clip wins over a generated one.
-- Precache the clips in the service worker so audio works offline, like the rest of the app.
-- Keep device speech as the fallback for anything without a clip.
+- **Joe's own recordings.** A simple recording page that steps through every word and saves clips under the same names, to replace the Linku ones.
 
 ### Listening questions and listening mode
 
 - **Listening questions in lessons:** play a word or sentence without showing the text, and the learner picks the matching picture. These sit alongside the existing pick and type steps.
 - **Listening mode:** a review run made only of listening questions, using words from finished lessons, like the shuffle and weakest-words reviews.
 - Listening answers update word strength the same way picks do, logged as their own step kind in the progress log.
-- This depends on recorded audio, so speech quality doesn't decide whether an answer is fair.
 
 ### Speaking mode
 
-You see a picture and say the word. It comes after recorded audio, which provides the reference clips. Ways to check the answer:
+You see a picture and say the word. The recordings are the reference clips. Ways to check the answer:
 
 - **Self-check:** record yourself, play your clip next to the reference clip, and mark ✓ or ✗. The clip is kept in memory only; optionally keep your last clip per word in IndexedDB so you can hear your progress. This works offline and needs nothing external.
 - **Whisper:** speech-to-text, either on the device (a small model in the browser, a large download) or through Cloudflare Workers AI (needs a network connection and a small server endpoint). It is not trained on toki pona, so the result would be compared loosely against the expected word.

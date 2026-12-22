@@ -11,7 +11,6 @@ const rep = [
   [/^const HP=\{/, 'export const HP: Record<string, string> = {'],
   [/^const HPAT=/, 'export const HPAT: Record<string, string[]> = '],
   [/^const VAR=/, 'export const VAR: Record<string, string[]> = '],
-  [/^const (WAVE|BRAIN|TPB)=/, 'export const $1 = '],
   [/^const J=\(c,d\)=>/, 'const J = (c: string, d: string): string =>'],
   [/^const JP=\(c,d,sk,sd,h,lng\)=>/, 'const JP = (c: string, d: string, sk: string, sd: string, h: string, lng?: number): string =>'],
 ];

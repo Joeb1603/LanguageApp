@@ -242,7 +242,6 @@ describe('controller', () => {
 
   it('new learners start with the starter unit, then the path', async () => {
     const c = await make();
-    c.act({ type: 'ask' });
     c.act({ type: 'new' });
     expect(c.run!.id).toBe('nimi-open');
     finish(c);
