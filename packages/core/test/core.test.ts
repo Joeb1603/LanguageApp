@@ -3,7 +3,7 @@ import {
   ALL_WORDS, DAY, PATH_UNITS, LESSONS, LessonRun, MIX_ID, NOUN, ORDER, PH, PICTURED, PRAC_ID, UNITS, WEAK_ID,
   applyEvent, barPercent, buildSteps, canReview, currentLesson, emptyProgress, fade, full, isLocked, isProgressEvent,
   knownWords, lesson, lessonWords, mastered, norm, ph, recordAnswer, replay, sceneOf, seeded, shuffle, starsFor,
-  labelLearned, isQuestion, veryWeak, PATH_REVIEWS_SINCE, reviewOpenable, isSimplePath, STARTER_UNIT, isBakedReview, PATH_LEARN_SINCE, PLACE_STOP, strength, testOf, typeStep, unitStars, weakestFirst, wordsUpTo, UNLOCK_STARS, REVIEW_MIN, DUE_ID, dueWords, reviewDue, type Progress, type ProgressEvent, type Step,
+  PLACE_PASS, PARTICLES, labelLearned, isQuestion, veryWeak, PATH_REVIEWS_SINCE, reviewOpenable, isSimplePath, STARTER_UNIT, isBakedReview, PATH_LEARN_SINCE, PLACE_STOP, strength, testOf, typeStep, unitStars, weakestFirst, wordsUpTo, UNLOCK_STARS, REVIEW_MIN, DUE_ID, dueWords, reviewDue, type Progress, type ProgressEvent, type Step,
 } from '../src';
 
 const T0 = Date.UTC(2026, 0, 1);
@@ -380,7 +380,7 @@ describe('path', () => {
     while (!r2.finished) {
       const st = r2.step!;
       if (isQuestion(st)) {
-        if (k++ < 4) {
+        if (k++ < 3) {
           if (st.t === 'pick') r2.answer('opt', st.k, T0);
           else if (st.t === 'type') r2.answer('chk', st.a, T0);
           else if (st.t === 'pickS') r2.answer('opt', st.s, T0);
@@ -392,7 +392,7 @@ describe('path', () => {
       }
       r2.next();
     }
-    expect(k).toBeLessThanOrEqual(4 + PLACE_STOP);
+    expect(k).toBeLessThanOrEqual(3 + PLACE_STOP);
     expect(r2.stoppedEarly).toBe(true);
     r2.complete(T0);
     expect(r2.pass).toBe(false);
@@ -956,7 +956,7 @@ describe('play-through fixes', () => {
     // ijo and seme have no picture and haven't been taught: "ijo li seme" showed as words to a brand-new learner.
     expect(labelLearned(p, 'ijo li seme')).toBe(false);
     // Passing that unit's test (placement, skip ahead) finishes its lessons without showing ijo or seme.
-    applyEvent(p, { type: 'unitPassed', t: T0, unit: UNITS.findIndex((u) => u.t === 'ijo li seme'), stars: {} });
+    applyEvent(p, { type: 'unitPassed', t: T0, unit: UNITS.findIndex((u) => u.ls.includes('li')), stars: {} });
     expect(labelLearned(p, 'ijo li seme')).toBe(false);
     for (const w of ['ijo', 'seme'])
       applyEvent(p, { type: 'answer', t: T0, lesson: 'x', step: 'type', word: w, ok: true, typed: true, expected: w, given: w });
@@ -1059,5 +1059,42 @@ describe('words in a lesson', () => {
       run.next();
     }
     for (const w of asked) expect(run.seen).toContain(w);
+  });
+});
+
+// User experience test, 2026-12-22 (Joe: fix everything).
+describe('names on the path', () => {
+  it('use only words the course teaches, so each can appear', () => {
+    const can = (t: string) => t.split(' ').every((w) => PARTICLES.has(w) || ALL_WORDS.includes(w));
+    for (const j of PATH_UNITS) {
+      expect(UNITS[j].t, UNITS[j].t).toSatisfy(can);
+      for (const id of UNITS[j].ls) expect(LESSONS.get(id)!.t, id).toSatisfy(can);
+    }
+  });
+});
+
+describe('placement forgives slips', () => {
+  const quiz = (place: number, answer: (st: Step & { t: 'type' }, k: number) => string) => {
+    const r = new LessonRun(lesson(testOf(STARTER_UNIT)!), emptyProgress(), seeded(5), T0, place);
+    let k = 0;
+    while (!r.finished) {
+      const st = r.step!;
+      if (st.t === 'type') r.answer('chk', answer(st, k++), T0);
+      r.next();
+    }
+    r.complete(T0);
+    return r;
+  };
+  it('two wrong in the first six still passes the unit; three do not', () => {
+    expect(quiz(STARTER_UNIT, (st, k) => (k === 1 || k === 4 ? 'zzz' : st.a)).pass).toBe(true);
+    expect(quiz(STARTER_UNIT, (st, k) => (k < 3 ? 'zzz' : st.a)).pass).toBe(false);
+    // A unit's own test keeps its 80%.
+    expect(quiz(-1, (st, k) => (k === 1 || k === 4 ? 'zzz' : st.a)).pass).toBe(false);
+    expect(PLACE_PASS).toBeLessThan(0.8);
+  });
+  it('a one-letter typo in a longer word counts as right, but only in placement', () => {
+    const swap = (a: string) => (a.length > 3 ? a[1] + a[0] + a.slice(2) : a);
+    expect(quiz(STARTER_UNIT, (st) => swap(st.a)).sc).toBe(quiz(STARTER_UNIT, (st) => st.a).sc);
+    expect(quiz(-1, (st) => swap(st.a)).pass).toBe(false);
   });
 });

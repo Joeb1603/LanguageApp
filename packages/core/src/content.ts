@@ -72,7 +72,7 @@ export interface Unit {
 const BASE: Lesson[] = [
   { id: 'nimi-open', t: 'nimi open', ic: 'suno', w: ['suno', 'telo', 'jan'] },
   { id: 'moku', t: 'moku', ic: 'kili', w: ['moku', 'kili', 'soweli'] },
-  { id: 'ma', t: 'ma', ic: 'tomo', w: ['tomo', 'waso', 'kasi'] },
+  { id: 'ma', t: 'tomo', ic: 'tomo', w: ['tomo', 'waso', 'kasi'] },
   { id: 'li', t: 'li', ic: 'lape', n: ['lape'], p: 'li', s: ['jan li moku', 'soweli li lape', 'waso li lape', 'jan li lape'] },
   { id: 'suli-lili', t: 'suli lili', ic: 'suli', n: ['suli', 'lili'], s: ['tomo li suli', 'soweli li lili', 'kili li suli', 'jan li lili'] },
   { id: 'pona-ike', t: 'pona ike', ic: 'pona', n: ['pona', 'ike'], s: ['kili li pona', 'telo li ike', 'jan li pona', 'soweli li ike'] },
@@ -92,8 +92,9 @@ const BASE_UNITS: Unit[] = [
   { t: 'o luka o pana', ls: ['o-luka', 'o-pana'] },
   // The starter unit is kept simple: its word lessons and its checkpoint, no recap or learn lesson.
   { t: 'nimi open', ls: ['nimi-open', 'moku', 'ma'], simple: true },
-  { t: 'ijo li seme', ls: ['li', 'suli-lili', 'pona-ike'] },
-  { t: 'pali e ijo', ls: ['e', 'lukin', 'mi-sina'] },
+  // Names use only words the course teaches, or they'd never show: "ma", "ijo li seme" and "pali e ijo" didn't (Joe, 2026-12-22).
+  { t: 'tomo li suli', ls: ['li', 'suli-lili', 'pona-ike'] },
+  { t: 'mi lukin e sina', ls: ['e', 'lukin', 'mi-sina'] },
 ];
 
 /** Placeholder unit shown locked at the end of the path. */

@@ -2,7 +2,7 @@
  * A lesson in progress: answers, feedback, re-asking missed questions, and the events
  * to log when it ends. Mutable on purpose; the UI re-renders after each call.
  */
-import { NOUN, PICTURED, UNITS, lesson as getLesson, type Lesson } from './content';
+import { NOUN, PH, PICTURED, UNITS, lesson as getLesson, type Lesson } from './content';
 import { buildSteps, isQuestion, type Step } from './lessons';
 import { wordsUpTo } from './path';
 import type { Progress, ProgressEvent } from './progress';
@@ -43,8 +43,23 @@ export function unitStars(unit: number, right: string[], wrong: string[]): Recor
   return out;
 }
 
+/**
+ * The placement quiz's own pass mark. Two slips in a unit's test don't send someone who knows it back to its start:
+ * at the usual 80%, two wrong answers in the first six ended the quiz (user experience test, 2026-12-22).
+ */
+export const PLACE_PASS = 0.7;
+
 /** Placement stops after this many misses in a row. */
 export const PLACE_STOP = 3;
+
+/** Whether two words differ by one letter: changed, missing, extra, or two neighbours swapped. */
+function oneSlip(a: string, b: string): boolean {
+  if (a === b || Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i++;
+  if (a.length !== b.length) return a.length > b.length ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1);
+  return a.slice(i + 1) === b.slice(i + 1) || (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
+}
 
 export class LessonRun {
   readonly id: string;
@@ -60,6 +75,12 @@ export class LessonRun {
   hinted = 0;
   /** Words answered wrong at least once. */
   bad = new Set<string>();
+  /** Of those, the ones missed on their own, not as part of a sentence. */
+  badOwn = new Set<string>();
+  /** Sentences missed in a lesson with no words of its own (e): its end screen lists these, not all their words. */
+  badS: string[] = [];
+  /** Words in at least one right answer. */
+  right = new Set<string>();
   /** Any question has been asked. */
   asked = false;
   /** Every word asked, in order: the lesson's own and any older ones mixed in (Joe, 2026-12-18: waso was asked but missing at the end). */
@@ -120,6 +141,17 @@ export class LessonRun {
     return !!v && (v === st.a || v === norm(full(st)) || (st.q === '_' && v === norm(`ni li ${st.a}`)));
   }
 
+  /**
+   * Placement only: one letter wrong, missing, extra or swapped in a word of four letters or more is a typo, not a
+   * word they don't know, unless it spells another word. The answer panel shows the right spelling.
+   */
+  private typo(typed: string): boolean {
+    const st = this.step;
+    if (this.place < 0 || !st || st.t !== 'type' || st.a.length < 4) return false;
+    const v = norm(typed);
+    return !(v in PH) && oneSlip(v, st.a);
+  }
+
   hintLetter(typed = ''): string | null {
     const st = this.step;
     // The placement quiz too (Joe, 2026-12-18: be consistent). A hinted answer counts as not known there,
@@ -159,7 +191,7 @@ export class LessonRun {
         if (!idk && !v) return [];
         txt = full(st);
         // The sentence, or the word alone; "ni li <word>" (this is <word>) also counts for a lone word.
-        ok = idk ? null : this.typedRight(value);
+        ok = idk ? null : this.typedRight(value) || this.typo(value);
         // Helped by letter hints: shown the answer, not known (Joe: ? always counts as a miss).
         if (this.hinted > 0 && ok === true) ok = null;
         break;
@@ -199,7 +231,13 @@ export class LessonRun {
     // had nothing to show for a missed sentence (review, 2026-12-22).
     const asked = wk ? [wk] : s.split(' ').filter((x) => (LW.length ? LW.includes(x) : PICTURED.has(x)));
     asked.forEach((x) => !this.seen.includes(x) && this.seen.push(x));
-    if (ok !== true) asked.forEach((x) => this.bad.add(x));
+    if (ok === true) asked.forEach((x) => this.right.add(x));
+    else {
+      asked.forEach((x) => this.bad.add(x));
+      if (s && !LW.length) {
+        if (!this.badS.includes(s)) this.badS.push(s);
+      } else asked.forEach((x) => this.badOwn.add(x));
+    }
     this.fb = { ok, txt, v };
 
     if (this.lesson.chk) {
@@ -277,7 +315,11 @@ export class LessonRun {
   private placementOver(): boolean {
     if (this.missRun >= PLACE_STOP) return true;
     const left = this.steps.slice(this.i).filter(isQuestion).length;
-    return this.tot > 0 && (this.sc + left) / (this.tot + left) < PASS_MARK;
+    return this.tot > 0 && (this.sc + left) / (this.tot + left) < this.passMark;
+  }
+
+  private get passMark(): number {
+    return this.place >= 0 ? PLACE_PASS : PASS_MARK;
   }
 
   /** Checkpoint score as a share. */
@@ -291,7 +333,7 @@ export class LessonRun {
   complete(now = Date.now()): ProgressEvent[] {
     const L = this.lesson;
     const ev: ProgressEvent[] = [];
-    this.pass = !L.chk || (!this.stoppedEarly && this.ratio >= PASS_MARK);
+    this.pass = !L.chk || (!this.stoppedEarly && this.ratio >= this.passMark);
     // A partial score isn't a test score: keep it out of the record.
     if (L.chk && !this.stoppedEarly) ev.push({ type: 'testScore', t: now, lesson: this.id, sc: this.sc, tot: this.tot });
     if (L.chk && this.pass) ev.push({ type: 'unitPassed', t: now, unit: L.unit!, stars: unitStars(L.unit!, this.okw, this.mw) });

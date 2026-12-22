@@ -47,7 +47,7 @@ function SentQ({ q, typed }: { q: TypeStep; typed: string }) {
           </span>
         ))}
       </p>
-      {p.phon && q.q !== '_' && <p className="sph">{ph(q.q)}</p>}
+      {p.phon && q.q !== '_' && <p className="sph">{ph(fb ? q.q.replace('_', q.a) : q.q)}</p>}
     </>
   );
 }
@@ -421,6 +421,9 @@ function pictured(st: Step): string[] {
   }
 }
 
+/** The units the placement quiz tests, in path order. */
+const PLACED = PATH_UNITS.filter((j) => !UNITS[j].nt);
+
 const hashOf = (s: string) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
 
 export function Lesson() {
@@ -600,7 +603,8 @@ export function Lesson() {
         {r.place >= 0 ? (
           <div className="pgw">
             <div className="plu">
-              <span>{PATH_UNITS.indexOf(r.place) + 1}</span>
+              {/* How far through the quiz, not the unit's number: one unit has no test, so those jumped from 1 to 3. */}
+              <span>{`${PLACED.indexOf(r.place) + 1} / ${PLACED.length}`}</span>
               <Lbl t={UNITS[r.place].t} />
             </div>
             <div className="prog">

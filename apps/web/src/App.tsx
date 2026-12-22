@@ -13,6 +13,9 @@ import { Tour } from './ui/Tour';
 
 const WIDE = () => matchMedia('(min-width:1000px)').matches;
 /** iPhone and iPad: their keyboard has a bar of its own (^ v ✓) that floats over the page above it. */
+/** How long the path's opening reveal runs before it moves down to the next lesson. */
+const REVEAL_MS = 1500;
+const ANDROID = typeof navigator !== 'undefined' && /Android/.test(navigator.userAgent);
 /** The bar (^ v ✓) iPhones float over the page above the keyboard, in px. */
 const KB_BAR = 60;
 const IOS = typeof navigator !== 'undefined' && (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
@@ -55,6 +58,8 @@ export function App({ ctl }: { ctl: Controller }) {
   const [kb, setKb] = useState(false);
   const lastSaid = useRef<unknown>(null);
   const lastScr = useRef<string | null>(null);
+  // The learner has touched the screen since the path came up: don't move it under them.
+  const touched = useRef(false);
   const p = ctl.p;
 
   // Hide the hint when the screen changes.
@@ -82,22 +87,60 @@ export function App({ ctl }: { ctl: Controller }) {
   // Opening the path scrolls to what's next: the review, the current lesson, or the path's end.
   // (QA, 2026-12-18: after placement it opened at the top, thousands of pixels above the current lesson.)
   useEffect(() => {
-    if (ctl.scr === 'path' && lastScr.current !== 'path') {
+    const toNext = (smooth = false) => {
       const sc = app.current?.querySelector<HTMLElement>('.body');
       const el = sc?.querySelector<HTMLElement>('.node.rv, .node.cu, [data-testid=path-end]');
-      // Not on the visit that shows the path opening up: the new units animate in from the top.
-      if (ctl.revealing) ctl.revealing = false;
-      else if (sc && el) {
+      if (sc && el) {
         // Scroll only the path's own scroller. Scrolling the element into view also moved the whole frame,
         // pushing the top bar out of sight (Joe, 2026-12-18).
         // Land just under the pinned practice buttons and unit banner, with room above the node.
         const pins = [...sc.querySelectorAll<HTMLElement>('.pcol > .mixrow, .pcol > .ubar')].reduce((h, x) => h + x.offsetHeight + 8, 0);
         const y = el.getBoundingClientRect().top - sc.getBoundingClientRect().top - pins - 24;
-        if (y > 0) sc.scrollTop += y;
+        if (y > 0 && smooth) sc.scrollTo({ top: sc.scrollTop + y, behavior: 'smooth' });
+        else if (y > 0) sc.scrollTop += y;
       }
+    };
+    if (ctl.scr === 'path' && lastScr.current !== 'path') {
+      // The visit that shows the path opening up: the new units animate in from the top first, then it moves down to
+      // the next lesson, which was out of sight below the finished ones (user experience test, 2026-12-22).
+      if (ctl.revealing) {
+        ctl.revealing = false;
+        const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+        setTimeout(() => ctl.scr === 'path' && !touched.current && toNext(!still), still ? 0 : REVEAL_MS);
+      } else toNext();
     }
     lastScr.current = ctl.scr;
   });
+
+  useEffect(() => {
+    touched.current = false;
+    const on = () => (touched.current = true);
+    addEventListener('pointerdown', on);
+    addEventListener('wheel', on, { passive: true });
+    return () => {
+      removeEventListener('pointerdown', on);
+      removeEventListener('wheel', on);
+    };
+  }, [ctl.scr]);
+
+  // Android's back button goes back to the path instead of leaving the app. (Not on iPhones: a history entry there
+  // turns a swipe from the screen's edge, as when browsing pictures, into "back".)
+  const deep = ctl.notes || (ctl.scr !== 'path' && ctl.scr !== 'tour');
+  const guard = useRef(false);
+  useEffect(() => {
+    if (!ANDROID) return;
+    if (deep && !guard.current) {
+      history.pushState({ toki: 1 }, '');
+      guard.current = true;
+    }
+    const back = () => {
+      guard.current = false;
+      if (ctl.notes) ctl.act({ type: 'notes' });
+      else if (ctl.scr !== 'path' && ctl.scr !== 'tour') ctl.act({ type: 'path' });
+    };
+    addEventListener('popstate', back);
+    return () => removeEventListener('popstate', back);
+  }, [ctl, deep]);
 
   useEffect(() => {
     if (p.mute) stopSpeaking();

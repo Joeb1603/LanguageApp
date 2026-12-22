@@ -30,14 +30,11 @@ D.rain =
 /* tomo: building, home */
 D.flats =
   G +
-  '<rect x="22" y="10" width="56" height="82" rx="3" fill="#ff9a8b"/><rect x="60" y="10" width="18" height="82" fill="#e0806f"/><rect x="20" y="8" width="60" height="6" rx="2" fill="#e0715f"/>' +
-  // A home on each floor: curtained windows, then a balcony with a rail; plants and washing on some.
-  [20, 44, 68].map((y) => `<rect x="28" y="${y}" width="16" height="14" rx="1.5" fill="#bfe6ff"/><path d="M28 ${y}h16v4c-3 2-5 2-8 0-3 2-5 2-8 0z" fill="#ffd23f"/><rect x="56" y="${y}" width="16" height="14" rx="1.5" fill="#bfe6ff"/><path d="M56 ${y}h16v4c-3 2-5 2-8 0-3 2-5 2-8 0z" fill="#8e5bd0"/>` +
-    `<rect x="24" y="${y + 14}" width="52" height="3" rx="1" fill="#5c6170"/><path d="M26 ${y + 17}v6M34 ${y + 17}v6M42 ${y + 17}v6M58 ${y + 17}v6M66 ${y + 17}v6M74 ${y + 17}v6" stroke="#5c6170" stroke-width="1.6"/><rect x="24" y="${y + 22}" width="52" height="2" fill="#5c6170"/>`).join('') +
-  '<rect x="30" y="29" width="7" height="5" rx="1" fill="#c4874f"/><circle cx="31" cy="27" r="3.5" fill="#3cb371"/><circle cx="35.5" cy="26" r="3.5" fill="#2f9e60"/>' +
-  '<rect x="62" y="77" width="7" height="5" rx="1" fill="#c4874f"/><circle cx="63.5" cy="75" r="3.5" fill="#3cb371"/><circle cx="67.5" cy="74" r="3.5" fill="#2f9e60"/>' +
-  '<path d="M56 49q8 3 16 0" stroke="#fff" stroke-width="1.2" fill="none"/><path d="M58 50h5v7h-5z" fill="#ff5a5f"/><path d="M65 50.5h5l-1 5h-3z" fill="#3aa0ff"/>' +
-  '<path d="M28 74q8 3 16 0" stroke="#fff" stroke-width="1.2" fill="none"/><path d="M30 75h5v6h-5z" fill="#ffc93c"/><path d="M37 75.5h5v5h-5z" fill="#fff"/>';
+  // A block of flats: rows of plain windows and a front door. (Balconies with plants and washing read as shop shelves.)
+  '<rect x="24" y="14" width="52" height="78" fill="#ff9a8b"/><rect x="60" y="14" width="16" height="78" fill="#e0806f"/><rect x="20" y="8" width="60" height="8" rx="2" fill="#c65a4b"/>' +
+  [22, 38, 54].map((y) => [30, 45, 63].map((x) => `<rect x="${x}" y="${y}" width="9" height="10" rx="1" fill="${x === 63 ? '#9fd0f0' : '#d5efff'}"/>`).join('')).join('') +
+  '<rect x="30" y="72" width="9" height="10" rx="1" fill="#d5efff"/><rect x="63" y="72" width="9" height="10" rx="1" fill="#9fd0f0"/>' +
+  '<path d="M43 92V74a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v18z" fill="#8a5a3b"/><circle cx="53.5" cy="83" r="1.6" fill="#ffd23f"/><path d="M41 70h18v3H41z" fill="#c65a4b"/>';
 D.hut =
   G +
   '<rect x="22" y="50" width="56" height="42" fill="#f0d9a8"/><rect x="56" y="50" width="22" height="42" fill="#d9bc84"/><rect x="43" y="64" width="14" height="28" rx="2" fill="#8a5a3b"/>' +
