@@ -149,3 +149,4 @@ Joe found the same kinds of mistakes again and again on 2026-12-18. Each line be
 98. **Seven words wrong for three sentences.** A lesson with no words of its own (e) lists the sentences missed (`badS`), not every word in them. Practice still asks the words.
 99. **A phone on its side.** The app was a 400 px card with the answer box off screen. Landscape phones get the full width, with the question beside its picture and the answer panel beside both. Check lesson changes at 812 × 355 too.
 100. **White on light colours.** White text needs the darker blue (#1f78d6) and purple (#7a4fd6), and yellow stars or red and green scores need a plate on the sky header.
+101. **A progress bar that went backwards.** A missed question adds a repeat, and the bar showed steps done out of all steps, so each miss shrank it (Joe, 2026-12-22). Each step now fills an equal part of what's left (`LessonRun.progress`). Test: "the progress bar never goes backwards".
