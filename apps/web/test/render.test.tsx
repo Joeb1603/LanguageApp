@@ -3,7 +3,7 @@ import appSrc from '../src/App.tsx?raw';
 import tourSrc from '../src/ui/Tour.tsx?raw';
 import { act as ract, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { MIX_ID, PATH_UNITS, STARTER_UNIT, currentLesson, emptyProgress, sceneOf, seeded } from '@toki/core';
+import { LESSONS, MIX_ID, PATH_UNITS, STARTER_UNIT, currentLesson, emptyProgress, sceneOf, seeded } from '@toki/core';
 import { App } from '../src/App';
 import { IDK_SETTLE_MS } from '../src/ui/Lesson';
 import { UCOL, uink } from '../src/ui/Path';
@@ -517,12 +517,12 @@ describe('app screens render', () => {
     const a = (ctl.run!.step as { a: string }).a;
     vi.mocked(say).mockClear();
     ract(() => ctl.act({ type: 'answer', kind: 'chk', value: 'xx' }));
-    expect(vi.mocked(say)).toHaveBeenLastCalledWith(a, false, false);
+    expect(vi.mocked(say)).toHaveBeenLastCalledWith(a, false, undefined);
     ract(() => ctl.act({ type: 'go' }));
     while (ctl.run!.step!.t !== 'type') ract(() => ctl.act({ type: 'go' }));
     const b = (ctl.run!.step as { a: string }).a;
     ract(() => ctl.act({ type: 'answer', kind: 'chk', value: b }));
-    expect(vi.mocked(say)).toHaveBeenLastCalledWith(b, false, true);
+    expect(vi.mocked(say)).toHaveBeenLastCalledWith(b, false, 'bell');
   });
 
   // Joe, 2026-12-22: "a da ding when you get an answer right".
@@ -539,7 +539,7 @@ describe('app screens render', () => {
     let st = pick();
     ract(() => ctl.act({ type: 'answer', kind: 'opt', value: st.k }));
     // The word follows the da-ding, so a quick tap that cut the question's reading short still lets it be heard (review).
-    expect(vi.mocked(say).mock.calls).toEqual([[st.k, false, true]]);
+    expect(vi.mocked(say).mock.calls).toEqual([[st.k, false, 'bell']]);
     // Leaving on the answer panel and coming back doesn't ring again (review).
     vi.mocked(say).mockClear();
     const run = ctl.run;
@@ -556,6 +556,50 @@ describe('app screens render', () => {
     ract(() => ctl.act({ type: 'answer', kind: 'idk' }));
     expect(ctl.run!.fb!.ok).toBeNull();
     expect(rang()).toBe(false);
+  });
+
+  // Joe, 2026-12-22: "add the soft wood sound for when you learn a new word, like when you click the sona button".
+  it("a new word's sona! button gets the soft wood sound, before what the next step reads", async () => {
+    const ctl = await setup();
+    const go = () => {
+      vi.mocked(say).mockClear();
+      fireEvent.click(document.querySelector('.act .btn')!);
+      return vi.mocked(say).mock.calls;
+    };
+    ract(() => ctl.act({ type: 'les', id: 'nimi-open' }));
+    expect(vi.mocked(say).mock.calls.every((c) => !c[2])).toBe(true); // opening the lesson is silent but for the word
+    while (ctl.run!.step!.t === 'learn') {
+      const calls = go();
+      const next = ctl.run!.step as { k: string };
+      expect(calls).toEqual([[next.k, false, 'wood']]);
+    }
+    // An example sentence, and a word already known, have the same button but aren't new words.
+    const cards = [
+      { t: 'see', s: 'jan li moku' },
+      { t: 'learn', k: 'moku', kn: true },
+      { t: 'learn', k: 'telo', kn: false },
+      { t: 'type', sc: [{ k: 'telo' }], a: 'telo', q: '_' },
+    ] as never[];
+    ract(() => {
+      ctl.run!.steps.splice(ctl.run!.i, 0, ...cards);
+      ctl.act({ type: 'mute' });
+      ctl.act({ type: 'mute' });
+    });
+    expect(go()).toEqual([['moku', false, undefined]]);
+    expect(go()).toEqual([['telo', false, undefined]]);
+    // Nothing to read next: the sound plays alone.
+    expect(go()).toEqual([['', false, 'wood']]);
+  });
+
+  it("the last new word's sona! button sounds as the lesson ends", async () => {
+    const ctl = await setup();
+    const intro = [...LESSONS.values()].find((l) => l.intro)!;
+    ract(() => ctl.act({ type: 'les', id: intro.id }));
+    while (ctl.run!.i < ctl.run!.steps.length - 1) ract(() => ctl.act({ type: 'go' }));
+    vi.mocked(say).mockClear();
+    ract(() => ctl.act({ type: 'go' }));
+    expect(ctl.scr).toBe('done');
+    expect(vi.mocked(say).mock.calls).toEqual([['', false, 'wood']]);
   });
 
   // Joe, 2026-12-21: audio sometimes went on playing after the app had moved on to the next page.
@@ -1189,13 +1233,13 @@ describe('every hands-on tour step uses the real lesson parts', () => {
     render(<AppContext.Provider value={ctl}>{st.task!(() => undefined, false)}</AppContext.Provider>);
     fireEvent.change(screen.getByLabelText('practice answer'), { target: { value: 'suno' } });
     fireEvent.submit(document.querySelector('form.tf')!);
-    expect(vi.mocked(say)).toHaveBeenCalledWith('suno', ctl.p.mute, true);
+    expect(vi.mocked(say)).toHaveBeenCalledWith('suno', ctl.p.mute, 'bell');
     cleanup();
     vi.mocked(say).mockClear();
     const pk = STEPS.find((s) => s.h === 'Choosing a picture')!;
     render(<AppContext.Provider value={ctl}>{pk.task!(() => undefined, false)}</AppContext.Provider>);
     fireEvent.click(document.querySelector('.opt[aria-label=suno]')!);
-    expect(vi.mocked(say)).toHaveBeenCalledWith('suno', ctl.p.mute, true);
+    expect(vi.mocked(say)).toHaveBeenCalledWith('suno', ctl.p.mute, 'bell');
   });
   // QA, 2026-12-18: a red box described the wrong-answer panel instead of showing it.
   it('a wrong typed answer shows the real coral panel', async () => {

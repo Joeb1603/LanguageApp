@@ -342,6 +342,7 @@ describe('recorded word audio', () => {
     for (const w of [...ALL_WORDS, 'li', 'e', 'o', 'la', 'pi', 'en', 'a']) expect(RECORDED.has(w), w).toBe(true);
     expect(files).toContain('CREDITS.txt');
     expect(files).toContain('bell.mp3'); // the right-answer da-ding
+    expect(files).toContain('wood.mp3'); // the new-word sound
     // Every sentence pictured is read in the same voice.
     for (const k of Object.keys(SEN)) expect(clipsFor(k), k).not.toBeNull();
   });

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { full } from '@toki/core';
 import type { Controller } from './controller';
 import { hasAlts } from './art/Art';
-import { say, stopSpeaking, canSpeak } from './speech';
+import { say, stopSpeaking, canSpeak, restAudio, wakeAudio } from './speech';
 import { AppContext } from './ui/context';
 import { HintPop, type Hint } from './ui/HintPop';
 import { Lesson } from './ui/Lesson';
@@ -60,6 +60,8 @@ export function App({ ctl }: { ctl: Controller }) {
   const [kb, setKb] = useState(false);
   const lastSaid = useRef<unknown>(null);
   const lastAnswer = useRef<unknown>(null);
+  // Where the lesson last was, and whether that was a new word's card.
+  const lastCard = useRef<{ run: unknown; i: number; isNew: boolean } | null>(null);
   const lastScr = useRef<string | null>(null);
   // The learner has touched the screen since the path came up: don't move it under them.
   const touched = useRef(false);
@@ -78,7 +80,15 @@ export function App({ ctl }: { ctl: Controller }) {
   // Read new words and questions aloud.
   useEffect(() => {
     const a = autoSayText(ctl);
-    if (a && a.key !== lastSaid.current && a.key !== lastAnswer.current) say(a.t, p.mute, !!a.bell);
+    // Moving on from a new word's card (its sona! button) plays the soft wood chime (Joe, 2026-12-22), before
+    // whatever the next step reads out. Example sentences and words already known don't.
+    const was = lastCard.current;
+    const r = ctl.run;
+    const learned = !!was?.isNew && r === was.run && r?.i === was.i + 1;
+    const cur = r?.step;
+    lastCard.current = r && { run: r, i: r.i, isNew: (cur?.t === 'learn' || cur?.t === 'rule') && !cur.kn };
+    if (a && a.key !== lastSaid.current && a.key !== lastAnswer.current) say(a.t, p.mute, learned ? 'wood' : a.bell ? 'bell' : undefined);
+    else if (learned) say('', p.mute, 'wood');
     lastSaid.current = a?.key ?? null;
     // An answer sounds once: coming back to a lesson left on its answer panel mustn't ring again.
     if (a?.bell !== undefined) lastAnswer.current = a.key;
@@ -163,8 +173,22 @@ export function App({ ctl }: { ctl: Controller }) {
   }, [ctl, deep]);
 
   useEffect(() => {
-    if (p.mute) stopSpeaking();
+    if (p.mute) restAudio(true);
   }, [p.mute]);
+
+  // Off the screen, the app lets go of the phone's sound, so it's not on the lock screen as a music player.
+  useEffect(() => {
+    const hide = () => document.visibilityState === 'hidden' && restAudio();
+    const gone = () => restAudio();
+    document.addEventListener('visibilitychange', hide);
+    addEventListener('pagehide', gone);
+    addEventListener('pointerdown', wakeAudio, true);
+    return () => {
+      document.removeEventListener('visibilitychange', hide);
+      removeEventListener('pagehide', gone);
+      removeEventListener('pointerdown', wakeAudio, true);
+    };
+  }, []);
 
   // Browsing a hint's pictures restarts its timer, and a hint that can be browsed stays longer.
   const [hintMoves, setHintMoves] = useState(0);
