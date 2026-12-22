@@ -205,6 +205,11 @@ let wanted = false;
 const LIVE_WAIT_MS = 400;
 /** Live sound didn't start last time: don't wait for it again unless it's running. */
 let stuck = false;
+/** Paused by `restAudio`. The context itself still says 'running' until its pause goes through. */
+let resting = false;
+/** With nothing said for this long, the phone's sound is let go of, so other apps can have it back. */
+const IDLE_MS = 20_000;
+let idle: ReturnType<typeof setTimeout> | undefined;
 
 function session(type: 'playback' | 'auto') {
   try {
@@ -215,19 +220,26 @@ function session(type: 'playback' | 'auto') {
 }
 
 /** Starts live sound again if the phone or `restAudio` paused it. On every press, so it's running by the time a tap needs it. */
-export function wakeAudio() {
-  if (!ctx || !wanted || ctx.state === 'running') return;
+export function wakeAudio(muted = false) {
+  if (!ctx || !wanted || muted || (ctx.state === 'running' && !resting)) return;
+  resting = false;
   session('playback');
   ctx.resume().catch(() => undefined);
 }
 
 /**
- * Lets go of the phone's sound: when the app leaves the screen, and when it's muted. A page still holding it is
+ * Lets go of the phone's sound: when the app leaves the screen, when it's muted, and after a quiet spell. A page still holding it is
  * shown on the iPhone's lock screen as a music player (Joe, 2026-12-21 and 22); one that has paused its own isn't.
  */
 export function restAudio(muted = false) {
   stopSpeaking();
   if (muted) wanted = false;
+  letGo();
+}
+
+function letGo() {
+  clearTimeout(idle);
+  resting = true;
   ctx?.suspend().catch(() => undefined);
   session('auto');
 }
@@ -241,9 +253,10 @@ function playLive(ws: string[], instead: () => void): boolean {
     if (!ctx) session('playback');
     ctx ??= new AudioContext({ latencyHint: 'interactive' });
     const c = ctx;
+    const sure = c.state === 'running' && !resting;
     wakeAudio();
-    if (c.state === 'running') stuck = false;
-    else if (stuck) return false;
+    if (sure) stuck = false;
+    else if (stuck && c.state !== 'running') return false;
     const buf = c.createBuffer(1, j.data.length, j.rate);
     buf.copyToChannel(j.data, 0);
     const src = c.createBufferSource();
@@ -253,7 +266,9 @@ function playLive(ws: string[], instead: () => void): boolean {
     src.start();
     live = { src, gain };
     const mine = turn;
-    if (c.state !== 'running')
+    clearTimeout(idle);
+    idle = setTimeout(letGo, buf.duration * 1000 + IDLE_MS);
+    if (!sure)
       setTimeout(() => {
         if (mine !== turn || c.state === 'running') return;
         stuck = true;

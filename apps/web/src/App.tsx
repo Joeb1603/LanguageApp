@@ -180,15 +180,16 @@ export function App({ ctl }: { ctl: Controller }) {
   useEffect(() => {
     const hide = () => document.visibilityState === 'hidden' && restAudio();
     const gone = () => restAudio();
+    const press = () => wakeAudio(ctl.p.mute);
     document.addEventListener('visibilitychange', hide);
     addEventListener('pagehide', gone);
-    addEventListener('pointerdown', wakeAudio, true);
+    addEventListener('pointerdown', press, true);
     return () => {
       document.removeEventListener('visibilitychange', hide);
       removeEventListener('pagehide', gone);
-      removeEventListener('pointerdown', wakeAudio, true);
+      removeEventListener('pointerdown', press, true);
     };
-  }, []);
+  }, [ctl]);
 
   // Browsing a hint's pictures restarts its timer, and a hint that can be browsed stays longer.
   const [hintMoves, setHintMoves] = useState(0);

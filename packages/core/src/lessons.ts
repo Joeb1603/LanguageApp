@@ -1,5 +1,5 @@
 /** Builds the list of steps (questions and teaching screens) for a lesson. */
-import { LESSONS, NOUN, PICTURED, sceneOf, type Lesson, type SceneItem } from './content';
+import { NOUN, PICTURED, sceneOf, type Lesson, type SceneItem } from './content';
 import { PATH_REVIEW_MIN, dueWords, knownWords, reviewPool, taughtWord, wordsUpTo } from './path';
 import type { Progress } from './progress';
 import { shuffle, type Rng } from './rng';
@@ -128,13 +128,11 @@ export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number): { le
     k,
     o: sh([k, ...sh(W.filter((x) => x !== k)).slice(0, 2), ...sh(NOUN.filter((x) => !W.includes(x) && ok(x)))].slice(0, 4)),
   });
-  // Only a lesson actually done counts as a repeat, and only a word met counts as known: one covered by passing
-  // a test opened straight on its questions, words never shown included (review, 2026-12-22; pitfall 12).
-  const redo = !L.intro && p.taught.has(L.id);
+  // A word's card shows once, in the first lesson the learner does that introduces it (Joe, 2026-12-22: pona came up as
+  // a new word again units after the intro). Being asked it in a test isn't seeing its card (pitfall 12), so a word
+  // only placed past still gets one. The intro asks nothing, so doing it again shows its cards again.
   const met = (k: string) => (p.words[k]?.r ?? 0) > 0 || taughtWord(p, k);
-  const introDone = [...p.taught].some((id) => LESSONS.get(id)?.intro);
-  // Words are shown first, except on a redo, in practice, or for unit 0 lessons after the intro.
-  if (!L.prac && !redo && !(L.ui === 1 && !L.intro && introDone)) W.forEach((k) => st.push({ t: 'learn', k, kn: met(k) }));
+  if (!L.prac) W.filter((k) => L.intro || !taughtWord(p, k)).forEach((k) => st.push({ t: 'learn', k, kn: met(k) }));
   if (L.intro) return { lesson: L, steps: st };
   if (L.p) st.push({ t: 'rule', p: L.p, ex: (L.s || []).slice(0, 2), kn: met(L.p) });
   if (L.s) L.s.slice(0, 3).forEach((s) => st.push({ t: 'see', s }));

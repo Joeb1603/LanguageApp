@@ -312,15 +312,14 @@ describe('live sound', () => {
       ctxs.push(this);
     }
     resume() {
-      if (resumes) this.state = 'running';
-      return Promise.resolve();
+      return Promise.resolve().then(() => void (resumes && (this.state = 'running')));
     }
+    // Like the real one, it goes on saying 'running' until its pause has gone through.
     suspend() {
-      this.state = 'suspended';
-      return Promise.resolve();
+      return Promise.resolve().then(() => void (this.state = 'suspended'));
     }
     createBuffer(_: number, length: number) {
-      return { length, copyToChannel() {} };
+      return { length, duration: length / 1000, copyToChannel() {} };
     }
     createGain() {
       return { gain: { setValueAtTime() {}, linearRampToValueAtTime() {} }, connect: (x: unknown) => x };
@@ -382,13 +381,45 @@ describe('live sound', () => {
     expect(ctxs.length).toBe(0); // nothing is held until something is said
     say('suno', false);
     expect(audioSession.type).toBe('playback'); // or the silent switch mutes it (pitfall 69)
+    const tick = () => Promise.resolve().then(() => undefined);
     restAudio();
+    await tick();
     expect([ctxs[0].state, audioSession.type]).toEqual(['suspended', 'auto']);
     wakeAudio();
+    await tick();
     expect([ctxs[0].state, audioSession.type]).toEqual(['running', 'playback']);
+    // Back at once, while it still says 'running' (review): it wakes all the same.
+    restAudio();
+    wakeAudio();
+    await tick();
+    expect([ctxs[0].state, audioSession.type]).toEqual(['running', 'playback']);
+    // A sound while muted (the tour's speaker demo) doesn't make later presses take the phone's sound (review).
+    restAudio();
+    await tick();
+    wakeAudio(true);
+    await tick();
+    expect(audioSession.type).toBe('auto');
     restAudio(true);
     wakeAudio();
+    await tick();
     expect([ctxs[0].state, audioSession.type]).toEqual(['suspended', 'auto']); // muted: other apps' music is left alone
+  });
+
+  it('lets go after a quiet spell, but not between questions (review)', async () => {
+    const audioSession = { type: 'auto' };
+    const { say } = await live({ userAgent: 'iPhone', audioSession });
+    vi.useFakeTimers();
+    say('suno', false);
+    await vi.advanceTimersByTimeAsync(15_000);
+    say('jan', false);
+    await vi.advanceTimersByTimeAsync(15_000);
+    expect([ctxs[0].state, audioSession.type]).toEqual(['running', 'playback']);
+    await vi.advanceTimersByTimeAsync(6_000);
+    expect([ctxs[0].state, audioSession.type]).toEqual(['suspended', 'auto']);
+    say('telo', false);
+    await vi.advanceTimersByTimeAsync(500);
+    expect([ctxs[0].state, audioSession.type]).toEqual(['running', 'playback']);
+    expect(FakeAudio.played).toEqual([]);
   });
 
   it('keeps the audio element on an iPhone that would mute it', async () => {
