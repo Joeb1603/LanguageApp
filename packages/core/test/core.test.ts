@@ -1966,3 +1966,25 @@ describe('the feelings and events unit', () => {
     expect(sentenceSaid('mi pilin ike', 'mi pilin pona')).toBeNull();
   });
 });
+
+describe('the people, food and buying unit', () => {
+  it('teaches its nine words after the feelings, a few at a time', () => {
+    const ls = ['mama', 'pan', 'esun'].map((id) => lesson(id));
+    expect(ls.flatMap((l) => l.n ?? [])).toEqual(['mama', 'meli', 'mije', 'kulupu', 'pan', 'suwi', 'alasa', 'esun', 'mani']);
+    expect(ORDER.indexOf('mama')).toBeGreaterThan(ORDER.indexOf('nasa'));
+    for (const l of ls) for (const w of l.n ?? []) expect(l.s?.some((s) => s.split(' ').includes(w)), w).toBe(true);
+  });
+  it('sets a woman against a man, never against a person', () => {
+    expect(pickClash('meli', 'mije')).toBe(false);
+    for (const [a, b] of [['meli', 'jan'], ['mije', 'mi'], ['mama', 'meli'], ['kulupu', 'mute'], ['pan', 'moku'], ['esun', 'tomo'], ['mani', 'sike']]) expect(pickClash(a, b), a).toBe(true);
+  });
+  it('takes jan for any of them, and moku for bread', () => {
+    expect(sentenceSaid('jan li lukin e jan', 'meli li lukin e mije')).toBe('jan li lukin e jan');
+    expect(sentenceSaid('mi wile e moku', 'mi wile e pan')).toBe('mi wile e moku');
+    expect(sentenceSaid('mije li lukin e meli', 'meli li lukin e mije')).toBeNull();
+    // Code review: a shop is a building, a group is people, and the parent drawn is a woman.
+    expect(sentenceSaid('mi lon tomo', 'mi lon esun')).toBe('mi lon tomo');
+    expect(sentenceSaid('jan mute li musi', 'kulupu li musi')).toBe('jan mute li musi');
+    expect(sentenceSaid('meli li pana e moku', 'mama li pana e moku')).toBe('meli li pana e moku');
+  });
+});
