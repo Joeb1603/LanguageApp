@@ -198,5 +198,7 @@ describe('lesson screens keep their parts apart', () => {
     const side = css.split('@media (max-height:500px) and (orientation:landscape)').slice(1).join('');
     expect(side).toMatch(/\.opts\.one:has\(\.whole\)\{[^}]*repeat\(3,1fr\)/);
     expect(side).toMatch(/\.tour \.tbody\{[^}]*grid-template-columns:minmax\(0,2fr\) minmax\(0,3fr\)/);
+    // Code review: "Now tap Next" sits over the first button, which has to be Next.
+    expect(side).toMatch(/\.tour>\.tfoot\{[^}]*flex-direction:column-reverse/);
   });
 });

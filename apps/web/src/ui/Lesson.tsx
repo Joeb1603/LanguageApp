@@ -421,11 +421,11 @@ const SwapBtn = ({ onSwap }: { onSwap: () => void }) => (
 );
 
 /** Whether the swap button has another picture to show. */
-function canSwap(st: Step): boolean {
+export function canSwap(st: Step): boolean {
   if (st.t === 'pick') return st.o.some(hasAlts);
   const it = pictured(st);
-  // A painted picture has no other versions.
-  return it.filter((i) => !i.c).some((i) => (it.length > 1 ? hasSentAlts : hasAlts)(i.k));
+  // A painted picture has no other versions, nor has one its sentence needs (SHOWN_AS).
+  return it.filter((i) => !i.c && !i.d).some((i) => (it.length > 1 ? hasSentAlts : hasAlts)(i.k));
 }
 
 /** The pictures a sentence question shows. */

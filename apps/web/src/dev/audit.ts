@@ -69,6 +69,9 @@ export function audit(): string[] {
         out.push(`under the "Now tap Next" bubble: ${name(el)}`);
       if (r.right > innerWidth + 1 || r.left < -1) out.push(`off the side of the screen: ${name(el)}`);
     }
+    // "Now tap Next" points at Next (code review, 2026-12-23: with the phone on its side it pointed at Back).
+    const tip = document.querySelector('.tour .tnext .tcall')?.getBoundingClientRect();
+    if (tip && !document.elementFromPoint(tip.left + tip.width / 2, tip.bottom + 34)?.closest('.tfoot .btn:not(.gh)')) out.push('the "Now tap Next" bubble is not over Next');
     // The thing a step asks you to tap must be in view without scrolling (QA, 2026-12-18: the ? step's
     // glowing ? sat under the tour's buttons).
     for (const el of document.querySelectorAll('.tour .tbody .tglow.on, .tour .tbody .tmark, .tour .tbody .tpulse, .tour .tswp .swp')) {

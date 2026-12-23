@@ -6,7 +6,7 @@ import { act as ract, cleanup, fireEvent, render, screen } from '@testing-librar
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { LESSONS, MIX_ID, PATH_UNITS, LOCKED_UNIT, ORDER, SCENED, SHOWN_AS, STARTER_UNIT, UNITS, coloursIn, countsIn, currentLesson, emptyProgress, sceneOf, seeded, type Step } from '@toki/core';
 import { App } from '../src/App';
-import { Gl, IDK_SETTLE_MS } from '../src/ui/Lesson';
+import { Gl, IDK_SETTLE_MS, canSwap } from '../src/ui/Lesson';
 import { UCOL, uink } from '../src/ui/Path';
 import { STEPS, wrongHint, BrowseStep, LetterStep, PinStep, SwapStep, TilesStep } from '../src/ui/Tour';
 import { ALT } from '../src/art/alts';
@@ -1669,6 +1669,22 @@ describe('stories', () => {
       }
       unmount();
     }
+  });
+  // Code review, 2026-12-23: "kili li jo e selo" always has its orange, so its purple button changed nothing.
+  it('the swap button only shows where it changes a picture', () => {
+    const drawn = (s: string, v: number) => {
+      const { container, unmount } = render(
+        <AltCtx.Provider value={() => v}>
+          <Scene items={sceneOf(s)} />
+        </AltCtx.Provider>,
+      );
+      const h = container.innerHTML;
+      unmount();
+      return h;
+    };
+    for (const s of new Set(ORDER.flatMap((id) => LESSONS.get(id)!.s ?? [])))
+      if (canSwap({ t: 'typeS', s })) expect([1, 2, 3].some((v) => drawn(s, v) !== drawn(s, 0)), s).toBe(true);
+    expect(canSwap({ t: 'typeS', s: 'kili li jo e selo' })).toBe(false);
   });
   it('an orange has orange peel, in its scene and in its words', () => {
     for (const v of [0, 1, 2, 3]) {
