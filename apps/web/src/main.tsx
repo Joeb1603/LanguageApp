@@ -22,11 +22,12 @@ async function main() {
   // engaged sites are usually granted this; it's harmless if refused.
   navigator.storage?.persist?.().catch(() => undefined);
   const updater = new Updater();
+  const first = !navigator.serviceWorker?.controller;
   registerSW({
     immediate: true,
     onNeedReload: () => void updater.updated(),
     onRegisteredSW: (_url, reg) => {
-      if (reg) updater.lookForUpdate = () => reg.update();
+      if (reg) updater.registered(reg, first);
     },
   });
   // Keep Chrome's install offer so the tour's Home Screen step can show an "Install now" button.

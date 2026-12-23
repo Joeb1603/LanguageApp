@@ -7,7 +7,7 @@ import { App } from '../src/App';
 import { Controller } from '../src/controller';
 import { MemoryStorage } from '../src/storage/memory';
 import { ProgressStore } from '../src/store';
-import { LOAD_WAIT_MS, Updater } from '../src/update';
+import { FRESH_MS, LOAD_WAIT_MS, Updater } from '../src/update';
 import { BUILD, describeBuild, fetchLatest, type Build } from '../src/version';
 
 vi.mock('../src/speech', async (orig) => ({ ...(await orig<typeof import('../src/speech')>()), say: vi.fn(), stopSpeaking: vi.fn() }));
@@ -21,6 +21,7 @@ afterEach(() => {
   localStorage.clear();
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 const NEWER: Build = { id: 'abc', n: '#59', d: '2026-12-23' };
@@ -58,10 +59,11 @@ describe('the version label', () => {
   });
   it('asks the browser to look for an update on every check, so an app left open finds it', async () => {
     const { up, site } = await setup(BUILD);
-    up.lookForUpdate = vi.fn(async () => undefined);
+    const update = vi.fn(async () => undefined);
+    up.registered({ update, installing: null, waiting: null } as never, false);
     site.latest = NEWER;
     await ract(() => up.check());
-    expect(up.lookForUpdate).toHaveBeenCalledOnce();
+    expect(update).toHaveBeenCalledOnce();
     expect(button()!.textContent).toContain('#59');
   });
   it('loads the new version on a tap, once it has downloaded', async () => {
@@ -77,6 +79,36 @@ describe('the version label', () => {
     vi.useFakeTimers();
     await ract(async () => void fireEvent.click(button()!));
     await ract(() => vi.advanceTimersByTimeAsync(LOAD_WAIT_MS));
+    expect(reload).toHaveBeenCalledOnce();
+  });
+  // Review, 2026-12-23: a reload before the download was done opened the old version again.
+  it('keeps waiting while the new version is still downloading', async () => {
+    const { up, reload } = await setup(NEWER);
+    const w = Object.assign(new EventTarget(), { state: 'installing' });
+    up.registered({ update: async () => undefined, installing: w, waiting: null } as never, false);
+    vi.useFakeTimers();
+    await ract(async () => void fireEvent.click(button()!));
+    await ract(() => vi.advanceTimersByTimeAsync(LOAD_WAIT_MS * 3));
+    expect(reload).not.toHaveBeenCalled();
+    w.state = 'activated';
+    await ract(async () => void w.dispatchEvent(new Event('statechange')));
+    expect(reload).toHaveBeenCalledOnce();
+  });
+  it('a tap works with Settings open beside the path', async () => {
+    const { ctl, up, reload } = await setup(NEWER);
+    await ract(async () => ctl.act({ type: 'notes' }));
+    await ract(async () => void fireEvent.click(button()!));
+    await ract(() => up.updated());
+    expect(reload).toHaveBeenCalledOnce();
+  });
+  it('never reloads by itself under someone already using the path', async () => {
+    const { up, reload } = await setup(NEWER);
+    const t = Date.now();
+    vi.spyOn(Date, 'now').mockReturnValue(t + FRESH_MS + 1);
+    await ract(() => up.updated());
+    expect(reload).not.toHaveBeenCalled();
+    expect(button()).not.toBeNull();
+    await ract(() => up.resumed());
     expect(reload).toHaveBeenCalledOnce();
   });
   it('a tap loads it with a lesson left part way, but never once a lesson is open', async () => {
