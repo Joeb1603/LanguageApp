@@ -51,7 +51,7 @@ function autoSayText(ctl: Controller): { key: unknown; t: string; bell?: boolean
   if (fb?.ok === true) return { key: fb, t: fb.txt, bell: true };
   const st = ctl.scr === 'les' && ctl.run && !ctl.run.fb ? ctl.run.step : undefined;
   if (!st) return null;
-  const t = st.t === 'learn' || st.t === 'pick' ? st.k : st.t === 'rule' ? st.p : st.t === 'see' || st.t === 'pickS' ? st.s : null;
+  const t = st.t === 'learn' || st.t === 'pick' ? st.k : st.t === 'rule' ? st.p : st.t === 'pair' ? st.a[1] : st.t === 'see' || st.t === 'pickS' ? st.s : null;
   return t ? { key: st, t } : null;
 }
 

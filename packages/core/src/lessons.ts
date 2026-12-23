@@ -11,6 +11,8 @@ export type Step =
   | { t: 'learn'; k: string; kn: boolean }
   /** Show a grammar pattern with two examples. */
   | { t: 'rule'; p: 'li' | 'e'; ex: string[]; kn: boolean }
+  /** Two scenes that differ in one thing, to show what word k means. */
+  | { t: 'pair'; k: string; a: [string, string]; kn: boolean }
   /** Show a sentence with its picture and word glosses. */
   | { t: 'see'; s: string }
   /** Tap the picture for a word. */
@@ -47,6 +49,9 @@ const notThings = (s: string): string[] => (s.split(' ').includes('ijo') ? NOT_T
 /** Never a spare block: "ona", "ni" and "ijo" can stand for what's there, and o or a fits nearly any sentence. */
 const NO_SPARE = new Set(['ona', 'ni', 'ijo', 'o', 'a']);
 
+/** With these, e is right in some sentences and nearly right in others, so it's no fair spare block. */
+const NO_E = ['wile', 'kepeken'];
+
 /** Particles offered as spare blocks, once taught: e showed up a unit before its lesson (review, 2026-12-22). */
 const PARTS = ['li', 'e'];
 
@@ -54,7 +59,7 @@ function buildStep(s: string, spare: string[], rng: Rng): Extract<Step, { t: 'bu
   const w = s.split(' ');
   // Never a spare block that makes another true sentence: moku beside "kili li pona" (Joe, 2026-12-23), or loje
   // beside a red apple.
-  const ex = shuffle([...new Set(spare)].filter((x) => !NO_SPARE.has(x) && !w.some((y) => clash(x, y)) && !drawnToo(x, w)), rng).slice(0, 2);
+  const ex = shuffle([...new Set(spare)].filter((x) => !NO_SPARE.has(x) && !(x === 'e' && NO_E.some((y) => w.includes(y))) && !w.some((y) => clash(x, y)) && !drawnToo(x, w)), rng).slice(0, 2);
   return { t: 'build', s, tiles: shuffle([...w, ...ex], rng) };
 }
 
@@ -232,10 +237,15 @@ export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number, place
   // a new word again units after the intro). Being asked it in a test isn't seeing its card (pitfall 12), so a word
   // only placed past still gets one. The intro asks nothing, so doing it again shows its cards again.
   const met = (k: string) => (p.words[k]?.r ?? 0) > 0 || taughtWord(p, k);
-  if (!L.prac) W.filter((k) => L.intro || !taughtWord(p, k)).forEach((k) => st.push({ t: 'learn', k, kn: met(k) }));
+  if (!L.prac) W.filter((k) => L.intro || !taughtWord(p, k)).forEach((k) => {
+    // A word no single picture shows: its pairs first, then its card.
+    for (const a of L.pr?.[k] ?? []) st.push({ t: 'pair', k, a, kn: met(k) });
+    st.push({ t: 'learn', k, kn: met(k) });
+  });
   if (L.intro) return { lesson: L, steps: st };
   if (L.p) st.push({ t: 'rule', p: L.p, ex: (L.s || []).slice(0, 2), kn: met(L.p) });
-  if (L.s) L.s.slice(0, 3).forEach((s) => st.push({ t: 'see', s }));
+  // (The pairs have just shown these sentences.)
+  if (L.s && !st.some((x) => x.t === 'pair')) L.s.slice(0, 3).forEach((s) => st.push({ t: 'see', s }));
   // Words already known go straight to typing (Joe, 2026-12-23: lukin, learned units before, started from its picture
   // again). New and shaky ones start with the picture, and practice of missed words always does.
   // Up to two words missed earlier and not yet mastered come back as reviews, by the same rule.

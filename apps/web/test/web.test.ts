@@ -2,11 +2,12 @@ import 'fake-indexeddb/auto';
 import tour from '../src/ui/Tour.tsx?raw';
 import { describe, expect, it } from 'vitest';
 import { IDBFactory } from 'fake-indexeddb';
-import { COLOURS, PICTURED, ALL_WORDS, LESSONS, UNITS, sceneOf, pickClash, NO_THING_SHOWN, seeded, type ProgressEvent } from '@toki/core';
+import { COLOURS, PICTURED, ALL_WORDS, LESSONS, UNITS, SCENED, sceneOf, pickClash, NO_THING_SHOWN, seeded, type ProgressEvent } from '@toki/core';
 import { D, HP, VAR, IC } from '../src/art/pictures';
 import { ALT, NOT_FOR, SENT_ALT } from '../src/art/alts';
 import { PAINTED, inColour } from '../src/art/colours';
 import { altCount, sentPic, shownAt } from '../src/art/Art';
+import { SCENES } from '../src/art/scenes';
 import { SEN } from '../src/ui/common';
 import { Controller } from '../src/controller';
 import { IdbStorage } from '../src/storage/idb';
@@ -165,6 +166,11 @@ describe('artwork', () => {
     for (const k of PAINTED) expect(new Set([...COLOURS, 'green'].map((c) => inColour(k, c))).size, k).toBe(6);
     // laso is blue and green: its card shows both.
     expect(VAR.laso.map((k) => D[k])).toEqual([inColour('laso', 'laso'), inColour('laso', 'green')]);
+  });
+  it('every sentence drawn as one scene has its drawing', () => {
+    const pairs = [...LESSONS.values()].flatMap((l) => Object.values(l.pr ?? {}).flat(2));
+    for (const s of [...SCENED, ...pairs]) expect(SCENES[s], s).toBeTruthy();
+    for (const s of Object.values(SCENES)) expect(s).not.toMatch(/undefined|NaN/);
   });
   it('icons are complete svg elements', () => {
     for (const [k, s] of Object.entries(IC)) expect(s, k).toMatch(/^<svg[^>]*>[\s\S]*<\/svg>$/);
