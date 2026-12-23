@@ -1,7 +1,11 @@
 import { createContext, useContext } from 'react';
 import type { Action, Controller } from '../controller';
+import type { Updater } from '../update';
 
 export const AppContext = createContext<Controller | null>(null);
+
+/** For the path's version label; null where the app can't update itself (tests). */
+export const UpdaterContext = createContext<Updater | null>(null);
 
 /** The controller plus shortcuts. Components re-render when the controller changes. */
 export function useApp() {

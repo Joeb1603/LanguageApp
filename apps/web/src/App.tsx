@@ -3,7 +3,8 @@ import { full } from '@toki/core';
 import type { Controller } from './controller';
 import { hasAlts } from './art/Art';
 import { say, stopSpeaking, canSpeak, restAudio, wakeAudio } from './speech';
-import { AppContext } from './ui/context';
+import type { Updater } from './update';
+import { AppContext, UpdaterContext } from './ui/context';
 import { HintPop, type Hint } from './ui/HintPop';
 import { Lesson } from './ui/Lesson';
 import { PathScreen } from './ui/Path';
@@ -53,7 +54,7 @@ function autoSayText(ctl: Controller): { key: unknown; t: string; bell?: boolean
   return t ? { key: st, t } : null;
 }
 
-export function App({ ctl }: { ctl: Controller }) {
+export function App({ ctl, updater = null }: { ctl: Controller; updater?: Updater | null }) {
   useSyncExternalStore(ctl.subscribe, ctl.getVersion);
   const app = useRef<HTMLDivElement>(null);
   const [hint, setHint] = useState<Hint | null>(null);
@@ -303,7 +304,9 @@ export function App({ ctl }: { ctl: Controller }) {
     <AppContext.Provider value={ctl}>
       <div className="stage">
         <div id="app" ref={app} className={cls || undefined} data-scr={ctl.scr} aria-live="polite">
-          <Screen ctl={ctl} />
+          <UpdaterContext.Provider value={updater}>
+            <Screen ctl={ctl} />
+          </UpdaterContext.Provider>
           {hint && app.current && <HintPop hint={hint} app={app.current} onMove={() => setHintMoves((n) => n + 1)} />}
         </div>
         <Settings open={ctl.notes} />

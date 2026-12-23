@@ -48,6 +48,7 @@ Joe found the same kinds of mistakes again and again on 2026-12-18. Each line be
 - Placement is more forgiving than a unit's own test (`PLACE_PASS`, 70%, against 80%), and there a one-letter typo in a word of four letters or more counts as right (`LessonRun.typo`). Its header counts its own tests (1 / 5), not unit numbers.
 - A path lesson left with ✕ picks up where it was if it's the next lesson opened while the app stays open (`Controller.paused`). Android's back button goes to the path; iPhones get no history entry, since that turns an edge swipe into "back".
 - Lesson and unit names use only words the course teaches (a test checks), or they never show.
+- The path's top bar shows the running version, for now (Joe, 2026-12-23): the PR number and date of the last merge (a short commit on a preview), with ✓ when it's the newest and nothing when that can't be checked. When the site has a newer one it becomes a button (`#58 → #59`) that loads it. Numbers and icons only, since the path has no English. It checks each time the path opens and each time the app comes back to the front (an iPhone app left open never looks by itself). Only a tap may reload with a lesson left part way; answers are saved, its place is lost. To remove it: `ui/VersionTag.tsx`, its line in Path.tsx, `UpdaterContext` and the `.ver` styles; keep `updater.check()` in main.tsx, which finds updates. Tests: version.test.tsx.
 - ROADMAP.md lists ideas that are not built yet. Don't build them without Joe saying so.
 
 ## Pitfalls (from Joe's bug reports)
