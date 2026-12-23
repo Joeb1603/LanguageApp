@@ -2,15 +2,22 @@ import type { Controller } from './controller';
 import { BUILD, fetchLatest, type Build } from './version';
 
 /** How often a tap on the update button checks that the new version is still downloading; if it isn't, it reloads anyway. */
-export const LOAD_WAIT_MS = 10_000;
+export const LOAD_WAIT_MS = 1_000;
 /** How long after the app is opened or brought to the front it may still reload by itself. Later, someone is using it. */
 export const FRESH_MS = 10_000;
 
 /** What the updater uses of the service worker's registration. */
-type Registration = Pick<ServiceWorkerRegistration, 'update' | 'installing' | 'waiting'>;
+type Registration = Pick<ServiceWorkerRegistration, 'update' | 'installing' | 'waiting' | 'active'>;
 
 /** What the updater needs from the app, so tests can stand in for it. */
 type App = Pick<Controller, 'scr' | 'notes' | 'hasPaused' | 'runSerial' | 'store'>;
+
+declare global {
+  interface Window {
+    /** index.html's repair. `go` is asked, once everything has downloaded, if it may reload; `other`: only for a different version. */
+    tpMend?: (go: () => boolean | Promise<boolean>, other?: boolean) => Promise<boolean>;
+  }
+}
 
 /**
  * Reloads into a new version only when that loses nothing (review, 2026-12-22: the app reloaded itself as soon
@@ -40,6 +47,8 @@ export class Updater {
   constructor(
     private reload: () => void = () => location.reload(),
     private getLatest: () => Promise<Build | null> = fetchLatest,
+    /** Fetches the app afresh from the site and opens it (index.html); false if it can't. */
+    private mend: (go: () => Promise<boolean>) => Promise<boolean> = async (go) => (await window.tpMend?.(go, true)) ?? false,
   ) {}
 
   subscribe = (f: () => void) => {
@@ -94,7 +103,7 @@ export class Updater {
           this.installed = res;
           setTimeout(res, LOAD_WAIT_MS);
         });
-      while (!this.ready && (this.looking || this.reg?.installing || this.reg?.waiting));
+      while (!this.ready && (this.looking || this.reg?.installing || this.reg?.waiting || this.reg?.active?.state === 'activating'));
       this.installed = null;
     }
     await this.tryReload(true);
@@ -127,16 +136,25 @@ export class Updater {
     return !a || (a.scr === 'path' && (asked || (!a.notes && !a.hasPaused)));
   }
 
-  private async tryReload(asked = false) {
-    if (!this.idle(asked)) return;
+  /** Everything is saved and the learner is still on the path. */
+  private async clear(asked: boolean): Promise<boolean> {
+    if (!this.idle(asked)) return false;
     if (this.app) {
       // Until nothing is left: flush only waits for what was queued when it was called (Codex, PR 49).
       const s = this.app.store;
       do await s.flush();
       while (s.unsaved && !s.notSaving);
       // Something couldn't be saved, or the learner has moved on meanwhile.
-      if (s.notSaving || !this.idle(asked)) return;
+      if (s.notSaving || !this.idle(asked)) return false;
     }
+    return true;
+  }
+
+  private async tryReload(asked = false) {
+    if (!(await this.clear(asked))) return;
+    // Asked for, but nothing was downloaded (the update failed, or saved an old page in the middle of a deploy): opening the
+    // saved copy again would change nothing, so get the app afresh (Joe, 2026-12-23).
+    if (asked && !this.ready && ((await this.mend(() => this.clear(true))) || !(await this.clear(true)))) return;
     this.ready = false;
     this.reload();
   }
