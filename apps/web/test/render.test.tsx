@@ -1867,6 +1867,20 @@ describe('signs for li and e', () => {
     expect(sizes()).toEqual(before);
   });
 
+  // Claude review: "tomo li suli" was the one choice with no >, and "mi lukin e sina" the one with >>.
+  it('show on picture choices only when they give nothing away', async () => {
+    await at({ t: 'pickS', s: S, o: ['jan li moku e kili', S, 'waso li moku e kasi'] });
+    expect(signs(document.querySelector('.opts')!)).toEqual(['li', 'e', 'li', 'e', 'li', 'e']);
+    cleanup();
+    for (const o of [['tomo li suli', 'jan li moku', 'kili li pona'], ['mi lukin e sina', 'mi moku', 'sina lape']]) {
+      const ctl = await at({ t: 'pickS', s: o[0], o });
+      expect(signs(document.querySelector('.opts')!)).toEqual([]);
+      ract(() => ctl.act({ type: 'answer', kind: 'opt', value: o[0] }));
+      expect(signs(document.querySelector('.opts')!).length).toBeGreaterThan(0);
+      cleanup();
+    }
+  });
+
   it('show while typing one word, since the sentence already has its li and e', async () => {
     await at({ t: 'type', sc: sceneOf(S), q: 'soweli li _ e telo', a: 'moku' });
     expect(signs(document.querySelector('.scene')!)).toEqual(['li', 'e']);
