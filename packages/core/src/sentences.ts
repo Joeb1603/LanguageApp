@@ -9,7 +9,7 @@ import { full, norm } from './text';
 export const sentenceKind = (s: string): string =>
   s
     .split(' ')
-    .map((w) => (['li', 'e', 'en', 'o', 'a', 'lon', 'tan', 'kepeken', 'la', 'anu', 'taso'].includes(w) ? w : '_'))
+    .map((w) => (['li', 'e', 'en', 'o', 'a', 'lon', 'tan', 'kepeken', 'la', 'anu', 'taso', 'pi'].includes(w) ? w : '_'))
     .join(' ');
 
 /**
@@ -102,6 +102,9 @@ function allSame(s: string): string[] {
   for (const x of [...out]) {
     const e = /^(\S+) en (\S+)( .*)$/.exec(x);
     if (e) out.push(`${e[2]} en ${e[1]}${e[3]}`);
+    // "This is a big box of apples" without "this is", or with what describes it the other way round (pi changes that).
+    const thing = /^ni li (\S+) (?:(\S+) (\S+)|(pi .+))$/.exec(x);
+    if (thing && (thing[4] || !COLOURS.includes(thing[2]))) out.push(x.slice(6), ...(thing[4] ? [] : [`ni li ${thing[1]} ${thing[3]} ${thing[2]}`, `${thing[1]} ${thing[3]} ${thing[2]}`]));
     // "I work by day", said the other way round, or without tenpo.
     const la = /^tenpo (\S+) la (.*)$/.exec(x);
     if (la) {
@@ -225,6 +228,8 @@ const SHOWS: Record<string, string[]> = {
   mama: ['jan', 'mi', 'sina', 'ona', 'meli', 'mije'], meli: ['jan', 'mi', 'sina', 'ona'], mije: ['jan', 'mi', 'sina', 'ona'], kulupu: ['jan', 'mute', 'ale'], pan: ['moku'], suwi: ['moku', 'pona'], esun: ['tomo'],
   // A clock is a tool, or-questions ask, and different things have colours.
   tenpo: ['ilo', 'suno', 'mun'], anu: ['seme'], la: ['tenpo', 'suno', 'mun', 'lape', 'pali', 'moku', 'sewi'], taso: ['wan', 'lape', 'moku', 'kili', 'wile', 'ike', 'ala', 'pipi'],
+  // The book is a book, and it's read.
+  pu: ['lipu', 'sitelen', 'sona', 'lukin'],
   // Faces feel good or bad; what's broken, dead or fighting is bad.
   pilin: ['pona', 'ike', 'olin'], olin: ['pona'], utala: ['ike', 'wawa'], pakala: ['ike', 'moli'], moli: ['ike'], nasa: ['ike', 'musi'],
   // A fire is a light, and what's dirty is bad.
@@ -248,7 +253,7 @@ export const pickClash = (a: string, b: string): boolean =>
 
 /** Words for a person, and words whose collage always has someone in it. */
 const PERSON = ['jan', 'mi', 'sina', 'ona', 'lawa', 'sijelo', 'mama', 'meli', 'mije'];
-const SOMEONE = ['pali', 'sona', 'toki', 'pana', 'lape', 'tawa', 'ni', 'seme', 'jo', 'o', 'lawa', 'sijelo', 'poka', 'sinpin', 'monsi', 'tan', 'lon', 'kama', 'wile', 'ken', 'awen', 'kepeken', 'nena', 'kon', 'pilin', 'olin', 'wawa', 'nasa', 'kulupu', 'alasa', 'esun', 'sama', 'ante', 'la', 'taso'];
+const SOMEONE = ['pali', 'sona', 'toki', 'pana', 'lape', 'tawa', 'ni', 'seme', 'jo', 'o', 'lawa', 'sijelo', 'poka', 'sinpin', 'monsi', 'tan', 'lon', 'kama', 'wile', 'ken', 'awen', 'kepeken', 'nena', 'kon', 'pilin', 'olin', 'wawa', 'nasa', 'kulupu', 'alasa', 'esun', 'sama', 'ante', 'la', 'taso', 'pu'];
 /** Other words whose collage always has a picture that shows the second one too (ala's empty plate had an apple on it, nanpa's dice are two of a thing). */
 const IN_COLLAGE: Record<string, string[]> = {
   ala: ['moku', 'kili', 'ike'], nasin: ['moku', 'open'], tawa: ['waso', 'pana'], toki: ['sitelen', 'nimi'], kule: ['sitelen'], sona: ['a', 'pona'], pona: ['sin', 'telo', 'moku'], lili: ['jan'], ma: ['ni'], nanpa: ['tu'],
@@ -266,6 +271,8 @@ const IN_COLLAGE: Record<string, string[]> = {
   // A clock face, sun and moon; food, doors, shirts; twins, cats, shirts; hair, socks, shapes; working, asleep, eating; a bird, an ant with a rock.
   tenpo: ['sike', 'lipu', 'nanpa', 'sewi', 'pimeja', 'tawa', 'kama', 'awen'], anu: ['ante', 'kili', 'moku', 'pan', 'open', 'len', 'nasin', 'tomo', 'kule', 'tawa'], sama: ['soweli', 'len', 'sike', 'tu', 'meli', 'mama', 'kulupu'], ante: ['sike', 'len', 'kule', 'noka', 'meli', 'tawa', 'sin'],
   la: ['ilo', 'sona', 'supa', 'suli', 'lili', 'kama'], taso: ['waso', 'mu', 'kalama', 'weka', 'kiwen', 'wawa', 'supa', 'jo', 'pilin'],
+  // A big apple on a box, a shirt of cats, a fruit shop, a book with a bird; the toki pona book, whose sign is a smiling sun.
+  pi: ['kili', 'moku', 'poki', 'suli', 'len', 'soweli', 'mute', 'tomo', 'esun', 'lipu', 'waso', 'sitelen', 'suwi'], pu: ['suno', 'pona', 'nimi', 'toki', 'pana', 'luka', 'jo', 'pilin', 'open'],
   // Hearts, a cat with a ball of wool, a broken house, a fish with feet: what else is in these.
   pilin: ['kasi', 'luka', 'wile', 'a', 'pakala'], olin: ['wile', 'soweli', 'lon', 'poka'], musi: ['soweli', 'sike', 'linja', 'ilo', 'open', 'sin', 'sewi', 'kon', 'ijo'], wawa: ['luka', 'suli', 'kiwen', 'tawa', 'sijelo', 'pali', 'seli', 'suno'],
   utala: ['soweli', 'ilo', 'luka', 'supa', 'len', 'musi'], pakala: ['pona', 'moku', 'ilo', 'palisa', 'tomo', 'sike', 'ala', 'lupa', 'supa'], nasa: ['kala', 'tomo', 'soweli', 'noka', 'sike', 'len', 'pona'], moli: ['kasi', 'kala', 'kiwen', 'lawa', 'ala', 'moku'],

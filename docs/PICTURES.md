@@ -106,6 +106,8 @@ Add to it whenever Joe says something about a picture.
 | sama, ante | an equals sign between two alike (balls, twins, cats, shirts); the same crossed out, new hair, the odd one out |
 | anu | a ? over two things to choose from: food, doors, shirts, a fork in the way |
 | la, taso | whole scenes in pairs, then a collage of them |
+| pi | pairs with and without it: a big box of small apples or a small box with a big one, shirts with a cat or a shirt of cats, a red fruit house or a house of red fruit |
+| pu | the toki pona book: closed, read, open, in a hand; its sign is a smile under three rays |
 | tan, weka | an arrow out of an empty space, an apple from a tree, rain from a cloud; something gone, a gap on a shelf, a boat far off |
 
 Joe ticked every new kind of food, fruit, animal, bird and plant.

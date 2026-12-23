@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { PATH_UNITS, UNITS, coloursIn, countsIn, labelLearned, norm, ph, sceneOf, type SceneItem, type Step } from '@toki/core';
+import { PATH_UNITS, UNITS, coloursIn, countsIn, labelLearned, norm, ph, sceneOf, weakestFirst, type SceneItem, type Step } from '@toki/core';
 import { NOT_FOR } from '../art/alts';
 import { AltCtx, Pic, PicBrowser, Ppk, Scene, Sign, Vg, hasAlts, hasSentAlts, shownAt } from '../art/Art';
 import { D, HP, VAR } from '../art/pictures';
@@ -20,7 +20,7 @@ function Gl({ s }: { s: string }) {
   const hue = coloursIn(ws);
   const many = countsIn(ws);
   return (
-    <div className="gl">
+    <div className={`gl${ws.length > 6 ? ' two' : ''}`}>
       {ws.map((w, i) => (
         <button key={i} className={`gw${D[w] ? '' : ' pt'}`} data-say={w}>
           {D[w] ? <Pic k={w} c={hue[i]} n={many[i]} sent /> : <span className="sp">{(w === 'li' || w === 'e') && <Sign w={w} />}</span>}
@@ -52,7 +52,8 @@ function SentQ({ q, typed }: { q: TypeStep; typed: string }) {
           </span>
         ))}
       </p>
-      {p.phon && q.q !== '_' && <p className="sph">{ph(fb ? q.q.replace('_', q.a) : q.q)}</p>}
+      {/* Answered, a long sentence's is in the panel, which would cut this one off. */}
+      {p.phon && q.q !== '_' && !(fb && q.q.split(' ').length > 6) && <p className="sph">{ph(fb ? q.q.replace('_', q.a) : q.q)}</p>}
     </>
   );
 }
@@ -60,7 +61,11 @@ function SentQ({ q, typed }: { q: TypeStep; typed: string }) {
 /** Words of the current question that can be pinned from the feedback sheet. */
 export function PinRow({ st, demo }: { st: Step; demo?: DemoPin }) {
   const ws = st.t === 'pick' || st.t === 'learn' ? [st.k] : st.t === 'type' ? [st.a] : String('s' in st ? st.s : '').split(' ').filter((x) => D[x]);
-  const u = [...new Set(ws)].filter(Boolean);
+  // Room for five with their pictures: in a story's long sentence, the ones that need practice most.
+  const { p } = useApp();
+  const all = [...new Set(ws)].filter(Boolean);
+  const weak = all.length > 5 ? weakestFirst(p.words, all, Date.now()).slice(0, 5) : all;
+  const u = all.filter((k) => weak.includes(k));
   if (!u.length) return null;
   return (
     <div className="pinr">
@@ -214,7 +219,7 @@ export function PickCard({
         <Icon n="tap" />
         <Lbl t="o luka e sitelen" />
       </p>
-      <div className="big" style={{ fontSize: isS ? 30 : 44 }}>
+      <div className={`big${target.split(' ').length > 6 ? ' long' : ''}`} style={{ fontSize: isS ? 30 : 44 }}>
         <Tp t={target} nh />
         <Spk t={target} />
         {swap}

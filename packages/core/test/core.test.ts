@@ -1495,8 +1495,8 @@ describe('wrong choices are never also right', () => {
           if (/ wile( ala)? e /.test(y)) continue;
           // One of a thing needn't be counted: "jan li jo" for "jan wan li jo" is right too.
           if (y.split(' ').sort().join() === own.filter((w) => w !== 'wan').sort().join()) continue;
-          // "mi sama sina", or "suno la", says it with fewer of the same blocks, no spare one needed.
-          if (/ sama |^(suno|pimeja) la /.test(y) && y.split(' ').every((w) => own.includes(w))) continue;
+          // "mi sama sina", "suno la", or a thing without "ni li", says it with fewer of the same blocks, no spare one needed.
+          if ((/ sama |^(suno|pimeja) la /.test(y) || st.s.startsWith('ni li ')) && y.split(' ').every((w) => own.includes(w))) continue;
           const left = [...st.tiles];
           const can = y.split(' ').every((w) => left.includes(w) && left.splice(left.indexOf(w), 1).length > 0);
           expect(can, `${id}: ${y} from ${st.tiles}`).toBe(false);
@@ -2037,5 +2037,47 @@ describe('the time and stories unit', () => {
     expect(alsoTrue('waso li mu', 'mi wile lape taso waso li mu')).toBe(true);
     expect(alsoTrue('mi jo e kili', 'mi jo e kili wan taso')).toBe(true);
     expect(alsoTrue('tenpo suno la mi pali', 'tenpo pimeja la mi lape')).toBe(false);
+  });
+});
+
+describe('pi, pu and the stories', () => {
+  it('come last', () => {
+    expect(ORDER.indexOf('pi')).toBeGreaterThan(ORDER.indexOf('taso'));
+    expect(['pi', 'pu', 'toki-soweli', 'toki-jan'].flatMap((id) => lesson(id).n ?? [])).toEqual(['pi', 'pu']);
+  });
+  it('pi changes what a sentence says', () => {
+    for (const [a, b] of lesson('pi').pr!.pi) {
+      expect(alsoTrue(`ni li ${a}`, `ni li ${b}`), a).toBe(false);
+      expect(alsoTrue(`ni li ${b}`, `ni li ${a}`), b).toBe(false);
+      expect(sentenceSaid(`ni li ${a}`, `ni li ${b}`), a).toBeNull();
+      expect(sentenceSaid(`ni li ${b}`, `ni li ${a}`), b).toBeNull();
+      expect(sentenceSaid(b, `ni li ${b}`)).toBe(b);
+    }
+    // A big box of fruit, either way round, but not with pi.
+    expect(sentenceSaid('ni li poki suli kili', 'ni li poki kili suli')).toBe('ni li poki suli kili');
+    expect(sentenceSaid('ni li poki pi suli kili', 'ni li poki pi kili suli')).toBeNull();
+  });
+  it('a story is shown in order, all of it, before it is asked', () => {
+    for (const id of ['toki-soweli', 'toki-jan']) {
+      const { steps } = buildSteps(lesson(id), emptyProgress(), seeded(3), T0);
+      expect(steps.slice(0, 4)).toEqual(lesson(id).s!.map((s) => ({ t: 'see', s })));
+      expect(steps.slice(4).every(isQuestion)).toBe(true);
+      expect(steps.slice(4).length).toBeGreaterThanOrEqual(8);
+      for (const s of lesson(id).s!) expect(sceneOf(s)[0].whole).toBe(s);
+    }
+  });
+});
+
+describe('every word on the list', () => {
+  // The 120 words of the first toki pona book, but for unpa (Joe, 2026-12-23: "120, no sex").
+  const BOOK = `a akesi ala alasa ale anpa ante anu awen e en esun ijo ike ilo insa jaki jan jelo jo kala kalama kama kasi ken
+    kepeken kili kiwen ko kon kule kulupu kute la lape laso lawa len lete li lili linja lipu loje lon luka lukin lupa ma
+    mama mani meli mi mije moku moli monsi mu mun musi mute nanpa nasa nasin nena ni nimi noka o olin ona open pakala pali
+    palisa pan pana pi pilin pimeja pini pipi poka poki pona pu sama seli selo seme sewi sijelo sike sin sina sinpin sitelen
+    sona soweli suli suno supa suwi tan taso tawa telo tenpo toki tomo tu unpa uta utala walo wan waso wawa weka wile`.split(/\s+/);
+  it('is taught by a lesson on the path, except unpa', () => {
+    expect(new Set(BOOK).size).toBe(120);
+    const taught = new Set(ORDER.map((id) => lesson(id)).flatMap((l) => [...(l.w ?? []), ...(l.n ?? []), ...(l.p ? [l.p] : [])]));
+    expect(BOOK.filter((w) => !taught.has(w))).toEqual(['unpa']);
   });
 });

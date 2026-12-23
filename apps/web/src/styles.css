@@ -420,6 +420,10 @@ aside,aside.open{display:none}aside.open .x{display:grid;position:sticky;top:0;m
 .body>.opts:not(.one)>.opt>.vg.three{width:min(100cqw,300cqh)}
 /* A sentence word by word stays on one line. */
 .gl{flex-wrap:nowrap;gap:2px;container-type:inline-size}.gl .gw{min-width:0;flex:none;padding:4px 1px}
+/* A story's sentence has up to nine words: two rows, not off both sides. */
+.gl.two{flex-wrap:wrap;gap:4px 6px}
+/* Its picture choices need the room its pronunciation takes, once the answer panel gives that too. */
+.body.fb .long .w i{display:none}
 .gl .gw .pic,.gl .gw .sp{width:min(52px,15cqw);height:min(52px,15cqw);padding:3px}.gl .gw .sp{width:auto;padding:0;display:grid;place-items:center}.gl .sgn{height:min(26px,7cqw);stroke:light-dark(#d63f48,#ff5a5f)}.card .gl .sgn{stroke:#d63f48}
 .card .gl .gw .pic,.card .gl .gw .sp{height:min(60px,18cqw)}.card .gl .gw .pic{width:min(60px,18cqw)}
 /* The card is light in both themes. */
