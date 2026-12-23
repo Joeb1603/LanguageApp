@@ -117,3 +117,42 @@ it('a full reset makes the path opening and the new labels new again', async () 
   expect(ctl.simpleAtOpen).toBe(true);
   expect(ctl.knownAtOpen.size).toBe(0);
 });
+
+// Joe, 2026-12-23, with a screenshot: a passed test's one miss was a sentence, with no picture and no practise button.
+it('a sentence missed in a test shows its picture and can be practised, replay included', async () => {
+  const ctl = await app(upTo('test-4'));
+  ract(() => ctl.act({ type: 'les', id: 'test-4' }));
+  let missed = '';
+  for (let g = 0; ctl.scr === 'les' && g < 60; g++)
+    ract(() => {
+      const st = ctl.run!.step!;
+      if (st.t === 'type') ctl.act({ type: 'answer', kind: 'chk', value: st.a });
+      else if (st.t === 'build' && !missed) {
+        missed = st.s;
+        ctl.act({ type: 'answer', kind: 'idk' });
+      } else if (st.t === 'build') {
+        const left = st.tiles.map((w, i) => ({ w, i }));
+        for (const w of st.s.split(' ')) ctl.act({ type: 'tile', i: left.splice(left.findIndex((x) => x.w === w), 1)[0].i });
+        ctl.act({ type: 'answer', kind: 'chk' });
+      }
+      ctl.act({ type: 'go' });
+    });
+  expect(ctl.run!.pass).toBe(true);
+  expect(document.querySelector('.grp.b')!.textContent).toContain(missed.split(' ')[0]);
+  for (const box of ['.grp.g', '.grp.b']) expect(document.querySelector(`${box} .chip.st .scene svg`)).toBeTruthy();
+  ract(() => (document.querySelector('.grp.b .btn.prac') as HTMLButtonElement).click());
+  expect(ctl.scr).toBe('les');
+  expect(ctl.run!.lesson.s).toEqual([missed]);
+  for (let g = 0; ctl.scr === 'les' && g < 60; g++)
+    ract(() => {
+      const st = ctl.run!.step!;
+      if (st.t === 'pickS') ctl.act({ type: 'answer', kind: 'opt', value: st.s });
+      else if (st.t === 'type') ctl.act({ type: 'answer', kind: 'chk', value: st.a });
+      else ctl.act({ type: 'answer', kind: 'idk' });
+      ctl.act({ type: 'go' });
+    });
+  expect(ctl.scr).toBe('done');
+  expect(document.querySelector('.grp.b .chip.st .scene')).toBeTruthy();
+  ract(() => ctl.act({ type: 'retake' }));
+  expect(ctl.run!.lesson.s).toEqual([missed]);
+});

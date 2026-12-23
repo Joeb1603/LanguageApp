@@ -11,8 +11,9 @@ import {
   labelLearned,
   lesson,
   mastered,
+  sceneOf,
 } from '@toki/core';
-import { Pic, Ppk, Svg100, Vg } from '../art/Art';
+import { Pic, Ppk, Scene, Svg100, Vg } from '../art/Art';
 import { D, VAR } from '../art/pictures';
 import { Bl, Icon, Lbl, PinB, Spk, Stars, SysIcon, Tp } from './common';
 import { useApp } from './context';
@@ -182,6 +183,11 @@ const Chip = ({ w }: { w: string }) =>
     </div>
   ) : (
     <div className="chip st">
+      {w.includes(' ') && (
+        <div className="msc">
+          <Scene items={sceneOf(w)} />
+        </div>
+      )}
       <Tp t={w} />
     </div>
   );
@@ -192,7 +198,7 @@ const Chip = ({ w }: { w: string }) =>
  * bottom it was unclear). With any wrong, everything above them is small, so they're on screen (user experience
  * test, 2026-12-22). The button just sits under the words in its box: kept in view, it covered them (Joe, 2026-12-22).
  */
-function Words({ good, bad, prac, onPrac }: { good: string[]; bad: string[]; prac: boolean; onPrac: () => void }) {
+function Words({ good, bad, onPrac }: { good: string[]; bad: string[]; onPrac: () => void }) {
   const { p } = useApp();
   return (
     <>
@@ -222,7 +228,7 @@ function Words({ good, bad, prac, onPrac }: { good: string[]; bad: string[]; pra
           </div>
           {/* Always offered, the starter unit included (Joe, 2026-12-18): it used to need the practice words known.
               The target, not ↻: beside "try the test again" two ↻ buttons looked the same (play-through, 2026-12-18). */}
-          {prac && (
+          {bad.some((w) => PICTURED.has(w) || w.includes(' ')) && (
             <button className="btn prac grpb" onClick={onPrac}>
               <Bl i="tgt" t={canReview(p) ? 'o pali sin e nimi' : 'o lukin sin'} />
             </button>
@@ -260,7 +266,7 @@ function TestDone() {
         <div className={`score ${ok ? 'g' : 'rd'}`}>{`${r.sc} / ${r.tot}`}</div>
       </div>
       <div className="body cen">
-        <Words good={gw} bad={mw} prac={mw.some((w) => PICTURED.has(w))} onPrac={() => act({ type: 'tprac' })} />
+        <Words good={gw} bad={mw} onPrac={() => act({ type: 'tprac' })} />
       </div>
       {/* Taking the test again is always offered with the yellow →, passed or not (Joe, 2026-12-21: a pass had no
           way back in). After a pass it's the small one beside →, as replay is on a lesson. After a fail it leads,
@@ -289,10 +295,12 @@ export function Done() {
   const W = r.lesson.w || r.lesson.n || [];
   // Every word asked, the lesson's own first, then older ones mixed in (Joe, 2026-12-18: waso was left out).
   const all = [...W, ...r.seen.filter((w) => !W.includes(w))];
-  // A lesson with no words of its own (e) lists the sentences missed, not every word in them: three slips listed
-  // all seven words as wrong (user experience test, 2026-12-22).
+  // A missed sentence is listed as itself, not as every word in it: three slips in the e lesson listed all seven
+  // words as wrong (user experience test, 2026-12-22), and a sentence missed in the li lesson wasn't listed at all.
   const bad = [...all.filter((w) => r.badOwn.has(w)), ...r.badS];
   const good = all.filter((w) => !r.badOwn.has(w) && (r.right.has(w) || !r.bad.has(w)));
+  // Practice of missed sentences lists the ones now right too.
+  if (r.lesson.prac) good.push(...r.okS.filter((s) => !r.badS.includes(s)));
   // A course lesson with too few stars to open the next one: offer it again, and say why.
   const low = !r.lesson.prac && r.stars > 0 && r.stars < UNLOCK_STARS && currentLesson(p) === r.id;
   // The shuffle and weakest-words rounds can go again straight away, with fresh words.
@@ -345,7 +353,7 @@ export function Done() {
           </>
         )}
         {/* Not W: the e lesson has no words of its own, but older ones are asked in it (review, 2026-12-22). */}
-        {r.asked && <Words good={good} bad={bad} prac={[...r.bad].some((w) => PICTURED.has(w))} onPrac={() => act({ type: 'prac' })} />}
+        {r.asked && <Words good={good} bad={bad} onPrac={() => act({ type: 'prac' })} />}
       </div>
       {/* Replay always sits beside the yellow → (Joe, 2026-12-18). It leads when the stars are too few to go on. */}
       <div className="act two">

@@ -161,6 +161,10 @@ describe('lesson screens keep their parts apart', () => {
   it('the practise button never floats over the missed words', () => {
     expect(css).not.toMatch(/\.grpb\{[^}]*position:(sticky|absolute|fixed)/);
   });
+  // Claude review, 2026-12-23: with nothing wrong, a sentence's picture spilled out of its word-sized chip.
+  it('a sentence takes a whole row on end screens, in the green box too', () => {
+    expect(css).toMatch(/\.grp:not\(\.sm\) \.chip\.st\{grid-column:1\/-1;flex-direction:row/);
+  });
   it('the sun on end screens is not cut off', () => {
     expect(css).toMatch(/\.hero \.sun\{[^}]*top:\d+px;right:\d+px\}/);
   });
