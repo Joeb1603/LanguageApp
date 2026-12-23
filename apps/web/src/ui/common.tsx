@@ -1,4 +1,4 @@
-import { createContext, Fragment, useContext, useEffect, useRef } from 'react';
+import { createContext, Fragment, useContext, useEffect, useRef, type ReactNode } from 'react';
 import { clean, labelLearned, norm, ph, PH } from '@toki/core';
 import { RawSvg, Svg100 } from '../art/Art';
 import { D, HP, HPAT, I, IC } from '../art/pictures';
@@ -51,9 +51,9 @@ export function Hw({ t }: { t: string }) {
 
 /**
  * toki pona text with its pronunciation spelling underneath.
- * nh: no hints (the word is the answer being asked about).
+ * nh: no hints (the word is the answer being asked about). by: a badge that belongs to the words, on their line.
  */
-export function Tp({ t, c = '', nh }: { t: string; c?: string; nh?: boolean }) {
+export function Tp({ t, c = '', nh, by }: { t: string; c?: string; nh?: boolean; by?: ReactNode }) {
   const { p } = useApp();
   const hide = useContext(HideContext);
   const ws = t.split(' ');
@@ -75,7 +75,10 @@ export function Tp({ t, c = '', nh }: { t: string; c?: string; nh?: boolean }) {
   }
   return (
     <span className={`w ${c}`}>
-      <b>{nh ? t : <Hw t={t} />}</b>
+      <b>
+        {nh ? t : <Hw t={t} />}
+        {by}
+      </b>
       {p.phon && <i>{ph(t)}</i>}
     </span>
   );
@@ -96,8 +99,9 @@ const seenLabels = (): Set<string> => {
 /**
  * A button's words. They appear once the learner knows them (see labelLearned), with a small
  * "sin!" the first time; until then the button is icon-only and the words are for screen readers.
+ * beside: the badge sits right beside the words, for a name with other things under it.
  */
-export function Lbl({ t }: { t: string }) {
+export function Lbl({ t, beside }: { t: string; beside?: boolean }) {
   const { ctl, p } = useApp();
   const ok = labelLearned(p, t);
   // Decided the first time the label shows (on mount, or when its words become learned).
@@ -130,10 +134,11 @@ export function Lbl({ t }: { t: string }) {
   if (!ok) return <span className="sr">{t}</span>;
   // No words, no label: an empty one still took the button's gap and pushed its icon off centre (Joe, 2026-12-21).
   if (!t.trim()) return null;
+  const badge = isNew && <span className={`nbdg${beside ? ' by' : ''}`}>✨ sin!</span>;
   return (
     <>
-      <Tp t={t} />
-      {isNew && <span className="nbdg">✨ sin!</span>}
+      <Tp t={t} by={beside && badge} />
+      {!beside && badge}
     </>
   );
 }

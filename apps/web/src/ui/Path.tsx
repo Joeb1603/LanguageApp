@@ -38,7 +38,7 @@ function Node({ id, skip }: { id: string; skip?: boolean }) {
         <div className="ring">
           <Ricon L={L} />
         </div>
-        <Lbl t={L.t} />
+        <Lbl t={L.t} beside />
         <span className="go sk">
           <Icon n="skip" />
           <Lbl t="o tawa" />
@@ -54,7 +54,7 @@ function Node({ id, skip }: { id: string; skip?: boolean }) {
         <div className="ring">
           <Ricon L={L} />
         </div>
-        <Lbl t={L.t} />
+        <Lbl t={L.t} beside />
       </div>
     );
   // A lesson finished with one star stays current (coral, "o open!") until it earns two.
@@ -67,7 +67,7 @@ function Node({ id, skip }: { id: string; skip?: boolean }) {
         <Ricon L={L} />
         {dn && <span className="ok" dangerouslySetInnerHTML={{ __html: I.ok }} />}
       </div>
-      <Lbl t={L.t} />
+      <Lbl t={L.t} beside />
       {!!p.stars[id] && (
         <span className="strs">
           <Stars n={p.stars[id]} />
@@ -92,7 +92,7 @@ function ReviewNode() {
       <div className="ring">
         <Pic k="again" />
       </div>
-      <Lbl t={lesson(DUE_ID).t} />
+      <Lbl t={lesson(DUE_ID).t} beside />
       <span className="go rv">
         <Icon n="redo" />
         <Lbl t="o open!" />
@@ -409,7 +409,7 @@ export function PathScreen() {
                       <Hsvg k={l.t} />
                     </div>
                     {/* Not taught yet, so icon only (QA: kule and nanpa showed as words). */}
-                    <Lbl t={l.t} />
+                    <Lbl t={l.t} beside />
                   </div>
                 </div>
               ))}
