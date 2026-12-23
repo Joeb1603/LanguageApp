@@ -1,7 +1,7 @@
 /* eslint-disable */
 /*
  * More alternative pictures: the ones Joe picked from the 196 drawn for every word and meaning (2026-12-23), with the
- * changes his notes asked for. Which word each belongs to is in ALT (alts.ts). docs/PICTURES.md says what he likes.
+ * changes Joe's notes asked for. Which word each belongs to is in ALT (alts.ts). docs/PICTURES.md says what Joe likes.
  */
 import './alts';
 import { PALM, ball, bust, oval, point, sh, sleeve, turn } from './kit';

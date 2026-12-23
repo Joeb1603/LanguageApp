@@ -77,8 +77,8 @@ describe('artwork', () => {
     for (const k of ALT.sina) expect(eyes(D[k]), k).toBeGreaterThanOrEqual(4);
     for (const k of SENT_ALT.sina) expect(eyes(D[k]), k).toBe(4);
   });
-  // Joe's second picture review, 2026-12-23: only what he ticked is in, and nothing he turned down.
-  it('second picture review: his picks are in, the ones he left out are not', () => {
+  // Joe's second picture review, 2026-12-23: only what Joe ticked is in, and nothing Joe turned down.
+  it('second picture review: the picks are in, the ones left out are not', () => {
     const all = new Set(Object.values(ALT).flat());
     const no = ['janFull', 'heart', 'spill', 'sock', 'tangle', 'king', 'grown', 'small', 'telescope', 'eyeChart', 'selfie', 'mirror', 'gradCap', 'rolling',
       'newPhone', 'curtains', 'rocket', 'startLine', 'inLine', 'toolbox', 'dogTag', 'jar', 'signature', 'print', 'highFive', 'holdHands', 'flex', 'stones', 'fork',
