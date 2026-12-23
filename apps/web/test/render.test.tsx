@@ -1857,14 +1857,28 @@ describe('signs for li and e', () => {
   it.each<Step>([
     { t: 'build', s: S, tiles: ['e', 'telo', 'soweli', 'li', 'moku'] },
     { t: 'typeS', s: S },
-  ])('never give away where li and e go: $t shows them only once answered, and its pictures keep their size', async (step) => {
+  ])('show from the start in $t, with only the pictures and signs in the card, and stay once answered', async (step) => {
+    // Joe, 2026-12-23: "Don't you need it in those so you know what you're typing?"
     const ctl = await at(step);
     const sizes = () => [...document.querySelectorAll<HTMLElement>('.scene .it')].map((e) => e.getAttribute('style'));
     const before = sizes();
-    expect(signs(document)).toEqual([]);
+    expect(signs(document.querySelector('.scene')!)).toEqual(['li', 'e']);
+    // The words themselves still wait for the answer.
+    expect(document.querySelector('.body > .card')!.textContent).toBe('');
+    expect(document.querySelector('.sheet')).toBeNull();
     ract(() => ctl.act({ type: 'answer', kind: 'idk' }));
     expect(signs(document.querySelector('.scene')!)).toEqual(['li', 'e']);
     expect(sizes()).toEqual(before);
+  });
+
+  it("show from the start in the tour's sentence step, as in a lesson", async () => {
+    const ctl = await setup();
+    const { container } = render(
+      <AppContext.Provider value={{ ctl, p: ctl.p, run: null, act: () => undefined } as never}>
+        <TilesStep done={() => undefined} ok={false} />
+      </AppContext.Provider>,
+    );
+    expect(signs(container.querySelector('.scene')!)).toEqual(['li']);
   });
 
   // Joe, 2026-12-23: hidden when only one choice had >>, the pictures weren't clear. "Keep the >> in those."

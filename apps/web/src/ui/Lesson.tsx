@@ -224,7 +224,6 @@ export function PickCard({
             aria-label={k}
             onClick={() => onPick(k)}
           >
-            {/* The signs always show, even when only one choice has them: they're part of what the picture says (Joe, 2026-12-23). */}
             <Scene items={isS ? sceneOf(k) : [{ k }]} />
           </button>
         ))}
@@ -599,8 +598,7 @@ export function Lesson() {
         <>
           <TypePrompt s />
           <div className={`card tc ${swc}`}>
-            {/* The signs would say where li and e go, so they come with the answer (here and with blocks). */}
-            <Scene items={sceneOf(st.s)} hideSigns={!FB} />
+            <Scene items={sceneOf(st.s)} />
             {swap}
           </div>
           {!FB && <TypeFoot hide={hide} typed={typed} setTyped={setTyped} />}
@@ -615,7 +613,7 @@ export function Lesson() {
             <Lbl t="o pali e toki" />
           </p>
           <div className={`card ${swc}`}>
-            <Scene items={sceneOf(st.s)} hideSigns={!FB} />
+            <Scene items={sceneOf(st.s)} />
             {swap}
           </div>
           <BuildTiles tiles={st.tiles} arr={r.arr} onTile={(i) => act({ type: 'tile', i })} onUntile={(i) => act({ type: 'untile', i })} />
