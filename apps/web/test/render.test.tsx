@@ -358,9 +358,9 @@ describe('app screens render', () => {
           <SwapStep done={() => done++} ok={false} />
         </AppContext.Provider>,
       );
-      const pics = () => [...document.querySelectorAll('.opts .opt .pic')].map((e) => e.innerHTML);
+      const pics = () => [...document.querySelectorAll('.opts .opt')].map((e) => e.innerHTML);
       const before = pics();
-      expect(before[0]).toBe(body('waso'));
+      expect(document.querySelector('.opts .opt .pic')!.innerHTML).toBe(body('waso'));
       fireEvent.click(screen.getByLabelText('swap pictures'));
       expect(done).toBe(1);
       pics().forEach((p, i) => expect(p).not.toBe(before[i]));
@@ -402,7 +402,8 @@ describe('app screens render', () => {
       el.textContent = 'kama';
       document.querySelector('#app')!.appendChild(el);
       fireEvent.click(el);
-      const pic = () => document.querySelector('#pop .pbr > .pic')!.innerHTML;
+      // kama is a collage now (Joe, 2026-12-23): its hint picture is the first of it.
+      const pic = () => document.querySelector('#pop .pbr .vg .pic')!.innerHTML;
       const hint = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
       hint.innerHTML = HP.kama;
       expect(pic()).toBe(hint.innerHTML);
@@ -1618,7 +1619,7 @@ describe('sentence pictures', () => {
   });
 
   it('a word on its own still shows all its pictures', () => {
-    expect([0, 1].map((v) => altPic('lape', v))).toEqual(['lape', 'bed']);
+    expect([0, 1].map((v) => altPic('waso', v))).toEqual(['waso', 'owl']);
   });
 });
 

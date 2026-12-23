@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import tour from '../src/ui/Tour.tsx?raw';
 import { describe, expect, it } from 'vitest';
 import { IDBFactory } from 'fake-indexeddb';
-import { COLOURS, PICTURED, ALL_WORDS, LESSONS, UNITS, sceneOf, pickClash, seeded, type ProgressEvent } from '@toki/core';
+import { COLOURS, PICTURED, ALL_WORDS, LESSONS, UNITS, sceneOf, pickClash, NO_THING_SHOWN, seeded, type ProgressEvent } from '@toki/core';
 import { D, HP, VAR, IC } from '../src/art/pictures';
 import { ALT, NOT_FOR, SENT_ALT } from '../src/art/alts';
 import { PAINTED, inColour } from '../src/art/colours';
@@ -16,6 +16,9 @@ import { ProgressStore, makeBackup, parseBackup } from '../src/store';
 const ev = (word: string, ok = true): ProgressEvent => ({
   type: 'answer', t: 1, lesson: 'nimi-open', step: 'type', word, ok, typed: true, expected: word, given: word,
 });
+
+/** Every picture a word can show, over its whole collage. */
+const every = (k: string) => (VAR[k] ?? [k]).flatMap((x) => ALT[x]);
 
 describe('artwork', () => {
   it('has a picture for every pictured word and every lesson icon', () => {
@@ -34,9 +37,10 @@ describe('artwork', () => {
       // A hint-only word (kama, lon...) starts its set with its hint picture.
       list.forEach((x) => expect(D[x] || (x === k && HP[x]), `${k}: ${x}`).toBeTruthy());
     }
-    for (const k of PICTURED) expect(altCount(k), k).toBeGreaterThan(1);
+    // (A collage's own pictures can be all it has.)
+    for (const k of PICTURED) expect(altCount(k) * (VAR[k]?.length ?? 1), k).toBeGreaterThan(1);
     // Codex review: a grid word shown as a single picture (in a sentence) must rotate too.
-    for (const k of PICTURED) expect(ALT[k]?.length ?? 0, `${k} as one picture`).toBeGreaterThan(1);
+    for (const k of PICTURED) expect((ALT[k]?.length ?? 0) * (VAR[k]?.length ?? 1), `${k} as one picture`).toBeGreaterThan(1);
     // Joe, 2026-12-19: a book on its own read as lipu.
     expect(ALT.sona).not.toContain('book');
     // A word with several meanings has a set per meaning, so each grid picture has its own.
@@ -49,14 +53,14 @@ describe('artwork', () => {
     const all = new Set(Object.values(ALT).flat());
     // tawa's car (a word of its own), sin's sprout (read as growing), pali's gears (unclear).
     for (const k of ['car', 'sprout', 'gears']) expect(all.has(k), k).toBe(false);
-    expect(ALT.tawa).toContain('walk');
-    expect(ALT.nimi).toContain('nametag');
-    expect(ALT.lukin).toContain('reading');
-    expect(ALT.sitelen).toContain('monitor');
-    expect(ALT.ma).toEqual(expect.arrayContaining(['dirt', 'country', 'region']));
-    expect(ALT.ike).toContain('devil');
+    expect(every('tawa')).toContain('walk');
+    expect(every('nimi')).toContain('nametag');
+    expect(every('lukin')).toContain('reading');
+    expect(every('sitelen')).toContain('monitor');
+    expect(every('ma')).toEqual(expect.arrayContaining(['dirt', 'country', 'region']));
+    expect(every('ike')).toContain('devil');
     // Hint-only words have alternatives too.
-    expect(ALT.kama).toContain('kamaDoor');
+    expect(every('kama')).toContain('kamaDoor');
     for (const k of ['kalama', 'mute', 'ijo']) expect(ALT[k].length, k).toBeGreaterThan(1);
     // lon has three meanings, so it is a grid: being somewhere, being real, yes.
     expect(VAR.lon).toEqual(['lonAt', 'lonReal', 'lonYes']);
@@ -93,7 +97,7 @@ describe('artwork', () => {
       'newPhone', 'curtains', 'rocket', 'startLine', 'inLine', 'toolbox', 'dogTag', 'jar', 'signature', 'print', 'highFive', 'holdHands', 'flex', 'stones', 'fork',
       'coins', 'sweets', 'beckon', 'rainbow', 'fishBowl', 'easel', 'polaroid'];
     for (const k of no) expect(all.has(k), k).toBe(false);
-    for (const k of ['faucet', 'bathtub', 'janGran', 'pizza', 'panda', 'penguin', 'clover', 'hammock', 'fixed', 'grownUp', 'watchTv', 'moving', 'photos', 'fieldRoad', 'crayons', 'trumpet'])
+    for (const k of ['lights', 'waters', 'janGran', 'pizza', 'panda', 'penguin', 'clover', 'hammock', 'fixed', 'grownUp', 'watchTv', 'tawaBall', 'photos', 'fieldRoad', 'crayons', 'trumpet'])
       expect(all.has(k), k).toBe(true);
     // "Maybe we need collages for this to make sure it's not too specific?"
     expect(VAR.pali).toHaveLength(4);
@@ -113,6 +117,19 @@ describe('artwork', () => {
     }
     for (const k of all) expect(D[k] || HP[k], k).not.toMatch(/undefined|NaN/);
   });
+  // Joe, 2026-12-23: anything unclear should be a collage of a few similar pictures.
+  it('pictures that are unclear alone only show in a collage', () => {
+    // Objects that say their own name rather than the word, and a smile, which says "happy".
+    for (const x of ['candle', 'sunLamp', 'sunTorch', 'faucet', 'bucket', 'bathtub', 'heavy', 'bit']) expect(Object.values(ALT).flat(), x).not.toContain(x);
+    for (const k of ['lape', 'pona', 'ike', 'ma', 'tawa', 'sona', 'ala', 'pana', 'toki', 'nasin', 'sin', 'ijo', 'jo', 'seme', 'pali', 'tomo']) expect(VAR[k], k).toHaveLength(4);
+    // One simple picture each in a sentence, never the grid.
+    for (const k of Object.keys(VAR)) for (let v = 0; v < 12; v++) expect(['lights', 'waters', 'bigs', 'smalls', 'photos', 'paintings'], k).not.toContain(sentPic(k, v));
+  });
+  // Code review, 2026-12-23: a wrong choice for ijo (thing) must have no thing in it, on any of its pictures.
+  it('words offered beside ijo show no things', () => {
+    const things = new Set(['jo', 'pali', 'tawa', 'pona', 'sona', 'lape', 'pana'].flatMap((k) => VAR[k]));
+    for (const k of NO_THING_SHOWN) for (let v = 0; v < 60; v++) for (const x of shownAt(k, v)) expect(things.has(x), `${k}: ${x}`).toBe(false);
+  });
   it('a grid never shows the same picture twice', () => {
     for (const k of Object.keys(VAR)) for (let v = 0; v < 60; v++) expect(new Set(shownAt(k, v)).size, `${k} ${v}`).toBe(VAR[k].length);
   });
@@ -122,7 +139,7 @@ describe('artwork', () => {
       for (const x of PICTURED) {
         if (pickClash(k, x)) continue;
         const ok = Array.from({ length: 60 }, (_, v) => shownAt(x, v)).some((l) => !l.some((y) => bad.includes(y)));
-        expect(ok, `${x} for ${k}`).toBe(true);
+        expect.soft(ok, `${x} for ${k}`).toBe(true);
       }
   });
   // Joe, 2026-12-23: tawa's walker was messed up (straight sticks for limbs, overlapping at the hips).

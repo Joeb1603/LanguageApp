@@ -131,8 +131,10 @@ const uncoloured = (s: string): string =>
  * A word that gets a new picture needs checking here.
  */
 const SHOWS: Record<string, string[]> = {
+  // sona's light bulb is a light.
+  suno: ['sona'],
   kili: ['moku'], moku: ['kili', 'telo'],
-  suli: ['kili', 'moku', 'kasi', 'tomo'], lili: ['kili', 'moku', 'kasi', 'tomo', 'jan'],
+  suli: ['kili', 'moku', 'kasi', 'tomo'], lili: ['kili', 'moku', 'kasi', 'tomo'],
   ike: ['kili', 'moku', 'luka'], pona: ['luka'],
   mi: ['jan'], sina: ['jan', 'luka'], lukin: ['jan'], lape: ['jan'], tawa: ['jan'], pana: ['jan', 'luka'], pali: ['jan'], nimi: ['jan'],
   ma: ['kasi', 'telo'], nasin: ['tawa'], kule: COLOURS,
@@ -151,14 +153,22 @@ export const clash = (a: string, b: string): boolean => a === b || !!SHOWS[a]?.i
  */
 export const pickClash = (a: string, b: string): boolean =>
   clash(a, b) || COLOURS.includes(a) !== COLOURS.includes(b) || NUMBERS.includes(a) !== NUMBERS.includes(b) ||
-  (a === 'pali' && PERSON.includes(b)) || (b === 'pali' && PERSON.includes(a)) ||
-  (a === 'ijo' && !NOT_THINGS.includes(b)) || (b === 'ijo' && !NOT_THINGS.includes(a));
+  !!IN_COLLAGE[a]?.includes(b) || !!IN_COLLAGE[b]?.includes(a) ||
+  (PERSON.includes(a) && SOMEONE.includes(b)) || (PERSON.includes(b) && SOMEONE.includes(a)) ||
+  (a === 'ijo' && !NO_THING_SHOWN.includes(b)) || (b === 'ijo' && !NO_THING_SHOWN.includes(a));
 
-/** Words whose picture is a person; pali always shows someone at work. */
-const PERSON = ['mi', 'sina', 'ona'];
+/** Words for a person, and words whose collage always has someone in it. */
+const PERSON = ['jan', 'mi', 'sina', 'ona'];
+const SOMEONE = ['pali', 'sona', 'toki', 'pana', 'lape', 'tawa', 'ni', 'seme', 'jo', 'o'];
+/** Other words whose collage always has a picture that shows the second one too (ala's empty plate had an apple on it). */
+const IN_COLLAGE: Record<string, string[]> = {
+  ala: ['moku', 'kili', 'ike'], nasin: ['moku', 'open'], tawa: ['waso', 'pana'], toki: ['sitelen', 'nimi'], kule: ['sitelen'], sona: ['a', 'pona'], pona: ['sin', 'telo', 'moku'], lili: ['jan'], ma: ['ni'],
+};
 
-/** For ijo, which every thing is: words whose pictures aren't things. */
+/** For ijo, which every thing is: words that aren't things, for the spare blocks beside it. */
 export const NOT_THINGS = ['lukin', 'lape', 'pona', 'tawa', 'sona'];
+/** And words with a picture that has no thing in it (the others' collages do: lape's bed, tawa's ball). */
+export const NO_THING_SHOWN = ['lukin', 'mi', 'sina', 'ona', 'a'];
 
 /** toki pona words the course doesn't use: typing one is a different word, not a typo (tawa / lawa, suli / suwi). */
 export const OTHER_WORDS = new Set(

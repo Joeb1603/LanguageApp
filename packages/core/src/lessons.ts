@@ -3,7 +3,7 @@ import { COLOURS, LESSONS, NOUN, NUMBERS, ORDER, PICTURED, PRAC_ID, UNITS, lesso
 import { PATH_REVIEW_MIN, dueWords, knownWords, reviewPool, taughtWord, wordsUpTo } from './path';
 import type { Progress } from './progress';
 import { shuffle, type Rng } from './rng';
-import { NOT_THINGS, alsoTrue, clash, drawnToo, pickClash, sentenceKind } from './sentences';
+import { NOT_THINGS, NO_THING_SHOWN, alsoTrue, clash, drawnToo, pickClash, sentenceKind } from './sentences';
 import { mastered, strength, weakestFirst, type WordStat } from './strength';
 
 export type Step =
@@ -39,7 +39,7 @@ export function typeStep(k: string, sentences?: string[]): Extract<Step, { t: 't
 }
 
 /** Everyday wrong choices for a word's picture question: things for a thing, the other colours for a colour, the other numbers for a number. */
-export const everyday = (k: string): string[] => (COLOURS.includes(k) ? COLOURS : NUMBERS.includes(k) ? NUMBERS : k === 'ijo' ? NOT_THINGS : NOUN);
+export const everyday = (k: string): string[] => (COLOURS.includes(k) ? COLOURS : NUMBERS.includes(k) ? NUMBERS : k === 'ijo' ? NO_THING_SHOWN : NOUN);
 
 /** Extra spare blocks for a sentence about an ijo, where no thing can be one. */
 const notThings = (s: string): string[] => (s.split(' ').includes('ijo') ? NOT_THINGS : []);

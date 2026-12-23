@@ -2,7 +2,7 @@
 /* Asking and having: ni, seme, ona, ijo, jo, o and a. */
 import { ball, bust, point, sh, sleeve } from './kit';
 import { ALT, SENT_ALT } from './alts';
-import { D, HP, KILI } from './pictures';
+import { D, HP, KILI, VAR } from './pictures';
 
 const INK = '#2a1636';
 /* Shorthand from the sheet Joe picked pictures from (2026-12-23). */
@@ -63,6 +63,8 @@ const arms = (what: string) =>
   sleeve('M11 90L15 72L30 62', '#ff5a5f', '#d63f48', 13) + sleeve('M89 90L85 72L70 62', '#ff5a5f', '#d63f48', 13) +
   '<ellipse cx="35" cy="59" rx="8.5" ry="7.5" fill="#f2b38a"/><ellipse cx="65" cy="59" rx="8.5" ry="7.5" fill="#dd9468"/>';
 D.jo = arms(g(15, 2, 0.7, BOX));
+D.joBall = arms(ball(50, 38, 25, '#3aa0ff', '#1f78d6') + st('M27 30Q50 44 73 30', '#fff', 5));
+D.joStar = arms(f('M50 8l9 18.5 20.5 2.5-15 14 4 20.5L50 54l-18.5 9.5 4-20.5-15-14L41 26.5z', '#ffd23f') + f('M50 8l9 18.5 20.5 2.5-15 14 4 20.5L50 54z', '#f4b400'));
 D.joJan =
   sh(50, 27, 93) + bust('#8e5bd0', '#6f3fb3', '#8d5a3b', '#6e4429', INK, 1) + g(28, 48, 0.44, BOX) +
   sleeve('M27 68L26 84L42 82', '#8e5bd0', '#6f3fb3', 9) + sleeve('M73 68L74 84L58 82', '#8e5bd0', '#6f3fb3', 9) + '<circle cx="44" cy="81" r="5.5" fill="#8d5a3b"/><circle cx="56" cy="81" r="5.5" fill="#6e4429"/>';
@@ -91,14 +93,29 @@ D.ijoShapes = sh(30, 22, 90) + sh(74, 20, 90) + g(6, 42, 0.52, BOX) + ball(74, 7
 D.ijoShelf = box(6, 8, 88, 84, 4, BROWN[0], BROWN[1], 0.06) + box(12, 14, 76, 33, 1, '#f0d9b5') + box(12, 53, 76, 33, 1, '#f0d9b5') + g(13, 17, 0.32, D.mug.replace(/<path d="M38 27[^>]+>/, '')) + g(40, 20.5, 0.28, BALL) + box(72, 20, 5, 27, 1, '#8e5bd0') + box(77, 23, 5, 24, 1, '#3cb371') + box(82, 18, 5, 29, 1, '#ff5a5f') + g(14, 57, 0.31, D.lock) + g(39, 57, 0.31, BOX) + g(64, 58, 0.3, D.kasi);
 D.ijoToys = sh(50, 42) + g(2, 14, 0.68, D.bear.replace(/^<ellipse[^>]+>/, '')) + g(52, 45, 0.45, BALL) + g(36, 63, 0.33, BOX);
 
-Object.assign(ALT, {
+D.ijoBall = sh(50, 24) + g(12, 15, 0.76, BALL);
+D.ijoKey = `<g transform="rotate(-40 50 50)"><circle cx="26" cy="50" r="15" fill="none" stroke="#f4b400" stroke-width="10"/>${st('M42 50H88M72 52v14M86 52v14', '#f4b400', 10)}</g>`;
+D.ijoChair =
+  sh(50, 32) + st('M66 60V88M36 60V88', BROWN[1], 8) + box(28, 10, 10, 50, 3, BROWN[0]) + box(28, 14, 46, 28, 5, '#c4874f', '#a0673f') + box(64, 10, 10, 50, 3, BROWN[1]) +
+  box(22, 52, 58, 11, 4, '#c4874f', '#a0673f') + st('M28 64V88M74 64V88', BROWN[0], 8);
+
+// Unclear alone, so collages (Joe, 2026-12-23): one box could be "box", and so could someone holding it.
+Object.assign(VAR, {
   ni: ['ni', 'niRing', 'niPoint'],
-  seme: ['seme', 'semePuzzled', 'semeWhich', 'semeWho', 'semeWhere'],
+  seme: ['seme', 'semeWhich', 'semeWho', 'semeWhere'],
+  jo: ['jo', 'joBall', 'joStar', 'joJan'],
+  // Someone giving an order comes first (Joe).
+  o: ['oJan', 'o'],
+  ijo: ['ijo', 'ijoBall', 'ijoKey', 'ijoChair'],
+});
+Object.assign(ALT, {
+  ni: ['ni'], niRing: ['niRing'], niPoint: ['niPoint'],
+  seme: ['seme', 'semePuzzled'], semeWhich: ['semeWhich'], semeWho: ['semeWho'], semeWhere: ['semeWhere'],
   ona: ['ona', 'ona2'],
-  jo: ['jo', 'joJan'],
-  o: ['o', 'oJan'],
+  jo: ['jo'], joBall: ['joBall'], joStar: ['joStar'], joJan: ['joJan'],
+  o: ['o'], oJan: ['oJan'],
   a: ['a', 'aStars'],
-  ijo: ['ijo', 'things', 'ijoShapes', 'ijoShelf', 'ijoToys'],
+  ijo: ['ijo', 'ijoShapes'], ijoBall: ['ijoBall', 'things'], ijoKey: ['ijoKey', 'ijoShelf'], ijoChair: ['ijoChair', 'ijoToys'],
 });
 // Inside a sentence, a box pointed at or held, or someone shrugging, would be one more thing or person.
 Object.assign(SENT_ALT, { ni: ['niHere'], jo: ['joHold'], seme: ['seme'], o: ['o'], ijo: ['ijo'], pana: ['panaHand'] });

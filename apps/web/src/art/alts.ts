@@ -512,6 +512,23 @@ VAR.lon = ['lonAt', 'lonReal', 'lonYes'];
 
 VAR.tomo = ['tomo', 'flats', 'shop', 'room'];
 VAR.pali = ['pali', 'saw', 'paintRoll', 'laptop'];
+// A picture that's unclear alone is part of a collage (Joe, 2026-12-23): a moon says "night", and a smile says "happy",
+// but a smile, a thumbs up, a rosette and a mended cup have only "good" in common.
+Object.assign(VAR, {
+  lape: ['lape', 'bed', 'sleepFace', 'hammock'],
+  pona: ['pona', 'thumbup', 'gold', 'fixed'],
+  ike: ['ike', 'thumbdown', 'rotten', 'broken'],
+  ma: ['ma', 'globe', 'country', 'soil'],
+  tawa: ['tawa', 'walk', 'tawaBird', 'tawaBall'],
+  sona: ['sona', 'aha', 'sonaCap', 'sonaBoard'],
+  ala: ['ala', 'bigX', 'emptyPlate', 'zero'],
+  pana: ['pana', 'gift', 'mail', 'delivery'],
+  toki: ['toki', 'twoTalk', 'phoneCall', 'languages'],
+  nasin: ['nasin', 'signpost', 'method', 'compass'],
+  sin: ['newer', 'newShoes', 'again', 'plusOne'],
+  kama: ['kama', 'comeHome', 'butterfly', 'nextDay'],
+  kalama: ['kalama', 'drum', 'bell', 'notes'],
+});
 
 /**
  * Alternative pictures, keyed by picture: the first entry is the picture itself (the one a word
@@ -521,26 +538,58 @@ VAR.pali = ['pali', 'saw', 'paintRoll', 'laptop'];
  * only ever shows that meaning's set.
  */
 export const ALT: Record<string, string[]> = {
-  suno: ['suno', 'sunset', 'candle', 'sunCloud', 'sunHills', 'sunLamp', 'sunTorch'],
-  telo: ['telo', 'wave', 'rain', 'faucet', 'river', 'bucket', 'shower', 'bathtub'],
+  // The sun is clear alone; a lamp, a candle or a torch isn't, so those come together.
+  suno: ['suno', 'sunset', 'sunCloud', 'sunHills', 'lights'],
+  telo: ['telo', 'wave', 'rain', 'river', 'waters'],
   waso: ['waso', 'owl', 'duck', 'flyer', 'chicken', 'penguin', 'parrot', 'flamingo'],
-  lape: ['lape', 'bed', 'hammock', 'pillow', 'sleepFace'],
-  pona: ['pona', 'thumbup', 'okHand', 'gold', 'fixed', 'friends'],
-  ike: ['ike', 'thumbdown', 'rotten', 'devil', 'broken', 'poison'],
-  suli: ['suli', 'suliTree', 'suliTomo', 'suliEle', 'suliBall', 'suliTall', 'heavy', 'grownUp'],
-  lili: ['lili', 'liliTree', 'liliTomo', 'liliEle', 'liliBall', 'bit', 'young'],
+  lape: ['lape'],
+  bed: ['bed'],
+  sleepFace: ['sleepFace'],
+  hammock: ['hammock', 'pillow'],
+  pona: ['pona'],
+  thumbup: ['thumbup', 'okHand'],
+  gold: ['gold', 'friends'],
+  fixed: ['fixed'],
+  ike: ['ike', 'devil'],
+  thumbdown: ['thumbdown'],
+  rotten: ['rotten', 'poison'],
+  broken: ['broken'],
+  // Two sizes of a thing are clear alone; a weight or a nearly empty glass isn't, so those come in a collage.
+  suli: ['suli', 'suliTree', 'suliTomo', 'suliEle', 'suliBall', 'suliTall', 'grownUp', 'bigs'],
+  lili: ['lili', 'liliTree', 'liliTomo', 'liliEle', 'liliBall', 'young', 'smalls'],
   mi: ['mi', 'mi2', 'miArrow', 'weTwo'],
   sina: ['sina', 'sina2', 'youNotMe', 'youTwo'],
-  ma: ['ma', 'globe', 'island', 'dirt', 'country', 'region', 'mountains', 'field', 'desert', 'soil', 'deskGlobe'],
-  tawa: ['tawa', 'walk', 'run', 'prints', 'steps', 'leave', 'toFlag', 'moving'],
-  // Never a book on its own: it read as lipu (Joe, 2026-12-19).
-  sona: ['sona', 'aha', 'headBrain', 'sonaMix'],
-  ala: ['ala', 'shake', 'bigX', 'armsX', 'stopHand', 'emptyPlate', 'zero'],
-  pana: ['pana', 'gift', 'mail', 'coinHand', 'giveFlower', 'paperPlane', 'delivery'],
-  // Things with their names under them (Joe, 2026-12-23); abc is the icon on its own.
-  nimi: ['nimi', 'abc', 'label', 'nametag'],
-  toki: ['toki', 'chat', 'twoTalk', 'phoneCall', 'languages', 'hello'],
-  nasin: ['nasin', 'signpost', 'trail', 'fieldRoad', 'compass', 'method', 'maze'],
+  ma: ['ma', 'mountains', 'island'],
+  globe: ['globe', 'deskGlobe'],
+  country: ['country', 'region'],
+  soil: ['soil', 'field', 'desert', 'dirt'],
+  tawa: ['tawa', 'toFlag'],
+  walk: ['walk', 'leave'],
+  tawaBird: ['tawaBird'],
+  tawaBall: ['tawaBall', 'run', 'steps', 'prints'],
+  // Never a book (it read as lipu), and the cap never on its own (it read as a hat).
+  sona: ['sona', 'headBrain'],
+  aha: ['aha'],
+  sonaCap: ['sonaCap'],
+  sonaBoard: ['sonaBoard'],
+  ala: ['ala', 'armsX'],
+  bigX: ['bigX', 'stopHand'],
+  emptyPlate: ['emptyPlate'],
+  zero: ['zero', 'shake'],
+  pana: ['pana', 'giveFlower'],
+  gift: ['gift', 'coinHand'],
+  mail: ['mail', 'paperPlane'],
+  delivery: ['delivery'],
+  // Things with their names under them (Joe, 2026-12-23). In a sentence, a plain label (abc).
+  nimi: ['nimi', 'nametag'],
+  toki: ['toki', 'chat'],
+  twoTalk: ['twoTalk', 'hello'],
+  phoneCall: ['phoneCall'],
+  languages: ['languages'],
+  nasin: ['nasin', 'fieldRoad'],
+  signpost: ['signpost', 'trail'],
+  method: ['method'],
+  compass: ['compass', 'maze'],
   // Grid words: a set for each picture in the grid.
   jan: ['jan', 'jan5', 'janBeard', 'janGlasses'],
   jan2: ['jan2', 'jan6', 'janCurly', 'janScarf'],
@@ -578,8 +627,10 @@ export const ALT: Record<string, string[]> = {
   arm: ['arm', 'palm'],
   frame: ['frame', 'camera', 'monitor', 'paintings', 'photos', 'film', 'symbols', 'kidDraw'],
   write: ['write', 'brush', 'quill'],
-  newer: ['newer', 'pencil', 'newShoes', 'plusOne'],
+  newer: ['newer', 'pencil'],
+  newShoes: ['newShoes'],
   again: ['again', 'loop', 'replay', 'repeat'],
+  plusOne: ['plusOne'],
   door: ['door', 'openbox', 'window', 'unlockKey'],
   start: ['start', 'golight', 'power'],
   first: ['first', 'medal'],
@@ -589,15 +640,19 @@ export const ALT: Record<string, string[]> = {
 ALT.lukin = ['lukin', 'binoc', 'reading', 'eyes', 'seek', 'watchTv'];
 ALT.luka = ['luka', 'press', 'lightSwitch'];
 ALT.sitelen = ['sitelen', 'camera', 'monitor', 'paintings', 'photos', 'film', 'symbols', 'kidDraw'];
-ALT.sin = ['sin', 'pencil', 'newShoes', 'plusOne'];
+ALT.sin = ['sin', 'pencil'];
 ALT.open = ['open', 'openbox', 'window', 'unlockKey'];
 // Words with only a hint picture can have alternatives too: the first is the hint picture itself.
-ALT.kama = ['kama', 'kamaDoor', 'comeHome', 'butterfly', 'nextDay'];
+D.kama = HP.kama;
+ALT.kama = ['kama', 'kamaDoor'];
+Object.assign(ALT, { comeHome: ['comeHome'], butterfly: ['butterfly'], nextDay: ['nextDay'] });
 ALT.lon = ['lon', 'lonBox', 'lonTable', 'mapPin'];
 ALT.lonAt = ['lonAt', 'lonBox', 'lonTable', 'mapPin'];
 ALT.lonReal = ['lonReal', 'lonThere', 'realGhost', 'realDino'];
 ALT.lonYes = ['lonYes', 'lonForm', 'yesBubbles', 'yesOffer'];
-ALT.kalama = ['kalama', 'drum', 'shout', 'bell', 'alarm', 'notes', 'guitar', 'trumpet'];
+D.kalama = HP.kalama;
+ALT.kalama = ['kalama', 'shout'];
+Object.assign(ALT, { drum: ['drum', 'trumpet'], bell: ['bell', 'alarm'], notes: ['notes', 'guitar'] });
 ALT.mute = ['mute', 'manydots', 'ball99'];
 ALT.ijo = ['ijo', 'things'];
 // (kule's are in colours.ts.)
@@ -648,22 +703,22 @@ export const SENT_ALT: Record<string, string[]> = {
  * A new picture needs adding under every other word it shows.
  */
 const PEOPLE = [
-  'eating', 'drinking', 'shower', 'grownUp', 'young', 'lonThere', 'lonYes', 'armsX', 'kidDraw', 'photos', 'paintings', 'friends', 'shout',
-  'aha', 'headBrain', 'sonaMix', 'twoTalk', 'phoneCall', 'hello', 'comeHome', 'kamaDoor', 'realGhost', 'yesOffer', 'devil', 'aStars',
-  'laptop', 'cook', 'pali', 'watchTv', 'reading', 'bed', 'hammock', 'walk', 'run', 'steps', 'leave', 'moving', 'pana', 'giveFlower', 'delivery', 'nametag', 'label', 'joJan',
+  'eating', 'drinking', 'waters', 'grownUp', 'young', 'bigs', 'smalls', 'lonThere', 'lonYes', 'armsX', 'kidDraw', 'photos', 'paintings', 'friends', 'shout',
+  'aha', 'headBrain', 'twoTalk', 'phoneCall', 'hello', 'comeHome', 'kamaDoor', 'realGhost', 'yesOffer', 'devil', 'aStars',
+  'laptop', 'cook', 'pali', 'watchTv', 'reading', 'bed', 'hammock', 'walk', 'run', 'steps', 'leave', 'pana', 'giveFlower', 'delivery', 'nametag', 'joJan',
   'semePuzzled', 'semeWho', 'oJan', 'niPoint',
 ];
 export const NOT_FOR: Record<string, string[]> = {
-  suno: ['window', 'desert', 'watchTv', 'kidDraw', 'paintings', 'sona', 'aha', 'sonaMix'],
-  telo: ['sunset', 'duck', 'paintings', 'bit', 'fixed', 'nimi'],
+  suno: ['window', 'desert', 'watchTv', 'kidDraw', 'paintings', 'sona', 'aha'],
+  telo: ['sunset', 'duck', 'paintings', 'smalls', 'nimi'],
   jan: PEOPLE,
   mi: PEOPLE,
   sina: PEOPLE,
   ona: PEOPLE,
-  moku: ['cook', 'soil', 'method', 'emptyPlate', 'rotten', 'bit', 'enPlus', 'yesOffer', 'fixed', 'ijoShelf', 'nimi'],
+  moku: ['cook', 'soil', 'method', 'emptyPlate', 'rotten', 'smalls', 'enPlus', 'yesOffer', 'ijoShelf', 'nimi'],
   kili: ['rotten', 'emptyPlate', 'semeWhich', 'ijoShelf', 'enPlus', 'nimi'],
-  soweli: ['suliEle', 'liliEle', 'photos', 'moving', 'realDino', 'lonBox', 'lonThere', 'enPets', 'ijoToys', 'nimi'],
-  waso: ['moving'],
+  soweli: ['suliEle', 'liliEle', 'smalls', 'photos', 'realDino', 'lonBox', 'lonThere', 'enPets', 'ijoToys', 'nimi'],
+  waso: ['tawaBird'],
   tomo: ['suliTomo', 'liliTomo', 'suliTall', 'photos', 'kidDraw', 'comeHome', 'nimi'],
   kasi: ['suliTree', 'liliTree', 'sunHills', 'river', 'fieldRoad', 'giveFlower', 'paintings', 'photos', 'watchTv'],
   ma: ['sunHills', 'river', 'fieldRoad', 'window', 'photos', 'watchTv'],
@@ -671,17 +726,18 @@ export const NOT_FOR: Record<string, string[]> = {
   suli: ['elephant', 'giraffe'],
   lili: ['mouse'],
   tawa: ['paperPlane', 'delivery', 'comeHome', 'trail', 'symbols', 'miArrow'],
-  pana: ['yesOffer', 'moving'],
+  pana: ['yesOffer'],
   pali: ['write', 'brush', 'field', 'dirt'],
   toki: ['yesOffer', 'yesBubbles', 'lonYes'],
   luka: ['stopHand', 'coinHand', 'giveFlower', 'hello', 'youTwo', 'youNotMe', 'friends'],
-  sitelen: ['watchTv', 'palette', 'crayons', 'nimi', 'abc', 'languages'],
+  sitelen: ['watchTv', 'palette', 'crayons', 'nimi', 'languages'],
   nimi: ['write', 'quill', 'languages'],
   ala: ['check', 'realGhost', 'realDino'],
-  pona: ['check', 'aha', 'lonReal', 'realGhost', 'realDino', 'yesOffer', 'yesBubbles'],
-  open: ['leave', 'kamaDoor', 'replay', 'film', 'method'],
+  pona: ['check', 'lonReal', 'realGhost', 'realDino', 'yesOffer', 'yesBubbles'],
+  open: ['leave', 'kamaDoor', 'replay', 'film'],
   sin: ['fixed'],
   jo: ['eating', 'drinking'],
+  ijo: ['binoc', 'reading', 'seek', 'watchTv', 'magnify'],
   ni: ['miArrow', 'country', 'region'],
   a: ['aha'],
   tu: ['enPlus', 'enPets'],
