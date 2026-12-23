@@ -102,6 +102,10 @@ Add to it whenever Joe says something about a picture.
 | pan, suwi | bread, rice, pasta, wheat; a sweet, an ice cream, honey, a chick (no cake: it's pan too) |
 | alasa | a net, a bow, picking apples, fishing |
 | esun, mani | stall, trolley, till, two people trading; notes and coins, coins, wallet, piggy bank |
+| tenpo | a clock, a calendar, day and night, a watch |
+| sama, ante | an equals sign between two alike (balls, twins, cats, shirts); the same crossed out, new hair, the odd one out |
+| anu | a ? over two things to choose from: food, doors, shirts, a fork in the way |
+| la, taso | whole scenes in pairs, then a collage of them |
 | tan, weka | an arrow out of an empty space, an apple from a tree, rain from a cloud; something gone, a gap on a shelf, a boat far off |
 
 Joe ticked every new kind of food, fruit, animal, bird and plant.
