@@ -586,7 +586,6 @@ export const ALT: Record<string, string[]> = {
 };
 // A grid word can also show as one picture (in a sentence, or scaled by suli and lili): then it
 // uses its own main picture and that meaning's alternatives.
-ALT.tomo = ['tomo', 'flats', 'hut', 'shop', 'castle'];
 ALT.lukin = ['lukin', 'binoc', 'reading', 'eyes', 'seek', 'watchTv'];
 ALT.luka = ['luka', 'press', 'lightSwitch'];
 ALT.sitelen = ['sitelen', 'camera', 'monitor', 'paintings', 'photos', 'film', 'symbols', 'kidDraw'];
@@ -653,17 +652,19 @@ export const SENT_ALT: Record<string, string[]> = {
 const PEOPLE = [
   'eating', 'drinking', 'shower', 'grownUp', 'young', 'lonThere', 'lonYes', 'armsX', 'kidDraw', 'photos', 'paintings', 'friends', 'shout',
   'aha', 'headBrain', 'sonaMix', 'twoTalk', 'phoneCall', 'hello', 'comeHome', 'kamaDoor', 'realGhost', 'yesOffer', 'devil', 'aStars',
+  'laptop', 'cook', 'pali', 'watchTv', 'reading', 'bed', 'hammock', 'walk', 'run', 'steps', 'leave', 'moving', 'pana', 'giveFlower', 'delivery', 'nametag', 'label', 'joJan',
+  'semePuzzled', 'semeWho', 'oJan', 'niPoint',
 ];
 export const NOT_FOR: Record<string, string[]> = {
   suno: ['window', 'desert', 'watchTv', 'kidDraw', 'paintings', 'sona', 'aha', 'sonaMix'],
-  telo: ['sunset', 'duck', 'paintings', 'bit', 'nimi'],
+  telo: ['sunset', 'duck', 'paintings', 'bit', 'fixed', 'nimi'],
   jan: PEOPLE,
   mi: PEOPLE,
   sina: PEOPLE,
   ona: PEOPLE,
-  moku: ['cook', 'soil', 'method', 'emptyPlate', 'rotten', 'bit', 'enPlus', 'en', 'yesOffer', 'nimi'],
-  kili: ['rotten', 'emptyPlate', 'enPlus', 'en', 'nimi'],
-  soweli: ['suliEle', 'liliEle', 'photos', 'moving', 'realDino', 'lonBox', 'lonThere', 'enPets', 'en', 'nimi'],
+  moku: ['cook', 'soil', 'method', 'emptyPlate', 'rotten', 'bit', 'enPlus', 'en', 'yesOffer', 'fixed', 'ijoShelf', 'nimi'],
+  kili: ['rotten', 'emptyPlate', 'semeWhich', 'ijoShelf', 'enPlus', 'en', 'nimi'],
+  soweli: ['suliEle', 'liliEle', 'photos', 'moving', 'realDino', 'lonBox', 'lonThere', 'enPets', 'en', 'ijoToys', 'nimi'],
   waso: ['moving'],
   tomo: ['suliTomo', 'liliTomo', 'suliTall', 'photos', 'kidDraw', 'comeHome', 'nimi'],
   kasi: ['suliTree', 'liliTree', 'sunHills', 'river', 'fieldRoad', 'giveFlower', 'paintings', 'photos', 'watchTv'],
@@ -671,15 +672,16 @@ export const NOT_FOR: Record<string, string[]> = {
   ike: ['armsX', 'bigX'],
   suli: ['elephant', 'giraffe'],
   lili: ['mouse'],
-  tawa: ['paperPlane', 'delivery', 'comeHome', 'trail'],
-  pana: ['yesOffer'],
+  tawa: ['paperPlane', 'delivery', 'comeHome', 'trail', 'symbols', 'miArrow'],
+  pana: ['yesOffer', 'moving'],
   pali: ['write', 'brush', 'field', 'dirt'],
   toki: ['yesOffer', 'yesBubbles', 'lonYes'],
   luka: ['stopHand', 'coinHand', 'giveFlower', 'hello', 'youTwo', 'youNotMe', 'friends'],
   sitelen: ['watchTv', 'palette', 'crayons', 'nimi', 'abc', 'languages'],
   nimi: ['write', 'quill', 'languages'],
   ala: ['check', 'realGhost', 'realDino'],
-  open: ['leave', 'kamaDoor', 'replay', 'film'],
+  pona: ['check', 'aha', 'lonReal', 'realGhost', 'realDino', 'yesOffer', 'yesBubbles'],
+  open: ['leave', 'kamaDoor', 'replay', 'film', 'method'],
   sin: ['fixed'],
   jo: ['eating', 'drinking'],
   ni: ['miArrow', 'country', 'region'],

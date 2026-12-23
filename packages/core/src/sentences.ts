@@ -120,7 +120,10 @@ export const clash = (a: string, b: string): boolean => a === b || !!SHOWS[a]?.i
  * colours side by side show that the colour is what's asked.
  */
 export const pickClash = (a: string, b: string): boolean =>
-  clash(a, b) || COLOURS.includes(a) !== COLOURS.includes(b) || (a === 'ijo' && !NOT_THINGS.includes(b)) || (b === 'ijo' && !NOT_THINGS.includes(a));
+  clash(a, b) || COLOURS.includes(a) !== COLOURS.includes(b) || (a === 'pali' && PERSON.includes(b)) || (b === 'pali' && PERSON.includes(a)) || (a === 'ijo' && !NOT_THINGS.includes(b)) || (b === 'ijo' && !NOT_THINGS.includes(a));
+
+/** Words whose picture is a person; pali always shows someone at work. */
+const PERSON = ['mi', 'sina', 'ona'];
 
 /** For ijo, which every thing is: words whose pictures aren't things. */
 export const NOT_THINGS = ['lukin', 'lape', 'pona', 'tawa', 'sona'];

@@ -104,6 +104,9 @@ describe('artwork', () => {
     }
     for (const k of all) expect(D[k] || HP[k], k).not.toMatch(/undefined|NaN/);
   });
+  it('a grid never shows the same picture twice', () => {
+    for (const k of Object.keys(VAR)) for (let v = 0; v < 60; v++) expect(new Set(shownAt(k, v)).size, `${k} ${v}`).toBe(VAR[k].length);
+  });
   // A grid is a wrong choice too: none of its four pictures may show the word asked.
   it('every word has a wrong-choice picture that does not show the word asked', () => {
     for (const [k, bad] of Object.entries(NOT_FOR))
