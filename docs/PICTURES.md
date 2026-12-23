@@ -77,6 +77,8 @@ Add to it whenever Joe says something about a picture.
 | lawa | a person's head and a cat's (bodies faded), a king, a captain |
 | uta, noka | a mouth; a leg down to its foot |
 | sijelo | whole bodies with one line round them, an X-ray |
+| insa, poka, sewi, anpa, sinpin, monsi | the same red ball inside, beside, above, under, in front of and behind a block, then two examples each |
+| tan, weka | an arrow out of an empty space, an apple from a tree, rain from a cloud; something gone, a gap on a shelf, a boat far off |
 
 Joe ticked every new kind of food, fruit, animal, bird and plant.
 

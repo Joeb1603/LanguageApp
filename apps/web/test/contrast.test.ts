@@ -177,4 +177,8 @@ describe('lesson screens keep their parts apart', () => {
     expect(css).toMatch(/#app\.kb \.pbr>\.vg:not\(\.two,\.three\)\{width:clamp\([^}]*--kbh/);
     expect(css).toMatch(/#app\.kb \.swc \.scene\{--su:[^}]*--kbh/);
   });
+  // Playing the places lessons, 2026-12-23: two rows of chips hid the last picture choice.
+  it("a long sentence's chips stay on one row", () => {
+    expect(css).toMatch(/\.sheet \.pinr:has\(>:nth-child\(4\)\)\{flex-wrap:nowrap/);
+  });
 });

@@ -9,7 +9,7 @@ import { full, norm } from './text';
 export const sentenceKind = (s: string): string =>
   s
     .split(' ')
-    .map((w) => (['li', 'e', 'en', 'o', 'a'].includes(w) ? w : '_'))
+    .map((w) => (['li', 'e', 'en', 'o', 'a', 'lon', 'tan'].includes(w) ? w : '_'))
     .join(' ');
 
 /**
@@ -19,6 +19,8 @@ export const sentenceKind = (s: string): string =>
 const ALSO_TRUE: Record<string, string[]> = { kili: ['moku'], mi: ['jan'], sina: ['jan'], ona: ['jan'], ale: ['mute'],
   // An animal's sound is a sound, and a fish is food.
   mu: ['kalama'], kala: ['moku'],
+  // Going away is going.
+  weka: ['tawa'],
 };
 
 /**
@@ -102,6 +104,8 @@ export const gapAlso = (st: { q: string; a: string }): string[] =>
 export function alsoTrue(s: string, shown: string): boolean {
   const same = (a: string, b: string) => a === b || b.startsWith(`${a} e `) || sameSentences(b).includes(a);
   if (same(s, shown)) return true;
+  // Left unfinished, a sentence is still true: "o kama", "mi kama" of "mi kama tan tomo", "lon sewi" of "lon sewi tomo".
+  if (shown.startsWith(`${s} `)) return true;
   // Someone and someone else asleep: each of them is.
   const both = /^(\S+) en (\S+) li (.*)$/.exec(shown);
   if (both && [both[1], both[2]].some((x) => alsoTrue(s, /^(mi|sina)$/.test(x) ? `${x} ${both[3]}` : `${x} li ${both[3]}`))) return true;
@@ -130,8 +134,13 @@ const uncoloured = (s: string): string =>
   s
     .replace(new RegExp(`\\b(${NOUN.join('|')}) nanpa (${COUNTS.join('|')})\\b`, 'g'), '$1')
     .split(' ')
+    // In the house is at the house.
+    .filter((w, i, a) => !(PLACES.includes(w) && a[i - 1] === 'lon' && i < a.length - 1))
     .filter((w, i, a) => !(COLOURS.includes(w) || COUNTS.includes(w)) || ['li', 'nanpa'].includes(a[i - 1]))
     .join(' ');
+
+/** Said after lon: which side of a thing. */
+const PLACES = ['insa', 'poka', 'sewi', 'anpa', 'sinpin', 'monsi'];
 
 /**
  * What else each word's pictures show, any of its alternatives included: suli's are a big apple, tree and house, and
@@ -150,6 +159,8 @@ const SHOWS: Record<string, string[]> = {
   ijo: [...NOUN, 'ni', 'jo', 'seme', 'pana'], jo: ['jan', 'pana', 'luka'], ona: ['jan', 'toki'], ni: ['jan', 'luka', 'sina'], seme: ['jan', 'kili', 'moku'], o: ['jan', 'toki'], a: ['pona'],
   // All of them are many.
   ale: ['mute'],
+  // Anywhere is somewhere, and coming, going and leaving share an arrow.
+  lon: PLACES, kama: ['tawa', 'tan'], weka: ['tawa', 'ala', 'tan'], tan: ['tawa'],
   // A body has all of these, and a head most of them.
   kala: ['moku'], mu: ['kalama', 'toki'], kalama: ['toki'], kute: ['kalama', 'mu'], lawa: ['jan', 'uta', 'kute', 'sona'], sijelo: ['jan', 'lawa', 'noka', 'uta', 'kute', 'luka'],
 };
@@ -169,11 +180,13 @@ export const pickClash = (a: string, b: string): boolean =>
 
 /** Words for a person, and words whose collage always has someone in it. */
 const PERSON = ['jan', 'mi', 'sina', 'ona', 'lawa', 'sijelo'];
-const SOMEONE = ['pali', 'sona', 'toki', 'pana', 'lape', 'tawa', 'ni', 'seme', 'jo', 'o', 'lawa', 'sijelo'];
+const SOMEONE = ['pali', 'sona', 'toki', 'pana', 'lape', 'tawa', 'ni', 'seme', 'jo', 'o', 'lawa', 'sijelo', 'poka', 'sinpin', 'monsi', 'tan', 'lon', 'kama'];
 /** Other words whose collage always has a picture that shows the second one too (ala's empty plate had an apple on it, nanpa's dice are two of a thing). */
 const IN_COLLAGE: Record<string, string[]> = {
   ala: ['moku', 'kili', 'ike'], nasin: ['moku', 'open'], tawa: ['waso', 'pana'], toki: ['sitelen', 'nimi'], kule: ['sitelen'], sona: ['a', 'pona'], pona: ['sin', 'telo', 'moku'], lili: ['jan'], ma: ['ni'], nanpa: ['tu'],
   mu: ['soweli', 'waso', 'akesi'], lawa: ['soweli', 'lape', 'a', 'pona', 'ike'], sijelo: ['soweli'], noka: ['tawa', 'sin'],
+  insa: ['tomo', 'soweli', 'kili', 'moku'], poka: ['soweli'], sewi: ['ma', 'suli'], anpa: ['soweli', 'kasi', 'tomo'], sinpin: ['soweli', 'kasi'], monsi: ['soweli', 'kasi'],
+  lon: ['soweli'], kama: ['tomo', 'pipi'], tan: ['kasi', 'kili', 'moku', 'tomo', 'telo'], weka: ['telo', 'suno', 'moku'],
 };
 
 /** For ijo, which every thing is: words that aren't things, for the spare blocks beside it. */

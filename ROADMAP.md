@@ -54,7 +54,7 @@ Agreed with Joe, 2026-12-23. The goal is the 120 words of the original toki pona
 2. **Asking and having** (built): ni seme ona ijo jo o a. Questions and commands.
 3. **Numbers** (built): wan tu mute ale nanpa en
 4. **Animals, sounds, body** (built): kala pipi akesi mu, kalama kute uta, lawa noka sijelo
-5. **Places:** lon ma insa poka, sewi anpa sinpin monsi, kama tan weka. Saying where.
+5. **Places** (built): lon ma insa poka, sewi anpa sinpin monsi, kama tan weka. Saying where.
 6. **Want and can:** wile ken awen pini, ilo kepeken. Two verbs together.
 7. **Objects and shapes:** len lipu poki supa, sike palisa linja, lupa nena selo
 8. **Materials:** seli lete mun, kiwen ko kon jaki

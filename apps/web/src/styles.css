@@ -497,3 +497,13 @@ button.ver.up{flex-direction:row;align-items:center;gap:6px;text-align:left;bord
 @keyframes verspin{to{transform:rotate(360deg)}}
 /* Word pictures are drawn for light cards: in dark mode their dark lines (hair, eyelids, arrows) sank into the row (2026-12-23). */
 .srow>.pic,.srow>.vg{background:light-dark(transparent,#d8ecfb);border-radius:12px}
+/* A collage of three as a choice: two over one, twice the size of three in a row. */
+.body>.opts:not(.one)>.opt>.vg.three{width:min(100cqw,100cqh)}
+.body>.opts:not(.one)>.opt>.vg.three,.cmp .cm>.vg.three{grid-template-columns:repeat(4,1fr)}
+.body>.opts:not(.one)>.opt>.vg.three>div,.cmp .cm>.vg.three>div{grid-column:span 2;border-right:0}
+.body>.opts:not(.one)>.opt>.vg.three>div:first-child,.cmp .cm>.vg.three>div:first-child{border-right:3px solid rgba(42,22,54,.18)}
+.body>.opts:not(.one)>.opt>.vg.three>div:nth-child(-n+2),.cmp .cm>.vg.three>div:nth-child(-n+2){border-bottom:3px solid rgba(42,22,54,.18)!important}
+.body>.opts:not(.one)>.opt>.vg.three>div:last-child,.cmp .cm>.vg.three>div:last-child{grid-column:2/span 2}
+/* A long sentence's words stay on one row of the answer panel, which otherwise covered the last picture choice. */
+.sheet .pinr:has(>:nth-child(4)){flex-wrap:nowrap;gap:5px}.sheet .pinr:has(>:nth-child(4)) .pw{gap:2px;padding:2px 3px 2px 5px}.sheet .pinr:has(>:nth-child(4)) .pw svg:not(.ic){width:24px;height:24px}
+.sheet .pinr:has(>:nth-child(5)) .pin{width:32px;height:32px}.sheet .pinr:has(>:nth-child(5)) .pw{padding-left:3px}
