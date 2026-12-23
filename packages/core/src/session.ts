@@ -163,10 +163,13 @@ export class LessonRun {
     return gapAlso(st).find((w) => v === w || v === norm(full({ q: st.q, a: w }))) ?? null;
   }
 
-  /** Another true sentence typed in full into a gap: "sina o pana e kili" for "_ pana e kili". */
+  /**
+   * Another true sentence typed in full into a gap: "sina o pana e kili" for "_ pana e kili". It has to say the word
+   * the gap asks for, which gets the credit: "jan li jo" doesn't show that wan is known.
+   */
   private saidWhole(v: string): string | null {
     const st = this.step;
-    return st?.t === 'type' && st.q !== '_' && v !== full(st) && sameSentences(full(st)).includes(v) ? v : null;
+    return st?.t === 'type' && st.q !== '_' && v !== full(st) && v.split(' ').includes(st.a) && sameSentences(full(st)).includes(v) ? v : null;
   }
 
   hintLetter(typed = ''): string | null {
@@ -176,7 +179,7 @@ export class LessonRun {
     if (!st || (st.t !== 'type' && st.t !== 'typeS') || this.fb) return null;
     // Typing the whole sentence is fine too, so count letters from where the blank starts (review, 2026-12-22:
     // ? part way through a sentence threw the right letters away).
-    let t = typed.toLowerCase().replace(/\s+/g, ' ').trimStart();
+    let t = typed.toLowerCase().replace(/\s+/g, ' ').trimStart().replace(/\bali\b/g, 'ale');
     const before = st.t === 'typeS' ? '' : st.q === '_' ? 'ni li ' : st.q.slice(0, st.q.indexOf('_'));
     if (before && t.startsWith(before)) t = t.slice(before.length);
     const same = (x: string) => {

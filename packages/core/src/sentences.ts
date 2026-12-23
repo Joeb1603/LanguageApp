@@ -42,9 +42,15 @@ function withDrawn(s: string): string[] {
   const words = s.split(' ');
   const said = coloursIn(words);
   const many = countsIn(words);
-  const more = (w: string, i: number) => [...(said[i] ? [] : (DRAWN[w] ?? [])), ...(NOUN.includes(w) && !many[i] && !COLOURS.includes(words[i + 1]) ? ['wan'] : [])];
+  const one = (i: number) => NOUN.includes(words[i]) && !many[i];
+  // What can be added after a word: a thing's colour, wan, or both, and wan after the colour it's already given.
+  const more = (w: string, i: number): string[][] => {
+    if (COLOURS.includes(w)) return one(i - 1) ? [['wan']] : [];
+    const c = said[i] ? [] : (DRAWN[w] ?? []).map((x) => [x]);
+    return one(i) && !COLOURS.includes(words[i + 1]) ? [...c, ['wan'], ...c.map((x) => [...x, 'wan'])] : c;
+  };
   return words
-    .reduce<string[][]>((out, w, i) => out.flatMap((o) => [[...o, w], ...more(w, i).map((c) => [...o, w, c])]), [[]])
+    .reduce<string[][]>((out, w, i) => out.flatMap((o) => [[...o, w], ...more(w, i).map((c) => [...o, w, ...c])]), [[]])
     .map((w) => w.join(' '));
 }
 
@@ -66,8 +72,7 @@ export function sameSentences(s: string): string[] {
     const e = /^(\S+) en (\S+)( .*)$/.exec(x);
     if (e) out.push(`${e[2]} en ${e[1]}${e[3]}`);
     const w = x.split(' ');
-    const n = countsIn(w);
-    const i = w.findIndex((k, j) => k === 'wan' && NOUN.includes(w[j - 1]) && n[j - 1] === 'wan');
+    const i = w.findIndex((k, j) => k === 'wan' && j > 0 && !['nanpa', 'li', 'e', 'en', 'o'].includes(w[j - 1]));
     if (i > 0) out.push(w.filter((_, j) => j !== i).join(' '));
   }
   for (const x of [...out]) {
@@ -109,9 +114,13 @@ export function alsoTrue(s: string, shown: string): boolean {
   });
 }
 
-/** A sentence without the colours and numbers that describe its things. One said after li or nanpa stays: it's the point. */
+/**
+ * A sentence without the colours, numbers and places that describe its things. One said after li stays, and so does
+ * the "nanpa wan" of "sina nanpa wan": it's the point.
+ */
 const uncoloured = (s: string): string =>
   s
+    .replace(new RegExp(`\\b(${NOUN.join('|')}) nanpa (${COUNTS.join('|')})\\b`, 'g'), '$1')
     .split(' ')
     .filter((w, i, a) => !(COLOURS.includes(w) || COUNTS.includes(w)) || ['li', 'nanpa'].includes(a[i - 1]))
     .join(' ');

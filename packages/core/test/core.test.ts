@@ -1765,6 +1765,10 @@ describe('the numbers unit', () => {
     expect(sentenceSaid('jan li jo e kili mute', 'jan wan li jo e kili mute')).toBe('jan li jo e kili mute');
     expect(sentenceSaid('mi jo e soweli', 'mi jo e soweli tu')).toBeNull();
     expect(sentenceSaid('mi jo e soweli wan', 'mi jo e soweli tu')).toBeNull();
+    // With a colour too, said or only drawn.
+    expect(sentenceSaid('mi lukin e waso laso wan', 'mi lukin e waso laso')).toBe('mi lukin e waso laso wan');
+    expect(sentenceSaid('kili loje wan li pona', 'kili li pona')).toBe('kili loje wan li pona');
+    expect(sentenceSaid('mi lukin e waso laso', 'mi lukin e waso laso wan')).toBe('mi lukin e waso laso');
     // Everyone is many people, but many aren't everyone.
     expect(sentenceSaid('jan mute li pona', 'jan ale li pona')).toBe('jan mute li pona');
     expect(sentenceSaid('waso ale li lape', 'waso mute li lape')).toBeNull();
@@ -1773,12 +1777,30 @@ describe('the numbers unit', () => {
     for (let n = 1; n < 60; n++)
       for (const st of buildSteps(lesson('test-5'), met(), seeded(n), T0, true).steps) if (st.t === 'build') expect(st.tiles, st.s).not.toContain('wan');
   });
+  it('a gap that asks for wan needs wan', () => {
+    const at = (v: string) => {
+      const run = new LessonRun(lesson('wan-tu'), emptyProgress(), seeded(2), T0);
+      run.steps = [{ t: 'type', sc: [], q: 'jan _ li jo e kili mute', a: 'wan' }];
+      run.answer('chk', v, T0);
+      return run.fb?.ok;
+    };
+    expect(at('jan wan li jo e kili mute')).toBe(true);
+    expect(at('jan li jo e kili mute')).toBe(false);
+  });
+  it('someone in first place is still someone', () => {
+    expect(alsoTrue('jan li pona', 'jan nanpa wan li pona')).toBe(true);
+    expect(alsoTrue('jan li pona', 'sina nanpa wan')).toBe(false);
+  });
   it("ali, ale's other spelling, is right", () => {
     const run = new LessonRun(lesson('en-ale'), emptyProgress(), seeded(2), T0);
     run.steps = [{ t: 'type', sc: [{ k: 'ale' }], q: '_', a: 'ale' }];
     run.answer('chk', 'ali', T0);
     expect(run.fb?.ok).toBe(true);
     expect(sentenceSaid('jan ali li pona', 'jan ale li pona')).toBe('jan ale li pona');
+    // ? carries on from it.
+    run.steps = [{ t: 'typeS', s: 'jan ale li pona' }];
+    run.fb = null;
+    expect(run.hintLetter('jan ali li po')).toBe('jan ale li pon');
   });
   it('a number is only ever offered beside other numbers', () => {
     const all = met();
