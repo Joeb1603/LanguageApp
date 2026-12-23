@@ -3,7 +3,7 @@ import {
   ALL_WORDS, DAY, LEARN_FILL, LEARN_MIN_S, learnSentences, PATH_UNITS, LESSONS, LessonRun, MIX_ID, NOUN, ORDER, PH, PICTURED, PRAC_ID, UNITS, WEAK_ID,
   applyEvent, barPercent, buildSteps, canReview, currentLesson, emptyProgress, fade, full, isLocked, isProgressEvent,
   knownWords, lesson, lessonWords, mastered, norm, ph, recordAnswer, replay, sceneOf, seeded, shuffle, starsFor,
-  PLACE_PASS, PARTICLES, sentenceKind, sentenceSaid, sameSentences, alsoTrue, clash, labelLearned, isQuestion, practiceOf, veryWeak, PATH_REVIEWS_SINCE, reviewOpenable, isSimplePath, STARTER_UNIT, isBakedReview, PATH_LEARN_SINCE, PLACE_STOP, strength, testOf, typeStep, unitStars, weakestFirst, wordsUpTo, UNLOCK_STARS, REVIEW_MIN, DUE_ID, dueWords, reviewDue, type Progress, type ProgressEvent, type Step, type WordStat,
+  COLOURS, coloursIn, hueOf, pickClash, PLACE_PASS, PARTICLES, sentenceKind, sentenceSaid, sameSentences, alsoTrue, clash, labelLearned, isQuestion, practiceOf, veryWeak, PATH_REVIEWS_SINCE, reviewOpenable, isSimplePath, STARTER_UNIT, isBakedReview, PATH_LEARN_SINCE, PLACE_STOP, strength, testOf, typeStep, unitStars, weakestFirst, wordsUpTo, UNLOCK_STARS, REVIEW_MIN, DUE_ID, dueWords, reviewDue, type Progress, type ProgressEvent, type Step, type WordStat,
 } from '../src';
 
 const T0 = Date.UTC(2026, 0, 1);
@@ -1365,8 +1365,8 @@ describe('typing whole sentences', () => {
       got[id] = run.steps.filter((s) => s.t === 'typeS').length;
       if (run.steps.length) play(run, p, allRight);
     }
-    expect(Object.keys(got).filter((id) => got[id] === 1)).toEqual(['suli-lili', 'pona-ike', 'lukin']);
-    expect(Object.keys(got).filter((id) => got[id] === 2)).toEqual(['test-4', 'test-5']);
+    expect(Object.keys(got).filter((id) => got[id] === 1)).toEqual(['suli-lili', 'pona-ike', 'lukin', 'loje', 'pimeja', 'waso-laso']);
+    expect(Object.keys(got).filter((id) => lesson(id).chk && got[id] === 2)).toEqual(['test-4', 'test-5', 'test-6']);
   });
   // Joe, 2026-12-23: "in a quiz sentences should only be typing it yourself".
   it("a unit's test always types its two sentences; the placement quiz builds them", () => {
@@ -1591,5 +1591,64 @@ describe('practice of missed sentences', () => {
     }
     expect(r.badS.length).toBeGreaterThan(0);
     expect(r.badOwn.size).toBe(0);
+  });
+});
+
+// The first new unit of the plan for all 120 words (Joe, 2026-12-23).
+describe('the colour unit', () => {
+  const met = () => {
+    const p = emptyProgress();
+    for (const id of ORDER) {
+      const run = new LessonRun(lesson(id), p, seeded(4), T0);
+      if (run.steps.length) play(run, p, () => true);
+    }
+    return p;
+  };
+  it('a colour is only ever offered beside other colours', () => {
+    for (const k of PICTURED) for (const c of COLOURS) if (!COLOURS.includes(k)) expect(pickClash(k, c), `${k} ${c}`).toBe(true);
+    const all = met();
+    let asked = 0;
+    for (const p of [emptyProgress(), all])
+      for (const id of ['loje', 'pimeja', 'waso-laso', 'learn-6', MIX_ID, WEAK_ID, PRAC_ID])
+        for (let n = 1; n < 15; n++) {
+          const L = id === PRAC_ID ? practiceOf(['loje', 'kili', 'kili li loje']) : lesson(id);
+          for (const st of buildSteps(L, p, seeded(n), T0).steps) {
+            if (st.t !== 'pick') continue;
+            expect(new Set(st.o.map((x) => COLOURS.includes(x))).size, st.o.join(' ')).toBe(1);
+            // Never a question with nothing to choose from.
+            if (p === all || id === 'loje' || id === 'pimeja') expect(st.o.length, `${id} ${st.k}`).toBeGreaterThan(1);
+            asked++;
+          }
+        }
+    expect(asked).toBeGreaterThan(50);
+  });
+  it('a colour paints its thing, with a splash of it after li', () => {
+    expect(sceneOf('waso li laso')).toEqual([{ k: 'waso', c: 'laso' }, { k: 'laso', p: 'li', c: 'laso' }]);
+    expect(sceneOf('mi lukin e waso laso')).toEqual([{ k: 'mi' }, { k: 'lukin' }, { k: 'waso', p: 'e', c: 'laso' }]);
+    // laso is green too: a leaf is green, a bird is blue.
+    expect(hueOf('laso', 'kasi')).toBe('green');
+    expect(sceneOf('kasi li laso')[1]).toEqual({ k: 'laso', p: 'li', c: 'green' });
+    expect(sceneOf('soweli pimeja li suli').map((i) => i.c)).toEqual(['pimeja', 'pimeja']);
+  });
+  it('the word-by-word line has the same colours as the scene (it had a yellow duck for waso li laso)', () => {
+    expect(coloursIn('waso li laso'.split(' '))).toEqual(['laso', undefined, 'laso']);
+    expect(coloursIn('mi lukin e waso laso'.split(' '))).toEqual([undefined, undefined, undefined, 'laso', 'laso']);
+    expect(coloursIn('kasi li laso'.split(' '))).toEqual(['green', undefined, 'green']);
+  });
+  it('a picture that is also true is never a wrong choice', () => {
+    expect(alsoTrue('soweli li lape', 'soweli pimeja li lape')).toBe(true);
+    expect(alsoTrue('soweli li pimeja', 'soweli pimeja li lape')).toBe(true);
+    // The apple is drawn red when no colour is said.
+    expect(alsoTrue('kili li loje', 'kili li pona')).toBe(true);
+    expect(alsoTrue('mi lukin e waso laso', 'mi lukin e waso')).toBe(true);
+    // Another colour is a fair wrong choice, and so is another thing.
+    expect(alsoTrue('kili li loje', 'kili li jelo')).toBe(false);
+    expect(alsoTrue('soweli li walo', 'soweli pimeja li lape')).toBe(false);
+    expect(alsoTrue('waso li laso', 'kasi li laso')).toBe(false);
+  });
+  it('comes next for someone who had finished the path, who keeps their place', () => {
+    const p = emptyProgress();
+    for (const unit of PATH_UNITS.filter((j) => j !== 6)) applyEvent(p, { type: 'unitPassed', t: T0, unit, stars: {} });
+    expect(currentLesson(p)).toBe('loje');
   });
 });

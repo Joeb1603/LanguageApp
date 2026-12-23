@@ -3,11 +3,11 @@
  * to log when it ends. Mutable on purpose; the UI re-renders after each call.
  */
 import { NOUN, PICTURED, UNITS, lesson as getLesson, type Lesson } from './content';
-import { buildSteps, isQuestion, sentencesFrom, type Step } from './lessons';
+import { buildSteps, everyday, isQuestion, sentencesFrom, type Step } from './lessons';
 import { wordsUpTo } from './path';
 import type { Progress, ProgressEvent } from './progress';
 import { shuffle, type Rng } from './rng';
-import { alsoTrue, clash, gapAlso, isTypo, sameSentences, sentenceSaid } from './sentences';
+import { alsoTrue, gapAlso, pickClash, isTypo, sameSentences, sentenceSaid } from './sentences';
 import { full, norm } from './text';
 
 /** Share of a checkpoint that must be right to pass. */
@@ -304,8 +304,8 @@ export class LessonRun {
   private pickFor(k: string): Step | null {
     if (!PICTURED.has(k)) return null;
     const own = this.lesson.w?.length ? this.lesson.w : this.lesson.n || [];
-    const nouns = NOUN.filter((x) => this.allowed.has(x));
-    const others = shuffle([...new Set([...own, ...nouns])].filter((x) => PICTURED.has(x) && !clash(x, k)), this.rng).slice(0, 3);
+    const more = everyday(k).filter((x) => this.allowed.has(x));
+    const others = shuffle([...new Set([...own, ...more])].filter((x) => PICTURED.has(x) && !pickClash(x, k)), this.rng).slice(0, 3);
     return others.length ? { t: 'pick', k, o: shuffle([k, ...others], this.rng), re: true } : null;
   }
 

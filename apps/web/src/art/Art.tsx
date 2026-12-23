@@ -2,6 +2,7 @@ import { Fragment, createContext, memo, useContext, useRef, useState } from 'rea
 import type { CSSProperties } from 'react';
 import type { SceneItem } from '@toki/core';
 import { ALT, SENT_ALT } from './alts';
+import { inColour } from './colours';
 import { D, HP, VAR } from './pictures';
 
 const cache = new Map<string, { cls?: string; viewBox?: string; width?: string; inner: string }>();
@@ -64,9 +65,13 @@ export const hasSentAlts = (k: string): boolean => (SENT_ALT[k] ?? ALT[k] ?? [])
 export const AltCtx = createContext<((k: string) => number) | null>(null);
 const useVer = (k: string): number => useContext(AltCtx)?.(k) ?? 0;
 
-/** A word's picture, version v (by default, the version the question around it chose). sent: it's part of a sentence. */
-export function Pic({ k, v, sent, className = 'pic' }: { k: string; v?: number; sent?: boolean; className?: string }) {
+/**
+ * A word's picture, version v (by default, the version the question around it chose). sent: it's part of a sentence.
+ * c: the colour the sentence gives it; then it's always the main picture, painted.
+ */
+export function Pic({ k, v, sent, c, className = 'pic' }: { k: string; v?: number; sent?: boolean; c?: string; className?: string }) {
   const cv = useVer(k);
+  if (c) return <Svg100 className={className} body={inColour(k, c)} />;
   const a = (sent ? sentPic : altPic)(k, v ?? cv);
   // A hint-only word (kama, lon...) has no D picture: its first alternative is its hint picture.
   return <Svg100 className={className} body={D[a] || D[k] || (ALT[k] ? HP[a] : '') || ''} />;
@@ -174,7 +179,7 @@ export function Scene({ items }: { items: SceneItem[] }) {
           {i.p && <Sign w={i.p} style={{ width: `calc(${(SIGN_W[i.p] * u).toFixed(1)} * var(--su, 1cqw))` }} />}
           <div className={`it${i.f ? ' ref' : ''}`} style={{ width: `calc(${((i.s || 1) * u).toFixed(1)} * var(--su, 1cqw))` }}>
             {/* The faded copy (for suli and lili) is the same thing, so it shows the same version. */}
-            <Pic k={i.k} sent={items.length > 1} />
+            <Pic k={i.k} c={i.c} sent={items.length > 1} />
           </div>
           {up(j) && (
             <svg className="sup" viewBox="0 0 24 40" style={{ width: `calc(${(UP * u).toFixed(1)} * var(--su, 1cqw))` }} aria-hidden="true">

@@ -1,5 +1,5 @@
 /** Typing a whole sentence: which sentences are ready for it, and which answers count. */
-import { PH } from './content';
+import { COLOURS, PH } from './content';
 import { full, norm } from './text';
 
 /**
@@ -43,8 +43,28 @@ export const gapAlso = (st: { q: string; a: string }): string[] =>
   st.q === '_' ? [] : (ALSO_TRUE[st.a] ?? []).filter((w) => sameSentences(full(st)).includes(full({ q: st.q, a: w })));
 
 /** Whether `s` is also true of the picture for the sentence `shown`, so that picture can't be a wrong choice for it. */
-export const alsoTrue = (s: string, shown: string): boolean =>
-  s === shown || shown.startsWith(`${s} e `) || sameSentences(shown).includes(s);
+export function alsoTrue(s: string, shown: string): boolean {
+  const same = (a: string, b: string) => a === b || b.startsWith(`${a} e `) || sameSentences(b).includes(a);
+  if (same(s, shown)) return true;
+  const plain = uncoloured(shown);
+  // "soweli li lape" is true of a black cat asleep; and with no colour said, the thing drawn may be that colour anyway
+  // (the apple in "kili li pona" is red).
+  if (same(s, plain) || (plain === shown && same(uncoloured(s), shown))) return true;
+  const [thing, li, colour, more] = s.split(' ');
+  if (li !== 'li' || more || !COLOURS.includes(colour)) return false;
+  const w = shown.split(' ');
+  return w.some((x, i) => {
+    const said = COLOURS.find((c) => c === w[i + 1] || (w[i + 1] === 'li' && c === w[i + 2]));
+    return x === thing && (!said || said === colour);
+  });
+}
+
+/** A sentence without the colours that describe its things. The one said after li stays: it's the point. */
+const uncoloured = (s: string): string =>
+  s
+    .split(' ')
+    .filter((w, i, a) => !COLOURS.includes(w) || a[i - 1] === 'li')
+    .join(' ');
 
 /**
  * What else each word's pictures show, any of its alternatives included: suli's are a big apple, tree and house, and
@@ -56,11 +76,17 @@ const SHOWS: Record<string, string[]> = {
   suli: ['kili', 'moku', 'kasi', 'tomo'], lili: ['kili', 'moku', 'kasi', 'tomo'],
   ike: ['kili', 'moku', 'luka'], pona: ['luka'],
   mi: ['jan'], sina: ['jan', 'luka'], lukin: ['jan'], lape: ['jan'], tawa: ['jan'], pana: ['jan', 'luka'], pali: ['jan'], nimi: ['jan'],
-  ma: ['kasi', 'telo'], nasin: ['tawa'],
+  ma: ['kasi', 'telo'], nasin: ['tawa'], kule: COLOURS,
 };
 
 /** Whether two words could both be true of one picture, so one is never offered as a wrong answer for the other (Joe, 2026-12-23). */
 export const clash = (a: string, b: string): boolean => a === b || !!SHOWS[a]?.includes(b) || !!SHOWS[b]?.includes(a);
+
+/**
+ * The same for a picture question. A colour goes only beside other colours: an apple is as red as a splash of red, and
+ * colours side by side show that the colour is what's asked.
+ */
+export const pickClash = (a: string, b: string): boolean => clash(a, b) || COLOURS.includes(a) !== COLOURS.includes(b);
 
 /** toki pona words the course doesn't use: typing one is a different word, not a typo (tawa / lawa, suli / suwi). */
 export const OTHER_WORDS = new Set(

@@ -1,9 +1,9 @@
 /** Builds the list of steps (questions and teaching screens) for a lesson. */
-import { LESSONS, NOUN, ORDER, PICTURED, PRAC_ID, UNITS, lesson, sceneOf, type Lesson, type SceneItem } from './content';
+import { COLOURS, LESSONS, NOUN, ORDER, PICTURED, PRAC_ID, UNITS, lesson, sceneOf, type Lesson, type SceneItem } from './content';
 import { PATH_REVIEW_MIN, dueWords, knownWords, reviewPool, taughtWord, wordsUpTo } from './path';
 import type { Progress } from './progress';
 import { shuffle, type Rng } from './rng';
-import { alsoTrue, clash, sentenceKind } from './sentences';
+import { alsoTrue, clash, pickClash, sentenceKind } from './sentences';
 import { mastered, strength, weakestFirst, type WordStat } from './strength';
 
 export type Step =
@@ -37,6 +37,9 @@ export function typeStep(k: string, sentences?: string[]): Extract<Step, { t: 't
   w[w.lastIndexOf(k)] = '_';
   return { t: 'type', sc: sceneOf(s), q: w.join(' '), a: k };
 }
+
+/** Everyday wrong choices for a word's picture question: things for a thing, the other colours for a colour. */
+export const everyday = (k: string): string[] => (COLOURS.includes(k) ? COLOURS : NOUN);
 
 /** Particles offered as spare blocks, once taught: e showed up a unit before its lesson (review, 2026-12-22). */
 const PARTS = ['li', 'e'];
@@ -151,9 +154,9 @@ export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number, place
     const kp = kw;
     const pool = kp.length >= 4 ? kp : [...new Set([...kp, ...NOUN.filter(ok)])];
     const PK = (k: string): Step => {
-      const o = sh(pool.filter((x) => !clash(x, k)));
+      const o = sh(pool.filter((x) => !pickClash(x, k)));
       // Too few left that can't also be right: everyday words the learner has met fill in.
-      const more = o.length < 3 ? sh(NOUN.filter((x) => ok(x) && !clash(x, k) && !o.includes(x))) : [];
+      const more = o.length < 3 ? sh(everyday(k).filter((x) => ok(x) && !pickClash(x, k) && !o.includes(x))) : [];
       return { t: 'pick', k, o: sh([k, ...[...o, ...more].slice(0, 3)]) };
     };
     const TY = (k: string): Step => typeStep(k);
@@ -200,7 +203,7 @@ export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number, place
     const S = L.s;
     const pool = [...new Set([...S, ...sentencesFrom(upto)])];
     const nouns = NOUN.filter(ok);
-    sh(W).forEach((k) => st.push({ t: 'pick', k, o: sh([k, ...sh([...new Set([...W, ...nouns])].filter((x) => !clash(x, k))).slice(0, 3)]) }));
+    sh(W).forEach((k) => st.push({ t: 'pick', k, o: sh([k, ...sh([...new Set([...W, ...everyday(k).filter(ok)])].filter((x) => !pickClash(x, k))).slice(0, 3)]) }));
     if (pool.length > 1) sh(S).forEach((s) => st.push({ t: 'pickS', s, o: sh([s, ...sh(pool.filter((x) => !alsoTrue(s, x))).slice(0, 2)]) }));
     sh(W).forEach((k) => st.push(typeStep(k)));
     sh(S).forEach((s) => {
@@ -216,7 +219,7 @@ export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number, place
   const pk = (k: string): Step => ({
     t: 'pick',
     k,
-    o: sh([k, ...sh(W.filter((x) => !clash(x, k))).slice(0, 2), ...sh(NOUN.filter((x) => !W.includes(x) && ok(x) && !clash(x, k)))].slice(0, 4)),
+    o: sh([k, ...sh(W.filter((x) => !pickClash(x, k))).slice(0, 2), ...sh(everyday(k).filter((x) => !W.includes(x) && ok(x) && !pickClash(x, k)))].slice(0, 4)),
   });
   // A word's card shows once, in the first lesson the learner does that introduces it (Joe, 2026-12-22: pona came up as
   // a new word again units after the intro). Being asked it in a test isn't seeing its card (pitfall 12), so a word

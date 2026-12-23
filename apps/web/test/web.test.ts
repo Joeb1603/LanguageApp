@@ -2,9 +2,10 @@ import 'fake-indexeddb/auto';
 import tour from '../src/ui/Tour.tsx?raw';
 import { describe, expect, it } from 'vitest';
 import { IDBFactory } from 'fake-indexeddb';
-import { PICTURED, ALL_WORDS, LESSONS, seeded, type ProgressEvent } from '@toki/core';
+import { COLOURS, PICTURED, ALL_WORDS, LESSONS, sceneOf, seeded, type ProgressEvent } from '@toki/core';
 import { D, HP, VAR, IC } from '../src/art/pictures';
 import { ALT } from '../src/art/alts';
+import { PAINTED, inColour } from '../src/art/colours';
 import { altCount, sentPic } from '../src/art/Art';
 import { SEN } from '../src/ui/common';
 import { Controller } from '../src/controller';
@@ -85,6 +86,13 @@ describe('artwork', () => {
     // (A sleeve is drawn twice, edge then fill, so count each path once.)
     const limbs = new Set(D.walk.match(/d="M[\d. ]+L[\d. ]+L[\d. ]+" stroke="[^"]+" stroke-width="[\d.]+"/g)?.map((x) => x.split('" ')[0]));
     expect(limbs.size).toBe(4);
+  });
+  it('every thing a sentence gives a colour can be painted, and looks different in each', () => {
+    for (const s of [...LESSONS.values()].flatMap((l) => l.s ?? []))
+      for (const i of sceneOf(s)) if (i.c && !COLOURS.includes(i.k)) expect(PAINTED, s).toContain(i.k);
+    for (const k of PAINTED) expect(new Set([...COLOURS, 'green'].map((c) => inColour(k, c))).size, k).toBe(6);
+    // laso is blue and green: its card shows both.
+    expect(VAR.laso.map((k) => D[k])).toEqual([inColour('laso', 'laso'), inColour('laso', 'green')]);
   });
   it('icons are complete svg elements', () => {
     for (const [k, s] of Object.entries(IC)) expect(s, k).toMatch(/^<svg[^>]*>[\s\S]*<\/svg>$/);
