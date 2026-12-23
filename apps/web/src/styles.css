@@ -508,3 +508,7 @@ button.ver.up{flex-direction:row;align-items:center;gap:6px;text-align:left;bord
 .sheet .pinr:has(>:nth-child(4)){flex-wrap:nowrap;gap:5px}.sheet .pinr:has(>:nth-child(4)) .pw{gap:2px;padding:2px 3px 2px 5px}.sheet .pinr:has(>:nth-child(4)) .pw svg:not(.ic){width:24px;height:24px}
 .sheet .pinr:has(>:nth-child(5)) .pin{width:32px;height:32px}.sheet .pinr:has(>:nth-child(5)) .pw{padding-left:3px}
 @media(max-width:374px){.sheet .pinr:has(>:nth-child(5)){flex-wrap:wrap}}
+/* wile and ken: a sentence drawn as one scene, and two of them to compare. */
+.scene .whole{display:block;width:calc(90 * var(--su,1cqw));height:auto;aspect-ratio:200/108}
+.pair{display:flex;flex-direction:column;gap:12px}.pair .card{container-type:inline-size;margin:0;padding:8px;color:#2a1636}.pair .scene{--su:min(1cqw,calc(24vh / 49))}
+.pair .pl{display:flex;align-items:center;justify-content:center;gap:8px;margin:4px 0 0;font:600 22px/1.25 Fredoka,sans-serif}.pair mark{background:#ffc93c;color:#2a1636;border-radius:8px;padding:0 6px}

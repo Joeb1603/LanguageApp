@@ -17,6 +17,7 @@ export const PH: Record<string, string> = {
   ona: 'OH-nah', jo: 'yoh', a: 'ah', wan: 'wahn', tu: 'too', ale: 'AH-leh',
   kala: 'KAH-lah', pipi: 'PEE-pee', akesi: 'AH-keh-see', mu: 'moo', kute: 'KOO-teh', uta: 'OO-tah', lawa: 'LAH-wah', noka: 'NOH-kah', sijelo: 'SEE-yeh-loh',
   insa: 'EEN-sah', poka: 'POH-kah', sewi: 'SEH-wee', anpa: 'AHN-pah', sinpin: 'SEEN-peen', monsi: 'MOHN-see', tan: 'tahn', weka: 'WEH-kah',
+  wile: 'WEE-leh', ken: 'ken', awen: 'AH-wen', pini: 'PEE-nee', ilo: 'EE-loh', kepeken: 'KEH-peh-ken',
 };
 
 /** Everyday nouns, used as distractors and spare tiles. */
@@ -48,6 +49,7 @@ export const PICTURED = new Set([
   ...NUMBERS,
   'kala', 'pipi', 'akesi', 'mu', 'kalama', 'kute', 'uta', 'lawa', 'noka', 'sijelo',
   'lon', 'kama', 'insa', 'poka', 'sewi', 'anpa', 'sinpin', 'monsi', 'tan', 'weka',
+  'wile', 'ken', 'awen', 'pini', 'ilo', 'kepeken',
 ]);
 
 export interface Lesson {
@@ -64,6 +66,8 @@ export interface Lesson {
   p?: 'li' | 'e';
   /** Example sentences. */
   s?: string[];
+  /** Pairs of sentences that differ in one thing, for a new word a single picture can't show. */
+  pr?: Record<string, [string, string][]>;
   /** Interface-word lesson: 1 = words on buttons, 2 = instruction words. */
   ui?: 1 | 2;
   /** The quick intro lesson: only shows words. */
@@ -125,6 +129,19 @@ const BASE: Lesson[] = [
   { id: 'sewi', t: 'sewi anpa', ic: 'sewi', n: ['sewi', 'anpa'], s: ['waso li lon sewi', 'kala li lon anpa', 'soweli li lon sewi tomo', 'mi lukin e sewi'] },
   { id: 'sinpin', t: 'sinpin monsi', ic: 'monsi', n: ['sinpin', 'monsi'], s: ['jan li lon sinpin tomo', 'soweli li lon monsi kasi', 'mi lon monsi sina', 'o lukin e monsi'] },
   { id: 'tan', t: 'kama tan tomo', ic: 'tan', n: ['tan', 'weka'], s: ['mi kama tan tomo', 'soweli li weka', 'o weka', 'waso li kama tan kasi'] },
+  // Wanting and being able, which one picture can't show: pairs of whole scenes come first (`pr`), then the word's card.
+  {
+    id: 'wile', t: 'wile', ic: 'wile', n: ['wile'],
+    pr: { wile: [['jan li moku', 'jan li wile moku'], ['jan li lape', 'jan li wile lape'], ['jan li wile moku e kili', 'jan li wile ala moku e kili']] },
+    s: ['jan li wile moku', 'jan li wile lape', 'jan li wile moku e kili', 'jan li wile ala moku e kili'],
+  },
+  {
+    id: 'ken', t: 'ken', ic: 'ken', n: ['ken'],
+    pr: { ken: [['jan suli li ken moku e kili', 'jan lili li ken ala moku e kili'], ['soweli li ken tawa', 'soweli li ken ala tawa'], ['jan li ken lukin', 'jan li ken ala lukin']] },
+    s: ['soweli li ken tawa', 'soweli li ken ala tawa', 'jan li ken lukin', 'jan li ken ala lukin'],
+  },
+  { id: 'awen', t: 'awen pini', ic: 'awen', n: ['awen', 'pini'], s: ['o awen', 'soweli li awen lon tomo', 'moku li pini', 'mi wile awen'] },
+  { id: 'ilo', t: 'kepeken ilo', ic: 'ilo', n: ['ilo', 'kepeken'], s: ['mi wile e ilo', 'mi pali kepeken ilo', 'o kepeken ilo', 'ilo li pona'] },
   { id: 'o-open', t: 'o open', ic: 'tawa', ui: 1, intro: true, w: ['sona', 'tawa', 'lukin', 'pona', 'ala', 'sitelen', 'sin', 'open', 'pali', 'nimi'] },
   { id: 'o-tawa', t: 'o tawa', ic: 'sona', ui: 1, w: ['sona', 'tawa', 'lukin'] },
   { id: 'pona-ala', t: 'pona ala', ic: 'pona', ui: 1, w: ['pona', 'ala', 'sitelen', 'sin'] },
@@ -146,10 +163,11 @@ const BASE_UNITS: Unit[] = [
   { t: 'nanpa', ls: ['wan-tu', 'en-ale', 'nanpa'] },
   { t: 'kala en sijelo', ls: ['kala', 'mu', 'noka', 'sijelo'] },
   { t: 'lon tomo', ls: ['lon', 'insa', 'sewi', 'sinpin', 'tan'] },
+  { t: 'mi wile', ls: ['wile', 'ken', 'awen', 'ilo'] },
 ];
 
 /** Placeholder unit shown locked at the end of the path. */
-export const LOCKED_UNIT = { t: 'moku', ls: [{ t: 'moku', ic: 'moku' }, { t: 'pana', ic: 'pana' }] };
+export const LOCKED_UNIT = { t: 'jo', ls: [{ t: 'jo', ic: 'jo' }, { t: 'ijo', ic: 'ijo' }] };
 
 export const MIX_ID = 'review-mix';
 export const WEAK_ID = 'review-weak';
@@ -207,7 +225,7 @@ export function lesson(id: string): Lesson {
  * events and lesson ids), so units are reordered here, never in UNITS. The simple starter unit
  * of easy picture words comes first; the interface-word units follow.
  */
-export const PATH_UNITS: number[] = [3, 0, 1, 2, 4, 5, 6, 7, 8, 9, 10];
+export const PATH_UNITS: number[] = [3, 0, 1, 2, 4, 5, 6, 7, 8, 9, 10, 11];
 /** The starter unit: the path shows only it until it's passed. */
 export const STARTER_UNIT = PATH_UNITS[0];
 
@@ -237,6 +255,8 @@ export interface SceneItem {
   p?: 'li' | 'e' | 'en';
   /** How many of it: "soweli tu" is two cats. On nanpa, which place: "nanpa wan" is first. */
   n?: Count;
+  /** A whole sentence drawn as one wide scene (SCENED), in place of a row of pictures. */
+  whole?: string;
   /** The colour it's shown in: a colour word, or green, which is laso too. */
   c?: string;
 }
@@ -271,6 +291,12 @@ export function countsIn(ws: string[]): (Count | undefined)[] {
 }
 
 /**
+ * Sentences drawn as one scene. Wanting and being able don't show in a row of pictures, so the lessons for wile and ken
+ * use these. The web app has the drawings (`SCENES`), and a test that none is missing.
+ */
+export const SCENED: ReadonlySet<string> = new Set(BASE.flatMap((l) => [...Object.values(l.pr ?? {}).flat(2), ...(l.pr ? (l.s ?? []) : [])]).filter((s) => / (wile|ken) /.test(s)));
+
+/**
  * Turns a sentence into the pictures that show it. li and e mark the picture after them (`p`); suli and lili
  * resize the previous picture and add a faded copy of it at the other size for comparison. There the li has
  * no picture after it, so it has no mark: thing and size are one picture. A colour colours the picture before it;
@@ -278,6 +304,7 @@ export function countsIn(ws: string[]): (Count | undefined)[] {
  * shows that many of the picture before it, and en puts a + between two.
  */
 export function sceneOf(sentence: string): SceneItem[] {
+  if (SCENED.has(sentence)) return [{ k: sentence.split(' ').find((w) => w === 'wile' || w === 'ken') ?? sentence.split(' ')[0], whole: sentence }];
   const it: SceneItem[] = [];
   let p: SceneItem['p'];
   const ws = sentence.split(' ');

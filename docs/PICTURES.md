@@ -30,6 +30,7 @@ Add to it whenever Joe says something about a picture.
 - "Polished and professional." Nothing cut off, out of line or "funky".
 - Hands, thumbs, arms and arrows get noticed when they're wrong. Look at them up close.
 - No white on white and no yellow on yellow.
+- A solid line against a dashed one means nothing to a learner: "the first thing you did in that with the solid line vs the dashed line made no sense" (the guessing game for wile and ken). Show the difference itself, such as a gate open or shut.
 - A sandwich is two slices of bread shaped like bread, not a triangle.
 
 ## Picture by picture
@@ -78,6 +79,9 @@ Add to it whenever Joe says something about a picture.
 | uta, noka | a mouth; a leg down to its foot |
 | sijelo | whole bodies with one line round them, an X-ray |
 | insa, poka, sewi, anpa, sinpin, monsi | the same red ball inside, beside, above, under, in front of and behind a block, then two examples each |
+| wile, ken | whole scenes in pairs, worked out with the guessing game |
+| awen, pini | pause button, hourglass, someone waiting by a clock; chequered flag, a full bar, an apple core |
+| ilo, kepeken | hammer, scissors, phone, spanner; a hand using each |
 | tan, weka | an arrow out of an empty space, an apple from a tree, rain from a cloud; something gone, a gap on a shelf, a boat far off |
 
 Joe ticked every new kind of food, fruit, animal, bird and plant.

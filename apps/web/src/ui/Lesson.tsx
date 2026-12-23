@@ -458,7 +458,7 @@ export function Lesson() {
     if (bad) for (let i = 60; i > 0 && shownAt(k, v).some((x) => bad.includes(x)); i--) v++;
     return v;
   };
-  const alt = st.t === 'learn' || st.t === 'rule' ? null : ver;
+  const alt = st.t === 'learn' || st.t === 'rule' || st.t === 'pair' ? null : ver;
   const FB = r.fb;
   const settled = useSettled();
   const idk = () => settled() && act({ type: 'answer', kind: 'idk' });
@@ -531,6 +531,28 @@ export function Lesson() {
               <Gl s={s} />
             </div>
           ))}
+        </>
+      );
+      f = <NextBtn t="sona!" />;
+      break;
+    case 'pair':
+      b = (
+        <>
+          {!st.kn && <NewTag />}
+          <div className="pair">
+            {st.a.map((s) => (
+              <div className="card" key={s}>
+                <Scene items={[{ k: st.k, whole: s }]} />
+                <p className="pl">
+                  <span>
+                    {/* The word picked out, with the ala that turns it round (tester, 2026-12-23: "ken and ken ala should've been highlighted"). */}
+                    {s.split(new RegExp(`\\b(${st.k}(?: ala)?)\\b`)).map((x, i) => (i % 2 ? <mark key={i}>{x}</mark> : <Hw key={i} t={x} />))}
+                  </span>
+                  <Spk t={s} />
+                </p>
+              </div>
+            ))}
+          </div>
         </>
       );
       f = <NextBtn t="sona!" />;

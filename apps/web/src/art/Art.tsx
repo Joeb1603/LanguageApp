@@ -5,6 +5,7 @@ import { ALT, SENT_ALT } from './alts';
 import './asking';
 import './animals';
 import './places';
+import { SCENES } from './scenes';
 import { inColour } from './colours';
 import './more';
 import { COUNT_W, counted } from './numbers';
@@ -174,6 +175,14 @@ export function Sign({ w, style }: { w: 'li' | 'e' | 'en'; style?: CSSProperties
  * They show in questions too, before the answer: they're part of what the picture says (Joe, 2026-12-23).
  */
 export function Scene({ items }: { items: SceneItem[] }) {
+  // Drawn whole, twice as wide as it's high.
+  const whole = items[0]?.whole;
+  if (whole)
+    return (
+      <div className="scene" style={{ '--mw': '49' } as CSSProperties}>
+        <svg className="whole" viewBox="0 0 200 108" aria-hidden="true" dangerouslySetInnerHTML={{ __html: SCENES[whole] }} />
+      </div>
+    );
   if (items.length === 1 && VAR[items[0].k] && !items[0].s) return <Vg k={items[0].k} />;
   // suli: an arrow pointing up between the big thing and its faded smaller copy (Joe, 2026-12-21).
   const up = (j: number) => !!items[j + 1]?.f && (items[j].s || 1) > 1;

@@ -1490,6 +1490,8 @@ describe('wrong choices are never also right', () => {
         // ("a pona" for "pona a"), which is right too.
         for (const y of sameSentences(st.s).slice(1)) {
           if ([...y.split(' ')].sort().join() === [...own].sort().join()) continue;
+          // Wanting to eat an apple is wanting it, and an e is all it takes.
+          if (/ wile( ala)? e /.test(y)) continue;
           // One of a thing needn't be counted: "jan li jo" for "jan wan li jo" is right too.
           if (y.split(' ').sort().join() === own.filter((w) => w !== 'wan').sort().join()) continue;
           const left = [...st.tiles];
@@ -1872,5 +1874,27 @@ describe('the places unit', () => {
       expect(pickClash('insa', x), x).toBe(false);
       expect(pickClash('lon', x), x).toBe(true);
     }
+  });
+});
+
+describe('the wile and ken unit', () => {
+  it('shows a word in pairs of scenes first, then its card, and skips both once taught', () => {
+    const p = emptyProgress();
+    const t = buildSteps(lesson('ken'), p, seeded(1), T0).steps.map((s) => s.t);
+    expect(t.slice(0, 5)).toEqual(['pair', 'pair', 'pair', 'learn', 'pick']);
+    play(new LessonRun(lesson('ken'), p, seeded(1), T0), p, () => true);
+    expect(buildSteps(lesson('ken'), p, seeded(1), T0).steps.some((s) => s.t === 'pair' || s.t === 'learn')).toBe(false);
+  });
+  it('those sentences are drawn as one scene, and others as a row', () => {
+    expect(sceneOf('jan li wile moku')).toEqual([{ k: 'wile', whole: 'jan li wile moku' }]);
+    expect(sceneOf('jan li moku')).toHaveLength(2);
+    expect(sceneOf('mi wile awen')).toHaveLength(3);
+  });
+  it('wanting to eat something is wanting it, and not wanting to is not', () => {
+    expect(sentenceSaid('jan li wile e kili', 'jan li wile moku e kili')).toBe('jan li wile e kili');
+    expect(sentenceSaid('jan li wile e moku', 'jan li wile moku')).toBe('jan li wile e moku');
+    expect(sentenceSaid('jan li wile moku e kili', 'jan li wile ala moku e kili')).toBeNull();
+    expect(alsoTrue('jan li moku', 'jan li wile moku')).toBe(false);
+    expect(sentenceSaid('o kepeken e ilo', 'o kepeken ilo')).toBe('o kepeken e ilo');
   });
 });

@@ -9,7 +9,7 @@ import { full, norm } from './text';
 export const sentenceKind = (s: string): string =>
   s
     .split(' ')
-    .map((w) => (['li', 'e', 'en', 'o', 'a', 'lon', 'tan'].includes(w) ? w : '_'))
+    .map((w) => (['li', 'e', 'en', 'o', 'a', 'lon', 'tan', 'kepeken'].includes(w) ? w : '_'))
     .join(' ');
 
 /**
@@ -85,6 +85,11 @@ export function sameSentences(s: string): string[] {
     const w = x.split(' ');
     if (sentenceKind(x) === '_ li _' && w[0] !== 'ni' && w[0] !== 'ona') out.push(`ni li ${w[0]} ${w[2]}`);
     if (!w.includes('e') && w[w.length - 1] === 'moku') out.push(`${x} e moku`);
+    // Wanting to eat an apple is wanting the apple.
+    const eat = /^(.* wile( ala)?) moku(?: e (.+))?$/.exec(x);
+    if (eat) out.push(`${eat[1]} e ${eat[3] ?? 'moku'}`);
+    // Using a thing: with e or without.
+    if (/^(o|mi|sina|\S+ li) kepeken [^e]/.test(x)) out.push(x.replace('kepeken ', 'kepeken e '));
     // "sina o pana" is telling someone too, and "a pona" is as glad as "pona a".
     if (w[0] === 'o') out.push(`sina ${x}`);
     if (w[w.length - 3] === 'kute' && w[w.length - 2] === 'e') out.push(...heard(w[w.length - 1]).map((h) => [...w.slice(0, -1), h].join(' ')));
@@ -161,6 +166,8 @@ const SHOWS: Record<string, string[]> = {
   ale: ['mute'],
   // Coming, going and leaving share an arrow.
   kama: ['tawa', 'tan'], weka: ['tawa', 'ala', 'tan'], tan: ['tawa'],
+  // Someone who wants to may be able to, and a tool is there to be used.
+  wile: ['ken'], ilo: ['kepeken', 'pali'], kepeken: ['pali', 'luka'],
   // A body has all of these, and a head most of them.
   kala: ['moku'], mu: ['kalama', 'toki'], kalama: ['toki'], kute: ['kalama', 'mu'], lawa: ['jan', 'uta', 'kute', 'sona'], sijelo: ['jan', 'lawa', 'noka', 'uta', 'kute', 'luka'],
 };
@@ -180,7 +187,7 @@ export const pickClash = (a: string, b: string): boolean =>
 
 /** Words for a person, and words whose collage always has someone in it. */
 const PERSON = ['jan', 'mi', 'sina', 'ona', 'lawa', 'sijelo'];
-const SOMEONE = ['pali', 'sona', 'toki', 'pana', 'lape', 'tawa', 'ni', 'seme', 'jo', 'o', 'lawa', 'sijelo', 'poka', 'sinpin', 'monsi', 'tan', 'lon', 'kama'];
+const SOMEONE = ['pali', 'sona', 'toki', 'pana', 'lape', 'tawa', 'ni', 'seme', 'jo', 'o', 'lawa', 'sijelo', 'poka', 'sinpin', 'monsi', 'tan', 'lon', 'kama', 'wile', 'ken', 'awen', 'kepeken'];
 /** Other words whose collage always has a picture that shows the second one too (ala's empty plate had an apple on it, nanpa's dice are two of a thing). */
 const IN_COLLAGE: Record<string, string[]> = {
   ala: ['moku', 'kili', 'ike'], nasin: ['moku', 'open'], tawa: ['waso', 'pana'], toki: ['sitelen', 'nimi'], kule: ['sitelen'], sona: ['a', 'pona'], pona: ['sin', 'telo', 'moku'], lili: ['jan'], ma: ['ni'], nanpa: ['tu'],
@@ -188,6 +195,7 @@ const IN_COLLAGE: Record<string, string[]> = {
   insa: ['tomo', 'soweli', 'kili', 'moku'], poka: ['soweli'], sewi: ['ma', 'suli'], anpa: ['soweli', 'kasi', 'tomo', 'ma'], sinpin: ['soweli', 'kasi'], monsi: ['soweli', 'kasi'],
   // Anywhere is somewhere, and lon's yes and no have a tick and a cross.
   lon: ['soweli', 'ala', 'pona', 'ma', ...PLACES], kama: ['tomo', 'pipi'], tan: ['kasi', 'kili', 'moku', 'tomo', 'telo'], weka: ['telo', 'suno', 'moku'],
+  wile: ['kili', 'ma', 'sona', 'moku', 'lape', 'pona'], ken: ['kili', 'moku', 'soweli', 'tawa', 'lukin', 'open'], awen: ['ala'], pini: ['moku', 'kili', 'ala', 'pona'],
 };
 
 /** For ijo, which every thing is: words that aren't things, for the spare blocks beside it. */
