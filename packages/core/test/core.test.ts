@@ -1958,7 +1958,10 @@ describe('the feelings and events unit', () => {
     for (const l of ls) for (const w of l.n ?? []) expect(l.s?.some((s) => s.split(' ').includes(w)), w).toBe(true);
   });
   it('never sets a feeling against good or bad, nor broken against bad', () => {
-    for (const [a, b] of [['pilin', 'pona'], ['pilin', 'ike'], ['pakala', 'ike'], ['moli', 'ike'], ['olin', 'wile']]) expect(pickClash(a, b), a).toBe(true);
+    for (const [a, b] of [['pilin', 'pona'], ['pilin', 'ike'], ['pakala', 'ike'], ['moli', 'ike'], ['olin', 'wile'], ['nasa', 'noka'], ['pilin', 'pakala'], ['utala', 'musi'], ['olin', 'poka']]) expect(pickClash(a, b), a).toBe(true);
+    // Code review: breaking a thing isn't "mi ike e ilo", and a feeling can take e.
+    expect(sentenceSaid('mi ike e ilo', 'mi pakala e ilo')).toBeNull();
+    expect(sentenceSaid('sina pilin e seme', 'sina pilin seme')).toBe('sina pilin e seme');
     expect(sentenceSaid('poki li ike', 'poki li pakala')).toBe('poki li ike');
     expect(sentenceSaid('mi pilin ike', 'mi pilin pona')).toBeNull();
   });

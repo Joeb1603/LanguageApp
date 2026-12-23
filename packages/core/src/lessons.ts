@@ -50,7 +50,7 @@ const notThings = (s: string): string[] => (s.split(' ').includes('ijo') ? NOT_T
 const NO_SPARE = new Set(['ona', 'ni', 'ijo', 'o', 'a']);
 
 /** With these, e is right in some sentences and nearly right in others, so it's no fair spare block. */
-const NO_E = ['wile', 'kepeken'];
+const NO_E = ['wile', 'kepeken', 'pilin'];
 
 /** Particles offered as spare blocks, once taught: e showed up a unit before its lesson (review, 2026-12-22). */
 const PARTS = ['li', 'e'];

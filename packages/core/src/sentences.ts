@@ -77,7 +77,9 @@ export function sameSentences(s: string): string[] {
     // ("mi en sina li moku" has its li already.)
     const bare = /^(mi|sina) (?!en )/.test(s) && w[0] === 'jan';
     return (bare ? ['jan', 'li', ...w.slice(1)] : w).join(' ');
-  });
+  })
+    // Something broken is bad, but breaking it isn't "mi ike e ilo".
+    .filter((x, i) => !i || !/ ike e /.test(x) || / ike e /.test(s));
   // Two joined by en can be said either way round, and one of a thing needn't be counted.
   for (const x of [...out]) {
     const e = /^(\S+) en (\S+)( .*)$/.exec(x);
@@ -98,6 +100,8 @@ export function sameSentences(s: string): string[] {
     if (eat) out.push(`${eat[1]} e ${eat[3] ?? 'moku'}`);
     // Wanting to sleep is wanting sleep.
     if (/ wile( ala)? (?!e |ala$)\S+$/.test(x)) out.push(x.replace(/ (\S+)$/, ' e $1'));
+    // Feeling good, or feeling a good thing.
+    if (/ pilin (?!e )\S+$/.test(x)) out.push(x.replace(' pilin ', ' pilin e '));
     // Using a thing: with e or without, where kepeken is what's done ("mi pali kepeken ilo" takes none).
     if (/^(o|mi|sina|\S+ li) kepeken [^e]/.test(x)) out.push(x.replace('kepeken ', 'kepeken e '));
     // "sina o pana" is telling someone too, and "a pona" is as glad as "pona a".
@@ -218,8 +222,8 @@ const IN_COLLAGE: Record<string, string[]> = {
   lipu: ['sona', 'toki', 'nasin', 'pana'], supa: ['tomo', 'awen', 'lon', 'weka', 'ken'], poki: ['lon', 'ala', 'open', 'jo', 'ni'],
   len: ['sin', 'lape', 'jan', 'mi', 'sina', 'ona'],
   // Hearts, a cat with a ball of wool, a broken house, a fish with feet: what else is in these.
-  pilin: ['kasi', 'luka', 'wile', 'a'], olin: ['wile', 'soweli', 'lon'], musi: ['soweli', 'sike', 'linja', 'ilo', 'open', 'sin', 'sewi', 'kon', 'ijo'], wawa: ['luka', 'suli', 'kiwen', 'tawa', 'sijelo', 'pali', 'seli', 'suno'],
-  utala: ['soweli', 'ilo', 'luka', 'supa', 'len'], pakala: ['pona', 'moku', 'ilo', 'palisa', 'tomo', 'sike', 'ala', 'lupa', 'supa'], nasa: ['kala', 'tomo', 'soweli', 'sike', 'len', 'pona'], moli: ['kasi', 'kala', 'kiwen', 'lawa', 'ala', 'moku'],
+  pilin: ['kasi', 'luka', 'wile', 'a', 'pakala'], olin: ['wile', 'soweli', 'lon', 'poka'], musi: ['soweli', 'sike', 'linja', 'ilo', 'open', 'sin', 'sewi', 'kon', 'ijo'], wawa: ['luka', 'suli', 'kiwen', 'tawa', 'sijelo', 'pali', 'seli', 'suno'],
+  utala: ['soweli', 'ilo', 'luka', 'supa', 'len', 'musi'], pakala: ['pona', 'moku', 'ilo', 'palisa', 'tomo', 'sike', 'ala', 'lupa', 'supa'], nasa: ['kala', 'tomo', 'soweli', 'noka', 'sike', 'len', 'pona'], moli: ['kasi', 'kala', 'kiwen', 'lawa', 'ala', 'moku'],
   // Hot and cold have a thermometer, a kettle, ice; the moon is round and up high; soft things include sand and butter.
   seli: ['ilo', 'telo', 'moku', 'open'], lete: ['ilo', 'telo', 'jan', 'mi', 'sina', 'ona', 'len'], mun: ['sike', 'sewi', 'lape', 'ma', 'pimeja'], kon: ['kasi', 'ilo', 'uta', 'sewi', 'tawa', 'toki'],
   kiwen: ['ma', 'tomo', 'suli', 'poki', 'sewi'], ko: ['ma', 'moku', 'telo', 'ilo', 'kule', 'poki', 'nena'], jaki: ['len', 'luka', 'sin', 'noka', 'ma', 'poki', 'sitelen', 'tawa', 'moku', 'nasin', 'pipi'],
