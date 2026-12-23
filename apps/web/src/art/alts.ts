@@ -32,12 +32,6 @@ D.rain =
   drop(28, 60) + drop(50, 60) + drop(72, 60) + drop(39, 76) + drop(61, 76);
 
 /* tomo: building, home */
-D.flats =
-  sh(50, 33) +
-  // A block of flats: rows of plain windows and a front door. (Balconies with plants and washing read as shop shelves.)
-  '<path d="M24 14h52v77H24z" fill="#ff9a8b"/><path d="M60 14h16v77H60z" fill="#e0806f"/><rect x="20" y="8" width="60" height="8" rx="2" fill="#c65a4b"/><path d="M60 8h18a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H60z" fill="#a84739"/>' +
-  [22, 38, 54, 71].map((y) => [30, 45.5, 63].filter((x) => y < 70 || x !== 45.5).map((x) => `<rect x="${x}" y="${y}" width="9" height="10" rx="1" fill="${x === 63 ? '#9fd0f0' : '#d5efff'}"/>`).join('')).join('') +
-  '<path d="M43 91V75a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" fill="#8a5a3b"/><circle cx="53.5" cy="83" r="1.6" fill="#ffd23f"/><rect x="40.5" y="69" width="19" height="4" rx="1" fill="#c65a4b"/>';
 D.hut =
   sh(50, 32) +
   '<path d="M22 48h56v41a2 2 0 0 1-2 2H24a2 2 0 0 1-2-2z" fill="#f0d9a8"/><path d="M56 48h22v41a2 2 0 0 1-2 2H56z" fill="#d9bc84"/><path d="M40 91V69a7.5 7.5 0 0 1 15 0v22z" fill="#6b4226"/>' +
@@ -153,6 +147,8 @@ D.label =
   '<path d="M34 5L50 29L66 5" stroke="#8f7fa3" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="44" y="21" width="12" height="13" rx="3" fill="#6f5f84"/>' +
   '<rect x="11" y="29" width="78" height="58" rx="8" fill="#ff5a5f"/><path d="M72 29h9a8 8 0 0 1 8 8v42a8 8 0 0 1-8 8h-9C77 70 77 46 72 29z" fill="#d63f48"/><rect x="42" y="34" width="16" height="4.5" rx="2.25" fill="#fff"/>' +
   '<rect x="18" y="45" width="64" height="35" rx="4" fill="#fff"/><circle cx="33" cy="57.5" r="5.5" fill="#f2b38a"/><path d="M23 75a10 9 0 0 1 20 0z" fill="#3aa0ff"/><path d="M51 57h24M51 68h15" stroke="#2a1636" stroke-width="4.5" stroke-linecap="round"/>';
+
+D.abc = HP.nimi;
 
 /* pali: work, make */
 D.hammer =
@@ -514,6 +510,9 @@ D.lonAt = HP.lon;
 VAR.lon = ['lonAt', 'lonReal', 'lonYes'];
 
 
+VAR.tomo = ['tomo', 'flats', 'shop', 'room'];
+VAR.pali = ['pali', 'saw', 'paintRoll', 'laptop'];
+
 /**
  * Alternative pictures, keyed by picture: the first entry is the picture itself (the one a word
  * is met with), then the others in browsing order. A word's picture is keyed by the word; a grid
@@ -522,76 +521,86 @@ VAR.lon = ['lonAt', 'lonReal', 'lonYes'];
  * only ever shows that meaning's set.
  */
 export const ALT: Record<string, string[]> = {
-  suno: ['suno', 'sunset', 'candle'],
-  telo: ['telo', 'wave', 'rain'],
-  tomo: ['tomo', 'flats', 'hut'],
-  waso: ['waso', 'owl', 'duck', 'flyer'],
-  lape: ['lape', 'bed'],
-  pona: ['pona', 'thumbup'],
-  ike: ['ike', 'thumbdown', 'rotten', 'devil'],
-  suli: ['suli', 'suliTree', 'suliTomo'],
-  lili: ['lili', 'liliTree', 'liliTomo'],
-  mi: ['mi', 'mi2'],
-  sina: ['sina', 'sina2'],
-  ma: ['ma', 'globe', 'island', 'dirt', 'country', 'region'],
-  tawa: ['tawa', 'walk'],
-  // One picture only (Joe, 2026-12-19): a book read as lipu, and nothing else says "knowing" as well.
-  sona: ['sona'],
-  ala: ['ala', 'shake'],
-  pana: ['pana', 'gift', 'mail'],
-  nimi: ['nimi', 'label', 'nametag'],
-  pali: ['pali', 'hammer'],
-  toki: ['toki', 'chat'],
-  nasin: ['nasin', 'signpost', 'trail'],
+  suno: ['suno', 'sunset', 'candle', 'sunCloud', 'sunHills', 'sunLamp', 'sunTorch'],
+  telo: ['telo', 'wave', 'rain', 'faucet', 'river', 'bucket', 'shower', 'bathtub'],
+  waso: ['waso', 'owl', 'duck', 'flyer', 'chicken', 'penguin', 'parrot', 'flamingo'],
+  lape: ['lape', 'bed', 'hammock', 'pillow', 'sleepFace'],
+  pona: ['pona', 'thumbup', 'okHand', 'gold', 'fixed', 'friends'],
+  ike: ['ike', 'thumbdown', 'rotten', 'devil', 'broken', 'poison'],
+  suli: ['suli', 'suliTree', 'suliTomo', 'suliEle', 'suliBall', 'suliTall', 'heavy', 'grownUp'],
+  lili: ['lili', 'liliTree', 'liliTomo', 'liliEle', 'liliBall', 'bit', 'young'],
+  mi: ['mi', 'mi2', 'miArrow', 'weTwo'],
+  sina: ['sina', 'sina2', 'youNotMe', 'youTwo'],
+  ma: ['ma', 'globe', 'island', 'dirt', 'country', 'region', 'mountains', 'field', 'desert', 'soil', 'deskGlobe'],
+  tawa: ['tawa', 'walk', 'run', 'prints', 'steps', 'leave', 'toFlag', 'moving'],
+  // Never a book on its own: it read as lipu (Joe, 2026-12-19).
+  sona: ['sona', 'aha', 'headBrain', 'sonaMix'],
+  ala: ['ala', 'shake', 'bigX', 'armsX', 'stopHand', 'emptyPlate', 'zero'],
+  pana: ['pana', 'gift', 'mail', 'coinHand', 'giveFlower', 'paperPlane', 'delivery'],
+  // Things with their names under them (Joe, 2026-12-23); abc is the icon on its own.
+  nimi: ['nimi', 'abc', 'label', 'nametag'],
+  toki: ['toki', 'chat', 'twoTalk', 'phoneCall', 'languages', 'hello'],
+  nasin: ['nasin', 'signpost', 'trail', 'fieldRoad', 'compass', 'method', 'maze'],
   // Grid words: a set for each picture in the grid.
-  jan: ['jan', 'jan5'],
-  jan2: ['jan2', 'jan6'],
-  jan3: ['jan3', 'jan7'],
-  jan4: ['jan4', 'jan8'],
-  moku: ['moku', 'fish'],
-  bread: ['bread', 'cheese'],
-  glass: ['glass', 'mug'],
-  egg: ['egg', 'carrot'],
-  kili: ['kili', 'pear'],
-  banana: ['banana', 'cherry'],
-  orange: ['orange', 'melon'],
-  grapes: ['grapes', 'strawberry'],
-  soweli: ['soweli', 'cow'],
-  dog: ['dog', 'bear'],
-  rabbit: ['rabbit', 'mouse'],
-  pig: ['pig', 'sheep'],
-  kasi: ['kasi', 'cactus'],
-  tree: ['tree', 'pine'],
-  flower: ['flower', 'tulip'],
-  leaf: ['leaf', 'grass'],
-  look: ['look', 'binoc', 'reading'],
+  jan: ['jan', 'jan5', 'janBeard', 'janGlasses'],
+  jan2: ['jan2', 'jan6', 'janCurly', 'janScarf'],
+  jan3: ['jan3', 'jan7', 'janPig', 'janBaby'],
+  jan4: ['jan4', 'jan8', 'janGran', 'janGramps'],
+  moku: ['moku', 'fish', 'pizza', 'burger', 'eating'],
+  bread: ['bread', 'cheese', 'sandwich', 'cake'],
+  glass: ['glass', 'mug', 'tea', 'juice', 'drinking'],
+  egg: ['egg', 'carrot', 'iceCream'],
+  kili: ['kili', 'pear', 'tomato', 'kiwi'],
+  banana: ['banana', 'cherry', 'lemon', 'pineapple'],
+  orange: ['orange', 'melon', 'eggplant'],
+  grapes: ['grapes', 'strawberry', 'blueberries', 'mushroom'],
+  soweli: ['soweli', 'cow', 'fox', 'panda'],
+  dog: ['dog', 'bear', 'lion', 'giraffe'],
+  rabbit: ['rabbit', 'mouse', 'hedgehog'],
+  pig: ['pig', 'sheep', 'elephant'],
+  kasi: ['kasi', 'cactus', 'monstera', 'bush'],
+  tree: ['tree', 'pine', 'palmTree', 'maple'],
+  flower: ['flower', 'tulip', 'sunflower'],
+  leaf: ['leaf', 'grass', 'clover'],
+  // A building, a home, a room: any place inside (Joe, 2026-12-23).
+  tomo: ['tomo', 'hut'],
+  flats: ['flats', 'castle'],
+  shop: ['shop', 'tent'],
+  room: ['room', 'igloo'],
+  // Several kinds of work, so it isn't only building (Joe, 2026-12-23).
+  pali: ['pali', 'hammer'],
+  saw: ['saw', 'cook'],
+  paintRoll: ['paintRoll'],
+  laptop: ['laptop'],
+  look: ['look', 'binoc', 'reading', 'eyes', 'seek', 'watchTv'],
   check: ['check', 'magnify'],
-  tap: ['tap', 'press'],
+  tap: ['tap', 'press', 'lightSwitch'],
   arm: ['arm', 'palm'],
-  frame: ['frame', 'camera', 'monitor'],
-  write: ['write', 'brush'],
-  newer: ['newer', 'pencil'],
-  again: ['again', 'loop'],
-  door: ['door', 'openbox'],
-  start: ['start', 'golight'],
+  frame: ['frame', 'camera', 'monitor', 'paintings', 'photos', 'film', 'symbols', 'kidDraw'],
+  write: ['write', 'brush', 'quill'],
+  newer: ['newer', 'pencil', 'newShoes', 'plusOne'],
+  again: ['again', 'loop', 'replay', 'repeat'],
+  door: ['door', 'openbox', 'window', 'unlockKey'],
+  start: ['start', 'golight', 'power'],
   first: ['first', 'medal'],
 };
 // A grid word can also show as one picture (in a sentence, or scaled by suli and lili): then it
 // uses its own main picture and that meaning's alternatives.
-ALT.lukin = ['lukin', 'binoc', 'reading'];
-ALT.luka = ['luka', 'press'];
-ALT.sitelen = ['sitelen', 'camera', 'monitor'];
-ALT.sin = ['sin', 'pencil'];
-ALT.open = ['open', 'openbox'];
+ALT.lukin = ['lukin', 'binoc', 'reading', 'eyes', 'seek', 'watchTv'];
+ALT.luka = ['luka', 'press', 'lightSwitch'];
+ALT.sitelen = ['sitelen', 'camera', 'monitor', 'paintings', 'photos', 'film', 'symbols', 'kidDraw'];
+ALT.sin = ['sin', 'pencil', 'newShoes', 'plusOne'];
+ALT.open = ['open', 'openbox', 'window', 'unlockKey'];
 // Words with only a hint picture can have alternatives too: the first is the hint picture itself.
-ALT.kama = ['kama', 'kamaDoor'];
-ALT.lon = ['lon', 'lonBox', 'lonTable'];
-ALT.lonAt = ['lonAt', 'lonBox', 'lonTable'];
-ALT.lonReal = ['lonReal', 'lonThere'];
-ALT.lonYes = ['lonYes', 'lonForm'];
-ALT.kalama = ['kalama', 'drum', 'shout'];
+ALT.kama = ['kama', 'kamaDoor', 'comeHome', 'butterfly', 'nextDay'];
+ALT.lon = ['lon', 'lonBox', 'lonTable', 'mapPin'];
+ALT.lonAt = ['lonAt', 'lonBox', 'lonTable', 'mapPin'];
+ALT.lonReal = ['lonReal', 'lonThere', 'realGhost', 'realDino'];
+ALT.lonYes = ['lonYes', 'lonForm', 'yesBubbles', 'yesOffer'];
+ALT.kalama = ['kalama', 'drum', 'shout', 'bell', 'alarm', 'notes', 'guitar', 'trumpet'];
 ALT.mute = ['mute', 'manydots', 'ball99'];
 ALT.ijo = ['ijo', 'things'];
+// (kule's are in colours.ts.)
 
 
 /**
@@ -606,13 +615,77 @@ export const SENT_ALT: Record<string, string[]> = {
   lape: ['lape'],
   ike: ['ike', 'thumbdown'],
   telo: ['telo', 'wave'],
+  // Of the 2026-12-23 pictures, only other examples of the same thing go in sentences (people, animals, birds, fruit,
+  // plants). The rest add a person or a thing, or show another of the word's meanings.
+  suno: ['suno', 'sunset'],
+  pona: ['pona', 'thumbup', 'okHand'],
+  suli: ['suli', 'suliTree', 'suliTomo'],
+  lili: ['lili', 'liliTree', 'liliTomo'],
+  mi: ['mi', 'mi2'],
+  sina: ['sina', 'sina2'],
+  ma: ['ma', 'globe', 'island'],
+  tawa: ['tawa', 'walk'],
+  sona: ['sona'],
+  ala: ['ala', 'bigX'],
+  tomo: ['tomo', 'flats', 'hut', 'shop'],
+  nimi: ['abc'],
+  nasin: ['nasin', 'signpost'],
+  pali: ['pali', 'hammer'],
+  toki: ['toki', 'chat'],
+  luka: ['luka', 'press'],
+  sitelen: ['sitelen', 'camera', 'monitor'],
+  sin: ['sin', 'pencil'],
+  open: ['open', 'openbox'],
+  kule: ['kule', 'palette'],
+  kama: ['kama', 'kamaDoor'],
+  lon: ['lon', 'lonBox', 'lonTable'],
+  kalama: ['kalama', 'drum'],
 };
 
 /**
  * Pictures left out of a picture question's wrong choices when it asks for this word, because they show it too: the
  * sun sets over the sea, and the duck swims. (Words that clash whatever the picture are in the core's `clash`.)
+ * A new picture needs adding under every other word it shows.
  */
-export const NOT_FOR: Record<string, string[]> = { telo: ['sunset', 'duck'] };
+const PEOPLE = [
+  'eating', 'drinking', 'shower', 'grownUp', 'young', 'lonThere', 'lonYes', 'armsX', 'kidDraw', 'photos', 'paintings', 'friends', 'shout',
+  'aha', 'headBrain', 'sonaMix', 'twoTalk', 'phoneCall', 'hello', 'comeHome', 'kamaDoor', 'realGhost', 'yesOffer', 'devil', 'aStars',
+  'laptop', 'cook', 'pali', 'watchTv', 'reading', 'bed', 'hammock', 'walk', 'run', 'steps', 'leave', 'moving', 'pana', 'giveFlower', 'delivery', 'nametag', 'label', 'joJan',
+  'semePuzzled', 'semeWho', 'oJan', 'niPoint',
+];
+export const NOT_FOR: Record<string, string[]> = {
+  suno: ['window', 'desert', 'watchTv', 'kidDraw', 'paintings', 'sona', 'aha', 'sonaMix'],
+  telo: ['sunset', 'duck', 'paintings', 'bit', 'fixed', 'nimi'],
+  jan: PEOPLE,
+  mi: PEOPLE,
+  sina: PEOPLE,
+  ona: PEOPLE,
+  moku: ['cook', 'soil', 'method', 'emptyPlate', 'rotten', 'bit', 'enPlus', 'yesOffer', 'fixed', 'ijoShelf', 'nimi'],
+  kili: ['rotten', 'emptyPlate', 'semeWhich', 'ijoShelf', 'enPlus', 'nimi'],
+  soweli: ['suliEle', 'liliEle', 'photos', 'moving', 'realDino', 'lonBox', 'lonThere', 'enPets', 'ijoToys', 'nimi'],
+  waso: ['moving'],
+  tomo: ['suliTomo', 'liliTomo', 'suliTall', 'photos', 'kidDraw', 'comeHome', 'nimi'],
+  kasi: ['suliTree', 'liliTree', 'sunHills', 'river', 'fieldRoad', 'giveFlower', 'paintings', 'photos', 'watchTv'],
+  ma: ['sunHills', 'river', 'fieldRoad', 'window', 'photos', 'watchTv'],
+  ike: ['armsX', 'bigX'],
+  suli: ['elephant', 'giraffe'],
+  lili: ['mouse'],
+  tawa: ['paperPlane', 'delivery', 'comeHome', 'trail', 'symbols', 'miArrow'],
+  pana: ['yesOffer', 'moving'],
+  pali: ['write', 'brush', 'field', 'dirt'],
+  toki: ['yesOffer', 'yesBubbles', 'lonYes'],
+  luka: ['stopHand', 'coinHand', 'giveFlower', 'hello', 'youTwo', 'youNotMe', 'friends'],
+  sitelen: ['watchTv', 'palette', 'crayons', 'nimi', 'abc', 'languages'],
+  nimi: ['write', 'quill', 'languages'],
+  ala: ['check', 'realGhost', 'realDino'],
+  pona: ['check', 'aha', 'lonReal', 'realGhost', 'realDino', 'yesOffer', 'yesBubbles'],
+  open: ['leave', 'kamaDoor', 'replay', 'film', 'method'],
+  sin: ['fixed'],
+  jo: ['eating', 'drinking'],
+  ni: ['miArrow', 'country', 'region'],
+  a: ['aha'],
+  tu: ['enPlus', 'enPets'],
+};
 
 /** The swap button's icon: a turning arrow with a small picture. */
 IC.swap =

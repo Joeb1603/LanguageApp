@@ -23,7 +23,7 @@ const ALSO_TRUE: Record<string, string[]> = { kili: ['moku'], mi: ['jan'], sina:
  * Saying that colour too is right: "waso pimeja li moku e kili loje" beside a red apple.
  */
 const DRAWN: Record<string, string[]> = {
-  kili: ['loje', 'laso'], kasi: ['laso'], telo: ['laso'], waso: ['laso', 'jelo'],
+  kili: ['loje', 'laso'], kasi: ['laso'], telo: ['laso'], waso: ['laso', 'jelo', 'loje', 'walo', 'pimeja'],
   soweli: ['loje', 'jelo', 'walo', 'pimeja'], tomo: ['loje', 'jelo', 'walo'],
 };
 
@@ -132,7 +132,7 @@ const uncoloured = (s: string): string =>
  */
 const SHOWS: Record<string, string[]> = {
   kili: ['moku'], moku: ['kili', 'telo'],
-  suli: ['kili', 'moku', 'kasi', 'tomo'], lili: ['kili', 'moku', 'kasi', 'tomo'],
+  suli: ['kili', 'moku', 'kasi', 'tomo'], lili: ['kili', 'moku', 'kasi', 'tomo', 'jan'],
   ike: ['kili', 'moku', 'luka'], pona: ['luka'],
   mi: ['jan'], sina: ['jan', 'luka'], lukin: ['jan'], lape: ['jan'], tawa: ['jan'], pana: ['jan', 'luka'], pali: ['jan'], nimi: ['jan'],
   ma: ['kasi', 'telo'], nasin: ['tawa'], kule: COLOURS,
@@ -150,7 +150,12 @@ export const clash = (a: string, b: string): boolean => a === b || !!SHOWS[a]?.i
  * colours side by side show that the colour is what's asked. Numbers the same: four animals are many.
  */
 export const pickClash = (a: string, b: string): boolean =>
-  clash(a, b) || COLOURS.includes(a) !== COLOURS.includes(b) || NUMBERS.includes(a) !== NUMBERS.includes(b) || (a === 'ijo' && !NOT_THINGS.includes(b)) || (b === 'ijo' && !NOT_THINGS.includes(a));
+  clash(a, b) || COLOURS.includes(a) !== COLOURS.includes(b) || NUMBERS.includes(a) !== NUMBERS.includes(b) ||
+  (a === 'pali' && PERSON.includes(b)) || (b === 'pali' && PERSON.includes(a)) ||
+  (a === 'ijo' && !NOT_THINGS.includes(b)) || (b === 'ijo' && !NOT_THINGS.includes(a));
+
+/** Words whose picture is a person; pali always shows someone at work. */
+const PERSON = ['mi', 'sina', 'ona'];
 
 /** For ijo, which every thing is: words whose pictures aren't things. */
 export const NOT_THINGS = ['lukin', 'lape', 'pona', 'tawa', 'sona'];

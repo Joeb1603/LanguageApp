@@ -4,6 +4,7 @@ import type { Count, SceneItem } from '@toki/core';
 import { ALT, SENT_ALT } from './alts';
 import './asking';
 import { inColour } from './colours';
+import './more';
 import { COUNT_W, counted } from './numbers';
 import { D, HP, VAR } from './pictures';
 
@@ -51,6 +52,9 @@ export const altPic = (k: string, v: number): string => {
   const a = ALT[k];
   return a ? a[((v % a.length) + a.length) % a.length] : k;
 };
+
+/** Version v of everything a word shows at once. */
+export const shownAt = (k: string, v: number): string[] => slots(k).map((x) => altPic(x, v));
 
 /** The same for a word's picture in a sentence, which only takes pictures that can't read as another thing. */
 export const sentPic = (k: string, v: number): string => {

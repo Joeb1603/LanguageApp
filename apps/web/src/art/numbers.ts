@@ -88,7 +88,10 @@ D.medal3 = medal('3', '#e0a05a', '#c4813d', '#a4662b');
 D['nanpa-wan'] = medal('1', '#ffc93c', '#f4b400', '#d99a12');
 D['nanpa-tu'] = medal('2', '#d5dae4', '#b3bac8', '#8d95a6');
 
-/* en: a plus, alone or on a key. No things beside it: two of them would be tu, and more things in a sentence. */
+/*
+ * en: one thing and another, twice over (Joe's picks, 2026-12-23; art/more.ts). Beside tu, which two things also are,
+ * and in a sentence, it's only a plus.
+ */
 const plus = (r: number, w: number, c = '#d63f48') => `<path d="M50 ${50 - r}V${50 + r}M${50 - r} 50H${50 + r}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
 D.en = plus(30, 15);
 D.enKey = sh(50, 38, 93) + box(12, 10, 76, 80, 16, '#ff9f1c', '#e8820a', 0.14) + plus(20, 11, '#fff');
@@ -97,6 +100,7 @@ VAR.wan = ['wanBall', 'wanHand', 'wanDie', 'wanStar'];
 VAR.tu = ['tuBalls', 'tuHand', 'tuDie', 'tuStar'];
 VAR.mute = ['muteBalls', 'muteStars', 'ball99', 'muteTally'];
 VAR.ale = ['aleRing', 'aleTicks', 'aleTray', 'aleStars'];
+VAR.en = ['enPlus', 'enPets'];
 VAR.nanpa = ['nanpaNum', 'calculator', 'shirt7', 'medal3'];
 D.wanBall = D.wan;
 D.tuBalls = D.tu;
@@ -104,9 +108,10 @@ D.aleDots = D.aleRing.replace('r="44" fill="#fff"', 'r="44" fill="#eafaf0"');
 const own = (...ks: string[]) => Object.fromEntries(ks.map((k) => [k, [k]]));
 Object.assign(ALT, {
   // Each word as one picture, then each picture of its collage: the first of them has another to swap to.
-  wan: ['wan', 'wanCube'], tu: ['tu', 'tuCube'], ale: ['ale', 'aleTicks'], nanpa: ['nanpa', 'nanpa456'], en: ['en', 'enKey'],
+  wan: ['wan', 'wanCube'], tu: ['tu', 'tuCube'], ale: ['ale', 'aleTicks'], nanpa: ['nanpa', 'nanpa456'], en: ['en', 'enKey'], enPlus: ['enPlus', 'enKey'], enPets: ['enPets', 'en'],
   wanBall: ['wanBall', 'wanCube'], tuBalls: ['tuBalls', 'tuCube'], muteBalls: ['muteBalls', 'manydots'], aleRing: ['aleRing', 'aleDots'], nanpaNum: ['nanpaNum', 'nanpa456'],
-  ...own('wanHand', 'wanDie', 'wanStar', 'tuHand', 'tuDie', 'tuStar', 'muteStars', 'ball99', 'muteTally', 'aleTicks', 'aleTray', 'aleStars', 'calculator', 'shirt7', 'medal3'),
+  muteStars: ['muteStars', 'stack'],
+  ...own('wanHand', 'wanDie', 'wanStar', 'tuHand', 'tuDie', 'tuStar', 'ball99', 'muteTally', 'aleTicks', 'aleTray', 'aleStars', 'calculator', 'shirt7', 'medal3'),
 });
 // Word by word under a scene, a cube or a hand would be one more thing.
 Object.assign(SENT_ALT, own('wan', 'tu', 'mute', 'ale', 'nanpa', 'en'));
