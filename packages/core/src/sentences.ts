@@ -1,5 +1,5 @@
 /** Typing a whole sentence: which sentences are ready for it, and which answers count. */
-import { COLOURS, PH, coloursIn } from './content';
+import { COLOURS, NOUN, PH, coloursIn } from './content';
 import { full, norm } from './text';
 
 /**
@@ -9,14 +9,14 @@ import { full, norm } from './text';
 export const sentenceKind = (s: string): string =>
   s
     .split(' ')
-    .map((w) => (w === 'li' || w === 'e' ? w : '_'))
+    .map((w) => (['li', 'e', 'o', 'a'].includes(w) ? w : '_'))
     .join(' ');
 
 /**
  * Words that are just as true of another word's picture: fruit is food, and "me" and "you" are people. Typing a
  * sentence with one of these is right too (Joe, 2026-12-23: "kili li pona" beside "moku li pona").
  */
-const ALSO_TRUE: Record<string, string[]> = { kili: ['moku'], mi: ['jan'], sina: ['jan'] };
+const ALSO_TRUE: Record<string, string[]> = { kili: ['moku'], mi: ['jan'], sina: ['jan'], ona: ['jan'] };
 
 /**
  * The colours each thing is drawn in when its sentence says none, whichever of its pictures shows (an apple or a pear).
@@ -56,8 +56,11 @@ export function sameSentences(s: string): string[] {
   });
   for (const x of [...out]) {
     const w = x.split(' ');
-    if (sentenceKind(x) === '_ li _') out.push(`ni li ${w[0]} ${w[2]}`);
+    if (sentenceKind(x) === '_ li _' && w[0] !== 'ni' && w[0] !== 'ona') out.push(`ni li ${w[0]} ${w[2]}`);
     if (!w.includes('e') && w[w.length - 1] === 'moku') out.push(`${x} e moku`);
+    // "sina o pana" is telling someone too, and "a pona" is as glad as "pona a".
+    if (w[0] === 'o') out.push(`sina ${x}`);
+    if (w.length > 1 && w[w.length - 1] === 'a') out.push(['a', ...w.slice(0, -1)].join(' '));
   }
   return [...new Set([...out, ...out.flatMap(withDrawn)])];
 }
@@ -70,6 +73,8 @@ export const gapAlso = (st: { q: string; a: string }): string[] =>
 export function alsoTrue(s: string, shown: string): boolean {
   const same = (a: string, b: string) => a === b || b.startsWith(`${a} e `) || sameSentences(b).includes(a);
   if (same(s, shown)) return true;
+  // "ni li waso" could be said of any picture with a bird in it.
+  if (s.startsWith('ni li ') && shown.split(' ').includes(s.slice(6))) return true;
   const plain = uncoloured(shown);
   // "soweli li lape" is true of a black cat asleep; and with no colour said, the thing drawn may be that colour anyway
   // (the apple in "kili li pona" is red).
@@ -101,6 +106,8 @@ const SHOWS: Record<string, string[]> = {
   ike: ['kili', 'moku', 'luka'], pona: ['luka'],
   mi: ['jan'], sina: ['jan', 'luka'], lukin: ['jan'], lape: ['jan'], tawa: ['jan'], pana: ['jan', 'luka'], pali: ['jan'], nimi: ['jan'],
   ma: ['kasi', 'telo'], nasin: ['tawa'], kule: COLOURS,
+  // A thing is an ijo, whatever it is, and a box is held, asked about and pointed at.
+  ijo: [...NOUN, 'ni', 'jo', 'seme', 'pana'], jo: ['jan', 'pana', 'luka'], ona: ['jan'], ni: ['jan'], seme: ['jan', 'kili', 'moku'], o: ['jan'], a: ['pona'],
 };
 
 /** Whether two words could both be true of one picture, so one is never offered as a wrong answer for the other (Joe, 2026-12-23). */

@@ -373,7 +373,7 @@ function TypeFoot({ hide, typed, setTyped }: { hide: Set<string> | null; typed: 
           onChange={(e) => setTyped(e.target.value)}
           // Interface words only once learned, like every label (Joe: the starter unit showed "o sitelen...").
           // Only once learned, and not when it gives the answer away.
-          placeholder={hide && hide.has('sitelen') ? '…' : labelLearned(p, 'o sitelen') ? 'o sitelen...' : '…'}
+          placeholder={hide && (hide.has('sitelen') || hide.has('o')) ? '…' : labelLearned(p, 'o sitelen') ? 'o sitelen...' : '…'}
           autoCapitalize="none"
           autoCorrect="off"
           spellCheck={false}

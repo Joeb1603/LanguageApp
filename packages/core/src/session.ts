@@ -202,6 +202,7 @@ export class LessonRun {
     let txt: string;
     let v: string;
     const idk = kind === 'idk';
+    let other: string | null = null;
     // The sentence typed, if it's true of the picture: the one asked, or another.
     const gw = idk ? null : this.gapWord(norm(value));
     const said = idk ? null : st.t === 'typeS' ? sentenceSaid(value, st.s) : st.t === 'type' && gw ? full({ q: st.q, a: gw }) : null;
@@ -233,7 +234,9 @@ export class LessonRun {
         } else {
           if (!this.arr.length) return [];
           v = this.arr.map((i) => st.tiles[i]).join(' ');
-          ok = v === st.s;
+          // The same blocks can say it another way: "a pona" is as right as "pona a".
+          if (v !== st.s && sameSentences(st.s).includes(v)) other = v;
+          ok = v === st.s || !!other;
         }
         break;
       }
@@ -268,7 +271,7 @@ export class LessonRun {
       if (!s) asked.forEach((x) => this.badOwn.add(x));
       else if (!this.badS.includes(s)) this.badS.push(s);
     }
-    this.fb = { ok, txt, v, ...(ok === true && said && said !== txt ? { also: said } : {}) };
+    this.fb = { ok, txt, v, ...(ok === true && (said ?? other) && (said ?? other) !== txt ? { also: (said ?? other)! } : {}) };
 
     if (this.lesson.chk) {
       // Checkpoints: no retries.
