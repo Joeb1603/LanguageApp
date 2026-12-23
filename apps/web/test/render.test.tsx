@@ -1857,28 +1857,38 @@ describe('signs for li and e', () => {
   it.each<Step>([
     { t: 'build', s: S, tiles: ['e', 'telo', 'soweli', 'li', 'moku'] },
     { t: 'typeS', s: S },
-  ])('never give away where li and e go: $t shows them only once answered, and its pictures keep their size', async (step) => {
+  ])('show from the start in $t, with only the pictures and signs in the card, and stay once answered', async (step) => {
+    // Joe, 2026-12-23: "Don't you need it in those so you know what you're typing?"
     const ctl = await at(step);
     const sizes = () => [...document.querySelectorAll<HTMLElement>('.scene .it')].map((e) => e.getAttribute('style'));
     const before = sizes();
-    expect(signs(document)).toEqual([]);
+    expect(signs(document.querySelector('.scene')!)).toEqual(['li', 'e']);
+    // The words themselves still wait for the answer.
+    expect(document.querySelector('.body > .card')!.textContent).toBe('');
+    expect(document.querySelector('.sheet')).toBeNull();
     ract(() => ctl.act({ type: 'answer', kind: 'idk' }));
     expect(signs(document.querySelector('.scene')!)).toEqual(['li', 'e']);
     expect(sizes()).toEqual(before);
   });
 
-  // Claude review: "tomo li suli" was the one choice with no >, and "mi lukin e sina" the one with >>.
-  it('show on picture choices only when they give nothing away', async () => {
-    await at({ t: 'pickS', s: S, o: ['jan li moku e kili', S, 'waso li moku e kasi'] });
-    expect(signs(document.querySelector('.opts')!)).toEqual(['li', 'e', 'li', 'e', 'li', 'e']);
-    cleanup();
-    for (const o of [['tomo li suli', 'jan li moku', 'kili li pona'], ['mi lukin e sina', 'mi moku', 'sina lape']]) {
-      const ctl = await at({ t: 'pickS', s: o[0], o });
-      expect(signs(document.querySelector('.opts')!)).toEqual([]);
-      ract(() => ctl.act({ type: 'answer', kind: 'opt', value: o[0] }));
-      expect(signs(document.querySelector('.opts')!).length).toBeGreaterThan(0);
-      cleanup();
-    }
+  it("show from the start in the tour's sentence step, as in a lesson", async () => {
+    const ctl = await setup();
+    const { container } = render(
+      <AppContext.Provider value={{ ctl, p: ctl.p, run: null, act: () => undefined } as never}>
+        <TilesStep done={() => undefined} ok={false} />
+      </AppContext.Provider>,
+    );
+    expect(signs(container.querySelector('.scene')!)).toEqual(['li']);
+  });
+
+  // Joe, 2026-12-23: hidden when only one choice had >>, the pictures weren't clear. "Keep the >> in those."
+  it('always show on picture choices, before and after answering, even when only one has them', async () => {
+    const o = ['mi moku', 'sina lape', 'mi lukin e sina'];
+    const ctl = await at({ t: 'pickS', s: o[2], o });
+    const each = () => [...document.querySelectorAll('.opts > .opt')].map((e) => signs(e));
+    expect(each()).toEqual([[], [], ['e']]);
+    ract(() => ctl.act({ type: 'answer', kind: 'opt', value: o[2] }));
+    expect(each()).toEqual([[], [], ['e']]);
   });
 
   it('show while typing one word, since the sentence already has its li and e', async () => {
