@@ -1649,6 +1649,12 @@ describe('stories', () => {
     const css = readFileSync('src/styles.css', 'utf8');
     expect(css).toMatch(/\.gl\.two\{flex-wrap:wrap/);
   });
+  it('its overview shows its scenes', async () => {
+    const ctl = new Controller(await ProgressStore.open(new MemoryStorage()), seeded(1));
+    render(<App ctl={ctl} />);
+    ract(() => ctl.act({ type: 'ov', id: 'toki-soweli' }));
+    expect(document.querySelectorAll('.ovw .srow svg.whole')).toHaveLength(4);
+  });
   it('a long sentence offers five words to pin, with room for their pictures', async () => {
     const ctl = new Controller(await ProgressStore.open(new MemoryStorage()), seeded(1));
     render(<App ctl={ctl} />);

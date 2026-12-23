@@ -202,7 +202,8 @@ export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number, place
     // A unit's own test types its sentences whole, as it does its words (Joe, 2026-12-23).
     if (s2.length)
       sh(s2)
-        .slice(0, 2)
+        // At least five questions, so one miss can still pass in a unit with few new words.
+        .slice(0, Math.max(2, 5 - w2.length))
         .forEach((s) => st.push(place ? buildStep(s, [...PARTS.filter(ok), ...w2, ...NOUN.filter(ok), ...notThings(s).filter(ok)], rng) : { t: 'typeS', s }));
     return { lesson: L, steps: st };
   }

@@ -1371,7 +1371,7 @@ describe('typing whole sentences', () => {
     // Later units each type at least one, in their lessons too.
     const later = PATH_UNITS.slice(PATH_UNITS.indexOf(9));
     for (const j of later) expect(UNITS[j].ls.some((id) => typed.includes(id)), UNITS[j].t).toBe(true);
-    expect(Object.keys(got).filter((id) => lesson(id).chk && got[id] === 2)).toEqual(PATH_UNITS.slice(PATH_UNITS.indexOf(4)).map((j) => `test-${j}`));
+    expect(Object.keys(got).filter((id) => lesson(id).chk && got[id] >= 2)).toEqual(PATH_UNITS.slice(PATH_UNITS.indexOf(4)).map((j) => `test-${j}`));
   });
   // Joe, 2026-12-23: "in a quiz sentences should only be typing it yourself".
   it("a unit's test always types its two sentences; the placement quiz builds them", () => {
@@ -2056,6 +2056,31 @@ describe('pi, pu and the stories', () => {
     // A big box of fruit, either way round, but not with pi.
     expect(sentenceSaid('ni li poki suli kili', 'ni li poki kili suli')).toBe('ni li poki suli kili');
     expect(sentenceSaid('ni li poki pi suli kili', 'ni li poki pi kili suli')).toBeNull();
+  });
+  // Code review, 2026-12-23: with two new words, the unit's learn lesson was skipped and one miss failed its test.
+  it('the last unit has its learn lesson, and a test one miss can pass', () => {
+    const p = emptyProgress();
+    const now = PATH_LEARN_SINCE + DAY;
+    for (const unit of PATH_UNITS.filter((j) => j < 17)) applyEvent(p, { type: 'unitPassed', t: now, unit, stars: {} });
+    for (let g = 0; g < 9 && currentLesson(p) !== 'learn-17'; g++) play(new LessonRun(lesson(currentLesson(p)!), p, seeded(g), now), p, () => true, now);
+    expect(currentLesson(p)).toBe('learn-17');
+    const { steps } = buildSteps(lesson('test-17'), p, seeded(1), now);
+    expect(steps.length).toBeGreaterThanOrEqual(5);
+  });
+  it('another scene of the story that fits too is never a wrong choice', () => {
+    expect(alsoTrue('tenpo suno la soweli li wile moku', 'soweli li wile e kala taso poki li suli')).toBe(true);
+    for (let n = 1; n < 30; n++)
+      for (const id of ['toki-soweli', 'toki-jan'])
+        for (const st of buildSteps(lesson(id), emptyProgress(), seeded(n), T0).steps)
+          if (st.t === 'pickS') {
+            expect(st.o.length).toBeGreaterThanOrEqual(3);
+            for (const x of st.o) if (x !== st.s) expect(alsoTrue(st.s, x), `${x} for ${st.s}`).toBe(false);
+          }
+  });
+  it('the two people of the story can be called jan tu', () => {
+    expect(sentenceSaid('jan tu li pilin pona lon tenpo suno', 'tenpo suno la ona li pilin pona')).not.toBeNull();
+    expect(sentenceSaid('jan tu li wile lape taso tomo li weka', 'ona li wile lape taso tomo li weka')).not.toBeNull();
+    expect(gapAlso({ q: 'tenpo suno la _ li pilin pona', a: 'ona' })).toContain('jan tu');
   });
   it('a story is shown in order, all of it, before it is asked', () => {
     for (const id of ['toki-soweli', 'toki-jan']) {

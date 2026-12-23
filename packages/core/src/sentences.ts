@@ -1,5 +1,5 @@
 /** Typing a whole sentence: which sentences are ready for it, and which answers count. */
-import { COLOURS, COUNTS, NOUN, NUMBERS, PH, coloursIn, countsIn } from './content';
+import { COLOURS, COUNTS, LESSONS, NOUN, NUMBERS, PH, coloursIn, countsIn } from './content';
 import { full, norm } from './text';
 
 /**
@@ -74,9 +74,19 @@ function withDrawn(s: string): string[] {
  */
 export function sameSentences(s: string): readonly string[] {
   let v = SAME.get(s);
-  if (!v) SAME.set(s, (v = allSame(s)));
+  if (!v) SAME.set(s, (v = theyAre(s) ? [...allSame(s), ...allSame(s.replace(/\bona\b/, 'jan tu'))] : allSame(s)));
   return v;
 }
+
+/** In the story of two people, ona is them: "jan tu li pali e tomo lili" is right too. */
+const theyAre = (s: string): boolean => /\bona\b/.test(s) && !!LESSONS.get('toki-jan')?.s?.includes(s);
+
+/** Story sentences that are also true of another scene in the same story: a cat that wants a fish wants food. */
+const STORY_ALSO: Record<string, string> = {
+  'tenpo suno la soweli li wile moku': 'soweli li wile e kala taso poki li suli',
+  'soweli li lukin e poki pi kala lili': 'soweli li wile e kala taso poki li suli',
+  'tenpo suno la ona li pilin pona': 'jan tu li lon ma pi kasi mute',
+};
 
 /** Worked out once each: choosing a lesson's wrong answers asks thousands of times. */
 const SAME = new Map<string, readonly string[]>();
@@ -95,7 +105,7 @@ function allSame(s: string): string[] {
     const bare = /^(mi|sina) (?!en )/.test(s) && w[0] === 'jan';
     return (bare ? ['jan', 'li', ...w.slice(1)] : w).join(' ');
   })
-    .map((x) => x.replace(/ la jan (?!li )/, ' la jan li '))
+    .map((x) => x.replace(/ la jan (?!(?:li|tu) )/, ' la jan li '))
     // Something broken is bad, but breaking it isn't "mi ike e ilo".
     .filter((x, i) => !i || !/ ike e /.test(x) || / ike e /.test(s));
   // Two joined by en can be said either way round, and one of a thing needn't be counted.
@@ -152,12 +162,12 @@ const heard = (thing: string): string[] => [...(thing === 'kalama' ? [] : ['kala
 
 /** Other words that make a true sentence in this gap. None for a word on its own: there, the word is what's taught. */
 export const gapAlso = (st: { q: string; a: string }): string[] =>
-  st.q === '_' ? [] : [...(ALSO_TRUE[st.a] ?? []), ...(/ taso _ /.test(st.q) ? [st.q.split(' ')[0]] : []), ...(/ kute e _$/.test(st.q) ? heard(st.a) : [])].filter((w) => sameSentences(full(st)).includes(full({ q: st.q, a: w })));
+  st.q === '_' ? [] : [...(ALSO_TRUE[st.a] ?? []), ...(/ taso _ /.test(st.q) ? [st.q.split(' ')[0]] : []), ...(st.a === 'ona' && theyAre(full(st)) ? ['jan tu'] : []), ...(/ kute e _$/.test(st.q) ? heard(st.a) : [])].filter((w) => sameSentences(full(st)).includes(full({ q: st.q, a: w })));
 
 /** Whether `s` is also true of the picture for the sentence `shown`, so that picture can't be a wrong choice for it. */
 export function alsoTrue(s: string, shown: string): boolean {
   const same = (a: string, b: string) => a === b || b.startsWith(`${a} e `) || sameSentences(b).includes(a);
-  if (same(s, shown)) return true;
+  if (same(s, shown) || STORY_ALSO[s] === shown) return true;
   // Left unfinished, a sentence is still true: "o kama", "mi kama" of "mi kama tan tomo", "lon sewi" of "lon sewi tomo".
   if (shown.startsWith(`${s} `)) return true;
   // Someone looking at a bird can look.

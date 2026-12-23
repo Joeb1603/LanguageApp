@@ -421,6 +421,8 @@ aside,aside.open{display:none}aside.open .x{display:grid;position:sticky;top:0;m
 /* A sentence word by word stays on one line. */
 .gl{flex-wrap:nowrap;gap:2px;container-type:inline-size}.gl .gw{min-width:0;flex:none;padding:4px 1px}
 /* A story's sentence has up to nine words: two rows, not off both sides. */
+/* A story's overview: each scene over its sentence. */
+.srow.st{flex-wrap:wrap}.srow.st>.card{flex:1 0 100%;margin:0}
 .gl.two{flex-wrap:wrap;gap:4px 6px}
 /* Its picture choices need the room its pronunciation takes, once the answer panel gives that too. */
 .body.fb .long .w i{display:none}
