@@ -27,6 +27,8 @@ export class Updater {
   private ready = false;
   private app: App | null = null;
   private reg: Registration | null = null;
+  /** Checks still running: until one answers, the registration doesn't show a new version as installing (Codex, PR 60). */
+  private looking = 0;
   /** When the app was last opened or brought to the front. */
   private front = Date.now();
   /** What the version label shows: is there a newer version (null: can't tell), what it's called, is it being loaded. */
@@ -62,7 +64,12 @@ export class Updater {
 
   /** Asks the browser to download a new version if there is one. Offline, the next check tries again. */
   private look() {
-    this.reg?.update().catch(() => undefined);
+    if (!this.reg) return;
+    this.looking++;
+    this.reg
+      .update()
+      .catch(() => undefined)
+      .finally(() => this.looking--);
   }
 
   /** Asks the site for its newest version. An app that stays open never looks by itself (Joe, 2026-12-23). */
@@ -87,7 +94,7 @@ export class Updater {
           this.installed = res;
           setTimeout(res, LOAD_WAIT_MS);
         });
-      while (!this.ready && (this.reg?.installing || this.reg?.waiting));
+      while (!this.ready && (this.looking || this.reg?.installing || this.reg?.waiting));
       this.installed = null;
     }
     await this.tryReload(true);

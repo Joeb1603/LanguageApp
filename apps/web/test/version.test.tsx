@@ -94,6 +94,19 @@ describe('the version label', () => {
     await ract(async () => void w.dispatchEvent(new Event('statechange')));
     expect(reload).toHaveBeenCalledOnce();
   });
+  // Codex, PR 60: on a slow connection the check itself can take longer than the wait.
+  it('keeps waiting while the browser is still asking for the new version', async () => {
+    const { up, reload } = await setup(NEWER);
+    let answer = () => {};
+    up.registered({ update: () => new Promise<void>((res) => (answer = res)), installing: null, waiting: null } as never, false);
+    vi.useFakeTimers();
+    await ract(async () => void fireEvent.click(button()!));
+    await ract(() => vi.advanceTimersByTimeAsync(LOAD_WAIT_MS * 3));
+    expect(reload).not.toHaveBeenCalled();
+    answer();
+    await ract(() => vi.advanceTimersByTimeAsync(LOAD_WAIT_MS));
+    expect(reload).toHaveBeenCalledOnce();
+  });
   it('a tap works with Settings open beside the path', async () => {
     const { ctl, up, reload } = await setup(NEWER);
     await ract(async () => ctl.act({ type: 'notes' }));
