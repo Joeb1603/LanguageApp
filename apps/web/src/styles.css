@@ -214,6 +214,9 @@ aside,aside.open{display:none}aside.open .x{display:grid;position:sticky;top:0;m
 .nbdg{position:static;display:inline-block;vertical-align:middle;margin:2px 0 0 6px;background:var(--coral);color:#fff;font:700 11px Fredoka;padding:2px 7px;border-radius:10px;box-shadow:0 2px 0 #c9393e;animation:pop .4s ease-out;white-space:nowrap}.btn{position:relative}.btn .nbdg{position:absolute;top:-8px;right:-6px;margin:0}
 @keyframes pop{0%{transform:scale(0)}70%{transform:scale(1.2)}100%{transform:scale(1)}}
 .btn.mixc .nbdg{position:static;display:inline-block;margin-left:6px}
+/* On a path circle the badge sits beside the lesson's name: under it, right above the stars, it read as "new stars"
+   (Joe, 2026-12-23). Out of the flow, so the name stays centred under its circle and the ? doesn't move. */
+.node .w b{position:relative}.nbdg.by{position:absolute;left:100%;top:50%;translate:0 -50%;margin:0 0 0 6px;line-height:1.2}
 
 /* Tour (English, hands-on) */
 .tour{display:flex;flex-direction:column;height:100%;min-height:0}

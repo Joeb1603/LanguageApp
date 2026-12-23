@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs';
 import appSrc from '../src/App.tsx?raw';
 import tourSrc from '../src/ui/Tour.tsx?raw';
 import { act as ract, cleanup, fireEvent, render, screen } from '@testing-library/react';
@@ -491,6 +492,28 @@ describe('app screens render', () => {
     cleanup();
     render(<App ctl={ctl} />);
     expect(document.querySelector('.nbdg')).toBeNull();
+  });
+
+  // Bug (Joe, 2026-12-23): on the path the badge sat under the lesson's name, right above its stars, and read as "new stars".
+  it("on a path circle the sin! badge is on the lesson name's own line, not by the stars", async () => {
+    const ctl = await setup();
+    const t = Date.now();
+    ract(() => {
+      ctl.store.append([
+        { type: 'onboarded', t },
+        ...['suno', 'telo', 'jan', 'nimi', 'open'].map((w) => ({ type: 'answer' as const, t, lesson: 'nimi-open', step: 'pick' as const, word: w, ok: true, typed: false, expected: w, given: w })),
+        { type: 'lessonDone', t, lesson: 'nimi-open', stars: 3 },
+      ]);
+      ctl.act({ type: 'path' });
+    });
+    const node = document.querySelector('[data-id="nimi-open"] .node')!;
+    expect(node.querySelector('.strs')).toBeTruthy();
+    const badge = node.querySelector('.nbdg')!;
+    expect(badge.parentElement!.matches('.w > b')).toBe(true);
+    expect(badge.parentElement!.textContent).toBe('nimi open✨ sin!');
+    // Out of the flow, so the name stays centred under its circle.
+    expect(badge.classList.contains('by')).toBe(true);
+    expect(readFileSync('src/styles.css', 'utf8')).toMatch(/\.nbdg\.by\{position:absolute;left:100%/);
   });
 
   it('a shuffle round ends with a button for another round', async () => {
