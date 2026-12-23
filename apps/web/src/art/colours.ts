@@ -54,7 +54,8 @@ D.laso = half(D.blue, D.green);
 
 /* kule: colours mixing; a palette, crayons (more.ts) */
 D.kule = HP.kule;
-ALT.kule = ['kule', 'palette', 'crayons'];
+VAR.kule = ['kule', 'palette', 'crayons'];
+for (const k of VAR.kule) ALT[k] = [k];
 
 /** Which tone each colour in a drawing takes. */
 const PAINT: Record<string, Record<string, number>> = {

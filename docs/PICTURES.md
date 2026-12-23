@@ -87,6 +87,7 @@ Joe ticked every new kind of food, fruit, animal, bird and plant.
 2. Look at it large and at 48 px, on white and on the pale blue card.
 3. Keep it inside the 100 × 100 frame (check its bounding box).
 4. Add it to `ALT` under its meaning. If the word is used in sentences, decide whether it goes in `SENT_ALT`: only if it can't read as another thing or person.
-5. Add it to `NOT_FOR` under every other word it also shows, so it's never a wrong choice that's right.
-6. If it's a thing a sentence can colour, check `DRAWN` in the core's `sentences.ts` has the colours it's drawn in.
-7. Keep the word's main picture in the colours `PAINT` (`art/colours.ts`) knows.
+5. Clear alone? If not, make it part of a collage: a grid (`VAR`, four pictures that share only the meaning), or one picture of four (`four` in `more.ts`) when the word's main picture is clear.
+6. Add it to `NOT_FOR` under every other word it also shows, so it's never a wrong choice that's right. If the collage always shows the other word, add the pair to `IN_COLLAGE` or `SOMEONE` in the core's `sentences.ts`.
+7. If it's a thing a sentence can colour, check `DRAWN` in the core's `sentences.ts` has the colours it's drawn in.
+8. Keep the word's main picture in the colours `PAINT` (`art/colours.ts`) knows.

@@ -266,8 +266,6 @@ const waves = (x: number, y: number, k = 1, col = '#3aa0ff') => g(x, y, k, st('M
   const W1 = '#c4874f', W2 = '#a0673f', DW = '#8a5a3b', DD = '#6b4226', GD = '#7a7f8c', GX = '#5c6170';
   const zz = (x: number, y: number, col = INK) => txt(x, y, 22, 'z', col) + txt(x + 14, y - 15, 16, 'z', col);
   const noSh = (s: string) => s.replace(/<ellipse[^>]*opacity="\.14"\/>/g, '');
-  /** Four examples in one picture, with lines between so they don't read as a group (Joe, 2026-12-17). */
-  const four = (a: string[], k = 0.45) => a.map((b, i) => g((i % 2 ? 52.5 : 2.5), (i > 1 ? 52.5 : 2.5), k, noSh(b))).join('') + st('M50 4V96M4 50H96', '#c9bdd6', 2.4);
   /* lape */
   D.hammock = sh(50, 34, 93) + box(5, 10, 8, 82, 3, DW, DD) + box(87, 10, 8, 82, 3, DW, DD) + st('M12 30L24 44M88 30L76 44', '#8f7fa3', 3) +
     rot(-38, 36, 42, g(3.5, 17, 0.65, head(S1, INK, st('M45 40q5 3 10 0', INK, 2)).replace(/<circle cx="(44.5|55.5)" cy="34" r="1.9"[^>]+>/g, (_m, x) => st(`M${+x - 3} 34q3 2.6 6 0`, INK, 2)))) +
@@ -285,8 +283,9 @@ const waves = (x: number, y: number, k = 1, col = '#3aa0ff') => g(x, y, k, st('M
   /* tawa */
   D.steps = f('M6 91V80H30V64H54V48H78V32H94V86a5 5 0 0 1-5 5z', W1) + st('M6 80H30V64H54V48H78V32H94', DW, 5) +
     g(6, -1, 0.72, st('M40 66L40 84L32 95', B[1], 9) + st('M31 97h8', INK, 7) + st('M42 64L58 68L57 81', B[0], 10) + st('M57 83.5h8', INK, 7) + rot(8, 46, 50, f('M44 34C52 32 57 36 57 43L54 64a3 3 0 0 1-3 3H39a3 3 0 0 1-3-3.5L38 42C38.5 38 40 35 44 34z', O[0]) + f('M50 33.2C55 34 57.5 38 57 43L54 64a3 3 0 0 1-3 3H46C51 56 53 44 50 33.2z', O[1])) + sleeve('M46 41L45 53L56 56', O[0], O[1], 6.5) + hand(59, 56, 4, S2) + g(-3, 3, 1, side(S2, INK))) + arr(66, 26, 84, 10, 6, '#3aa0ff', 10);
-  D.moving = four([
-    D.run, `<g transform="translate(102 6) scale(-.86 .86)">${D.flyer}</g>` + st('M2 30h15M0 72h18M4 86h15', '#8f7fa3', 5), sh(66, 20) + st('M6 48h20M2 62h20M8 76h18', '#8f7fa3', 6) + ball(62, 58, 30, '#ff5a5f', '#d63f48') + st('M36 48Q62 76 88 50', '#fff', 7), D.paperPlane]);
+  // tawa's other movers: a bird in flight and a ball rolling.
+  D.tawaBird = `<g transform="translate(102 6) scale(-.86 .86)">${D.flyer}</g>` + st('M2 30h15M0 72h18M4 86h15', '#8f7fa3', 5);
+  D.tawaBall = sh(66, 20) + st('M6 48h20M2 62h20M8 76h18', '#8f7fa3', 6) + ball(62, 58, 30, '#ff5a5f', '#d63f48') + st('M38 52Q62 76 86 52', '#fff', 7);
   /* lukin */
   D.watchTv = sh(24, 22) + sh(74, 20) +
     // A big screen on its stand, and someone in an armchair looking at it.
@@ -330,10 +329,9 @@ const waves = (x: number, y: number, k = 1, col = '#3aa0ff') => g(x, y, k, st('M
         // The balcony: a floor that sticks out, and its rail.
         st(`M${x - 1} ${y + 11.5}h27`, INK, 1.8) + st([1, 5, 9, 13, 17, 21, 25].map((q) => `M${x - 0.5 + q} ${y + 12}v6.5`).join(''), INK, 1.3) + box(x - 3, y + 18, 31, 3.2, 1, '#c65a4b');
     }).join('')).join('') + box(41, 68, 18, 23, 1.5, DW, DD) + c(55, 80, 1.5, '#ffd23f') + box(38, 64, 24, 4, 1, '#c65a4b') + box(22, 69, 13, 13, 1, '#d5efff') + box(66, 69, 13, 13, 1, '#9fd0f0') + st('M28.5 69v13M72.5 69v13', '#fff', 1.6) + f('M20 91q0-7 7-7t8 7zM64 91q1-7 8-7t8 7z', '#3cb371');
-  D.sonaMix = four([D.aha, D.headBrain,
-    // A graduate's cap, and a sum on a blackboard.
-    fr('M50 20L8 38 50 56 92 38z', '#5c6170') + fr('M50 20L92 38 50 56z', '#3f4350') + f('M26 49V68Q50 82 74 68V49L50 60z', INK) + st('M86 41V64', '#ffc93c', 4) + c(86, 69, 5, '#ffc93c'),
-    box(6, 14, 88, 66, 4, W1) + box(12, 20, 76, 54, 2, '#2f7a57') + txt(50, 58, 27, '2+2=4', '#fff') + box(30, 78, 40, 6, 2, W2)]);
+  // sona: a graduate's cap, and a sum on a blackboard. Only ever in the collage: alone, the cap read as a hat (Joe).
+  D.sonaCap = fr('M50 20L8 38 50 56 92 38z', '#5c6170') + fr('M50 20L92 38 50 56z', '#3f4350') + f('M26 49V68Q50 82 74 68V49L50 60z', INK) + st('M86 41V64', '#ffc93c', 4) + c(86, 69, 5, '#ffc93c');
+  D.sonaBoard = box(6, 14, 88, 66, 4, W1) + box(12, 20, 76, 54, 2, '#2f7a57') + txt(50, 56.5, 23, '2+2=4', '#fff') + box(30, 78, 40, 6, 2, W2);
   /* Kept inside the frame. */
   for (const [k, x, y, q] of [['janCurly', 1.5, 3, 0.96], ['coinHand', 1, 2, 0.96], ['realDino', 0, 2, 0.97], ['guitar', 0, 7, 0.94], ['trumpet', 1, 2, 0.96]] as [string, number, number, number][]) D[k] = g(x, y, q, D[k]);
   /* From Joe's answers, 2026-12-23. */
@@ -347,4 +345,10 @@ const waves = (x: number, y: number, k = 1, col = '#3aa0ff') => g(x, y, k, st('M
     // One has an arm round the other (only the hand shows, on the far shoulder), and both give a thumbs up.
     st('M79 61l6 0.5M80 66l6 1M81 71l5.5 1', S1[1], 6.4) + st('M79 61l6 0.5M80 66l6 1M81 71l5.5 1', S1[0], 4.8) +
     g(5, 58, 0.37, D.thumbup.split('#3aa0ff').join(G[0]).split('#1f78d6').join(G[1])) + g(43, 58, 0.37, `<g transform="matrix(-1 0 0 1 100 0)">${D.thumbup.split('#f2b38a').join(S3[0]).split('#dd9468').join(S3[1]).split('#3aa0ff').join(Y[0]).split('#1f78d6').join(Y[1])}</g>`);
+  /* Collages inside one picture, with lines between so they don't read as a group (Joe, 2026-12-17). */
+  const four = (a: string[]) => a.map((b, i) => g(i % 2 ? 52.5 : 2.5, i > 1 ? 52.5 : 2.5, 0.45, noSh(b))).join('') + st('M50 4V96M4 50H96', '#c9bdd6', 2.4);
+  D.lights = four([D.suno, D.sunLamp, D.candle, D.sunTorch]);
+  D.bigs = four([D.suli, D.heavy, D.suliTall, D.grownUp]);
+  D.smalls = four([D.lili, D.bit, D.liliEle, D.young]);
+  D.waters = four([D.faucet, D.bucket, D.shower, D.bathtub]);
 }
