@@ -44,6 +44,27 @@ One number that shows how much toki pona you know right now.
 - Optionally, a small bonus for a run of correct answers, capped so a word never goes past 100.
 - Shown on the home screen and in stats, with the change since yesterday (for example "+35 ▲").
 
+### All 120 words
+
+Agreed with Joe, 2026-12-23. The goal is the 120 words of the original toki pona book, less unpa (Joe: no sex), so 119. The later dictionary's 17 extra words are out for now. Easy and hard units take turns. Lessons stay small (two to four new words), and new words go straight into sentences someone would say: Joe doesn't want learners overwhelmed, or feeling they're learning pointless stuff at the start. So the first unit is colours alone, and numbers wait until after asking and having, when "sina jo e soweli mute" can be said.
+
+31 words were taught before this plan. In order:
+
+1. **Colours** (built): kule loje jelo laso walo pimeja. The describing word goes after its thing.
+2. **Asking and having:** ni seme ona ijo jo o a. Questions and commands.
+3. **Numbers:** wan tu mute ale nanpa en
+4. **Animals, sounds, body:** kala pipi akesi mu, kalama kute uta, lawa noka sijelo
+5. **Places:** lon ma insa poka, sewi anpa sinpin monsi, kama tan weka. Saying where.
+6. **Want and can:** wile ken awen pini, ilo kepeken. Two verbs together.
+7. **Objects and shapes:** len lipu poki supa, sike palisa linja, lupa nena selo
+8. **Materials:** seli lete mun, kiwen ko kon jaki
+9. **Feelings and events:** pilin olin musi, wawa utala pakala, nasa moli
+10. **People, food, buying:** mama meli mije kulupu, pan suwi alasa, esun mani
+11. **Time and stories:** tenpo la taso, ante sama anu. "When" and "if".
+12. **pi:** grouping words, longer stories, and pu (the book itself).
+
+Before unit 6 is built, its pictures for wile and ken are tried on people who know no toki pona. Units 6 and 11 need two new kinds of question: pairs of scenes with one thing changed, and short picture stories.
+
 ### Review the course in three stages
 
 Rework the units into three stages, bringing the most-used words in early:

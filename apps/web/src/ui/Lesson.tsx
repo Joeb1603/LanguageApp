@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { PARTICLES, PATH_UNITS, UNITS, labelLearned, norm, ph, sceneOf, type Step } from '@toki/core';
+import { PARTICLES, PATH_UNITS, UNITS, coloursIn, labelLearned, norm, ph, sceneOf, type SceneItem, type Step } from '@toki/core';
 import { NOT_FOR } from '../art/alts';
 import { AltCtx, altPic, Pic, PicBrowser, Ppk, Scene, Sign, Vg, hasAlts, hasSentAlts } from '../art/Art';
 import { D, HP, VAR } from '../art/pictures';
@@ -15,11 +15,14 @@ type TypeStep = Extract<Step, { t: 'type' }>;
  */
 function Gl({ s }: { s: string }) {
   const { p } = useApp();
+  const ws = s.split(' ');
+  // Colours as in the scene: "waso li laso" had a yellow duck here, and laso on a leaf is green.
+  const hue = coloursIn(ws);
   return (
     <div className="gl">
-      {s.split(' ').map((w, i) => (
+      {ws.map((w, i) => (
         <button key={i} className={`gw${D[w] ? '' : ' pt'}`} data-say={w}>
-          {D[w] ? <Pic k={w} sent /> : <span className="sp">{(w === 'li' || w === 'e') && <Sign w={w} />}</span>}
+          {D[w] ? <Pic k={w} c={hue[i]} sent /> : <span className="sp">{(w === 'li' || w === 'e') && <Sign w={w} />}</span>}
           <b>{w}</b>
           {p.phon && <i>{phWord(w)}</i>}
         </button>
@@ -411,21 +414,22 @@ const SwapBtn = ({ onSwap }: { onSwap: () => void }) => (
 /** Whether the swap button has another picture to show. */
 function canSwap(st: Step): boolean {
   if (st.t === 'pick') return st.o.some(hasAlts);
-  const ks = pictured(st);
-  return ks.some(ks.length > 1 ? hasSentAlts : hasAlts);
+  const it = pictured(st);
+  // A painted picture has no other versions.
+  return it.filter((i) => !i.c).some((i) => (it.length > 1 ? hasSentAlts : hasAlts)(i.k));
 }
 
-/** Words whose pictures a sentence question shows. */
-function pictured(st: Step): string[] {
+/** The pictures a sentence question shows. */
+function pictured(st: Step): SceneItem[] {
   switch (st.t) {
     case 'pickS':
-      return st.o.flatMap((s) => sceneOf(s).map((i) => i.k));
+      return st.o.flatMap((s) => sceneOf(s));
     case 'type':
-      return st.sc.filter((i) => !i.f).map((i) => i.k);
+      return st.sc.filter((i) => !i.f);
     case 'build':
     case 'typeS':
     case 'see':
-      return sceneOf(st.s).map((i) => i.k);
+      return sceneOf(st.s);
     default:
       return [];
   }

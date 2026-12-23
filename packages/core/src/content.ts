@@ -13,11 +13,17 @@ export const PH: Record<string, string> = {
   nimi: 'NEE-mee', luka: 'LOO-kah', pali: 'PAH-lee', tawa: 'TAH-wah', mute: 'MOO-teh', sin: 'seen',
   open: 'OH-pen', nasin: 'NAH-seen', kama: 'KAH-mah', sitelen: 'SEE-teh-len', kule: 'KOO-leh',
   nanpa: 'NAHN-pah', en: 'en', lon: 'lohn', ijo: 'EE-yoh', kalama: 'KAH-lah-mah', ma: 'mah', pi: 'pee',
-  la: 'lah',
+  la: 'lah', loje: 'LOH-yeh', jelo: 'YEH-loh', laso: 'LAH-soh', walo: 'WAH-loh', pimeja: 'PEE-meh-yah',
 };
 
 /** Everyday nouns, used as distractors and spare tiles. */
 export const NOUN = ['suno', 'telo', 'jan', 'moku', 'kili', 'soweli', 'tomo', 'waso', 'kasi'];
+
+/**
+ * Colours. A picture of a red apple is an apple and it's red, so a colour is only ever offered beside other colours
+ * (`pickClash`), and in a sentence it colours the thing it's said of (`sceneOf`).
+ */
+export const COLOURS = ['loje', 'jelo', 'laso', 'walo', 'pimeja'];
 
 /**
  * Words that have their own picture. Review modes and picture questions only use these.
@@ -26,7 +32,7 @@ export const NOUN = ['suno', 'telo', 'jan', 'moku', 'kili', 'soweli', 'tomo', 'w
 export const PICTURED = new Set([
   'suno', 'telo', 'jan', 'moku', 'kili', 'soweli', 'tomo', 'waso', 'kasi', 'lukin', 'lape', 'pona', 'ike',
   'suli', 'lili', 'mi', 'sina', 'ma', 'tawa', 'sona', 'ala', 'luka', 'sitelen', 'pana', 'nimi', 'pali',
-  'toki', 'sin', 'open', 'nasin',
+  'toki', 'sin', 'open', 'nasin', 'kule', ...COLOURS,
 ]);
 
 export interface Lesson {
@@ -79,6 +85,11 @@ const BASE: Lesson[] = [
   { id: 'e', t: 'e', ic: 'moku', p: 'e', s: ['jan li moku e kili', 'soweli li moku e telo', 'waso li moku e kasi'] },
   { id: 'lukin', t: 'lukin', ic: 'lukin', n: ['lukin'], s: ['jan li lukin e waso', 'soweli li lukin e waso', 'waso li lukin e kili'] },
   { id: 'mi-sina', t: 'mi sina', ic: 'mi', n: ['mi', 'sina'], s: ['mi moku', 'sina lape', 'mi lukin e sina'] },
+  // Colours, few at a time and straight into sentences (Joe, 2026-12-23: don't overwhelm, but no pointless words). laso is
+  // blue and green, so its lesson shows a thing of each. The last lesson puts the colour after its thing: soweli pimeja.
+  { id: 'loje', t: 'loje jelo laso', ic: 'loje', n: ['loje', 'jelo', 'laso'], s: ['kili li loje', 'waso li laso', 'kasi li laso', 'kili li jelo'] },
+  { id: 'pimeja', t: 'walo pimeja', ic: 'pimeja', n: ['walo', 'pimeja'], s: ['soweli li pimeja', 'soweli li walo', 'waso li pimeja', 'tomo li walo'] },
+  { id: 'waso-laso', t: 'waso laso', ic: 'waso', n: ['kule'], s: ['soweli pimeja li lape', 'mi lukin e waso laso', 'waso pimeja li moku e kili', 'mi lukin e kule'] },
   { id: 'o-open', t: 'o open', ic: 'tawa', ui: 1, intro: true, w: ['sona', 'tawa', 'lukin', 'pona', 'ala', 'sitelen', 'sin', 'open', 'pali', 'nimi'] },
   { id: 'o-tawa', t: 'o tawa', ic: 'sona', ui: 1, w: ['sona', 'tawa', 'lukin'] },
   { id: 'pona-ala', t: 'pona ala', ic: 'pona', ui: 1, w: ['pona', 'ala', 'sitelen', 'sin'] },
@@ -95,10 +106,11 @@ const BASE_UNITS: Unit[] = [
   // Names use only words the course teaches, or they'd never show: "ma", "ijo li seme" and "pali e ijo" didn't (Joe, 2026-12-22).
   { t: 'tomo li suli', ls: ['li', 'suli-lili', 'pona-ike'] },
   { t: 'mi lukin e sina', ls: ['e', 'lukin', 'mi-sina'] },
+  { t: 'kule', ls: ['loje', 'pimeja', 'waso-laso'] },
 ];
 
 /** Placeholder unit shown locked at the end of the path. */
-export const LOCKED_UNIT = { t: 'kule en nanpa', ls: [{ t: 'kule', ic: 'kasi' }, { t: 'nanpa', ic: 'waso' }, { t: 'toki', ic: 'sina' }] };
+export const LOCKED_UNIT = { t: 'ni li seme', ls: [{ t: 'ni', ic: 'toki' }, { t: 'seme', ic: 'toki' }, { t: 'ijo', ic: 'toki' }] };
 
 export const MIX_ID = 'review-mix';
 export const WEAK_ID = 'review-weak';
@@ -156,7 +168,7 @@ export function lesson(id: string): Lesson {
  * events and lesson ids), so units are reordered here, never in UNITS. The simple starter unit
  * of easy picture words comes first; the interface-word units follow.
  */
-export const PATH_UNITS: number[] = [3, 0, 1, 2, 4, 5];
+export const PATH_UNITS: number[] = [3, 0, 1, 2, 4, 5, 6];
 /** The starter unit: the path shows only it until it's passed. */
 export const STARTER_UNIT = PATH_UNITS[0];
 
@@ -182,12 +194,32 @@ export interface SceneItem {
   f?: boolean;
   /** The particle said just before this picture: its sign stands between the two. */
   p?: 'li' | 'e';
+  /** The colour it's shown in: a colour word, or green, which is laso too. */
+  c?: string;
+}
+
+/** Things that are green when they're laso; anything else is blue. */
+const GREEN = new Set(['kasi', 'kili']);
+/** The colour a colour word means on this thing. */
+export const hueOf = (colour: string, thing?: string): string => (colour === 'laso' && thing && GREEN.has(thing) ? 'green' : colour);
+
+/** The colour each word of a sentence is shown in: a colour word's own, and the one said of a thing (after it, or after li). */
+export function coloursIn(ws: string[]): (string | undefined)[] {
+  const out: (string | undefined)[] = ws.map(() => undefined);
+  ws.forEach((w, i) => {
+    if (!COLOURS.includes(w)) return;
+    const thing = ws[i - 1] === 'li' ? i - 2 : i - 1;
+    out[i] = hueOf(w, ws[thing]);
+    if (thing >= 0) out[thing] = out[i];
+  });
+  return out;
 }
 
 /**
  * Turns a sentence into the pictures that show it. li and e mark the picture after them (`p`); suli and lili
  * resize the previous picture and add a faded copy of it at the other size for comparison. There the li has
- * no picture after it, so it has no mark: thing and size are one picture.
+ * no picture after it, so it has no mark: thing and size are one picture. A colour colours the picture before it;
+ * after li, a splash of it comes too ("waso li laso" is a blue bird > blue, "waso laso" just a blue bird).
  */
 export function sceneOf(sentence: string): SceneItem[] {
   const it: SceneItem[] = [];
@@ -204,7 +236,14 @@ export function sceneOf(sentence: string): SceneItem[] {
       // Beside a faded copy of itself at the other size, like suli's and lili's own pictures
       // (Joe, 2026-12-21: a faded person beside "tomo li suli" read as part of the sentence).
       x.s = w === 'suli' ? 1.5 : 0.55;
-      it.push({ k: x.k, s: w === 'suli' ? 0.55 : 1, f: true });
+      it.push({ k: x.k, s: w === 'suli' ? 0.55 : 1, f: true, ...(x.c ? { c: x.c } : {}) });
+      continue;
+    }
+    if (COLOURS.includes(w) && it.length) {
+      const x = it[it.length - 1];
+      x.c = hueOf(w, x.k);
+      if (p) it.push({ k: w, p, c: x.c });
+      p = undefined;
       continue;
     }
     it.push(p ? { k: w, p } : { k: w });
