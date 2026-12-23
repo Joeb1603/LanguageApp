@@ -1391,6 +1391,10 @@ describe('wrong choices are never also right', () => {
     expect(gap().hintLetter('')).toBe('k');
     const wrong = gap();
     expect(wrong.answer('chk', 'telo', T0)[0]).toMatchObject({ ok: false, word: 'kili' });
+    // Helped first: the miss is kili's, not moku's.
+    const helped = gap();
+    helped.hintLetter('');
+    expect(helped.answer('chk', 'moku', T0)[0]).toMatchObject({ ok: null, word: 'kili' });
     // On its own, the word is what's being taught.
     const lone = gap();
     lone.steps = [typeStep('kili')];

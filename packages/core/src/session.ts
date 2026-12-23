@@ -248,7 +248,7 @@ export class LessonRun {
         ok = idk ? null : v === st.s;
         break;
     }
-    const wk = st.t === 'pick' ? st.k : st.t === 'type' ? (gw ?? st.a) : null;
+    const wk = st.t === 'pick' ? st.k : st.t === 'type' ? ((ok === true && gw) || st.a) : null;
     const ev: ProgressEvent = {
       type: 'answer', t: now, lesson: this.id, step: st.t, word: wk, ok, typed: st.t === 'type' || st.t === 'typeS', expected: txt, given: v,
     };
