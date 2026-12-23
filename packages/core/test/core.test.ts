@@ -1863,6 +1863,11 @@ describe('the places unit', () => {
     expect(sentenceKind('mi kama tan tomo')).toBe('_ _ tan _');
   });
   it('the six sides are wrong choices for each other, but not for lon', () => {
+    // Code review: building "soweli li lon insa tomo" never offered another side.
+    let sides = 0;
+    for (let n = 1; n < 30; n++)
+      for (const st of buildSteps(lesson('insa'), emptyProgress(), seeded(n), T0).steps) if (st.t === 'build' && st.s === 'soweli li lon insa tomo' && st.tiles.includes('poka')) sides++;
+    expect(sides).toBeGreaterThan(0);
     for (const x of ['poka', 'sewi', 'anpa', 'sinpin', 'monsi']) {
       expect(pickClash('insa', x), x).toBe(false);
       expect(pickClash('lon', x), x).toBe(true);

@@ -507,3 +507,4 @@ button.ver.up{flex-direction:row;align-items:center;gap:6px;text-align:left;bord
 /* A long sentence's words stay on one row of the answer panel, which otherwise covered the last picture choice. */
 .sheet .pinr:has(>:nth-child(4)){flex-wrap:nowrap;gap:5px}.sheet .pinr:has(>:nth-child(4)) .pw{gap:2px;padding:2px 3px 2px 5px}.sheet .pinr:has(>:nth-child(4)) .pw svg:not(.ic){width:24px;height:24px}
 .sheet .pinr:has(>:nth-child(5)) .pin{width:32px;height:32px}.sheet .pinr:has(>:nth-child(5)) .pw{padding-left:3px}
+@media(max-width:374px){.sheet .pinr:has(>:nth-child(5)){flex-wrap:wrap}}

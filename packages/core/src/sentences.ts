@@ -159,8 +159,8 @@ const SHOWS: Record<string, string[]> = {
   ijo: [...NOUN, 'ni', 'jo', 'seme', 'pana'], jo: ['jan', 'pana', 'luka'], ona: ['jan', 'toki'], ni: ['jan', 'luka', 'sina'], seme: ['jan', 'kili', 'moku'], o: ['jan', 'toki'], a: ['pona'],
   // All of them are many.
   ale: ['mute'],
-  // Anywhere is somewhere, and coming, going and leaving share an arrow.
-  lon: PLACES, kama: ['tawa', 'tan'], weka: ['tawa', 'ala', 'tan'], tan: ['tawa'],
+  // Coming, going and leaving share an arrow.
+  kama: ['tawa', 'tan'], weka: ['tawa', 'ala', 'tan'], tan: ['tawa'],
   // A body has all of these, and a head most of them.
   kala: ['moku'], mu: ['kalama', 'toki'], kalama: ['toki'], kute: ['kalama', 'mu'], lawa: ['jan', 'uta', 'kute', 'sona'], sijelo: ['jan', 'lawa', 'noka', 'uta', 'kute', 'luka'],
 };
@@ -185,8 +185,9 @@ const SOMEONE = ['pali', 'sona', 'toki', 'pana', 'lape', 'tawa', 'ni', 'seme', '
 const IN_COLLAGE: Record<string, string[]> = {
   ala: ['moku', 'kili', 'ike'], nasin: ['moku', 'open'], tawa: ['waso', 'pana'], toki: ['sitelen', 'nimi'], kule: ['sitelen'], sona: ['a', 'pona'], pona: ['sin', 'telo', 'moku'], lili: ['jan'], ma: ['ni'], nanpa: ['tu'],
   mu: ['soweli', 'waso', 'akesi'], lawa: ['soweli', 'lape', 'a', 'pona', 'ike'], sijelo: ['soweli'], noka: ['tawa', 'sin'],
-  insa: ['tomo', 'soweli', 'kili', 'moku'], poka: ['soweli'], sewi: ['ma', 'suli'], anpa: ['soweli', 'kasi', 'tomo'], sinpin: ['soweli', 'kasi'], monsi: ['soweli', 'kasi'],
-  lon: ['soweli'], kama: ['tomo', 'pipi'], tan: ['kasi', 'kili', 'moku', 'tomo', 'telo'], weka: ['telo', 'suno', 'moku'],
+  insa: ['tomo', 'soweli', 'kili', 'moku'], poka: ['soweli'], sewi: ['ma', 'suli'], anpa: ['soweli', 'kasi', 'tomo', 'ma'], sinpin: ['soweli', 'kasi'], monsi: ['soweli', 'kasi'],
+  // Anywhere is somewhere, and lon's yes and no have a tick and a cross.
+  lon: ['soweli', 'ala', 'pona', 'ma', ...PLACES], kama: ['tomo', 'pipi'], tan: ['kasi', 'kili', 'moku', 'tomo', 'telo'], weka: ['telo', 'suno', 'moku'],
 };
 
 /** For ijo, which every thing is: words that aren't things, for the spare blocks beside it. */
