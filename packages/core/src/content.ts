@@ -180,17 +180,25 @@ export interface SceneItem {
   k: string;
   s?: number;
   f?: boolean;
+  /** The particle said just before this picture: its sign stands between the two. */
+  p?: 'li' | 'e';
 }
 
 /**
- * Turns a sentence into the pictures that show it. li and e are dropped; suli and lili
- * resize the previous picture and add a faded copy of it at the other size for comparison.
+ * Turns a sentence into the pictures that show it. li and e mark the picture after them (`p`); suli and lili
+ * resize the previous picture and add a faded copy of it at the other size for comparison. There the li has
+ * no picture after it, so it has no mark: thing and size are one picture.
  */
 export function sceneOf(sentence: string): SceneItem[] {
   const it: SceneItem[] = [];
+  let p: SceneItem['p'];
   for (const w of sentence.split(' ')) {
-    if (w === 'li' || w === 'e') continue;
+    if (w === 'li' || w === 'e') {
+      p = w;
+      continue;
+    }
     if (w === 'suli' || w === 'lili') {
+      p = undefined;
       const x = it[it.length - 1];
       if (!x) continue;
       // Beside a faded copy of itself at the other size, like suli's and lili's own pictures
@@ -199,7 +207,8 @@ export function sceneOf(sentence: string): SceneItem[] {
       it.push({ k: x.k, s: w === 'suli' ? 0.55 : 1, f: true });
       continue;
     }
-    it.push({ k: w });
+    it.push(p ? { k: w, p } : { k: w });
+    p = undefined;
   }
   return it;
 }

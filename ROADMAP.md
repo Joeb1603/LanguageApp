@@ -61,7 +61,7 @@ Where trouble is likely:
 - **Wide meanings.** pona is good, simple, friendly, and to fix or improve. A smiley only teaches "good", and nothing tells a learner there is more to find.
 - **Quiet misunderstandings.** Someone can match every picture and still have the wrong idea (that pona means "happy", say) and never find out. This is the biggest worry.
 - **Words with no obvious picture:** ken (can), wile (want), taso (but). sona (know) is already taught, with a lightbulb, and has the same problem.
-- **Grammar words.** li and e work with side-by-side pictures. pi (regroups words) and la (sets the context, like "if" or "when") are much harder.
+- **Grammar words.** li and e work with side-by-side pictures and their sitelen pona signs (> and >>) between them. pi (regroups words) and la (sets the context, like "if" or "when") are much harder.
 - **Word combinations.** tomo telo is often a bathroom, but it depends on the context, so there isn't one right answer.
 
 Ideas to try:

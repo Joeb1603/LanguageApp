@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from 'react';
-import { Hsvg, Pic, PicBrowser, hasAlts } from '../art/Art';
+import { Hsvg, Pic, PicBrowser, Sign, hasAlts } from '../art/Art';
 import { HPAT } from '../art/pictures';
 import { PinB, Spk, phWord, type DemoPin } from './common';
 import { useApp } from './context';
@@ -47,7 +47,7 @@ export function HintCard({ k, s, onMove, demoPin }: { k: string; s?: string; onM
       <PinB k={k} demo={demoPin} />
       {pat ? (
         <div className="hv pt">
-          {pat.map((x, i) => (x === k ? <b key={i}>{x}</b> : <Hsvg key={i} k={x} />))}
+          {pat.map((x, i) => (x === k ? <span key={i} className="pk">{(x === 'li' || x === 'e') && <Sign w={x} />}<b>{x}</b></span> : <Hsvg key={i} k={x} />))}
         </div>
       ) : (
         <div className="hv">
