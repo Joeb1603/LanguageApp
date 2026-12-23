@@ -5,6 +5,7 @@ import { ALT, SENT_ALT } from './alts';
 import './asking';
 import './animals';
 import './places';
+import './objects';
 import { SCENES } from './scenes';
 import { inColour } from './colours';
 import './more';

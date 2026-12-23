@@ -31,6 +31,7 @@ const DRAWN: Record<string, string[]> = {
   kili: ['loje', 'laso'], kasi: ['laso'], telo: ['laso'], waso: ['laso', 'jelo', 'loje', 'walo', 'pimeja'],
   soweli: ['loje', 'jelo', 'walo', 'pimeja'], tomo: ['loje', 'jelo', 'walo'],
   kala: ['loje', 'jelo', 'laso', 'walo'], pipi: ['loje', 'jelo', 'pimeja'], akesi: ['laso'],
+  len: ['loje'], sike: ['loje'], lipu: ['walo', 'laso'],
 };
 
 /** Whether a colour, or wan, could also be said of something in the sentence that has none: one apple is drawn as "kili". */
@@ -172,6 +173,8 @@ const SHOWS: Record<string, string[]> = {
   kama: ['tawa', 'tan'], weka: ['tawa', 'ala', 'tan'], tan: ['tawa'],
   // Someone who wants to may be able to, and a tool is there to be used.
   wile: ['ken'], ilo: ['kepeken', 'pali'], kepeken: ['pali', 'luka', 'jo'],
+  // Writing is on a page, a box is what something's inside, and a bed is flat.
+  lipu: ['sitelen', 'nimi'], poki: ['insa', 'pana'], supa: ['anpa', 'lape'], nena: ['ma'], selo: ['kili', 'moku'],
   // A body has all of these, and a head most of them.
   kala: ['moku'], mu: ['kalama', 'toki'], kalama: ['toki'], kute: ['kalama', 'mu'], lawa: ['jan', 'uta', 'kute', 'sona'], sijelo: ['jan', 'lawa', 'noka', 'uta', 'kute', 'luka'],
 };
@@ -191,7 +194,7 @@ export const pickClash = (a: string, b: string): boolean =>
 
 /** Words for a person, and words whose collage always has someone in it. */
 const PERSON = ['jan', 'mi', 'sina', 'ona', 'lawa', 'sijelo'];
-const SOMEONE = ['pali', 'sona', 'toki', 'pana', 'lape', 'tawa', 'ni', 'seme', 'jo', 'o', 'lawa', 'sijelo', 'poka', 'sinpin', 'monsi', 'tan', 'lon', 'kama', 'wile', 'ken', 'awen', 'kepeken'];
+const SOMEONE = ['pali', 'sona', 'toki', 'pana', 'lape', 'tawa', 'ni', 'seme', 'jo', 'o', 'lawa', 'sijelo', 'poka', 'sinpin', 'monsi', 'tan', 'lon', 'kama', 'wile', 'ken', 'awen', 'kepeken', 'nena'];
 /** Other words whose collage always has a picture that shows the second one too (ala's empty plate had an apple on it, nanpa's dice are two of a thing). */
 const IN_COLLAGE: Record<string, string[]> = {
   ala: ['moku', 'kili', 'ike'], nasin: ['moku', 'open'], tawa: ['waso', 'pana'], toki: ['sitelen', 'nimi'], kule: ['sitelen'], sona: ['a', 'pona'], pona: ['sin', 'telo', 'moku'], lili: ['jan'], ma: ['ni'], nanpa: ['tu'],
@@ -199,6 +202,11 @@ const IN_COLLAGE: Record<string, string[]> = {
   insa: ['tomo', 'soweli', 'kili', 'moku'], poka: ['soweli'], sewi: ['ma', 'suli'], anpa: ['soweli', 'kasi', 'tomo', 'ma'], sinpin: ['soweli', 'kasi'], monsi: ['soweli', 'kasi'],
   // Anywhere is somewhere, and lon's yes and no have a tick and a cross.
   lon: ['soweli', 'ala', 'pona', 'ma', ...PLACES], kama: ['tomo', 'pipi'], tan: ['kasi', 'kili', 'moku', 'tomo', 'telo'], weka: ['telo', 'suno', 'moku'],
+  // The red ball and the block that show where something is, a pencil, a nose, a sock.
+  sike: ['tawa', 'suli', 'lili', 'insa', 'poka', 'sewi', 'anpa', 'sinpin', 'monsi', 'tan', 'weka', 'lon', 'jo', 'suno', 'kili', 'moku', 'ma', 'awen', 'pona', 'ike', 'seme', 'open', 'sin', 'mute', 'pana', 'ala'], palisa: ['kule', 'moku', 'ilo', 'sitelen', 'pali', 'kasi', 'kepeken'], linja: ['ilo', 'pali', 'akesi'],
+  lipu: ['sona', 'toki', 'nasin', 'pana'], supa: ['tomo', 'awen', 'lon', 'weka', 'ken'], poki: ['lon', 'ala', 'open', 'jo', 'ni'],
+  len: ['sin', 'lape', 'jan', 'mi', 'sina', 'ona'],
+  lupa: ['open', 'len', 'noka', 'ma', 'tomo'], nena: ['suli', 'lawa', 'uta', 'sewi', 'soweli', 'nasin'], selo: ['kili', 'moku', 'kasi', 'akesi'],
   wile: ['kili', 'ma', 'sona', 'moku', 'lape', 'pona', 'telo', 'kasi'], ken: ['kili', 'moku', 'soweli', 'tawa', 'lukin', 'open', 'kama', 'weka'], awen: ['ala'], pini: ['moku', 'kili', 'ala', 'pona'],
 };
 

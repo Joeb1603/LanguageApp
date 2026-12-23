@@ -82,6 +82,11 @@ Add to it whenever Joe says something about a picture.
 | wile, ken | whole scenes in pairs, worked out with the guessing game |
 | awen, pini | pause button, hourglass, someone waiting by a clock; chequered flag, a full bar, an apple core |
 | ilo, kepeken | hammer, scissors, phone, spanner; a hand using each |
+| len, lipu | shirt, trousers, folded blankets, woolly hat; book, page, newspaper, stack of books |
+| poki, supa | open box, jar, basket, bag; table, bed, bench, sofa |
+| sike, palisa, linja | ball, wheel, coin, ring; stick, pencil, match, striped pole; wavy line, coiled rope, thread off a spool, cable |
+| lupa, nena | an arrow to each: hole in the ground, in a sock, in a wall, keyhole; hill, speed bump, nose, camel's hump |
+| selo | orange peel, eggshell, bark, turtle shell, with the rest faded |
 | tan, weka | an arrow out of an empty space, an apple from a tree, rain from a cloud; something gone, a gap on a shelf, a boat far off |
 
 Joe ticked every new kind of food, fruit, animal, bird and plant.

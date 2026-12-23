@@ -740,6 +740,11 @@ export const NOT_FOR: Record<string, string[]> = {
   ijo: ['binoc', 'reading', 'seek', 'watchTv', 'magnify'],
   ni: ['miArrow', 'country', 'region'],
   a: ['aha'],
+  lipu: ['reading', 'write', 'quill', 'paintings', 'photos', 'languages', 'kidDraw', 'method'],
+  poki: ['openbox', 'lonBox', 'gift', 'delivery', 'smalls', 'ijoShelf'],
+  supa: ['lonTable'],
+  sike: ['globe', 'joBall', 'ijoBall', 'suliBall', 'liliBall'],
+  palisa: ['pencil', 'write', 'brush', 'crayons'],
   tu: ['enPlus', 'enPets'],
 };
 
