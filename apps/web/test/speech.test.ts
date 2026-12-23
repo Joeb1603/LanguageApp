@@ -428,6 +428,28 @@ describe('live sound', () => {
     expect(FakeAudio.played).toEqual([]);
   });
 
+  // Joe, 2026-12-23: the right-answer sound was late on one type of question and quick on another. After 20
+  // quiet seconds the phone's sound had been let go of, and waking it held up the next da-ding.
+  it('stays ready through a lesson, however long a question takes', async () => {
+    const audioSession = { type: 'auto' };
+    const { say, holdAudio, readyAudio, restAudio } = await live({ userAgent: 'iPhone', audioSession });
+    vi.useFakeTimers();
+    holdAudio(true);
+    readyAudio(); // opening the lesson starts it up, before there's anything to say
+    expect([ctxs.length, audioSession.type, nodes.length]).toEqual([1, 'playback', 0]);
+    say('suno', false);
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect([ctxs[0].state, audioSession.type]).toEqual(['running', 'playback']);
+    holdAudio(false); // back on the path: let go after the usual quiet spell
+    await vi.advanceTimersByTimeAsync(21_000);
+    expect([ctxs[0].state, audioSession.type]).toEqual(['suspended', 'auto']);
+    holdAudio(true);
+    say('suno', false);
+    restAudio(); // the phone is locked mid-lesson: let go all the same (pitfall 105)
+    await vi.advanceTimersByTimeAsync(0);
+    expect([ctxs[0].state, audioSession.type]).toEqual(['suspended', 'auto']);
+  });
+
   it('keeps the audio element on an iPhone that would mute it', async () => {
     const { say } = await live({ userAgent: 'iPhone' });
     say('suno', false);
