@@ -91,6 +91,11 @@ Add to it whenever Joe says something about a picture.
 | mun, kon | crescent, full moon, star, night sky; gusts, someone blowing, a fan, a bent tree |
 | kiwen, ko | rock, brick, gem, metal bars; modelling clay, sand, toothpaste, butter |
 | jaki | bin bag with flies, stained shirt, muddy hand, muddy footprints |
+| pilin, olin | four different faces, a warm heart in a chest, touching a cactus, crying; two hearts, a couple, a parent and child, someone with a cat |
+| musi | game controller, cat with wool, cards, kite |
+| wawa, utala | flexed arm, weightlifter, lightning, a lorry with a rock; crossed swords, boxing gloves, cat and dog, arm wrestling |
+| pakala | broken plate, cracked phone, snapped pencil, split house |
+| nasa, moli | dizzy face, fish in a hat with feet, house on bird legs, cow on the ceiling; gravestone, dead flower, fish bones, skull |
 | tan, weka | an arrow out of an empty space, an apple from a tree, rain from a cloud; something gone, a gap on a shelf, a boat far off |
 
 Joe ticked every new kind of food, fruit, animal, bird and plant.
