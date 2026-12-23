@@ -23,7 +23,7 @@ const ALSO_TRUE: Record<string, string[]> = { kili: ['moku'], mi: ['jan'], sina:
  * Saying that colour too is right: "waso pimeja li moku e kili loje" beside a red apple.
  */
 const DRAWN: Record<string, string[]> = {
-  kili: ['loje', 'laso'], kasi: ['laso'], telo: ['laso'], waso: ['laso', 'jelo'],
+  kili: ['loje', 'laso'], kasi: ['laso'], telo: ['laso'], waso: ['laso', 'jelo', 'loje', 'walo', 'pimeja'],
   soweli: ['loje', 'jelo', 'walo', 'pimeja'], tomo: ['loje', 'jelo', 'walo'],
 };
 

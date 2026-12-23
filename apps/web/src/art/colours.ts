@@ -52,12 +52,9 @@ VAR.laso = ['blue', 'green'];
 const half = (a: string, b: string) => `<g clip-path="inset(0 50% 0 0)">${a}</g><g clip-path="inset(0 0 0 50%)">${b}</g>`;
 D.laso = half(D.blue, D.green);
 
-/* kule: colours mixing; a rainbow */
+/* kule: colours mixing; a palette, crayons (more.ts) */
 D.kule = HP.kule;
-D.rainbow =
-  ['loje', 'jelo', 'green', 'laso'].map((c, i) => `<path d="M${10 + i * 9} 76a${40 - i * 9} ${40 - i * 9} 0 0 1 ${80 - i * 18} 0" stroke="${TONES[c][0]}" stroke-width="9.6" fill="none"/>`).join('') +
-  [21, 79].map((x) => `<path d="M${x - 13} 86a8 8 0 0 1 2-15a11 11 0 0 1 20-2a8.5 8.5 0 0 1 4 17z" fill="#fff" stroke="#c9c3cf" stroke-width="2.5" stroke-linejoin="round"/>`).join('');
-ALT.kule = ['kule', 'rainbow'];
+ALT.kule = ['kule', 'palette', 'crayons'];
 
 /** Which tone each colour in a drawing takes. */
 const PAINT: Record<string, Record<string, number>> = {

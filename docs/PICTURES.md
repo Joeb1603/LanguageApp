@@ -1,0 +1,88 @@
+# Drawing pictures for the app
+
+Read this before drawing, changing or choosing a picture. The first two parts are what Joe has said, from 17 to
+23 December 2026. The third is what we've worked out from it, and Joe hasn't said those things in so many words.
+Add to it whenever Joe says something about a picture.
+
+## What Joe wants
+
+**Say the word, and only that word**
+- A broad word shows several examples, with lines between them "to be clear that it's not talking about a group".
+- When one picture is too specific, use a collage. Joe asked for one for sitelen (paintings, photos), pali, tawa, sona and en.
+- A word with several meanings has a picture for each, combined for the general word. In a sentence, show only the meaning it has there.
+- Another meaning gets its own place in the grid. Another look at the same meaning is an alternative.
+- A picture must not look like another word. The car was "too specific to car, which is a different word". The sprout "looks like grow".
+- Things used to show an action should be plain: a box, not a gift, "to show it's a more general give".
+- Nothing extra in the picture. A person beside a big house got "what's the deal with the person"; someone waving for jan was "confusing".
+
+**Size, people, signs**
+- suli and lili show the same thing big and small, one of them faded. suli gets an arrow pointing up. The small one has to be recognisable too (a small building needs a door and windows).
+- Grown up and young have to look like an adult and a child, not a big and a small copy of one person.
+- mi and sina are people. sina is someone pointing at another person, never a loose hand.
+- mute is a red ball ×99+, not ×10. The faded dot beside many dots has no arrow.
+- ma's country is Italy picked out on a globe, with an arrow. No made-up country shapes: "no countries are actually that shape".
+- lon ("at") is a cat in a box or a ball on a table, with an arrow to the place.
+- Flats have balconies, plants, washing and curtains, so they look lived in and not like an office. **Asked twice:** a tidy-up took them out again. Don't remove something Joe asked for; redraw it better.
+- lukin's "look" and "check" are different: looking is just observing, a check has an outcome.
+
+**Drawing**
+- "Polished and professional." Nothing cut off, out of line or "funky".
+- Hands, thumbs, arms and arrows get noticed when they're wrong. Look at them up close.
+- No white on white and no yellow on yellow.
+- A sandwich is two slices of bread shaped like bread, not a triangle.
+
+## Picture by picture
+
+| Word | Joe likes | Joe turned down |
+|---|---|---|
+| suno | sun with cloud, sun over hills, lamp, torch | |
+| telo | tap, bucket, river, someone in swimming trunks in the shower, bath | |
+| jan | many kinds of people, from babies to grandparents | someone doing an action |
+| lape | hammock, a coloured pillow, a sleeping face | a white pillow |
+| pona | OK hand, rosette, mended cup | heart with a face |
+| ike | broken cup, poison, devil | spill, smelly sock, tangle |
+| suli | elephant, ball, weight, tall building | a king ("reads more as king") |
+| lili | elephant, ball, a little water in a glass | |
+| lukin | eyes, looking for a key, watching TV | glasses, telescope, eye chart |
+| mi | an arrow to me, the two of us | selfie, mirror |
+| sona | brain and light bulb, an idea, a brain in a head | a book on its own (reads as lipu), a graduate's cap on its own (reads as a hat) |
+| tawa | running, footprints, stairs, leaving, going to a flag | car, one rolling ball |
+| ala | cross, crossed arms, stop hand, empty plate, zero | |
+| sitelen | paintings, photos, a child's drawing, quill, signs, film | one photo of a cat (reads as soweli) |
+| sin | play again, repeat; new shoes and "one more" only just | sprout, new phone (reads as fixed) |
+| open | window, key in a lock, power button | curtains, rocket, start line, queue |
+| pali | sawing, cooking, painting, laptop | gears, toolbox |
+| nimi | name tag on a person | dog tag, name on a jar, signature, "abc" in a bubble (reads as talking) |
+| luka | light switch, tap, press | handprint, high five, holding hands, flexed arm (reads as strong) |
+| nasin | road through a field, compass, steps 1 2 3, maze | stepping stones, fork in the road |
+| pana | coin into a hand, giving a flower, paper plane, delivery | |
+| toki | two people talking, phone, two languages, waving hello | |
+| ma | mountains, field, desert, soil, globe on a stand | a plain map |
+| mute | tally marks, stack of boxes, ball ×99+ | balloons, fish, jar, books, crowd, coins, sweets |
+| kama | coming home, caterpillar to butterfly, the next day | train, storm, seed, beckoning hand |
+| kule | palette, crayons | rainbow |
+| lon | pin on a map, a real animal beside a made-up one, question then ✓ | goldfish bowl, apple in a thought bubble, nodding |
+| kalama | bell, alarm clock, notes, guitar, trumpet | |
+
+Joe ticked every new kind of food, fruit, animal, bird and plant.
+
+**Still to settle with Joe:** more pictures for tomo (it can be a home, a building or a room), nimi, nanpa, the friends
+picture for pona, "important" for suli and "complicated" for ike.
+
+## What we've worked out from it
+
+- Say what a picture shows in one word before drawing it. If someone would say another word the app teaches, change the picture.
+- One thing to look at. An arrow helps when it adds the meaning (coming, giving, this one), and is clutter otherwise.
+- An object that isn't in the sentence reads as part of it, so most alternatives stay out of sentences.
+- Joe picks from what they can see. Show new ideas as a pick list first; what's left unticked is a no.
+- A note on a ticked picture is a change to make before it goes in.
+
+## Before a picture goes in
+
+1. Use `art/kit.ts` for people, hands, shadows and shading. Light comes from the top left. Alternatives go in `art/more.ts` or `art/alts.ts`.
+2. Look at it large and at 48 px, on white and on the pale blue card.
+3. Keep it inside the 100 × 100 frame (check its bounding box).
+4. Add it to `ALT` under its meaning. If the word is used in sentences, decide whether it goes in `SENT_ALT`: only if it can't read as another thing or person.
+5. Add it to `NOT_FOR` under every other word it also shows, so it's never a wrong choice that's right.
+6. If it's a thing a sentence can colour, check `DRAWN` in the core's `sentences.ts` has the colours it's drawn in.
+7. Keep the word's main picture in the colours `PAINT` (`art/colours.ts`) knows.

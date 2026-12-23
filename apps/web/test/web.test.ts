@@ -2,11 +2,11 @@ import 'fake-indexeddb/auto';
 import tour from '../src/ui/Tour.tsx?raw';
 import { describe, expect, it } from 'vitest';
 import { IDBFactory } from 'fake-indexeddb';
-import { COLOURS, PICTURED, ALL_WORDS, LESSONS, sceneOf, seeded, type ProgressEvent } from '@toki/core';
+import { COLOURS, PICTURED, ALL_WORDS, LESSONS, sceneOf, pickClash, seeded, type ProgressEvent } from '@toki/core';
 import { D, HP, VAR, IC } from '../src/art/pictures';
-import { ALT } from '../src/art/alts';
+import { ALT, NOT_FOR, SENT_ALT } from '../src/art/alts';
 import { PAINTED, inColour } from '../src/art/colours';
-import { altCount, sentPic } from '../src/art/Art';
+import { altCount, shownAt } from '../src/art/Art';
 import { SEN } from '../src/ui/common';
 import { Controller } from '../src/controller';
 import { IdbStorage } from '../src/storage/idb';
@@ -34,12 +34,11 @@ describe('artwork', () => {
       // A hint-only word (kama, lon...) starts its set with its hint picture.
       list.forEach((x) => expect(D[x] || (x === k && HP[x]), `${k}: ${x}`).toBeTruthy());
     }
-    // Words Joe chose to keep to one picture (sona: a book read as lipu).
-    const ONE = new Set(['sona']);
-    for (const k of PICTURED) if (!ONE.has(k)) expect(altCount(k), k).toBeGreaterThan(1);
+    for (const k of PICTURED) expect(altCount(k), k).toBeGreaterThan(1);
     // Codex review: a grid word shown as a single picture (in a sentence) must rotate too.
-    for (const k of PICTURED) if (!ONE.has(k)) expect(ALT[k]?.length ?? 0, `${k} as one picture`).toBeGreaterThan(1);
-    expect(ALT.sona).toEqual(['sona']);
+    for (const k of PICTURED) expect(ALT[k]?.length ?? 0, `${k} as one picture`).toBeGreaterThan(1);
+    // Joe, 2026-12-19: a book on its own read as lipu.
+    expect(ALT.sona).not.toContain('book');
     // A word with several meanings has a set per meaning, so each grid picture has its own.
     for (const [k, v] of Object.entries(VAR)) v.forEach((x) => expect(ALT[x], `${k}: ${x}`).toBeTruthy());
     // A phrase that picks one meaning (o open = start) can browse that meaning's set.
@@ -57,7 +56,7 @@ describe('artwork', () => {
     expect(ALT.ma).toEqual(expect.arrayContaining(['dirt', 'country', 'region']));
     expect(ALT.ike).toContain('devil');
     // Hint-only words have alternatives too.
-    expect(ALT.kama).toEqual(['kama', 'kamaDoor']);
+    expect(ALT.kama).toContain('kamaDoor');
     for (const k of ['kalama', 'mute', 'ijo']) expect(ALT[k].length, k).toBeGreaterThan(1);
     // lon has three meanings, so it is a grid: being somewhere, being real, yes.
     expect(VAR.lon).toEqual(['lonAt', 'lonReal', 'lonYes']);
@@ -72,13 +71,44 @@ describe('artwork', () => {
   });
   // Joe, 2026-12-23: sina is a person pointing at another person; the loose pointing hand is gone, everywhere.
   it('sina always shows two people, never a loose hand', () => {
-    expect(ALT.sina).toEqual(['sina', 'sina2']);
     const eyes = (s: string) => s.match(/<circle cx="(44|55)\.5" cy="34" r="1\.9"/g)?.length ?? 0;
     expect(eyes(D.jan)).toBe(2);
-    for (const k of ALT.sina) {
-      expect(eyes(D[k]), k).toBe(4);
-      expect(sentPic('sina', ALT.sina.indexOf(k))).toBe(k);
+    // The person pointing, and whoever they point at.
+    for (const k of ALT.sina) expect(eyes(D[k]), k).toBeGreaterThanOrEqual(4);
+    for (const k of SENT_ALT.sina) expect(eyes(D[k]), k).toBe(4);
+  });
+  // Joe's second picture review, 2026-12-23: only what he ticked is in, and nothing he turned down.
+  it('second picture review: his picks are in, the ones he left out are not', () => {
+    const all = new Set(Object.values(ALT).flat());
+    const no = ['janFull', 'heart', 'spill', 'sock', 'tangle', 'king', 'grown', 'small', 'telescope', 'eyeChart', 'selfie', 'mirror', 'gradCap', 'rolling',
+      'newPhone', 'curtains', 'rocket', 'startLine', 'inLine', 'toolbox', 'dogTag', 'jar', 'signature', 'print', 'highFive', 'holdHands', 'flex', 'stones', 'fork',
+      'coins', 'sweets', 'beckon', 'rainbow', 'fishBowl', 'easel', 'polaroid'];
+    for (const k of no) expect(all.has(k), k).toBe(false);
+    for (const k of ['faucet', 'bathtub', 'janGran', 'pizza', 'panda', 'penguin', 'clover', 'hammock', 'fixed', 'grownUp', 'watchTv', 'moving', 'photos', 'fieldRoad', 'crayons', 'trumpet'])
+      expect(all.has(k), k).toBe(true);
+    // "Maybe we need collages for this to make sure it's not too specific?"
+    expect(VAR.pali).toHaveLength(4);
+    // Twice: flats without balconies look like an office.
+    expect(D.flats.match(/#c65a4b/g)!.length).toBeGreaterThan(4);
+  });
+  // Every drawing is used, and every name in the lists is a drawing.
+  it('picture lists only name pictures that exist', () => {
+    const all = new Set(Object.values(ALT).flat());
+    for (const [k, l] of Object.entries(SENT_ALT)) for (const x of l) expect(ALT[k], `${k}: ${x}`).toContain(x);
+    for (const [k, l] of Object.entries(NOT_FOR)) {
+      expect(D[k] || HP[k], k).toBeTruthy();
+      for (const x of l) expect(all.has(x), `${k}: ${x}`).toBe(true);
     }
+    for (const k of all) expect(D[k] || HP[k], k).not.toMatch(/undefined|NaN/);
+  });
+  // A grid is a wrong choice too: none of its four pictures may show the word asked.
+  it('every word has a wrong-choice picture that does not show the word asked', () => {
+    for (const [k, bad] of Object.entries(NOT_FOR))
+      for (const x of PICTURED) {
+        if (pickClash(k, x)) continue;
+        const ok = Array.from({ length: 60 }, (_, v) => shownAt(x, v)).some((l) => !l.some((y) => bad.includes(y)));
+        expect(ok, `${x} for ${k}`).toBe(true);
+      }
   });
   // Joe, 2026-12-23: tawa's walker was messed up (straight sticks for limbs, overlapping at the hips).
   it("tawa's walker has knees and elbows", () => {

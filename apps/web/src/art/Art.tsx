@@ -3,6 +3,7 @@ import type { CSSProperties } from 'react';
 import type { SceneItem } from '@toki/core';
 import { ALT, SENT_ALT } from './alts';
 import { inColour } from './colours';
+import './more';
 import { D, HP, VAR } from './pictures';
 
 const cache = new Map<string, { cls?: string; viewBox?: string; width?: string; inner: string }>();
@@ -49,6 +50,9 @@ export const altPic = (k: string, v: number): string => {
   const a = ALT[k];
   return a ? a[((v % a.length) + a.length) % a.length] : k;
 };
+
+/** Version v of everything a word shows at once. */
+export const shownAt = (k: string, v: number): string[] => slots(k).map((x) => altPic(x, v));
 
 /** The same for a word's picture in a sentence, which only takes pictures that can't read as another thing. */
 export const sentPic = (k: string, v: number): string => {

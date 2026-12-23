@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { PARTICLES, PATH_UNITS, UNITS, coloursIn, labelLearned, norm, ph, sceneOf, type SceneItem, type Step } from '@toki/core';
 import { NOT_FOR } from '../art/alts';
-import { AltCtx, altPic, Pic, PicBrowser, Ppk, Scene, Sign, Vg, hasAlts, hasSentAlts } from '../art/Art';
+import { AltCtx, Pic, PicBrowser, Ppk, Scene, Sign, Vg, hasAlts, hasSentAlts, shownAt } from '../art/Art';
 import { D, HP, VAR } from '../art/pictures';
 import { Bl, HideContext, Hw, Icon, Lbl, MuteBtn, PinB, Spk, SysIcon, Tp, phWord, type DemoPin } from './common';
 import { useApp } from './context';
@@ -452,7 +452,9 @@ export function Lesson() {
   const ver = (k: string) => {
     let v = (ctl.metAtRun.has(k) ? hashOf(`${salt}-${k}`) : 0) + sw;
     // A wrong choice never takes a picture that shows the word asked too.
-    if (st.t === 'pick' && k !== st.k) while (NOT_FOR[st.k]?.includes(altPic(k, v))) v++;
+    const bad = st.t === 'pick' && k !== st.k ? NOT_FOR[st.k] : undefined;
+    // (A grid's lists have different lengths: 60 goes through every mix of them. It stops in case all show it.)
+    if (bad) for (let i = 60; i > 0 && shownAt(k, v).some((x) => bad.includes(x)); i--) v++;
     return v;
   };
   const alt = st.t === 'learn' || st.t === 'rule' ? null : ver;
