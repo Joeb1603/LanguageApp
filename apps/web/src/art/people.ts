@@ -70,6 +70,8 @@ D.esunTill = sh(50, 40) + box(14, 48, 72, 42, 5, P[0], P[1], 0.2) + fr('M22 48L3
 const note = (x: number, y: number) => box(x, y, 62, 34, 3, '#6cc792', '#4fae79', 0.16) + `<rect x="${x + 4}" y="${y + 4}" width="54" height="26" rx="2" fill="none" stroke="#2a9157" stroke-width="2"/>` + c(x + 31, y + 17, 8.500, '#c9efd8') + c(x + 31, y + 17, 3.500, '#2a9157');
 const coin = (x: number, y: number, r: number) => ball(x, y, r, GOLD[0], GOLD[1]) + `<circle cx="${x}" cy="${y}" r="${r * 0.7}" fill="none" stroke="${GOLD[2]}" stroke-width="${(r * 0.12).toFixed(1)}"/>` + spark(x, y, r * 0.45, GOLD[2]);
 D.mani = rot(-8, 46, 40, note(22, 12) + note(12, 30)) + coin(70, 72, 20) + coin(36, 80, 14);
+// One note for a sentence, so "mani mute" can show many.
+D.maniNote = g(3, 26, 1.5, note(0, 0));
 D.maniCoins = sh(50, 40) + [[24, 3], [50, 6], [76, 4]].map(([x, n]) => Array.from({ length: n }, (_, i) => el(x, 87 - i * 11, 13, 5.500, GOLD[2]) + box(x - 13, 80 - i * 11, 26, 7, 0, GOLD[0], GOLD[1]) + el(x, 80 - i * 11, 13, 5.500, '#ffdb70')).join('')).join('');
 D.maniPurse = sh(50, 38) + g(24, 2, 0.6, note(10, 6)) + g(42, 6, 0.6, note(10, 6)) + fr('M10 38Q8 34 14 34H84Q90 34 90 40V82Q90 88 84 88H16Q10 88 10 82z', WOOD[0], 2) + f('M74 34H84Q90 34 90 40V82Q90 88 84 88H70z', WOOD[1]) + st('M16 40H84M16 82H84', '#e0b27a', 2.400, 'stroke-dasharray="5 4"') + fr('M66 54H92V70H66Q58 70 58 62T66 54z', WOOD[2], 2) + c(67, 62, 4, GOLD[0]);
 D.maniPig = sh(50, 32) + box(28, 72, 10, 19, 3, '#e56f95') + box(62, 72, 10, 19, 3, '#d65f86') + oval(50, 56, 38, 27, '#ff9fbf', '#e56f95') + fr('M30 34L24 20L42 29z', '#e56f95', 3) + el(16, 58, 7, 10, '#e56f95') + c(14, 55, 1.700, INK) + c(14, 61, 1.700, INK) + c(30, 48, 3, INK) + st('M86 48q8-4 6-12', '#e56f95', 4) + box(44, 29, 18, 4, 2, INK) + coin(53, 14, 12);
@@ -87,4 +89,4 @@ Object.assign(VAR, {
 });
 for (const k of ['mama', 'meli', 'mije', 'kulupu', 'pan', 'suwi', 'alasa', 'esun', 'mani']) Object.assign(ALT, own(...VAR[k]));
 // One plain picture each in a sentence.
-Object.assign(SENT_ALT, own('mama', 'meli', 'mije', 'kulupu', 'pan', 'suwi', 'alasa', 'esun', 'mani'));
+Object.assign(SENT_ALT, own('mama', 'meli', 'mije', 'kulupu', 'pan', 'suwi', 'alasa', 'esun'), { mani: ['maniNote'] });

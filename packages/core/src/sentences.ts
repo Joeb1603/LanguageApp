@@ -24,7 +24,7 @@ const ALSO_TRUE: Record<string, string[]> = { kili: ['moku'], mi: ['jan'], sina:
   // What's dirty is bad.
   jaki: ['ike'],
   // Whoever they are, they're a person, and bread is food.
-  mama: ['jan'], meli: ['jan'], mije: ['jan'], pan: ['moku'],
+  mama: ['jan', 'meli'], meli: ['jan'], mije: ['jan'], kulupu: ['jan', 'jan mute'], pan: ['moku'], esun: ['tomo'],
   // So is what's broken or dead.
   pakala: ['ike'], moli: ['ike'],
 };
@@ -37,7 +37,7 @@ const DRAWN: Record<string, string[]> = {
   kili: ['loje', 'laso'], kasi: ['laso'], telo: ['laso'], waso: ['laso', 'jelo', 'loje', 'walo', 'pimeja'],
   soweli: ['loje', 'jelo', 'walo', 'pimeja'], tomo: ['loje', 'jelo', 'walo'],
   kala: ['loje', 'jelo', 'laso', 'walo'], pipi: ['loje', 'jelo', 'pimeja'], akesi: ['laso'],
-  len: ['loje'], sike: ['loje'], lipu: ['walo', 'laso'], mun: ['jelo'], mani: ['laso', 'jelo'],
+  len: ['loje'], sike: ['loje'], lipu: ['walo', 'laso'], mun: ['jelo'], mani: ['laso'],
 };
 
 /** Whether a colour, or wan, could also be said of something in the sentence that has none: one apple is drawn as "kili". */

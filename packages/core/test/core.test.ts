@@ -1982,5 +1982,9 @@ describe('the people, food and buying unit', () => {
     expect(sentenceSaid('jan li lukin e jan', 'meli li lukin e mije')).toBe('jan li lukin e jan');
     expect(sentenceSaid('mi wile e moku', 'mi wile e pan')).toBe('mi wile e moku');
     expect(sentenceSaid('mije li lukin e meli', 'meli li lukin e mije')).toBeNull();
+    // Code review: a shop is a building, a group is people, and the parent drawn is a woman.
+    expect(sentenceSaid('mi lon tomo', 'mi lon esun')).toBe('mi lon tomo');
+    expect(sentenceSaid('jan mute li musi', 'kulupu li musi')).toBe('jan mute li musi');
+    expect(sentenceSaid('meli li pana e moku', 'mama li pana e moku')).toBe('meli li pana e moku');
   });
 });
