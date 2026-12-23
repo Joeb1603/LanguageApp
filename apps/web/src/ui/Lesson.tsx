@@ -204,10 +204,6 @@ export function PickCard({
   swap?: React.ReactNode;
   onPick: (k: string) => void;
 }) {
-  // Choices with different signs could be told apart by them alone (only one has >>, or "tomo li suli" has none though
-  // it says li), so then they wait for the answer.
-  const signsOf = (s: string) => sceneOf(s).map((i) => i.p ?? '').join();
-  const hideSigns = isS && !fb && new Set(opts.map(signsOf)).size > 1;
   return (
     <>
       <p className="prompt">
@@ -228,7 +224,7 @@ export function PickCard({
             aria-label={k}
             onClick={() => onPick(k)}
           >
-            <Scene items={isS ? sceneOf(k) : [{ k }]} hideSigns={hideSigns} />
+            <Scene items={isS ? sceneOf(k) : [{ k }]} />
           </button>
         ))}
       </div>
@@ -602,8 +598,7 @@ export function Lesson() {
         <>
           <TypePrompt s />
           <div className={`card tc ${swc}`}>
-            {/* The signs would say where li and e go, so they come with the answer (here and with blocks). */}
-            <Scene items={sceneOf(st.s)} hideSigns={!FB} />
+            <Scene items={sceneOf(st.s)} />
             {swap}
           </div>
           {!FB && <TypeFoot hide={hide} typed={typed} setTyped={setTyped} />}
@@ -618,7 +613,7 @@ export function Lesson() {
             <Lbl t="o pali e toki" />
           </p>
           <div className={`card ${swc}`}>
-            <Scene items={sceneOf(st.s)} hideSigns={!FB} />
+            <Scene items={sceneOf(st.s)} />
             {swap}
           </div>
           <BuildTiles tiles={st.tiles} arr={r.arr} onTile={(i) => act({ type: 'tile', i })} onUntile={(i) => act({ type: 'untile', i })} />
