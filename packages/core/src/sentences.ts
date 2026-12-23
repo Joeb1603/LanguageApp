@@ -16,7 +16,10 @@ export const sentenceKind = (s: string): string =>
  * Words that are just as true of another word's picture: fruit is food, and "me" and "you" are people. Typing a
  * sentence with one of these is right too (Joe, 2026-12-23: "kili li pona" beside "moku li pona").
  */
-const ALSO_TRUE: Record<string, string[]> = { kili: ['moku'], mi: ['jan'], sina: ['jan'], ona: ['jan'], ale: ['mute'] };
+const ALSO_TRUE: Record<string, string[]> = { kili: ['moku'], mi: ['jan'], sina: ['jan'], ona: ['jan'], ale: ['mute'],
+  // An animal's sound is a sound.
+  mu: ['kalama'],
+};
 
 /**
  * The colours each thing is drawn in when its sentence says none, whichever of its pictures shows (an apple or a pear).
@@ -25,6 +28,7 @@ const ALSO_TRUE: Record<string, string[]> = { kili: ['moku'], mi: ['jan'], sina:
 const DRAWN: Record<string, string[]> = {
   kili: ['loje', 'laso'], kasi: ['laso'], telo: ['laso'], waso: ['laso', 'jelo', 'loje', 'walo', 'pimeja'],
   soweli: ['loje', 'jelo', 'walo', 'pimeja'], tomo: ['loje', 'jelo', 'walo'],
+  kala: ['loje', 'jelo', 'laso', 'walo'], pipi: ['loje', 'jelo', 'pimeja'], akesi: ['laso'],
 };
 
 /** Whether a colour, or wan, could also be said of something in the sentence that has none: one apple is drawn as "kili". */
@@ -142,6 +146,8 @@ const SHOWS: Record<string, string[]> = {
   ijo: [...NOUN, 'ni', 'jo', 'seme', 'pana'], jo: ['jan', 'pana', 'luka'], ona: ['jan', 'toki'], ni: ['jan', 'luka', 'sina'], seme: ['jan', 'kili', 'moku'], o: ['jan', 'toki'], a: ['pona'],
   // All of them are many.
   ale: ['mute'],
+  // A body has all of these, and a head most of them.
+  kala: ['moku'], mu: ['kalama', 'toki'], kalama: ['toki'], lawa: ['jan', 'uta', 'kute', 'sona'], sijelo: ['jan', 'lawa', 'noka', 'uta', 'kute', 'luka'],
 };
 
 /** Whether two words could both be true of one picture, so one is never offered as a wrong answer for the other (Joe, 2026-12-23). */
@@ -159,10 +165,11 @@ export const pickClash = (a: string, b: string): boolean =>
 
 /** Words for a person, and words whose collage always has someone in it. */
 const PERSON = ['jan', 'mi', 'sina', 'ona'];
-const SOMEONE = ['pali', 'sona', 'toki', 'pana', 'lape', 'tawa', 'ni', 'seme', 'jo', 'o'];
+const SOMEONE = ['pali', 'sona', 'toki', 'pana', 'lape', 'tawa', 'ni', 'seme', 'jo', 'o', 'lawa', 'sijelo'];
 /** Other words whose collage always has a picture that shows the second one too (ala's empty plate had an apple on it). */
 const IN_COLLAGE: Record<string, string[]> = {
   ala: ['moku', 'kili', 'ike'], nasin: ['moku', 'open'], tawa: ['waso', 'pana'], toki: ['sitelen', 'nimi'], kule: ['sitelen'], sona: ['a', 'pona'], pona: ['sin', 'telo', 'moku'], lili: ['jan'], ma: ['ni'],
+  mu: ['soweli', 'waso', 'akesi'], lawa: ['soweli', 'lape'], sijelo: ['soweli'], noka: ['tawa', 'sin'],
 };
 
 /** For ijo, which every thing is: words that aren't things, for the spare blocks beside it. */
