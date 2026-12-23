@@ -420,14 +420,17 @@ aside,aside.open{display:none}aside.open .x{display:grid;position:sticky;top:0;m
 .grp.sm{padding:8px 12px;display:flex;gap:10px;align-items:flex-start}.grp.sm h4{flex:none;margin:4px 0 0;font-size:18px;gap:4px}
 .grp.sm .chips{display:flex;flex-wrap:wrap;gap:6px}.grp.sm .chip{flex-direction:row;gap:4px;padding:2px 10px 2px 4px;border-radius:12px;font-size:16px}
 .grp.sm .chip>.pic{width:28px;height:28px;padding:2px;border-radius:8px}.grp.sm .chip .w i{display:none}
-.grp.b .chips{grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:8px}.grp.b .chip.st{grid-column:1/-1}.grp.b .chip{flex-direction:row;gap:8px;padding:6px 14px 6px 6px;font-size:20px}.grp.b .chip>.pic{width:44px;height:44px}.grp.b .chip.st{padding:8px 14px}
+.grp.b .chips{grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:8px}.grp.b .chip{flex-direction:row;gap:8px;padding:6px 14px 6px 6px;font-size:20px}.grp.b .chip>.pic{width:44px;height:44px}
+/* A sentence's picture beside it, on the same light tile as a word's. Its pictures are sized by --su, not the chip. */
+.chip.st .msc{flex:none;background:var(--card);color:#2a1636;border-radius:12px;padding:4px 6px;--su:.95px}.chip.st .msc .scene{gap:2px}.chip.st .msc .pic{width:100%;height:auto;background:none;padding:0;border-radius:0}
+.grp.sm .chip.st .msc{--su:.62px;padding:2px 4px;border-radius:8px}.grp:not(.sm) .chip.st{grid-column:1/-1;flex-direction:row;gap:8px;justify-content:flex-start;padding:6px 14px 6px 6px;font-size:20px}
 /* A failed test's score is one short row, so the words to practise are on screen. */
 .hero.mini{padding:14px 20px 12px;display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:16px}
 .hero.mini .res{margin:0;gap:8px;grid-row:1/3}.hero.mini .res .bdg .ic{width:52px;height:52px;padding:4px;display:block}.hero.mini .res .lk{width:52px;height:52px}
 .hero.mini .sbar{width:100%;margin:0;order:2}.hero.mini .score{font-size:30px;margin:0;line-height:1.2}
 .hero.mini:has(>.land){display:flex;flex-direction:row;flex-wrap:wrap;justify-content:center;gap:8px 16px}.hero.mini .land{order:-1;margin:0;display:block;container-type:normal}.hero.mini .land::after{display:none}.hero.mini .land .it{width:64px!important;margin:0}
 .hero.mini h2{margin:0;font-size:34px}.hero.mini .strs.big{margin:0;font-size:32px}.hero.mini .need{margin:0}
-@media (max-width:360px){.hero.mini:has(>.land){gap:8px 10px}.hero.mini h2{font-size:28px}.hero.mini .strs.big{font-size:26px;padding:2px 10px 5px}}
+@media (max-width:360px){.grp:not(.sm) .chip.st .msc{--su:.7px}.grp:not(.sm) .chip.st{font-size:17px}.hero.mini:has(>.land){gap:8px 10px}.hero.mini h2{font-size:28px}.hero.mini .strs.big{font-size:26px;padding:2px 10px 5px}}
 /* Short screens: a leaner answer panel, so the choices stay in view above it. */
 @media (max-height:640px){
 .body:has(>.grp.b){padding-top:8px;padding-bottom:8px}.grp.sm{padding:6px 10px;margin-bottom:0}.grp.b{padding:8px;margin-bottom:0}.grp.b h4{margin:0 0 6px}.grp.b .grpb{margin-top:8px}.grp.b .chip>.pic{width:34px;height:34px}.grp.b .chip{padding:3px 10px 3px 4px;font-size:18px}.hero.mini{padding-top:8px;padding-bottom:8px}.hero.mini .land .it{width:48px!important}.body:has(>.grp.b){gap:8px}
@@ -478,3 +481,8 @@ aside,aside.open{display:none}aside.open .x{display:grid;position:sticky;top:0;m
 #app[data-scr=les]:has(>.sheet)>.sheet{grid-column:2;grid-row:1/3;overflow-y:auto;justify-content:center;padding-bottom:max(12px,env(safe-area-inset-bottom))}#app .sheet .btn:not(.pin){flex:none}
 #app[data-scr=les] .body.fb{display:flex;justify-content:safe center;align-items:stretch}#app[data-scr=les] .body.fb>.card{align-self:center}#app[data-scr=les] .body.fb>.card{width:80%}
 }
+/* The version on the path's top bar (VersionTag). Tighter gaps keep TOH-kee on one line beside it. */
+.bar:has(>.ver){gap:8px}.bar>.ver+.bsp{margin-left:-8px}.bar>.ver~.tg{white-space:nowrap;flex:none}@media(max-width:350px){.bar:has(>.ver){gap:6px;padding-left:10px;padding-right:10px}button.ver.up .ic{display:none}}
+.ver{display:flex;flex-direction:column;justify-content:center;min-height:44px;min-width:0;font:600 15px/1.2 Fredoka,sans-serif;color:var(--ink);white-space:nowrap}.ver small{font:700 11px/1.2 Nunito,sans-serif;color:var(--mut)}
+button.ver.up{flex-direction:row;align-items:center;gap:6px;text-align:left;border:0;border-radius:14px;padding:4px 8px;background:#1f78d6;color:#fff;box-shadow:0 3px 0 #155aa3}.ver.up small{display:block;color:#fff}.ver.up b{display:block}.ver.up .ic{width:20px;height:20px;flex:none}.ver.ld .ic{animation:verspin 1s linear infinite}
+@keyframes verspin{to{transform:rotate(360deg)}}

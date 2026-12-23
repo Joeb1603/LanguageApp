@@ -1,6 +1,6 @@
 /** Typing a whole sentence: which sentences are ready for it, and which answers count. */
 import { PH } from './content';
-import { norm } from './text';
+import { full, norm } from './text';
 
 /**
  * The kind of sentence, by its particles: "jan li moku" and "tomo li suli" are both "_ li _". A sentence is typed
@@ -37,6 +37,10 @@ export function sameSentences(s: string): string[] {
   }
   return [...new Set(out)];
 }
+
+/** Other words that make a true sentence in this gap. None for a word on its own: there, the word is what's taught. */
+export const gapAlso = (st: { q: string; a: string }): string[] =>
+  st.q === '_' ? [] : (ALSO_TRUE[st.a] ?? []).filter((w) => sameSentences(full(st)).includes(full({ q: st.q, a: w })));
 
 /** Whether `s` is also true of the picture for the sentence `shown`, so that picture can't be a wrong choice for it. */
 export const alsoTrue = (s: string, shown: string): boolean =>

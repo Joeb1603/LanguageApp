@@ -3,7 +3,7 @@ import {
   ALL_WORDS, DAY, PATH_UNITS, LESSONS, LessonRun, MIX_ID, NOUN, ORDER, PH, PICTURED, PRAC_ID, UNITS, WEAK_ID,
   applyEvent, barPercent, buildSteps, canReview, currentLesson, emptyProgress, fade, full, isLocked, isProgressEvent,
   knownWords, lesson, lessonWords, mastered, norm, ph, recordAnswer, replay, sceneOf, seeded, shuffle, starsFor,
-  PLACE_PASS, PARTICLES, sentenceKind, sentenceSaid, sameSentences, alsoTrue, clash, labelLearned, isQuestion, veryWeak, PATH_REVIEWS_SINCE, reviewOpenable, isSimplePath, STARTER_UNIT, isBakedReview, PATH_LEARN_SINCE, PLACE_STOP, strength, testOf, typeStep, unitStars, weakestFirst, wordsUpTo, UNLOCK_STARS, REVIEW_MIN, DUE_ID, dueWords, reviewDue, type Progress, type ProgressEvent, type Step,
+  PLACE_PASS, PARTICLES, sentenceKind, sentenceSaid, sameSentences, alsoTrue, clash, labelLearned, isQuestion, practiceOf, veryWeak, PATH_REVIEWS_SINCE, reviewOpenable, isSimplePath, STARTER_UNIT, isBakedReview, PATH_LEARN_SINCE, PLACE_STOP, strength, testOf, typeStep, unitStars, weakestFirst, wordsUpTo, UNLOCK_STARS, REVIEW_MIN, DUE_ID, dueWords, reviewDue, type Progress, type ProgressEvent, type Step,
 } from '../src';
 
 const T0 = Date.UTC(2026, 0, 1);
@@ -1363,13 +1363,83 @@ describe('wrong choices are never also right', () => {
     }
     expect(builds).toBeGreaterThan(50);
   });
-  // Gaps in sentences are typed, so nothing is offered; but none may have a second true answer either.
-  it('no gap in a sentence has a second true answer', () => {
-    for (const L of LESSONS.values())
-      for (const k of [...(L.w ?? []), ...(L.n ?? []), ...(L.w2 ?? [])]) {
-        const st = typeStep(k, L.s ?? L.s2);
-        if (st.q === '_') continue;
-        for (const w of ALL_WORDS) if (w !== k) expect(sameSentences(full(st)), `${st.q}: ${w}`).not.toContain(st.q.replace('_', w));
+  it("practice of missed sentences keeps to it too, and types them once their kind has been built", () => {
+    const p = emptyProgress();
+    for (const id of ORDER) if (new LessonRun(lesson(id), p, seeded(2), T0).steps.length) play(new LessonRun(lesson(id), p, seeded(2), T0), p, allRight);
+    for (let n = 1; n < 30; n++) {
+      const { steps } = buildSteps(practiceOf(['kili', 'suli', 'kili li pona', 'jan li lukin e waso']), p, seeded(n), T0);
+      for (const st of steps) {
+        if (st.t === 'pick') for (const x of st.o) if (x !== st.k) expect(clash(x, st.k), `${x} for ${st.k}`).toBe(false);
+        if (st.t === 'pickS') for (const x of st.o) if (x !== st.s) expect(alsoTrue(st.s, x), `${x} for ${st.s}`).toBe(false);
       }
+      expect(steps.filter((s) => s.t === 'typeS')).toHaveLength(2);
+    }
+    expect(buildSteps(practiceOf(['kili li pona']), emptyProgress(), seeded(1), T0).steps.some((s) => s.t === 'typeS')).toBe(false);
+  });
+  it('a gap in a sentence takes another word that is true of the picture, and credits the word given', () => {
+    const gap = () => {
+      const run = new LessonRun(lesson('li'), emptyProgress(), seeded(2), T0);
+      run.steps = [typeStep('kili', ['kili li pona'])];
+      return run;
+    };
+    for (const v of ['moku', 'moku li pona']) {
+      const run = gap();
+      expect(run.answer('chk', v, T0)[0]).toMatchObject({ ok: true, word: 'moku' });
+      expect(run.fb).toMatchObject({ ok: true, txt: 'kili li pona', also: 'moku li pona' });
+    }
+    expect(gap().hintLetter('mok')).toBe('moku');
+    expect(gap().hintLetter('')).toBe('k');
+    const wrong = gap();
+    expect(wrong.answer('chk', 'telo', T0)[0]).toMatchObject({ ok: false, word: 'kili' });
+    // On its own, the word is what's being taught.
+    const lone = gap();
+    lone.steps = [typeStep('kili')];
+    expect(lone.answer('chk', 'moku', T0)[0]).toMatchObject({ ok: false, word: 'kili' });
+  });
+});
+
+// Joe, 2026-12-23: a passed test whose one miss was "kili li pona" had no practise button: practice took words only.
+describe('practice of missed sentences', () => {
+  const after = (n: number) => replay(ORDER.slice(0, n).map((lesson): ProgressEvent => ({ type: 'lessonDone', t: 1, lesson, stars: 3 })));
+  it('asks the sentence itself: its picture, a word of it, and building it', () => {
+    const L = practiceOf(['kili li pona', 'kili li pona']);
+    expect(L).toMatchObject({ prac: true, w: [], s: ['kili li pona'] });
+    const r = new LessonRun(L, after(ORDER.length), seeded(4), 1);
+    expect(r.steps.map((s) => s.t)).toEqual(['pickS', 'type', 'build']);
+    expect((r.steps[0] as { o: string[] }).o).toHaveLength(3);
+  });
+  it('takes words and sentences together, and lists a sentence missed again', () => {
+    const r = new LessonRun(practiceOf(['lili', 'kili li pona']), after(ORDER.length), seeded(4), 1);
+    expect(new Set(r.steps.map((s) => s.t))).toEqual(new Set(['pick', 'pickS', 'type', 'build']));
+    for (let g = 0; g < 40 && !r.finished; g++) {
+      const st = r.step!;
+      if (st.t === 'type' && st.re) r.answer('chk', st.a);
+      else r.answer('idk');
+      r.next();
+    }
+    expect(r.finished).toBe(true);
+    expect(r.badS).toEqual(['kili li pona']);
+    expect(r.badOwn).toContain('lili');
+  });
+  it('never offers a sentence with a word from a later lesson', () => {
+    for (let n = 0; n <= ORDER.length; n++) {
+      const p = after(n);
+      const ok = wordsUpTo(p, PRAC_ID);
+      const r = new LessonRun(practiceOf(['kili li pona']), p, seeded(n + 1), 1);
+      for (const s of r.steps)
+        if (s.t === 'pickS') for (const o of s.o) if (o !== 'kili li pona') expect(o.split(' ').every((w) => ok.has(w))).toBe(true);
+    }
+  });
+  it('a sentence missed in any lesson is listed as itself', () => {
+    const r = new LessonRun(lesson('li'), after(ORDER.indexOf('li')), seeded(2), 1);
+    while (!r.finished) {
+      const st = r.step!;
+      if (st.t === 'pickS' || st.t === 'build') r.answer('idk');
+      else if (st.t === 'pick') r.answer('opt', st.k);
+      else if (st.t === 'type') r.answer('chk', st.a);
+      r.next();
+    }
+    expect(r.badS.length).toBeGreaterThan(0);
+    expect(r.badOwn.size).toBe(0);
   });
 });

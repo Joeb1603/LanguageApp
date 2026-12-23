@@ -22,7 +22,14 @@ async function main() {
   // engaged sites are usually granted this; it's harmless if refused.
   navigator.storage?.persist?.().catch(() => undefined);
   const updater = new Updater();
-  registerSW({ immediate: true, onNeedReload: () => void updater.updated() });
+  const first = !navigator.serviceWorker?.controller;
+  registerSW({
+    immediate: true,
+    onNeedReload: () => void updater.updated(),
+    onRegisteredSW: (_url, reg) => {
+      if (reg) updater.registered(reg, first);
+    },
+  });
   // Keep Chrome's install offer so the tour's Home Screen step can show an "Install now" button.
   // Chrome's own offer is left alone (no preventDefault), so it still appears as usual.
   addEventListener('beforeinstallprompt', (e) => {
@@ -64,13 +71,16 @@ async function main() {
   // Try anything unsaved again when the app comes back, and move to a new version if one is waiting.
   document.addEventListener('visibilitychange', () => {
     void store.flush().then(() => noteSaved(store));
-    if (document.visibilityState === 'visible') void updater.resumed();
+    if (document.visibilityState === 'visible') {
+      void updater.resumed();
+      void updater.check();
+    }
   });
   updater.attach(ctl);
 
   root.render(
     <StrictMode>
-      <App ctl={ctl} />
+      <App ctl={ctl} updater={updater} />
     </StrictMode>,
   );
 }

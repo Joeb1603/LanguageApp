@@ -1,5 +1,5 @@
 /** Builds the list of steps (questions and teaching screens) for a lesson. */
-import { NOUN, PICTURED, sceneOf, type Lesson, type SceneItem } from './content';
+import { LESSONS, NOUN, ORDER, PICTURED, PRAC_ID, lesson, sceneOf, type Lesson, type SceneItem } from './content';
 import { PATH_REVIEW_MIN, dueWords, knownWords, reviewPool, taughtWord, wordsUpTo } from './path';
 import type { Progress } from './progress';
 import { shuffle, type Rng } from './rng';
@@ -47,6 +47,16 @@ function buildStep(s: string, spare: string[], rng: Rng): Extract<Step, { t: 'bu
   const ex = shuffle([...new Set(spare)].filter((x) => !w.some((y) => clash(x, y))), rng).slice(0, 2);
   return { t: 'build', s, tiles: shuffle([...w, ...ex], rng) };
 }
+
+/** The path's sentences made only of the given words (particles included), so none from a later lesson. */
+export const sentencesFrom = (allowed: Set<string>): string[] =>
+  [...new Set(ORDER.flatMap((id) => LESSONS.get(id)?.s ?? []))].filter((s) => s.split(' ').every((w) => allowed.has(w)));
+
+/** The practice round for what was missed: words, and whole sentences (they hold a space). */
+export const practiceOf = (missed: Iterable<string>): Lesson => {
+  const m = [...new Set(missed)];
+  return { ...lesson(PRAC_ID), w: m.filter((x) => PICTURED.has(x)), s: m.filter((x) => x.includes(' ')) };
+};
 
 /**
  * Returns the steps for lesson L. Review modes pick their words now, so the returned
@@ -135,6 +145,24 @@ export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number, place
   }
 
   const W = L.w || L.n || [];
+  // Practice of missed sentences (Joe, 2026-12-23): pick each one's picture, type a word of it, build it, then
+  // type it whole if that kind of sentence has been built before.
+  // Other choices come from earlier lessons' sentences; with none to offer, there's no picking.
+  if (L.prac && L.s?.length) {
+    const S = L.s;
+    const pool = [...new Set([...S, ...sentencesFrom(upto)])];
+    const nouns = NOUN.filter(ok);
+    sh(W).forEach((k) => st.push({ t: 'pick', k, o: sh([k, ...sh([...new Set([...W, ...nouns])].filter((x) => !clash(x, k))).slice(0, 3)]) }));
+    if (pool.length > 1) sh(S).forEach((s) => st.push({ t: 'pickS', s, o: sh([s, ...sh(pool.filter((x) => !alsoTrue(s, x))).slice(0, 2)]) }));
+    sh(W).forEach((k) => st.push(typeStep(k)));
+    sh(S).forEach((s) => {
+      const k = sh(s.split(' ').filter((x) => PICTURED.has(x) && !W.includes(x)))[0];
+      if (k) st.push(typeStep(k, [s]));
+    });
+    sh(S).forEach((s) => st.push(buildStep(s, [...PARTS.filter(ok), ...nouns], rng)));
+    sh(S.filter((s) => p.built.has(sentenceKind(s)))).forEach((s) => st.push({ t: 'typeS', s }));
+    return { lesson: L, steps: st };
+  }
   // Wrong choices come from this lesson and earlier ones only (Joe, 2026-12-18: waso, from a later lesson,
   // showed up as a choice in the first lesson). Early on that means fewer choices.
   const pk = (k: string): Step => ({
