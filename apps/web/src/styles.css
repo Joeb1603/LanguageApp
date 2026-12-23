@@ -478,6 +478,8 @@ aside,aside.open{display:none}aside.open .x{display:grid;position:sticky;top:0;m
 .bar{padding:8px 16px 4px}.ib{height:38px}.act:not(.tf){flex-direction:row;padding-top:8px;padding-bottom:max(8px,env(safe-area-inset-bottom))}.act .btn{min-height:44px}.act:not(.tf) .row{flex:1}.mixrow{position:static}.pcol>.ubar{top:0}
 #app[data-scr=les] .body{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);grid-auto-rows:min-content;gap:8px 20px;align-items:center;align-content:safe center;padding:4px 20px 8px}#app[data-scr=les] .body>.tag{justify-self:center}#app[data-scr=les] .body:has(>.pat){gap:6px 20px}#app[data-scr=les] .body:has(>.pat)>.big{font-size:40px}#app[data-scr=les] .body .card:has(>.gl){padding:4px 14px}#app[data-scr=les] .card .gl .gw .pic,#app[data-scr=les] .card .gl .gw .sp{height:36px}
 #app[data-scr=les] .body>*{grid-column:2}
+/* Two scenes to compare sit side by side. */
+#app[data-scr=les] .body>.pair{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
 #app[data-scr=les] .body>.card,#app[data-scr=les] .body>.prompt,#app[data-scr=les] .body>.tag,#app[data-scr=les] .body:has(>.opts)>.big,#app[data-scr=les] .body:has(>.pat)>*{grid-column:1}
 #app[data-scr=les] .body>.card{width:100%;grid-row:auto/span 6}
 #app[data-scr=les] .body:has(>.pat)>.card{grid-column:2;grid-row:3/span 2}#app[data-scr=les] .body>.pat+.card{grid-row:1/span 2}

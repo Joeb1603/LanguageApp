@@ -49,6 +49,9 @@ const notThings = (s: string): string[] => (s.split(' ').includes('ijo') ? NOT_T
 /** Never a spare block: "ona", "ni" and "ijo" can stand for what's there, and o or a fits nearly any sentence. */
 const NO_SPARE = new Set(['ona', 'ni', 'ijo', 'o', 'a']);
 
+/** With these, e is right in some sentences and nearly right in others, so it's no fair spare block. */
+const NO_E = ['wile', 'kepeken'];
+
 /** Particles offered as spare blocks, once taught: e showed up a unit before its lesson (review, 2026-12-22). */
 const PARTS = ['li', 'e'];
 
@@ -56,7 +59,7 @@ function buildStep(s: string, spare: string[], rng: Rng): Extract<Step, { t: 'bu
   const w = s.split(' ');
   // Never a spare block that makes another true sentence: moku beside "kili li pona" (Joe, 2026-12-23), or loje
   // beside a red apple.
-  const ex = shuffle([...new Set(spare)].filter((x) => !NO_SPARE.has(x) && !w.some((y) => clash(x, y)) && !drawnToo(x, w)), rng).slice(0, 2);
+  const ex = shuffle([...new Set(spare)].filter((x) => !NO_SPARE.has(x) && !(x === 'e' && NO_E.some((y) => w.includes(y))) && !w.some((y) => clash(x, y)) && !drawnToo(x, w)), rng).slice(0, 2);
   return { t: 'build', s, tiles: shuffle([...w, ...ex], rng) };
 }
 

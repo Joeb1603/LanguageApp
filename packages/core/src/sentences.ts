@@ -88,7 +88,9 @@ export function sameSentences(s: string): string[] {
     // Wanting to eat an apple is wanting the apple.
     const eat = /^(.* wile( ala)?) moku(?: e (.+))?$/.exec(x);
     if (eat) out.push(`${eat[1]} e ${eat[3] ?? 'moku'}`);
-    // Using a thing: with e or without.
+    // Wanting to sleep is wanting sleep.
+    if (/ wile( ala)? (?!e |ala$)\S+$/.test(x)) out.push(x.replace(/ (\S+)$/, ' e $1'));
+    // Using a thing: with e or without, where kepeken is what's done ("mi pali kepeken ilo" takes none).
     if (/^(o|mi|sina|\S+ li) kepeken [^e]/.test(x)) out.push(x.replace('kepeken ', 'kepeken e '));
     // "sina o pana" is telling someone too, and "a pona" is as glad as "pona a".
     if (w[0] === 'o') out.push(`sina ${x}`);
@@ -111,6 +113,8 @@ export function alsoTrue(s: string, shown: string): boolean {
   if (same(s, shown)) return true;
   // Left unfinished, a sentence is still true: "o kama", "mi kama" of "mi kama tan tomo", "lon sewi" of "lon sewi tomo".
   if (shown.startsWith(`${s} `)) return true;
+  // Someone looking at a bird can look.
+  if (/ ken (?!ala )/.test(s) && alsoTrue(s.replace(' ken ', ' '), shown)) return true;
   // Someone and someone else asleep: each of them is.
   const both = /^(\S+) en (\S+) li (.*)$/.exec(shown);
   if (both && [both[1], both[2]].some((x) => alsoTrue(s, /^(mi|sina)$/.test(x) ? `${x} ${both[3]}` : `${x} li ${both[3]}`))) return true;
@@ -167,7 +171,7 @@ const SHOWS: Record<string, string[]> = {
   // Coming, going and leaving share an arrow.
   kama: ['tawa', 'tan'], weka: ['tawa', 'ala', 'tan'], tan: ['tawa'],
   // Someone who wants to may be able to, and a tool is there to be used.
-  wile: ['ken'], ilo: ['kepeken', 'pali'], kepeken: ['pali', 'luka'],
+  wile: ['ken'], ilo: ['kepeken', 'pali'], kepeken: ['pali', 'luka', 'jo'],
   // A body has all of these, and a head most of them.
   kala: ['moku'], mu: ['kalama', 'toki'], kalama: ['toki'], kute: ['kalama', 'mu'], lawa: ['jan', 'uta', 'kute', 'sona'], sijelo: ['jan', 'lawa', 'noka', 'uta', 'kute', 'luka'],
 };
@@ -195,7 +199,7 @@ const IN_COLLAGE: Record<string, string[]> = {
   insa: ['tomo', 'soweli', 'kili', 'moku'], poka: ['soweli'], sewi: ['ma', 'suli'], anpa: ['soweli', 'kasi', 'tomo', 'ma'], sinpin: ['soweli', 'kasi'], monsi: ['soweli', 'kasi'],
   // Anywhere is somewhere, and lon's yes and no have a tick and a cross.
   lon: ['soweli', 'ala', 'pona', 'ma', ...PLACES], kama: ['tomo', 'pipi'], tan: ['kasi', 'kili', 'moku', 'tomo', 'telo'], weka: ['telo', 'suno', 'moku'],
-  wile: ['kili', 'ma', 'sona', 'moku', 'lape', 'pona'], ken: ['kili', 'moku', 'soweli', 'tawa', 'lukin', 'open'], awen: ['ala'], pini: ['moku', 'kili', 'ala', 'pona'],
+  wile: ['kili', 'ma', 'sona', 'moku', 'lape', 'pona', 'telo', 'kasi'], ken: ['kili', 'moku', 'soweli', 'tawa', 'lukin', 'open', 'kama', 'weka'], awen: ['ala'], pini: ['moku', 'kili', 'ala', 'pona'],
 };
 
 /** For ijo, which every thing is: words that aren't things, for the spare blocks beside it. */

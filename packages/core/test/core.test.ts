@@ -1896,5 +1896,12 @@ describe('the wile and ken unit', () => {
     expect(sentenceSaid('jan li wile moku e kili', 'jan li wile ala moku e kili')).toBeNull();
     expect(alsoTrue('jan li moku', 'jan li wile moku')).toBe(false);
     expect(sentenceSaid('o kepeken e ilo', 'o kepeken ilo')).toBe('o kepeken e ilo');
+    // Code review: wanting sleep, and someone who looks can look.
+    expect(sentenceSaid('jan li wile e lape', 'jan li wile lape')).toBe('jan li wile e lape');
+    expect(alsoTrue('jan li ken lukin', 'jan li lukin e waso')).toBe(true);
+    expect(alsoTrue('jan li ken ala lukin', 'jan li lukin e waso')).toBe(false);
+    for (let n = 1; n < 30; n++)
+      for (const id of ['wile', 'ilo'])
+        for (const st of buildSteps(lesson(id), emptyProgress(), seeded(n), T0).steps) if (st.t === 'build' && / (wile|kepeken) /.test(st.s) && !st.s.split(' ').includes('e')) expect(st.tiles, st.s).not.toContain('e');
   });
 });
