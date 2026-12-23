@@ -23,6 +23,8 @@ const ALSO_TRUE: Record<string, string[]> = { kili: ['moku'], mi: ['jan'], sina:
   weka: ['tawa'],
   // What's dirty is bad.
   jaki: ['ike'],
+  // So is what's broken or dead.
+  pakala: ['ike'], moli: ['ike'],
 };
 
 /**
@@ -180,6 +182,8 @@ const SHOWS: Record<string, string[]> = {
   wile: ['ken'], ilo: ['kepeken', 'pali'], kepeken: ['pali', 'luka', 'jo'],
   // Writing is on a page, a box is what something's inside, and a bed is flat.
   lipu: ['sitelen', 'nimi'], poki: ['insa', 'pana'], supa: ['anpa', 'lape'], nena: ['ma'], selo: ['kili', 'moku'],
+  // Faces feel good or bad; what's broken, dead or fighting is bad.
+  pilin: ['pona', 'ike', 'olin'], olin: ['pona'], utala: ['ike', 'wawa'], pakala: ['ike', 'moli'], moli: ['ike'], nasa: ['ike', 'musi'],
   // A fire is a light, and what's dirty is bad.
   seli: ['suno'], mun: ['suno'], jaki: ['ike', 'poki', 'pipi'],
   // A body has all of these, and a head most of them.
@@ -201,7 +205,7 @@ export const pickClash = (a: string, b: string): boolean =>
 
 /** Words for a person, and words whose collage always has someone in it. */
 const PERSON = ['jan', 'mi', 'sina', 'ona', 'lawa', 'sijelo'];
-const SOMEONE = ['pali', 'sona', 'toki', 'pana', 'lape', 'tawa', 'ni', 'seme', 'jo', 'o', 'lawa', 'sijelo', 'poka', 'sinpin', 'monsi', 'tan', 'lon', 'kama', 'wile', 'ken', 'awen', 'kepeken', 'nena', 'kon'];
+const SOMEONE = ['pali', 'sona', 'toki', 'pana', 'lape', 'tawa', 'ni', 'seme', 'jo', 'o', 'lawa', 'sijelo', 'poka', 'sinpin', 'monsi', 'tan', 'lon', 'kama', 'wile', 'ken', 'awen', 'kepeken', 'nena', 'kon', 'pilin', 'olin', 'wawa', 'nasa'];
 /** Other words whose collage always has a picture that shows the second one too (ala's empty plate had an apple on it, nanpa's dice are two of a thing). */
 const IN_COLLAGE: Record<string, string[]> = {
   ala: ['moku', 'kili', 'ike'], nasin: ['moku', 'open'], tawa: ['waso', 'pana'], toki: ['sitelen', 'nimi'], kule: ['sitelen'], sona: ['a', 'pona'], pona: ['sin', 'telo', 'moku'], lili: ['jan'], ma: ['ni'], nanpa: ['tu'],
@@ -213,6 +217,9 @@ const IN_COLLAGE: Record<string, string[]> = {
   sike: ['tawa', 'suli', 'lili', 'insa', 'poka', 'sewi', 'anpa', 'sinpin', 'monsi', 'tan', 'weka', 'lon', 'jo', 'suno', 'kili', 'moku', 'ma', 'awen', 'pona', 'ike', 'seme', 'open', 'sin', 'mute', 'pana', 'ala'], palisa: ['kule', 'moku', 'ilo', 'sitelen', 'pali', 'kasi', 'kepeken'], linja: ['ilo', 'pali', 'akesi'],
   lipu: ['sona', 'toki', 'nasin', 'pana'], supa: ['tomo', 'awen', 'lon', 'weka', 'ken'], poki: ['lon', 'ala', 'open', 'jo', 'ni'],
   len: ['sin', 'lape', 'jan', 'mi', 'sina', 'ona'],
+  // Hearts, a cat with a ball of wool, a broken house, a fish with feet: what else is in these.
+  pilin: ['kasi', 'luka', 'wile', 'a'], olin: ['wile', 'soweli', 'lon'], musi: ['soweli', 'sike', 'linja', 'ilo', 'open', 'sin', 'sewi', 'kon', 'ijo'], wawa: ['luka', 'suli', 'kiwen', 'tawa', 'sijelo', 'pali', 'seli', 'suno'],
+  utala: ['soweli', 'ilo', 'luka', 'supa', 'len'], pakala: ['pona', 'moku', 'ilo', 'palisa', 'tomo', 'sike', 'ala', 'lupa', 'supa'], nasa: ['kala', 'tomo', 'soweli', 'sike', 'len', 'pona'], moli: ['kasi', 'kala', 'kiwen', 'lawa', 'ala', 'moku'],
   // Hot and cold have a thermometer, a kettle, ice; the moon is round and up high; soft things include sand and butter.
   seli: ['ilo', 'telo', 'moku', 'open'], lete: ['ilo', 'telo', 'jan', 'mi', 'sina', 'ona', 'len'], mun: ['sike', 'sewi', 'lape', 'ma', 'pimeja'], kon: ['kasi', 'ilo', 'uta', 'sewi', 'tawa', 'toki'],
   kiwen: ['ma', 'tomo', 'suli', 'poki', 'sewi'], ko: ['ma', 'moku', 'telo', 'ilo', 'kule', 'poki', 'nena'], jaki: ['len', 'luka', 'sin', 'noka', 'ma', 'poki', 'sitelen', 'tawa', 'moku', 'nasin', 'pipi'],

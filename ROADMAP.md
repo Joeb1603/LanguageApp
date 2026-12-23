@@ -58,7 +58,7 @@ Agreed with Joe, 2026-12-23. The goal is the 120 words of the original toki pona
 6. **Want and can** (built): wile ken awen pini, ilo kepeken. Two verbs together.
 7. **Objects and shapes** (built): len lipu poki supa, sike palisa linja, lupa nena selo
 8. **Materials** (built): seli lete mun, kiwen ko kon jaki
-9. **Feelings and events:** pilin olin musi, wawa utala pakala, nasa moli
+9. **Feelings and events** (built): pilin olin musi, wawa utala pakala, nasa moli
 10. **People, food, buying:** mama meli mije kulupu, pan suwi alasa, esun mani
 11. **Time and stories:** tenpo la taso, ante sama anu. "When" and "if".
 12. **pi:** grouping words, longer stories, and pu (the book itself).
