@@ -1365,8 +1365,8 @@ describe('typing whole sentences', () => {
       got[id] = run.steps.filter((s) => s.t === 'typeS').length;
       if (run.steps.length) play(run, p, allRight);
     }
-    expect(Object.keys(got).filter((id) => got[id] === 1)).toEqual(['suli-lili', 'pona-ike', 'lukin', 'loje', 'pimeja', 'waso-laso']);
-    expect(Object.keys(got).filter((id) => lesson(id).chk && got[id] === 2)).toEqual(['test-4', 'test-5', 'test-6']);
+    expect(Object.keys(got).filter((id) => got[id] === 1)).toEqual(['suli-lili', 'pona-ike', 'lukin', 'loje', 'pimeja', 'waso-laso', 'jo', 'ni-seme']);
+    expect(Object.keys(got).filter((id) => lesson(id).chk && got[id] === 2)).toEqual(['test-4', 'test-5', 'test-6', 'test-7']);
   });
   // Joe, 2026-12-23: "in a quiz sentences should only be typing it yourself".
   it("a unit's test always types its two sentences; the placement quiz builds them", () => {
@@ -1482,8 +1482,10 @@ describe('wrong choices are never also right', () => {
         const spare = st.tiles.filter((x) => !own.includes(x));
         expect(spare).toHaveLength(2);
         for (const x of spare) for (const w of own) expect(clash(x, w), `${id}: ${x} in ${st.s}`).toBe(false);
-        // No other true sentence can be laid with these blocks.
+        // No other true sentence can be laid with these blocks, except by laying all its own ones another way
+        // ("a pona" for "pona a"), which is right too.
         for (const y of sameSentences(st.s).slice(1)) {
+          if ([...y.split(' ')].sort().join() === [...own].sort().join()) continue;
           const left = [...st.tiles];
           const can = y.split(' ').every((w) => left.includes(w) && left.splice(left.indexOf(w), 1).length > 0);
           expect(can, `${id}: ${y} from ${st.tiles}`).toBe(false);
@@ -1660,7 +1662,72 @@ describe('the colour unit', () => {
   });
   it('comes next for someone who had finished the path, who keeps their place', () => {
     const p = emptyProgress();
-    for (const unit of PATH_UNITS.filter((j) => j !== 6)) applyEvent(p, { type: 'unitPassed', t: T0, unit, stars: {} });
+    for (const unit of PATH_UNITS.filter((j) => j < 6)) applyEvent(p, { type: 'unitPassed', t: T0, unit, stars: {} });
     expect(currentLesson(p)).toBe('loje');
+  });
+});
+
+describe('the asking and having unit', () => {
+  it('another way to say what the picture shows is right', () => {
+    for (const [typed, s] of [
+      ['jan li jo e kili', 'ona li jo e kili'],
+      ['sina o pana e kili', 'o pana e kili'],
+      ['a pona', 'pona a'],
+      ['ni li waso laso', 'ni li waso'],
+    ])
+      expect(sentenceSaid(typed, s), typed).toBe(typed);
+    // Leaving out the asking or the wow leaves out part of the picture, and nobody says "ni li ni waso".
+    expect(sentenceSaid('pana e kili', 'o pana e kili')).toBeNull();
+    expect(sentenceSaid('pona', 'pona a')).toBeNull();
+    expect(sentenceSaid('ni li ni waso', 'ni li waso')).toBeNull();
+  });
+  it('building it another way with the same blocks is right', () => {
+    const run = new LessonRun(lesson('o-a'), emptyProgress(), seeded(2), T0);
+    run.steps = [{ t: 'build', s: 'pona a', tiles: ['pona', 'a', 'lape', 'e'] }];
+    run.placeTile(1);
+    run.placeTile(0);
+    run.answer('chk', '', T0);
+    expect(run.fb).toMatchObject({ ok: true, txt: 'pona a', also: 'a pona' });
+  });
+  it('another true sentence typed in full into a gap is right', () => {
+    for (const [q, a, v] of [['_ pana e kili', 'o', 'sina o pana e kili'], ['pona _', 'a', 'a pona']]) {
+      const run = new LessonRun(lesson('o-a'), emptyProgress(), seeded(2), T0);
+      run.steps = [{ t: 'type', sc: [], q, a }];
+      run.answer('chk', v, T0);
+      expect(run.fb).toMatchObject({ ok: true, also: v });
+    }
+  });
+  it('o and a make their own kinds of sentence, built before they are typed', () => {
+    expect(sentenceKind('o lape')).toBe('o _');
+    expect(sentenceKind('pona a')).toBe('_ a');
+  });
+  it('words that fit almost anything are never spare blocks, and nothing is an ijo in a question for ijo', () => {
+    const p = emptyProgress();
+    for (const id of ORDER) {
+      const run = new LessonRun(lesson(id), p, seeded(4), T0);
+      if (run.steps.length) play(run, p, () => true);
+    }
+    for (const id of ['jo', 'ni-seme', 'o-a', 'learn-7', 'test-7', MIX_ID, WEAK_ID])
+      for (let n = 1; n < 30; n++)
+        for (const st of buildSteps(lesson(id), n % 2 ? p : emptyProgress(), seeded(n), T0, id === 'test-7').steps) {
+          if (st.t === 'build') {
+            const extra = [...st.tiles];
+            for (const w of st.s.split(' ')) extra.splice(extra.indexOf(w), 1);
+            for (const w of ['ona', 'ni', 'ijo', 'o', 'a']) expect(extra, st.s).not.toContain(w);
+          }
+          if (st.t === 'pick' && st.k === 'ijo') {
+            expect(st.o.length).toBeGreaterThan(2);
+            for (const w of [...NOUN, 'suli', 'lili', 'open', 'sitelen', 'nimi', 'pali', 'nasin']) expect(st.o).not.toContain(w);
+          }
+        }
+  });
+  it('a picture with the thing in it is never a wrong choice for "this is one"', () => {
+    expect(alsoTrue('ni li waso', 'sina jo e waso')).toBe(true);
+    expect(alsoTrue('ni li waso', 'ni li seme')).toBe(false);
+    // An apple held is a thing held.
+    expect(alsoTrue('ona li jo e ijo', 'ona li jo e kili')).toBe(true);
+    expect(alsoTrue('ona li jo e ijo', 'ona li jo e waso laso')).toBe(true);
+    expect(alsoTrue('ona li jo e ijo', 'sina jo e waso')).toBe(false);
+    for (const [a, b] of [['ni', 'luka'], ['ni', 'sina'], ['ona', 'toki'], ['o', 'toki']]) expect(clash(a, b)).toBe(true);
   });
 });
