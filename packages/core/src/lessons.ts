@@ -62,7 +62,8 @@ export function veryWeak(o: WordStat | undefined, now: number): boolean {
   return (strength(o, now) ?? 0) < VERY_WEAK;
 }
 
-export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number): { lesson: Lesson; steps: Step[] } {
+/** place: for the placement quiz, whose tests build their sentences from blocks. */
+export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number, place = false): { lesson: Lesson; steps: Step[] } {
   let L = L0;
   const st: Step[] = [];
   const sh = <T>(a: readonly T[]) => shuffle(a, rng);
@@ -70,10 +71,6 @@ export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number): { le
   // Only words from this lesson or earlier on the path, in every kind of round (Joe, 2026-12-18).
   const upto = wordsUpTo(p, L.id);
   const ok = (w: string) => upto.has(w);
-
-  // Sentences to type whole, picked before the ones to build so a question never shows the answer to a later one.
-  // Only kinds of sentence already built from blocks in an earlier lesson (Joe, 2026-12-22).
-  const typed = (S: string[], n: number) => sh(S.filter((s) => p.built.has(sentenceKind(s)))).slice(0, n);
 
   if (L.mix) {
     const kw = knownWords(p).filter(ok);
@@ -129,12 +126,11 @@ export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number): { le
     const w2 = L.w2 || [];
     const s2 = L.s2 || [];
     sh(w2).forEach((k) => st.push(typeStep(k, s2)));
-    // Three sentences, two of them typed whole; just two from blocks while no kind of sentence has been built yet.
-    const ty = typed(s2, 2);
-    sh(s2.filter((s) => !ty.includes(s)))
-      .slice(0, Math.min(2, 3 - ty.length))
-      .forEach((s) => st.push(buildStep(s, [...PARTS.filter(ok), ...w2, ...NOUN.filter(ok)], rng)));
-    ty.forEach((s) => st.push({ t: 'typeS', s }));
+    // A unit's own test types its sentences whole, as it does its words (Joe, 2026-12-23).
+    if (s2.length)
+      sh(s2)
+        .slice(0, 2)
+        .forEach((s) => st.push(place ? buildStep(s, [...PARTS.filter(ok), ...w2, ...NOUN.filter(ok)], rng) : { t: 'typeS', s }));
     return { lesson: L, steps: st };
   }
 
@@ -164,7 +160,9 @@ export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number): { le
   if (L.s) {
     const S = L.s;
     sh(S).slice(0, 2).forEach((s) => st.push({ t: 'pickS', s, o: sh([s, ...sh(S.filter((x) => !alsoTrue(s, x))).slice(0, 2)]) }));
-    const ty = typed(S, 1);
+    // One to type whole, picked before the ones to build so those don't show its answer. Only a kind of sentence
+    // already built from blocks in an earlier lesson (Joe, 2026-12-22).
+    const ty = sh(S.filter((s) => p.built.has(sentenceKind(s)))).slice(0, 1);
     sh(S.filter((s) => !ty.includes(s)))
       .slice(0, 2)
       .forEach((s) => st.push(buildStep(s, [...PARTS.filter(ok), ...(L.n || []), ...NOUN.filter(ok)], rng)));

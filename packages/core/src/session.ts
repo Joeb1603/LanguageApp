@@ -7,7 +7,7 @@ import { buildSteps, isQuestion, type Step } from './lessons';
 import { wordsUpTo } from './path';
 import type { Progress, ProgressEvent } from './progress';
 import { shuffle, type Rng } from './rng';
-import { alsoTrue, clash, isTypo, sentenceSaid } from './sentences';
+import { alsoTrue, clash, isTypo, sameSentences, sentenceSaid } from './sentences';
 import { full, norm } from './text';
 
 /** Share of a checkpoint that must be right to pass. */
@@ -67,6 +67,8 @@ export class LessonRun {
   arr: number[] = [];
   /** Letters of the answer revealed with ? in this typing question (letter hints). */
   hinted = 0;
+  /** What the answer box shows after a hint. */
+  hintText = '';
   /** Words answered wrong at least once. */
   bad = new Set<string>();
   /** Of those, the ones missed on their own, not as part of a sentence. */
@@ -96,7 +98,7 @@ export class LessonRun {
   private rng: Rng;
 
   constructor(lesson: Lesson, p: Progress, rng: Rng, now: number, place = -1) {
-    const b = buildSteps(lesson, p, rng, now);
+    const b = buildSteps(lesson, p, rng, now, place >= 0);
     this.id = lesson.id;
     this.lesson = b.lesson;
     this.steps = b.steps;
@@ -136,7 +138,8 @@ export class LessonRun {
   /** Whether this is a right answer to the current typing question (before any hint counts against it). */
   typedRight(typed: string): boolean {
     const st = this.step;
-    if (st?.t === 'typeS') return sentenceSaid(typed, st.s) !== null;
+    // To the letter: ? on "... e tel" gives the o, though ✓ would let that slip off.
+    if (st?.t === 'typeS') return sameSentences(st.s).includes(norm(typed));
     if (!st || st.t !== 'type') return false;
     const v = norm(typed);
     return !!v && (v === st.a || v === norm(full(st)) || (st.q === '_' && v === norm(`ni li ${st.a}`)));
@@ -156,21 +159,26 @@ export class LessonRun {
     // The placement quiz too (Joe, 2026-12-18: be consistent). A hinted answer counts as not known there,
     // and toward the PLACE_STOP run, so hints can't place anyone too far ahead.
     if (!st || (st.t !== 'type' && st.t !== 'typeS') || this.fb) return null;
-    const a = st.t === 'type' ? st.a : st.s;
     // Typing the whole sentence is fine too, so count letters from where the blank starts (review, 2026-12-22:
     // ? part way through a sentence threw the right letters away).
     let t = typed.toLowerCase().replace(/\s+/g, ' ').trimStart();
     const before = st.t === 'typeS' ? '' : st.q === '_' ? 'ni li ' : st.q.slice(0, st.q.indexOf('_'));
     if (before && t.startsWith(before)) t = t.slice(before.length);
-    let ok = 0;
-    while (ok < t.length && ok < a.length && t[ok] === a[ok]) ok++;
+    const same = (x: string) => {
+      let n = 0;
+      while (n < x.length && t[n] === x[n]) n++;
+      return n;
+    };
+    // Part way through another true sentence ("moku li po" for an apple), the hint carries on with that one.
+    const a = st.t === 'type' ? st.a : sameSentences(st.s).reduce((best, x) => (same(x) > same(best) ? x : best));
+    let ok = same(a);
     // The next letter, not a space: spaces come free.
     while (ok < a.length && a[ok] === ' ') ok++;
     if (ok >= a.length) return null;
     this.hinted = ok + 1;
     // Spaces come free with the letter before them.
     while (this.hinted < a.length && a[this.hinted] === ' ') this.hinted++;
-    return a.slice(0, this.hinted);
+    return (this.hintText = a.slice(0, this.hinted));
   }
 
   /**
@@ -185,6 +193,8 @@ export class LessonRun {
     let txt: string;
     let v: string;
     const idk = kind === 'idk';
+    // The sentence typed, if it's true of the picture: the one asked, or another.
+    const said = st.t === 'typeS' && !idk ? sentenceSaid(value, st.s) : null;
     switch (st.t) {
       case 'type': {
         v = norm(value);
@@ -200,7 +210,7 @@ export class LessonRun {
         v = norm(value);
         if (!idk && !v) return [];
         txt = st.s;
-        ok = idk ? null : this.typedRight(value);
+        ok = idk ? null : said !== null;
         // Helped by letter hints: a miss, as for a word.
         if (this.hinted > 0 && ok === true) ok = null;
         break;
@@ -247,8 +257,7 @@ export class LessonRun {
         if (!this.badS.includes(s)) this.badS.push(s);
       } else asked.forEach((x) => this.badOwn.add(x));
     }
-    const said = st.t === 'typeS' && ok === true ? sentenceSaid(value, st.s) : null;
-    this.fb = { ok, txt, v, ...(said && said !== txt ? { also: said } : {}) };
+    this.fb = { ok, txt, v, ...(ok === true && said && said !== txt ? { also: said } : {}) };
 
     if (this.lesson.chk) {
       // Checkpoints: no retries.

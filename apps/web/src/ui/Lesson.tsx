@@ -347,9 +347,8 @@ function TypeFoot({ hide, typed, setTyped }: { hide: Set<string> | null; typed: 
     if (!settled()) return;
     act({ type: 'letter', typed });
     const r = ctl.run;
-    const st = r?.step;
-    if (r && !r.fb && (st?.t === 'type' || st?.t === 'typeS') && r.hinted > 0) {
-      setTyped((st.t === 'type' ? st.a : st.s).slice(0, r.hinted));
+    if (r && !r.fb && r.hinted > 0) {
+      setTyped(r.hintText);
       document.getElementById('ans')?.focus();
     }
   };

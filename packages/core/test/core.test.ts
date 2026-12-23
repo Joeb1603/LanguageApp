@@ -654,11 +654,11 @@ describe('lesson steps', () => {
     const rv = steps.filter((s) => s.t === 'type' && s.rv);
     expect(rv).toHaveLength(2);
   });
-  it('checkpoints are typing only plus two sentences', () => {
+  it('checkpoints are typing only, two sentences included', () => {
     const { steps } = buildSteps(lesson('test-4'), emptyProgress(), rng, T0);
     expect(steps.filter((s) => s.t === 'type')).toHaveLength(lesson('test-4').w2!.length);
-    expect(steps.filter((s) => s.t === 'build')).toHaveLength(2);
-    expect(steps.some((s) => s.t === 'pick' || s.t === 'learn')).toBe(false);
+    expect(steps.filter((s) => s.t === 'typeS')).toHaveLength(2);
+    expect(steps.some((s) => s.t === 'build' || s.t === 'pick' || s.t === 'learn')).toBe(false);
   });
 });
 
@@ -1200,7 +1200,7 @@ describe('typing whole sentences', () => {
   const sentenceRight = (typed: string, s: string) => sentenceSaid(typed, s) !== null;
 
   it('come only once that kind of sentence has been built from blocks', () => {
-    for (const id of ORDER) if (steps(id, emptyProgress()).some((s) => s.t === 'typeS')) throw new Error(id);
+    for (const id of ORDER.filter((id) => !lesson(id).chk)) if (steps(id, emptyProgress()).some((s) => s.t === 'typeS')) throw new Error(id);
     for (let n = 1; n < 20; n++) {
       expect(typedOf('suli-lili', built('jan li moku'), n)).toHaveLength(1);
       expect(typedOf('e', built('jan li moku'), n)).toHaveLength(0);
@@ -1222,12 +1222,16 @@ describe('typing whole sentences', () => {
     expect(Object.keys(got).filter((id) => got[id] === 1)).toEqual(['suli-lili', 'pona-ike', 'lukin']);
     expect(Object.keys(got).filter((id) => got[id] === 2)).toEqual(['test-4', 'test-5']);
   });
-  it('a test still asks three sentences at most, none of them twice', () => {
-    for (let n = 1; n < 20; n++) {
-      const ss = steps('test-4', built('jan li moku'), n).flatMap((s) => (s.t === 'build' || s.t === 'typeS' ? [s.s] : []));
-      expect(ss).toHaveLength(3);
-      expect(new Set(ss).size).toBe(3);
-    }
+  // Joe, 2026-12-23: "in a quiz sentences should only be typing it yourself".
+  it("a unit's test always types its two sentences; the placement quiz builds them", () => {
+    for (const id of ['test-4', 'test-5'])
+      for (const p of [emptyProgress(), built('jan li moku')])
+        for (const place of [false, true]) {
+          const ss = buildSteps(lesson(id), p, seeded(2), T0, place).steps.filter((s) => s.t === 'typeS' || s.t === 'build');
+          expect(ss.map((s) => s.t)).toEqual(place ? ['build', 'build'] : ['typeS', 'typeS']);
+        }
+    const quiz = new LessonRun(lesson('test-4'), emptyProgress(), seeded(2), T0, 4);
+    expect(quiz.steps.some((s) => s.t === 'typeS')).toBe(false);
   });
   it('take other sentences that say the same', () => {
     expect(sentenceRight('Tomo li suli.', 'tomo li suli')).toBe(true);
@@ -1272,6 +1276,21 @@ describe('typing whole sentences', () => {
     expect(run.hintLetter('jan li moku')).toBeNull();
     run.answer('chk', 'jan li moku', T0);
     expect(run.fb!.ok).toBeNull();
+  });
+  it('? on a sentence with a slip in it helps, rather than marking it right', () => {
+    const run = ask('soweli li moku e telo');
+    expect(run.typedRight('soweli li moku e tel')).toBe(false);
+    expect(run.hintLetter('soweli li moku e tel')).toBe('soweli li moku e telo');
+  });
+  it('? carries on with another true sentence', () => {
+    const run = ask('kili li pona');
+    expect(run.hintLetter('moku li pon')).toBe('moku li pona');
+    expect(run.hintText).toBe('moku li pona');
+    expect(run.typedRight('moku li pona')).toBe(true);
+    expect(run.hintLetter('zz')).toBe('k');
+  });
+  it('leaving part of the picture out is wrong', () => {
+    expect(sentenceRight('jan li lukin', 'jan li lukin e waso')).toBe(false);
   });
   it('are logged as typed, name no single word, and come back until right', () => {
     const run = new LessonRun(lesson('suli-lili'), built('jan li moku'), seeded(3), T0);
@@ -1337,6 +1356,7 @@ describe('wrong choices are never also right', () => {
             run.next();
           }
         }
+        if (lesson(id).chk) buildSteps(lesson(id), p, seeded(n), T0, true).steps.forEach((s) => check(s, id));
         const run = new LessonRun(lesson(id), p, seeded(n), T0);
         if (run.steps.length) play(run, p, allRight);
       }
