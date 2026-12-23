@@ -119,6 +119,9 @@ Joe ticked every new kind of food, fruit, animal, bird and plant.
 - Say what a picture shows in one word before drawing it. If someone would say another word the app teaches, change the picture.
 - One thing to look at. An arrow helps when it adds the meaning (coming, giving, this one), and is clutter otherwise.
 - An object that isn't in the sentence reads as part of it, so most alternatives stay out of sentences.
+- Someone in a picture reads as one more person in the sentence. pali's builder made "mi pali kepeken ilo" two people, so in a sentence pali is only the hammer.
+- Two hearts are olin's own picture, so nothing else has them. Feeling good is pona's smile.
+- The words under a scene show what's in the scene: the same cat, the same tank, the same tent (`SHOWN_AS` in the core's `content.ts` when a word's main picture isn't it).
 - Joe picks from what they can see. Show new ideas as a pick list first; what's left unticked is a no.
 - A note on a ticked picture is a change to make before it goes in.
 

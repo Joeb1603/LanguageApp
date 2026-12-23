@@ -70,9 +70,11 @@ aside .x{display:none}
 .tc{width:62%;align-self:center;padding:8px}.body .tf{border:0;padding:6px 0 0}
 #app.kb .body{flex:none;padding-bottom:6px;gap:8px}#app.kb .card{width:62%;align-self:center;padding:6px}#app.kb .prompt:not(.ps){display:none}#app.kb .sent{font-size:26px}
 /* With the keyboard up: four pictures at a fixed size, and no blank above the box when the word is all there is to type
-   (Joe, 2026-12-22: on an iPhone ? and ✓ sat behind the bar over the keyboard on moku). --kbh: the room above the keyboard. */
-#app.kb .pbr>.vg:not(.two,.three){width:clamp(84px,calc(var(--kbh,100vh) - 270px),160px)}#app.kb .pbr>.pic{width:clamp(84px,calc(var(--kbh,100vh) - 270px),130px)}#app.kb .sent.solo,#app.kb .tag.rv{display:none}
-#app.kb .pbr>.vg.two{width:clamp(130px,calc((var(--kbh,100vh) - 270px)*2),190px)}
+   (Joe, 2026-12-22: on an iPhone ? and ✓ sat behind the bar over the keyboard on moku). --kbh: the room above the keyboard.
+   .tc too, not just .pbr: a word with one set of pictures has nothing to browse, so its grid sits straight on the card, and
+   those 48 words kept their full size (check, 2026-12-23). */
+#app.kb :is(.pbr,.tc)>.vg:not(.two,.three){width:clamp(84px,calc(var(--kbh,100vh) - 270px),160px)}#app.kb :is(.pbr,.tc)>.pic{width:clamp(84px,calc(var(--kbh,100vh) - 270px),130px)}#app.kb .sent.solo,#app.kb .tag.rv{display:none}
+#app.kb :is(.pbr,.tc)>.vg.two{width:clamp(130px,calc((var(--kbh,100vh) - 270px)*2),190px)}
 #app.kb .card.swc.sw{padding-right:58px}#app.kb .swc .scene{--su:min(1cqw,calc(max(56px,var(--kbh,100vh) - 292px)/var(--mw)))}
 [data-h]{cursor:help;text-decoration:underline dotted 2px;text-decoration-color:color-mix(in srgb,currentColor 35%,transparent);text-underline-offset:5px}button [data-h]{text-decoration:none}
 button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
@@ -111,7 +113,7 @@ button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .btn.prac{margin-top:12px;width:100%;background:#e5484d;color:#fff;box-shadow:0 4px 0 #b83238}.btn.prac .ic{color:#fff}
 .res{display:flex;align-items:center;justify-content:center;gap:14px;margin:34px auto 6px;position:relative;z-index:1}.res .bdg .ic{width:84px;height:84px;padding:6px;border-radius:50%;color:#fff}.res.g .bdg .ic{background:#22a45d}.res.rd .bdg .ic{background:#e5484d}.res .lk{width:90px;height:90px}.res .lk .pic{width:100%}.sbar{position:relative;z-index:1;width:min(78%,300px);height:14px;margin:8px auto 0;border-radius:8px;background:#ffffff66}.sbar i{display:block;height:100%;border-radius:8px}.sbar i.g{background:#22a45d}.sbar i.rd{background:#e5484d}.sbar b{position:absolute;left:80%;top:-5px;width:3px;height:24px;border-radius:2px;background:#2a1636;box-shadow:0 0 0 2px #fff}.hero .score{position:relative;z-index:1;margin:4px 0 0;text-align:center}.chip.st{font-size:16px;justify-content:center}
 .mg{display:grid;grid-template-columns:1fr 1fr;width:calc(100% + 10px);height:calc(100% + 10px);margin:-5px;padding:9px;gap:1px;align-items:center;justify-items:center;background:#fff;border-radius:50%;box-sizing:border-box}.mg .pic{width:100%;height:100%}.mg.n3 .pic:first-child{grid-column:1/-1;width:50%}.mg.n2{grid-template-columns:1fr 1fr}
-.strs{display:flex;gap:1px;font-size:18px;line-height:1}.strs b{color:#9a8bab;text-shadow:0 1px 0 #0002}.strs b.on{color:#ffc93c}.strs.big{justify-content:center;font-size:44px;gap:6px;position:relative;z-index:1;margin-top:2px}.chip .vg{width:60px;height:60px;align-content:center;background:var(--card);border-radius:12px;padding:3px;margin:0}.chip .vg.two{width:84px}.chip .vg.three{width:86px}.chip .vg>div{padding:2px;border-width:2px}.chip .vg .pic{width:100%;height:auto;background:none;padding:0;border-radius:0}.chip>.pic{height:60px;width:60px}.chip .spk{transform:scale(.8);margin-top:2px}.mixw{display:flex;flex-direction:column;align-items:center;gap:1px;font-size:13px;line-height:1.1}.mixw .w i{font-size:10px}section.unit{scroll-margin-top:120px}.mixrow{position:sticky;top:68px;z-index:4;display:flex;gap:10px;margin:4px 0 14px;background:var(--bg);box-shadow:0 -12px 0 8px var(--bg)}.mixrow .btn.mixc{position:static;margin:0;flex:1;flex-direction:column;gap:2px;padding:10px 6px}.mixrow .w i{font-size:11px;white-space:nowrap}.btn.mixc.wk{background:#7a4fd6;box-shadow:0 4px 0 #5a35ad}.mixc .mi .ic.sn{width:30px;height:30px}.btn.mixc{flex:none;margin:4px 0 14px;position:sticky;top:4px;z-index:4;background:#1f78d6;color:#fff;box-shadow:0 4px 0 #155a9f,0 -12px 0 8px var(--bg);display:flex;gap:12px;justify-content:center;align-items:center}.mixc .mi{display:flex;gap:4px}.mixc .mi .ic{width:24px;height:24px;color:#fff}.mixc .w i{color:#fff;opacity:.85}.ib.mixb{background:#5bb8ff;color:#fff;box-shadow:0 3px 0 #1f78d6}/* A real bar: 0 / 29 showed a full green one (QA, 2026-12-18). */
+.strs{display:flex;gap:1px;font-size:18px;line-height:1}.strs b{color:#8a7a9c;text-shadow:0 1px 0 #0002}.strs b.on{color:#ffc93c;-webkit-text-stroke:3px #a86400;paint-order:stroke fill}.strs.big{justify-content:center;font-size:44px;gap:6px;position:relative;z-index:1;margin-top:2px}.chip .vg{width:60px;height:60px;align-content:center;background:var(--card);border-radius:12px;padding:3px;margin:0}.chip .vg.two{width:84px}.chip .vg.three{width:86px}.chip .vg>div{padding:2px;border-width:2px}.chip .vg .pic{width:100%;height:auto;background:none;padding:0;border-radius:0}.chip>.pic{height:60px;width:60px}.chip .spk{transform:scale(.8);margin-top:2px}.mixw{display:flex;flex-direction:column;align-items:center;gap:1px;font-size:13px;line-height:1.1}.mixw .w i{font-size:10px}section.unit{scroll-margin-top:120px}.mixrow{position:sticky;top:68px;z-index:4;display:flex;gap:10px;margin:4px 0 14px;background:var(--bg);box-shadow:0 -12px 0 8px var(--bg)}.mixrow .btn.mixc{position:static;margin:0;flex:1;flex-direction:column;gap:2px;padding:10px 6px}.mixrow .w i{font-size:11px;white-space:nowrap}.btn.mixc.wk{background:#7a4fd6;box-shadow:0 4px 0 #5a35ad}.mixc .mi .ic.sn{width:30px;height:30px}.btn.mixc{flex:none;margin:4px 0 14px;position:sticky;top:4px;z-index:4;background:#1f78d6;color:#fff;box-shadow:0 4px 0 #155a9f,0 -12px 0 8px var(--bg);display:flex;gap:12px;justify-content:center;align-items:center}.mixc .mi{display:flex;gap:4px}.mixc .mi .ic{width:24px;height:24px;color:#fff}.mixc .w i{color:#fff;opacity:.85}.ib.mixb{background:#5bb8ff;color:#fff;box-shadow:0 3px 0 #1f78d6}/* A real bar: 0 / 29 showed a full green one (QA, 2026-12-18). */
 .mbar{display:inline-block;width:40px;height:9px;border-radius:5px;background:var(--line);margin-right:4px;overflow:hidden}.mbar b{display:block;height:100%;background:#22a45d;color:#fff;border-radius:5px}
 .tag{align-self:center;background:var(--coral);color:#fff;font:600 15px Fredoka,sans-serif;padding:4px 14px;border-radius:20px}
 /* Rows of equal height (QA, 2026-12-18: uneven tiles). */
@@ -407,7 +409,9 @@ aside,aside.open{display:none}aside.open .x{display:grid;position:sticky;top:0;m
 .urow .un{font:700 20px Fredoka,sans-serif;color:var(--ink)}.urow>.pic:last-child{margin-left:auto}
 .upath{display:flex;align-items:center;justify-content:space-around;padding:4px 0}.upath .ring{width:72px;height:72px}
 /* Once a question is answered, its instruction and spare blocks give their room to the answer panel. */
-.body.fb>.prompt,.body.fb>.tiles{display:none}
+.body.fb>.prompt,.body.fb>.tiles,.body.fb>.tag{display:none}
+/* A typed word's four pictures shrink too: the panel covered the bottom two, and the word under them (check, 2026-12-23). */
+.body.fb>.tc>.vg:not(.two,.three),.body.fb>.tc>.pbr>.vg:not(.two,.three){width:clamp(96px,calc(100vh - 513px),min(100%,300px))}
 /* Placed blocks keep their rows: squeezed by the panel, a second row slid under the blocks below it (user experience test, 2026-12-22). */
 .body>.line,.body>.tiles,.body>.card{flex:none}
 /* A word's four picture choices share the room left on screen, so the answer panel shrinks them instead of covering
@@ -435,6 +439,8 @@ aside,aside.open{display:none}aside.open .x{display:grid;position:sticky;top:0;m
 .grp.sm{padding:8px 12px;display:flex;gap:10px;align-items:flex-start}.grp.sm h4{flex:none;margin:4px 0 0;font-size:18px;gap:4px}
 .grp.sm .chips{display:flex;flex-wrap:wrap;gap:6px}.grp.sm .chip{flex-direction:row;gap:4px;padding:2px 10px 2px 4px;border-radius:12px;font-size:16px}
 .grp.sm .chip>.pic{width:28px;height:28px;padding:2px;border-radius:8px}.grp.sm .chip .w i{display:none}
+/* A story uses twenty words: smaller still, so its missed sentence and 🎯 are on screen too (check, 2026-12-23). */
+.grp.sm:has(.chip:nth-child(13)) .chips{gap:4px}.grp.sm:has(.chip:nth-child(13)) .chip{font-size:14px;gap:3px;padding:1px 8px 1px 3px;border-radius:10px}.grp.sm:has(.chip:nth-child(13)) .chip>.pic{width:22px;height:22px;padding:1px;border-radius:6px}
 .grp.b .chips{grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:8px}.grp.b .chip{flex-direction:row;gap:8px;padding:6px 14px 6px 6px;font-size:20px}.grp.b .chip>.pic{width:44px;height:44px}
 /* A sentence's picture beside it, on the same light tile as a word's. Its pictures are sized by --su, not the chip. */
 .chip.st .msc{flex:none;background:var(--card);color:#2a1636;border-radius:12px;padding:4px 6px;--su:.95px}.chip.st .msc .scene{gap:2px}.chip.st .msc .pic{width:100%;height:auto;background:none;padding:0;border-radius:0}
@@ -455,10 +461,18 @@ aside,aside.open{display:none}aside.open .x{display:grid;position:sticky;top:0;m
 .body.fb{gap:8px;padding-bottom:10px}.body.fb .big{font-size:32px!important}.body.fb>.opts:not(.one){min-height:92px;gap:8px}.body.fb>.opts.one{grid-auto-rows:minmax(34px,1fr);gap:6px}
 }
 @media (max-height:640px) and (max-width:350px){.cmp:not(.t) .cm .w i{display:none}}
+/* A story's long sentence on a small iPhone: smaller blocks and scene, so the spare blocks stay clear of ✓; and once it's
+   answered the panel says the whole sentence, so the blocks go rather than slide under it (check, 2026-12-23). */
+@media (max-height:760px){
+.body:has(>.tiles>:nth-child(8))>.card .scene{--su:min(1cqw,calc(17vh/var(--mw)))}
+.body:has(>.tiles>:nth-child(8)) .tile{min-height:42px;padding:4px 13px;font-size:19px}.body:has(>.tiles>:nth-child(8))>.tiles{gap:8px}
+.body:has(>.tiles>:nth-child(8))>.line{gap:14px 7px;min-height:56px;background:repeating-linear-gradient(to bottom,transparent 0 54px,var(--line) 54px 56px)}.body:has(>.tiles>:nth-child(8))>.line .tile{height:42px}
+.body.fb>.line:has(>:nth-child(5)){display:none}
+}
 /* A small iPhone (SE) with the keyboard up: everything a little shorter. */
 @media (max-height:700px){
 #app.kb .bar{padding:6px 16px 4px}#app.kb .bar .ib{height:38px}#app.kb .in{padding-top:8px;padding-bottom:8px}#app.kb .act .btn{min-height:46px}#app.kb .btn .w i,#app.kb .sph{display:none}
-#app.kb .pbr>.vg:not(.two,.three){width:clamp(68px,calc(var(--kbh,100vh) - 236px),160px)}#app.kb .pbr>.pic{width:clamp(68px,calc(var(--kbh,100vh) - 236px),130px)}
+#app.kb :is(.pbr,.tc)>.vg:not(.two,.three){width:clamp(68px,calc(var(--kbh,100vh) - 236px),160px)}#app.kb :is(.pbr,.tc)>.pic{width:clamp(68px,calc(var(--kbh,100vh) - 236px),130px)}
 }
 /* Fixes from the user experience test, second batch (2026-12-22). */
 /* Stars and scores on the sky header sit on their own plate. */
@@ -490,13 +504,36 @@ aside,aside.open{display:none}aside.open .x{display:grid;position:sticky;top:0;m
 #app[data-scr=les] .body>.card{width:100%;grid-row:auto/span 6}
 #app[data-scr=les] .body:has(>.pat)>.card{grid-column:2;grid-row:3/span 2}#app[data-scr=les] .body>.pat+.card{grid-row:1/span 2}
 #app[data-scr=les] .body>.opts{grid-column:2;grid-row:1/span 6;max-height:none;min-height:0;height:calc(100vh - 140px)}#app[data-scr=les] .body.fb>.opts{height:auto}
-#app[data-scr=les]:not(.kb) .pbr>.vg:not(.two,.three),#app[data-scr=les]:not(.kb) .pbr>.pic{width:min(100%,38vh)}#app[data-scr=les]:not(.kb) .body>.card .scene{--su:min(1cqw,calc(46vh/var(--mw)))}
+#app[data-scr=les]:not(.kb) :is(.pbr,.tc,.pc)>.vg:not(.two,.three),#app[data-scr=les]:not(.kb) :is(.pbr,.tc,.pc)>.pic{width:min(100%,38vh)}#app[data-scr=les]:not(.kb) .body>.card .scene{--su:min(1cqw,calc(46vh/var(--mw)))}
+/* A story's scenes to choose from go side by side under the sentence: stacked, each was 58px high. Its long sentence, word
+   by word or in blocks, starts at the top beside its scene, in smaller pieces (check, 2026-12-23). */
+#app[data-scr=les] .body:has(>.opts.one .whole){grid-template-columns:minmax(0,1fr);gap:6px}#app[data-scr=les] .body:has(>.opts.one .whole)>*{grid-column:1}#app[data-scr=les] .body:has(>.opts.one .whole)>.prompt{margin:0}
+#app[data-scr=les] .body>.opts.one:has(.whole){grid-row:auto;grid-template-columns:repeat(3,1fr);grid-auto-rows:minmax(0,1fr);height:calc(100vh - 226px)}#app[data-scr=les] .body.fb>.opts.one:has(.whole){flex:none;height:84px}
+#app[data-scr=les] .body:has(>.tiles)>.card{grid-row:2/span 6}#app[data-scr=les] .body>.line{grid-row:1/span 2}#app[data-scr=les] .body>.tiles{grid-row:3/span 5}
+#app[data-scr=les] .body>.gl.two{grid-row:1/span 5}#app[data-scr=les] .body>.gl.two .gw{padding:0 1px}#app[data-scr=les] .body>.gl.two .gw .pic,#app[data-scr=les] .body>.gl.two .gw .sp{height:36px}#app[data-scr=les] .body>.gl.two .gw .pic{width:36px}
 /* With the keyboard up there's room for little more than the box: top-aligned, the picture small beside it. */
-#app[data-scr=les].kb .body{align-content:start}#app.kb .prompt.ps{display:none}#app[data-scr=les].kb .pbr>.vg:not(.two,.three),#app[data-scr=les].kb .pbr>.pic{width:clamp(56px,calc(var(--kbh,100vh) - 90px),38vh)}#app[data-scr=les].kb .pbr>.vg.two{width:clamp(110px,calc((var(--kbh,100vh) - 90px)*2),190px)}#app[data-scr=les].kb .swc .scene{--su:min(1cqw,calc(clamp(48px,calc(var(--kbh,100vh) - 90px),38vh)/var(--mw)))}#app.kb .bar{padding:4px 16px 0}#app.kbbar .act{padding-bottom:0}
+#app[data-scr=les].kb .body{align-content:start}#app.kb .prompt.ps{display:none}#app[data-scr=les].kb :is(.pbr,.tc)>.vg:not(.two,.three),#app[data-scr=les].kb :is(.pbr,.tc)>.pic{width:clamp(56px,calc(var(--kbh,100vh) - 90px),38vh)}#app[data-scr=les].kb :is(.pbr,.tc)>.vg.two{width:clamp(110px,calc((var(--kbh,100vh) - 90px)*2),190px)}#app[data-scr=les].kb .swc .scene{--su:min(1cqw,calc(clamp(48px,calc(var(--kbh,100vh) - 90px),38vh)/var(--mw)))}#app.kb .bar{padding:4px 16px 0}#app.kbbar .act{padding-bottom:0}
 .hero .land,.hero>.sun{display:none}.hero:not(.mini){padding:10px 20px;flex-direction:row;align-items:center;justify-content:center;gap:16px}.hero h2{font-size:32px;margin:0}.hero .strs.big{font-size:30px;margin:0}.hero .need{margin:0}.hero .res{margin:0}.hero .res .bdg .ic,.hero .res .lk{width:48px;height:48px}.hero .sbar{width:160px;margin:0}.hero .score{font-size:28px;margin:0}
 #app[data-scr=les]:has(>.sheet){display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,44%);grid-template-rows:auto minmax(0,1fr)}
 #app[data-scr=les]:has(>.sheet)>.sheet{grid-column:2;grid-row:1/3;overflow-y:auto;justify-content:center;padding-bottom:max(12px,env(safe-area-inset-bottom))}#app .sheet .btn:not(.pin){flex:none}
 #app[data-scr=les] .body.fb{display:flex;justify-content:safe center;align-items:stretch}#app[data-scr=les] .body.fb>.card{align-self:center}#app[data-scr=les] .body.fb>.card{width:80%}
+}
+/* The tour on its side: the words on the left, what they're about beside them, Back and Next down the right. One column
+   pushed the pictures it talks about off the screen (check, 2026-12-23). */
+@media (max-height:500px) and (orientation:landscape) and (max-width:999px){
+.tour{display:grid;grid-template-columns:minmax(0,1fr) 152px;grid-template-rows:auto minmax(0,1fr)}.tour>.tbar{grid-column:1/-1;padding:8px 16px 2px}
+.tour>.tfoot{grid-column:2;grid-row:2;align-self:end;flex-direction:column;border-top:0;padding:8px 16px max(10px,env(safe-area-inset-bottom)) 0}.tour>.tfoot .btn{flex:none;width:100%}.tour .tnext,.tour .tnext.solo{left:-24px;right:12px;width:auto}
+.tour .tbody{grid-column:1;grid-row:2;max-width:none;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);grid-auto-flow:row dense;grid-auto-rows:min-content;column-gap:22px;padding:4px 14px 10px 20px;font-size:17px}
+.tour .tbody>*{grid-column:2;grid-row:auto/span 20;min-width:0;align-self:start}.tour .tbody>:is(h2,p:not(.prompt,.tarrow),details){grid-column:1;grid-row:auto}.tour .tbody:not(:has(>:not(h2,p,details))){grid-template-columns:minmax(0,1fr)}
+.tour .tbody h2{font-size:26px;margin:4px 0 8px}.tour .tdemo{margin:6px 0}.tour .tcall{margin-top:10px;font-size:15px;padding:8px 12px}.tour .tpath{height:calc(100vh - 70px);margin:0}
+.tour .tc{width:100%}.tour :is(.pbr,.tc)>.vg:not(.two,.three),.tour :is(.pbr,.tc)>.pic{width:26vh}.tour .act.tact{margin:8px 0;flex-direction:column}
+.tour .tpick .opts,.tour .tpick.tsm .opts{grid-template-columns:repeat(4,1fr);max-width:none;gap:8px}
+/* Where the words are taller than the first thing beside them, the next thing would start below them. */
+.tour .tbody>.ttabs{grid-row:1;margin:4px 0}.tour .tbody>.tsteps{grid-row:2/span 20}.tour .tbody>.tcall.down{grid-row:1;margin:0 auto}.tour .tbody>.tcall.down+*{grid-row:2/span 20}
+.tour .tbody>.tpair.three{grid-row:1/span 20;margin:4px 0}.tour .tbody>.tpair.three~.tarrow,.tour .tbody>.tpics:has(~.tans){display:none}.tour .tbody>.tpair.three~.tdemo{grid-row:1/span 20;align-self:end}.tour .tbody>.tans{margin:4px 0}
+.tour .tbody>.card{width:100%}.tour .tbody>.card .scene{--su:min(1cqw,calc(24vh/var(--mw)))}
+/* The picture step's answer panel sits beside it, as in a lesson. */
+.tour:has(>.sheet){grid-template-columns:minmax(0,1fr) 270px}.tour:has(>.sheet)>.tbar{grid-column:1}.tour>.sheet{grid-column:2;grid-row:1/3;justify-content:center}
 }
 /* The version on the path's top bar (VersionTag). Tighter gaps keep TOH-kee on one line beside it. */
 .bar:has(>.ver){gap:8px}.bar>.ver+.bsp{margin-left:-8px}.bar>.ver~.tg{white-space:nowrap;flex:none}@media(max-width:350px){.bar:has(>.ver){gap:6px;padding-left:10px;padding-right:10px}button.ver.up .ic{display:none}}

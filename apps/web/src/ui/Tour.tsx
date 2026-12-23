@@ -35,12 +35,11 @@ export function Callout({ dir = 'up', ok, aim, children }: { dir?: 'up' | 'down'
     const t = aim && el?.closest('.tbody, .tdemo-root, body')?.querySelector<HTMLElement>(aim);
     if (!el || !box || !t) return;
     const place = () => {
-      el.style.marginLeft = '';
-      // Measured from the box's content edge, where the margin starts (Codex, PR 29: padding put it 22px off).
-      const pr = box.getBoundingClientRect();
-      const cs = getComputedStyle(box);
-      const x0 = pr.left + parseFloat(cs.paddingLeft) + box.clientLeft;
-      const room = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      // Measured from where its margin starts: the box's content edge (Codex, PR 29: padding put it 22px off), or, with
+      // the phone on its side, the tour's second column.
+      el.style.marginLeft = '0px';
+      const x0 = el.getBoundingClientRect().left;
+      const room = box.getBoundingClientRect().left + box.clientLeft + box.clientWidth - parseFloat(getComputedStyle(box).paddingRight) - x0;
       const tr = t.getBoundingClientRect();
       const w = el.offsetWidth;
       const cx = tr.left + tr.width / 2 - x0;
@@ -212,7 +211,7 @@ function PickStep({ done, ok }: { done: Done; ok: boolean }) {
         />
       </div>
       {!ok && sel && sel !== 'suno' && <Callout ok={false}>That's not the sun. Tap the glowing picture.</Callout>}
-      {ok && <Callout ok>Right! The green panel below slides up in lessons too. Tap → in it to go on.</Callout>}
+      {ok && <Callout ok>Right! This green panel shows in lessons too. Tap → in it to go on.</Callout>}
     </>
   );
 }
@@ -1073,8 +1072,10 @@ export function Tour() {
       const tip = tips[tips.length - 1];
       if (!tip) return;
       // Clear of the "Now tap Next" bubble too, which floats over the bottom of the page.
-      const nx = document.querySelector('.tour .tnext');
-      const limit = Math.min(b.getBoundingClientRect().bottom, nx ? nx.getBoundingClientRect().top : Infinity);
+      // On its side the phone has it off to the right, over nothing.
+      const nx = document.querySelector('.tour .tnext')?.getBoundingClientRect();
+      const page = b.getBoundingClientRect();
+      const limit = Math.min(page.bottom, nx && nx.left < page.right ? nx.top : Infinity);
       const over = tip.getBoundingClientRect().bottom + 12 - limit;
       // Not smooth: a smooth scroll was cancelled by the step's own entrance animation.
       if (over > 0) b.scrollTop += over;

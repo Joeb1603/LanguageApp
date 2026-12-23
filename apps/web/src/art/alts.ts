@@ -685,7 +685,8 @@ export const SENT_ALT: Record<string, string[]> = {
   tomo: ['tomo', 'flats', 'hut', 'shop'],
   nimi: ['abc'],
   nasin: ['nasin', 'signpost'],
-  pali: ['pali', 'hammer'],
+  // Never the builder: "mi pali kepeken ilo" was me and someone in green with a hammer (check, 2026-12-23).
+  pali: ['hammer'],
   toki: ['toki', 'chat'],
   luka: ['luka', 'press'],
   sitelen: ['sitelen', 'camera', 'monitor'],

@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import tour from '../src/ui/Tour.tsx?raw';
 import { describe, expect, it } from 'vitest';
 import { IDBFactory } from 'fake-indexeddb';
-import { COLOURS, PICTURED, ALL_WORDS, LESSONS, UNITS, SCENED, sceneOf, pickClash, NO_THING_SHOWN, seeded, type ProgressEvent } from '@toki/core';
+import { COLOURS, PICTURED, ALL_WORDS, LESSONS, UNITS, SCENED, SHOWN_AS, sceneOf, pickClash, NO_THING_SHOWN, seeded, type ProgressEvent } from '@toki/core';
 import { D, HP, VAR, IC } from '../src/art/pictures';
 import { ALT, NOT_FOR, SENT_ALT } from '../src/art/alts';
 import { PAINTED, inColour } from '../src/art/colours';
@@ -171,6 +171,17 @@ describe('artwork', () => {
     const pairs = [...LESSONS.values()].flatMap((l) => Object.values(l.pr ?? {}).flat(2));
     for (const s of [...SCENED, ...pairs]) expect(SCENES[s], s).toBeTruthy();
     for (const s of Object.values(SCENES)) expect(s).not.toMatch(/undefined|NaN/);
+    for (const w of Object.values(SHOWN_AS)) for (const x of Object.values(w)) expect(D[x], x).toBeTruthy();
+  });
+  // Check, 2026-12-23: "mi pali kepeken ilo" was me and someone in green with a hammer.
+  it('work inside a sentence never adds a second person', () => {
+    for (let v = 0; v < 12; v++) expect(sentPic('pali', v)).toBe('hammer');
+  });
+  // Check, 2026-12-23: two hearts over two people said olin, not that they feel good.
+  it('feeling good in the last story is a smile, not hearts', () => {
+    const s = SCENES['tenpo suno la ona li pilin pona'];
+    expect(s).toContain(D.pona.slice(D.pona.lastIndexOf('<path')));
+    expect(s).not.toContain('M0 14C-22 0');
   });
   it('icons are complete svg elements', () => {
     for (const [k, s] of Object.entries(IC)) expect(s, k).toMatch(/^<svg[^>]*>[\s\S]*<\/svg>$/);
