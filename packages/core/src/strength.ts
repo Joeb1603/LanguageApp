@@ -19,7 +19,19 @@ export interface WordStat {
   t?: number;
   /** Last five results, oldest first: 1 right, 0 wrong. */
   h?: number[];
+  /** Time of the first answer (ms). */
+  f?: number;
+  /** Only got right in the sitting it was first asked in, so far (see `SITTING`). */
+  one?: boolean;
 }
+
+/** Answers this long (in days) after the first one are a new sitting: a night's sleep, not a later round the same day. */
+export const SITTING = 8 / 24;
+/**
+ * The memory rate, in days, of a word only got right in one sitting: it fades in about four days (Joe, 2026-12-23; it
+ * was two weeks). Getting it right on another day brings in its own rate.
+ */
+export const ONE_SITTING = 1;
 
 const stab0 = (o: WordStat): number => 1 + 2 * (o.r + o.w ? o.r / (o.r + o.w) : 0);
 
@@ -31,13 +43,16 @@ const days = (o: WordStat, now: number): number => (o.t ? Math.max(0, now - o.t)
 
 /** Returns the stats after one answer at time `now`. Does not modify `prev`. */
 export function recordAnswer(prev: WordStat | undefined, ok: boolean, typed: boolean, now: number): WordStat {
-  const o: WordStat = prev ? { ...prev, h: prev.h ? [...prev.h] : undefined } : { r: 0, w: 0, ty: 0 };
+  const o: WordStat = prev ? { ...prev, h: prev.h ? [...prev.h] : undefined } : { r: 0, w: 0, ty: 0, f: now, one: true };
   if (ok) o.r++;
   else o.w++;
   const d = days(o, now);
   const e = o.r / (o.r + o.w);
   const st = o.s || stab0(o);
   o.s = ok ? Math.min(365, st * (1 + 1.5 * e * Math.min(1, d / st + 0.1))) : Math.max(0.3, st * 0.5);
+  // A clock set ahead and then corrected must not keep it a one-sitting word (pitfall 84).
+  if (o.f! > now) o.f = now;
+  if (o.one && ok && (now - o.f!) / DAY >= SITTING) o.one = false;
   o.t = now;
   o.h = (o.h || []).concat(ok ? 1 : 0).slice(-5);
   if (typed) o.ty = ok ? o.ty + 1 : 0;
@@ -49,7 +64,8 @@ export function recordAnswer(prev: WordStat | undefined, ok: boolean, typed: boo
 export function fade(o: WordStat | undefined, now: number): number {
   if (!o || !o.t) return 1;
   const d = days(o, now);
-  return 1 / (1 + d / (9 * (o.s || stab0(o))));
+  const s = o.s || stab0(o);
+  return 1 / (1 + d / (9 * (o.one ? Math.min(s, ONE_SITTING) : s)));
 }
 
 /** Strength from 0 to 1 (recent answers weigh more), or null for a word never answered. */

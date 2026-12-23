@@ -1,5 +1,5 @@
 /** Builds the list of steps (questions and teaching screens) for a lesson. */
-import { LESSONS, NOUN, ORDER, PICTURED, PRAC_ID, lesson, sceneOf, type Lesson, type SceneItem } from './content';
+import { LESSONS, NOUN, ORDER, PICTURED, PRAC_ID, UNITS, lesson, sceneOf, type Lesson, type SceneItem } from './content';
 import { PATH_REVIEW_MIN, dueWords, knownWords, reviewPool, taughtWord, wordsUpTo } from './path';
 import type { Progress } from './progress';
 import { shuffle, type Rng } from './rng';
@@ -62,6 +62,39 @@ export const practiceOf = (missed: Iterable<string>): Lesson => {
  * Returns the steps for lesson L. Review modes pick their words now, so the returned
  * lesson is a copy with `w` filled in.
  */
+/** A learn lesson is filled up to about this many questions with its unit's sentences, */
+export const LEARN_FILL = 10;
+/** and always asks at least this many of them, if there are any: the test after it does. */
+export const LEARN_MIN_S = 2;
+
+/**
+ * Particles met: the card was shown, or a sentence with it built. A test passed to skip ahead may have asked none
+ * (pitfall 12).
+ */
+const metParts = (p: Progress): string[] =>
+  PARTS.filter((w) => taughtWord(p, w) || [...p.built].some((k) => k.split(' ').includes(w)));
+
+/**
+ * Up to n of the unit's sentences for its learn lesson, from lessons done and made of words and particles met: one
+ * from each lesson in turn, so every pattern comes up, and those with the weakest words first.
+ */
+export function learnSentences(L: Lesson, p: Progress, n: number, known: string[], rng: Rng, now: number): string[] {
+  const met = new Set([...known, ...metParts(p)]);
+  const weak = (s: string) => Math.min(...s.split(' ').filter((w) => PICTURED.has(w)).map((w) => strength(p.words[w], now) ?? 0));
+  const per = UNITS[L.unit!].ls
+    .filter((id) => p.done.has(id))
+    .map((id) =>
+      shuffle((LESSONS.get(id)?.s ?? []).filter((s) => s.split(' ').every((w) => met.has(w))), rng)
+        .map((s) => ({ s, x: weak(s) }))
+        .sort((a, b) => a.x - b.x),
+    );
+  const out: string[] = [];
+  // Weakest first across the lessons too: with room for only two, the last lesson's would never come up.
+  for (let i = 0; per.some((l) => i < l.length); i++)
+    out.push(...shuffle(per.flatMap((l) => l[i] ?? []), rng).sort((a, b) => a.x - b.x).map((o) => o.s));
+  return [...new Set(out)].slice(0, n);
+}
+
 /** Below this strength a word counts as very weak. */
 export const VERY_WEAK = 0.3;
 
@@ -72,12 +105,20 @@ export function veryWeak(o: WordStat | undefined, now: number): boolean {
   return (strength(o, now) ?? 0) < VERY_WEAK;
 }
 
+/**
+ * Needs its picture question before it's typed, in a lesson or a review on the path: very weak, or missed and not typed
+ * right twice since. (A missed word is asked again until it's right, so its last answer alone hides the miss.)
+ */
+export const needsPicture = (o: WordStat | undefined, now: number): boolean => veryWeak(o, now) || (o!.w > 0 && o!.ty < 2);
+
 /** place: for the placement quiz, whose tests build their sentences from blocks. */
 export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number, place = false): { lesson: Lesson; steps: Step[] } {
   let L = L0;
   const st: Step[] = [];
   const sh = <T>(a: readonly T[]) => shuffle(a, rng);
   const mast = (k: string) => mastered(p.words[k], now);
+  // The weakest-words round is all shaky words, so only the very weak get a picture there.
+  const shaky = (k: string) => (L0.mix === 2 ? veryWeak : needsPicture)(p.words[k], now);
   // Only words from this lesson or earlier on the path, in every kind of round (Joe, 2026-12-18).
   const upto = wordsUpTo(p, L.id);
   const ok = (w: string) => upto.has(w);
@@ -117,13 +158,20 @@ export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number, place
     };
     const TY = (k: string): Step => typeStep(k);
     if (L.mix && L.mix >= 2) {
-      // Straight to typing, like shuffle. Only words the learner is really shaky on get a
-      // picture question first, as a warm-up.
-      // (The path's reviews, recaps and learn rounds give a picture warm-up to every word not mastered.)
-      // Recaps and learn rounds (4, 5) too: all typing felt like a test (QA, 2026-12-18).
-      const warm = L.mix >= 3 ? (k: string) => !mast(k) : (k: string) => veryWeak(p.words[k], now);
-      sh(ws.filter(warm)).slice(0, 5).forEach((k) => st.push(PK(k)));
+      // Straight to typing. Only words the learner is really shaky on get a picture question first, as a warm-up,
+      // the five weakest at most, in every one of these rounds (Joe, 2026-12-23: no multiple choice for words you know well).
+      sh(weakestFirst(p.words, ws.filter(shaky), now).slice(0, 5)).forEach((k) => st.push(PK(k)));
       sh(ws).forEach((k) => st.push(TY(k)));
+      // The lesson before a test was very short in a unit with few words, and never asked a sentence, though the test
+      // does (Joe, 2026-12-23). The unit's sentences fill it up: some built, then others typed whole.
+      if (L.mix === 5) {
+        const S = learnSentences(L, p, Math.max(LEARN_MIN_S, LEARN_FILL - st.length), kw, rng, now);
+        const ty = sh(S.filter((s) => p.built.has(sentenceKind(s)))).slice(0, Math.ceil(S.length / 2));
+        // Spare blocks are words met, too, not just words from earlier on the path (Codex review).
+        const spare = [...metParts(p).filter(ok), ...NOUN.filter((w) => kw.includes(w))];
+        sh(S.filter((s) => !ty.includes(s))).forEach((s) => st.push(buildStep(s, spare, rng)));
+        ty.forEach((s) => st.push({ t: 'typeS', s }));
+      }
       return { lesson: L, steps: st };
     }
     // Alternate pick and type; mastered words are always typed.
@@ -178,13 +226,13 @@ export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number, place
   if (L.intro) return { lesson: L, steps: st };
   if (L.p) st.push({ t: 'rule', p: L.p, ex: (L.s || []).slice(0, 2), kn: met(L.p) });
   if (L.s) L.s.slice(0, 3).forEach((s) => st.push({ t: 'see', s }));
-  sh(W).forEach((k) => st.push(pk(k)));
+  // Words already known go straight to typing (Joe, 2026-12-23: lukin, learned units before, started from its picture
+  // again). New and shaky ones start with the picture, and practice of missed words always does.
+  // Up to two words missed earlier and not yet mastered come back as reviews, by the same rule.
+  const back = L.ui || L.prac ? [] : sh(Object.keys(p.words).filter((k) => !W.includes(k) && p.words[k].w > 0 && !mast(k) && PICTURED.has(k) && ok(k))).slice(0, 2);
+  sh([...W.filter((k) => L.prac || shaky(k)), ...back.filter(shaky)]).forEach((k) => st.push(pk(k)));
   sh(W).forEach((k) => st.push(typeStep(k, L.s)));
-  // Up to two words missed earlier and not yet mastered come back as reviews.
-  if (!L.ui && !L.prac)
-    sh(Object.keys(p.words).filter((k) => !W.includes(k) && p.words[k].w > 0 && !mast(k) && PICTURED.has(k) && ok(k)))
-      .slice(0, 2)
-      .forEach((k) => st.push({ ...typeStep(k), rv: true }));
+  back.forEach((k) => st.push({ ...typeStep(k), rv: true }));
   if (L.s) {
     const S = L.s;
     sh(S).slice(0, 2).forEach((s) => st.push({ t: 'pickS', s, o: sh([s, ...sh(S.filter((x) => !alsoTrue(s, x))).slice(0, 2)]) }));

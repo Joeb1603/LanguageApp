@@ -287,12 +287,26 @@ export class LessonRun {
     }
 
     if (ok !== true && (st.t === 'type' || st.t === 'typeS' || !st.re)) {
+      // A word missed while typing gets its picture question next, then it's typed again (Joe, 2026-12-23).
+      const pic = st.t === 'type' ? this.pickFor(wk!) : null;
+      // Its picture may be waiting to be asked again already: once is enough.
+      if (pic) this.steps = this.steps.filter((x, i) => i <= this.i || x.t !== 'pick' || x.k !== wk);
       // Ask it again after a couple of other questions. If this was the last question,
       // add a quick extra one first so the repeat isn't immediate.
       if (this.i === this.steps.length - 1) this.addFiller(st);
-      this.steps.splice(Math.min(this.i + 3, this.steps.length), 0, { ...st, re: true });
+      if (pic) this.steps.splice(this.i + 1, 0, pic);
+      this.steps.splice(Math.min(this.i + (pic ? 4 : 3), this.steps.length), 0, { ...st, re: true });
     }
     return [ev];
+  }
+
+  /** A picture question for one word, or null if there's no picture, or nothing to choose it from. */
+  private pickFor(k: string): Step | null {
+    if (!PICTURED.has(k)) return null;
+    const own = this.lesson.w?.length ? this.lesson.w : this.lesson.n || [];
+    const nouns = NOUN.filter((x) => this.allowed.has(x));
+    const others = shuffle([...new Set([...own, ...nouns])].filter((x) => PICTURED.has(x) && !clash(x, k)), this.rng).slice(0, 3);
+    return others.length ? { t: 'pick', k, o: shuffle([k, ...others], this.rng), re: true } : null;
   }
 
   private addFiller(st: Step) {
@@ -304,8 +318,8 @@ export class LessonRun {
       const nouns = NOUN.filter((x) => this.allowed.has(x));
       const k = sh(L.w.filter((x) => x !== skip))[0] || sh(nouns.filter((x) => x !== skip))[0];
       if (!k) return;
-      const others = sh([...new Set([...L.w, ...sh(nouns)])].filter((x) => !clash(x, k)));
-      this.steps.push({ t: 'pick', k, o: sh([k, ...others.slice(0, 3)]), re: true });
+      const pic = this.pickFor(k);
+      if (pic) this.steps.push(pic);
     } else if (L.s && L.s.length) {
       const S = L.prac ? [...new Set([...L.s, ...sentencesFrom(this.allowed)])] : L.s;
       const cur = st.t === 'type' ? full(st) : 's' in st ? st.s : '';
