@@ -19,10 +19,11 @@ export const PH: Record<string, string> = {
   insa: 'EEN-sah', poka: 'POH-kah', sewi: 'SEH-wee', anpa: 'AHN-pah', sinpin: 'SEEN-peen', monsi: 'MOHN-see', tan: 'tahn', weka: 'WEH-kah',
   wile: 'WEE-leh', ken: 'ken', awen: 'AH-wen', pini: 'PEE-nee', ilo: 'EE-loh', kepeken: 'KEH-peh-ken',
   len: 'len', lipu: 'LEE-poo', poki: 'POH-kee', supa: 'SOO-pah', sike: 'SEE-keh', palisa: 'PAH-lee-sah', linja: 'LEEN-yah', lupa: 'LOO-pah', nena: 'NEH-nah', selo: 'SEH-loh',
+  seli: 'SEH-lee', lete: 'LEH-teh', mun: 'moon', kon: 'kohn', kiwen: 'KEE-wen', ko: 'koh', jaki: 'YAH-kee',
 };
 
 /** Everyday nouns, used as distractors and spare tiles. */
-export const NOUN = ['suno', 'telo', 'jan', 'moku', 'kili', 'soweli', 'tomo', 'waso', 'kasi', 'kala', 'pipi', 'akesi', 'len', 'lipu', 'poki', 'supa', 'sike', 'palisa', 'linja', 'lupa', 'nena', 'selo'];
+export const NOUN = ['suno', 'telo', 'jan', 'moku', 'kili', 'soweli', 'tomo', 'waso', 'kasi', 'kala', 'pipi', 'akesi', 'len', 'lipu', 'poki', 'supa', 'sike', 'palisa', 'linja', 'lupa', 'nena', 'selo', 'mun', 'kiwen', 'ko'];
 
 /**
  * Colours. A picture of a red apple is an apple and it's red, so a colour is only ever offered beside other colours
@@ -52,6 +53,7 @@ export const PICTURED = new Set([
   'lon', 'kama', 'insa', 'poka', 'sewi', 'anpa', 'sinpin', 'monsi', 'tan', 'weka',
   'wile', 'ken', 'awen', 'pini', 'ilo', 'kepeken',
   'len', 'lipu', 'poki', 'supa', 'sike', 'palisa', 'linja', 'lupa', 'nena', 'selo',
+  'seli', 'lete', 'mun', 'kon', 'kiwen', 'ko', 'jaki',
 ]);
 
 export interface Lesson {
@@ -149,6 +151,10 @@ const BASE: Lesson[] = [
   { id: 'poki', t: 'poki supa', ic: 'poki', n: ['poki', 'supa'], s: ['o open e poki', 'kili li lon insa poki', 'soweli li lon supa', 'moku li lon supa'] },
   { id: 'sike', t: 'sike palisa linja', ic: 'sike', n: ['sike', 'palisa', 'linja'], s: ['soweli li lukin e sike', 'sike li jelo', 'o pana e palisa', 'soweli li wile e linja'] },
   { id: 'lupa', t: 'lupa nena selo', ic: 'nena', n: ['lupa', 'nena', 'selo'], s: ['pipi li lon insa lupa', 'soweli li lon sewi nena', 'kili li jo e selo', 'o weka e selo'] },
+  // Hot and cold, the sky, and what things are made of.
+  { id: 'seli', t: 'seli lete', ic: 'seli', n: ['seli', 'lete'], s: ['moku li seli', 'telo li lete', 'mi wile e telo lete', 'telo seli li pona'] },
+  { id: 'mun', t: 'mun kon', ic: 'mun', n: ['mun', 'kon'], s: ['mun li lon sewi', 'mi lukin e mun', 'kon li lete', 'waso li lon kon'] },
+  { id: 'kiwen', t: 'kiwen ko jaki', ic: 'kiwen', n: ['kiwen', 'ko', 'jaki'], s: ['kiwen li suli', 'mi pali kepeken ko', 'len li jaki', 'o weka e jaki'] },
   { id: 'o-open', t: 'o open', ic: 'tawa', ui: 1, intro: true, w: ['sona', 'tawa', 'lukin', 'pona', 'ala', 'sitelen', 'sin', 'open', 'pali', 'nimi'] },
   { id: 'o-tawa', t: 'o tawa', ic: 'sona', ui: 1, w: ['sona', 'tawa', 'lukin'] },
   { id: 'pona-ala', t: 'pona ala', ic: 'pona', ui: 1, w: ['pona', 'ala', 'sitelen', 'sin'] },
@@ -172,10 +178,11 @@ const BASE_UNITS: Unit[] = [
   { t: 'lon tomo', ls: ['lon', 'insa', 'sewi', 'sinpin', 'tan'] },
   { t: 'mi wile', ls: ['wile', 'ken', 'awen', 'ilo'] },
   { t: 'poki', ls: ['len', 'poki', 'sike', 'lupa'] },
+  { t: 'seli', ls: ['seli', 'mun', 'kiwen'] },
 ];
 
 /** Placeholder unit shown locked at the end of the path. */
-export const LOCKED_UNIT = { t: 'telo', ls: [{ t: 'telo', ic: 'telo' }, { t: 'ma', ic: 'ma' }] };
+export const LOCKED_UNIT = { t: 'pona', ls: [{ t: 'pona', ic: 'pona' }, { t: 'ike', ic: 'ike' }] };
 
 export const MIX_ID = 'review-mix';
 export const WEAK_ID = 'review-weak';
@@ -233,7 +240,7 @@ export function lesson(id: string): Lesson {
  * events and lesson ids), so units are reordered here, never in UNITS. The simple starter unit
  * of easy picture words comes first; the interface-word units follow.
  */
-export const PATH_UNITS: number[] = [3, 0, 1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+export const PATH_UNITS: number[] = [3, 0, 1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
 /** The starter unit: the path shows only it until it's passed. */
 export const STARTER_UNIT = PATH_UNITS[0];
 
