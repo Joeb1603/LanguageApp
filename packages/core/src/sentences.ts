@@ -17,8 +17,8 @@ export const sentenceKind = (s: string): string =>
  * sentence with one of these is right too (Joe, 2026-12-23: "kili li pona" beside "moku li pona").
  */
 const ALSO_TRUE: Record<string, string[]> = { kili: ['moku'], mi: ['jan'], sina: ['jan'], ona: ['jan'], ale: ['mute'],
-  // An animal's sound is a sound.
-  mu: ['kalama'],
+  // An animal's sound is a sound, and a fish is food.
+  mu: ['kalama'], kala: ['moku'],
 };
 
 /**
@@ -85,14 +85,18 @@ export function sameSentences(s: string): string[] {
     if (!w.includes('e') && w[w.length - 1] === 'moku') out.push(`${x} e moku`);
     // "sina o pana" is telling someone too, and "a pona" is as glad as "pona a".
     if (w[0] === 'o') out.push(`sina ${x}`);
+    if (w[w.length - 3] === 'kute' && w[w.length - 2] === 'e') out.push(...heard(w[w.length - 1]).map((h) => [...w.slice(0, -1), h].join(' ')));
     if (w.length > 1 && w[w.length - 1] === 'a') out.push(['a', ...w.slice(0, -1)].join(' '));
   }
   return [...new Set([...out, ...out.flatMap(withDrawn)])];
 }
 
+/** What's heard is a sound too: "mi kute e waso" is also "mi kute e kalama", and an animal's is mu. */
+const heard = (thing: string): string[] => [...(thing === 'kalama' ? [] : ['kalama']), ...(['soweli', 'waso', 'akesi'].includes(thing) ? ['mu'] : [])];
+
 /** Other words that make a true sentence in this gap. None for a word on its own: there, the word is what's taught. */
 export const gapAlso = (st: { q: string; a: string }): string[] =>
-  st.q === '_' ? [] : (ALSO_TRUE[st.a] ?? []).filter((w) => sameSentences(full(st)).includes(full({ q: st.q, a: w })));
+  st.q === '_' ? [] : [...(ALSO_TRUE[st.a] ?? []), ...(/ kute e _$/.test(st.q) ? heard(st.a) : [])].filter((w) => sameSentences(full(st)).includes(full({ q: st.q, a: w })));
 
 /** Whether `s` is also true of the picture for the sentence `shown`, so that picture can't be a wrong choice for it. */
 export function alsoTrue(s: string, shown: string): boolean {
@@ -147,7 +151,7 @@ const SHOWS: Record<string, string[]> = {
   // All of them are many.
   ale: ['mute'],
   // A body has all of these, and a head most of them.
-  kala: ['moku'], mu: ['kalama', 'toki'], kalama: ['toki'], lawa: ['jan', 'uta', 'kute', 'sona'], sijelo: ['jan', 'lawa', 'noka', 'uta', 'kute', 'luka'],
+  kala: ['moku'], mu: ['kalama', 'toki'], kalama: ['toki'], kute: ['kalama', 'mu'], lawa: ['jan', 'uta', 'kute', 'sona'], sijelo: ['jan', 'lawa', 'noka', 'uta', 'kute', 'luka'],
 };
 
 /** Whether two words could both be true of one picture, so one is never offered as a wrong answer for the other (Joe, 2026-12-23). */
@@ -164,12 +168,12 @@ export const pickClash = (a: string, b: string): boolean =>
   (a === 'ijo' && !NO_THING_SHOWN.includes(b)) || (b === 'ijo' && !NO_THING_SHOWN.includes(a));
 
 /** Words for a person, and words whose collage always has someone in it. */
-const PERSON = ['jan', 'mi', 'sina', 'ona'];
+const PERSON = ['jan', 'mi', 'sina', 'ona', 'lawa', 'sijelo'];
 const SOMEONE = ['pali', 'sona', 'toki', 'pana', 'lape', 'tawa', 'ni', 'seme', 'jo', 'o', 'lawa', 'sijelo'];
 /** Other words whose collage always has a picture that shows the second one too (ala's empty plate had an apple on it). */
 const IN_COLLAGE: Record<string, string[]> = {
   ala: ['moku', 'kili', 'ike'], nasin: ['moku', 'open'], tawa: ['waso', 'pana'], toki: ['sitelen', 'nimi'], kule: ['sitelen'], sona: ['a', 'pona'], pona: ['sin', 'telo', 'moku'], lili: ['jan'], ma: ['ni'],
-  mu: ['soweli', 'waso', 'akesi'], lawa: ['soweli', 'lape'], sijelo: ['soweli'], noka: ['tawa', 'sin'],
+  mu: ['soweli', 'waso', 'akesi'], lawa: ['soweli', 'lape', 'a', 'pona', 'ike'], sijelo: ['soweli'], noka: ['tawa', 'sin'],
 };
 
 /** For ijo, which every thing is: words that aren't things, for the spare blocks beside it. */

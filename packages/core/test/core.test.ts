@@ -1836,9 +1836,14 @@ describe('the animals and body unit', () => {
     expect(sentenceSaid('soweli li kalama', 'soweli li mu')).toBe('soweli li kalama');
     expect(sentenceSaid('pipi li mu', 'pipi li kalama')).toBeNull();
     expect(pickClash('mu', 'kalama')).toBe(true);
+    // Code review: what's heard is a sound too, whether typed or built, so neither word is a spare block.
+    for (const x of ['mi kute e kalama', 'mi kute e mu']) expect(sentenceSaid(x, 'mi kute e waso'), x).toBe(x);
+    for (let n = 1; n < 40; n++)
+      for (const st of buildSteps(lesson('mu'), emptyProgress(), seeded(n), T0).steps) if (st.t === 'build' && st.s === 'mi kute e waso') for (const x of ['kalama', 'mu']) expect(st.tiles).not.toContain(x);
+    expect(sentenceSaid('soweli li lukin e moku', 'soweli li lukin e kala')).toBe('soweli li lukin e moku');
   });
   it('a whole body is never a wrong choice for one of its parts, nor for someone', () => {
-    for (const w of ['jan', 'mi', 'lawa', 'noka', 'uta', 'luka', 'soweli']) expect(pickClash('sijelo', w), w).toBe(true);
+    for (const w of ['jan', 'mi', 'lawa', 'noka', 'uta', 'luka', 'soweli', 'tawa', 'jo', 'pana']) expect(pickClash('sijelo', w), w).toBe(true);
     // Fish is food.
     expect(pickClash('kala', 'moku')).toBe(true);
   });
