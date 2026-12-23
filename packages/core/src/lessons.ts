@@ -1,5 +1,5 @@
 /** Builds the list of steps (questions and teaching screens) for a lesson. */
-import { LESSONS, NOUN, ORDER, PICTURED, PRAC_ID, lesson, sceneOf, type Lesson, type SceneItem } from './content';
+import { LESSONS, NOUN, ORDER, PICTURED, PRAC_ID, UNITS, lesson, sceneOf, type Lesson, type SceneItem } from './content';
 import { PATH_REVIEW_MIN, dueWords, knownWords, reviewPool, taughtWord, wordsUpTo } from './path';
 import type { Progress } from './progress';
 import { shuffle, type Rng } from './rng';
@@ -62,6 +62,31 @@ export const practiceOf = (missed: Iterable<string>): Lesson => {
  * Returns the steps for lesson L. Review modes pick their words now, so the returned
  * lesson is a copy with `w` filled in.
  */
+/** A learn lesson is filled up to about this many questions with its unit's sentences, */
+export const LEARN_FILL = 10;
+/** and always asks at least this many of them, if there are any: the test after it does. */
+export const LEARN_MIN_S = 2;
+
+/**
+ * Up to n of the unit's sentences for its learn lesson, from lessons done and made of words met: one from each lesson
+ * in turn, so every pattern comes up, and those with the weakest words first.
+ */
+function learnSentences(L: Lesson, p: Progress, n: number, known: string[], rng: Rng, now: number): string[] {
+  const met = new Set(known);
+  const weak = (s: string) => Math.min(...s.split(' ').filter((w) => PICTURED.has(w)).map((w) => strength(p.words[w], now) ?? 0));
+  const per = UNITS[L.unit!].ls
+    .filter((id) => p.done.has(id))
+    .map((id) =>
+      shuffle((LESSONS.get(id)?.s ?? []).filter((s) => s.split(' ').every((w) => !PICTURED.has(w) || met.has(w))), rng)
+        .map((s) => ({ s, x: weak(s) }))
+        .sort((a, b) => a.x - b.x)
+        .map((o) => o.s),
+    );
+  const out: string[] = [];
+  for (let i = 0; per.some((l) => i < l.length); i++) for (const l of per) if (l[i] && !out.includes(l[i])) out.push(l[i]);
+  return out.slice(0, n);
+}
+
 /** Below this strength a word counts as very weak. */
 export const VERY_WEAK = 0.3;
 
@@ -122,6 +147,14 @@ export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number, place
       // the five weakest at most, in every one of these rounds (Joe, 2026-12-23: no multiple choice for words you know well).
       sh(weakestFirst(p.words, ws.filter(shaky), now).slice(0, 5)).forEach((k) => st.push(PK(k)));
       sh(ws).forEach((k) => st.push(TY(k)));
+      // The lesson before a test was very short in a unit with few words, and never asked a sentence, though the test
+      // does (Joe, 2026-12-23). The unit's sentences fill it up: some built, then others typed whole.
+      if (L.mix === 5) {
+        const S = learnSentences(L, p, Math.max(LEARN_MIN_S, LEARN_FILL - st.length), kw, rng, now);
+        const ty = sh(S.filter((s) => p.built.has(sentenceKind(s)))).slice(0, Math.ceil(S.length / 2));
+        sh(S.filter((s) => !ty.includes(s))).forEach((s) => st.push(buildStep(s, [...PARTS.filter(ok), ...NOUN.filter(ok)], rng)));
+        ty.forEach((s) => st.push({ t: 'typeS', s }));
+      }
       return { lesson: L, steps: st };
     }
     // Alternate pick and type; mastered words are always typed.

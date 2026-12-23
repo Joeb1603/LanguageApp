@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ALL_WORDS, DAY, PATH_UNITS, LESSONS, LessonRun, MIX_ID, NOUN, ORDER, PH, PICTURED, PRAC_ID, UNITS, WEAK_ID,
+  ALL_WORDS, DAY, LEARN_FILL, LEARN_MIN_S, PATH_UNITS, LESSONS, LessonRun, MIX_ID, NOUN, ORDER, PH, PICTURED, PRAC_ID, UNITS, WEAK_ID,
   applyEvent, barPercent, buildSteps, canReview, currentLesson, emptyProgress, fade, full, isLocked, isProgressEvent,
   knownWords, lesson, lessonWords, mastered, norm, ph, recordAnswer, replay, sceneOf, seeded, shuffle, starsFor,
   PLACE_PASS, PARTICLES, sentenceKind, sentenceSaid, sameSentences, alsoTrue, clash, labelLearned, isQuestion, practiceOf, veryWeak, PATH_REVIEWS_SINCE, reviewOpenable, isSimplePath, STARTER_UNIT, isBakedReview, PATH_LEARN_SINCE, PLACE_STOP, strength, testOf, typeStep, unitStars, weakestFirst, wordsUpTo, UNLOCK_STARS, REVIEW_MIN, DUE_ID, dueWords, reviewDue, type Progress, type ProgressEvent, type Step, type WordStat,
@@ -556,6 +556,55 @@ describe('path', () => {
     for (const k of w) expect(mine).toContain(k);
     applyEvent(p, { type: 'lessonDone', t: N, lesson: `learn-${J}`, stars: 3 });
     expect(currentLesson(p)).toBe(testOf(J));
+  });
+
+  // Joe, 2026-12-23: "Just seemed to do a really short learning brain lesson", three words before a test with sentences.
+  it('a learn lesson is filled up with the unit\'s sentences, some built and some typed whole', () => {
+    const upTo = (id: string, right = 1) => {
+      const p = emptyProgress();
+      for (const l of ORDER.slice(0, ORDER.indexOf(id))) {
+        for (const w of lessonWords(lesson(l)))
+          for (let i = 0; i < right; i++)
+            applyEvent(p, { type: 'answer', t: T0, lesson: l, step: 'type', word: w, ok: true, typed: true, expected: w, given: w });
+        for (const s of lesson(l).s ?? [])
+          applyEvent(p, { type: 'answer', t: T0, lesson: l, step: 'build', word: null, ok: true, typed: false, expected: s, given: s });
+        applyEvent(p, { type: 'lessonDone', t: T0, lesson: l, stars: 3 });
+      }
+      return p;
+    };
+    const J = UNITS.findIndex((u) => u.ls.includes('mi-sina'));
+    const id = `learn-${J}`;
+    const p = upTo(id);
+    const all = UNITS[J].ls.flatMap((l) => lesson(l).s ?? []);
+    for (let seed = 1; seed < 20; seed++) {
+      const { steps } = buildSteps(lesson(id), p, seeded(seed), T0);
+      expect(steps).toHaveLength(LEARN_FILL);
+      const S = steps.flatMap((s) => (s.t === 'build' || s.t === 'typeS' ? [s.s] : []));
+      expect(new Set(S).size).toBe(S.length);
+      S.forEach((s) => expect(all).toContain(s));
+      expect(steps.some((s) => s.t === 'build')).toBe(true);
+      expect(steps.some((s) => s.t === 'typeS')).toBe(true);
+      // Every sentence lesson of the unit comes up, the e lesson, which has no words of its own, included.
+      for (const l of ['e', 'lukin', 'mi-sina']) expect(S.some((s) => lesson(l).s!.includes(s))).toBe(true);
+    }
+    // A kind never built isn't typed.
+    const q = { ...p, built: new Set<string>() };
+    expect(buildSteps(lesson(id), q, seeded(1), T0).steps.some((s) => s.t === 'typeS')).toBe(false);
+    // A unit with more words gets fewer, but always two: its test asks two. Units without sentences get none.
+    const K = UNITS.findIndex((u) => u.ls.includes('li'));
+    const shaky = upTo(`learn-${K}`);
+    for (const w of ['lape', 'suli', 'lili', 'pona', 'ike'])
+      applyEvent(shaky, { type: 'answer', t: T0, lesson: 'li', step: 'type', word: w, ok: false, typed: true, expected: w, given: '' });
+    const long = buildSteps(lesson(`learn-${K}`), shaky, seeded(1), T0).steps;
+    expect(long.filter((s) => s.t === 'pick')).toHaveLength(5);
+    expect(long.filter((s) => s.t === 'build' || s.t === 'typeS')).toHaveLength(LEARN_MIN_S);
+    expect(buildSteps(lesson('learn-1'), upTo('learn-1'), seeded(1), T0).steps.every((s) => s.t === 'type' || s.t === 'pick')).toBe(true);
+    // No sentence with a word never met.
+    const gap = upTo(id);
+    delete gap.words.kili;
+    gap.taught.delete('moku'); // (The lesson kili is in, only placed past.)
+    const G = buildSteps(lesson(id), gap, seeded(1), T0).steps;
+    G.forEach((s) => (s.t === 'build' || s.t === 'typeS') && expect(s.s.split(' ')).not.toContain('kili'));
   });
 
   // Joe, 2026-12-18: the simple starter unit has no recap or learn lesson, just its word lessons and test.
