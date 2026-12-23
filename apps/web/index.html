@@ -11,6 +11,164 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="toki pona" />
+    <script>
+      // If the app doesn't start, mend it. In the page itself, since the files it would come from may be the broken ones
+      // (Joe, 2026-12-23: updating during a deploy kept a broken file, and the app was a blank purple screen for good).
+      // Progress is in IndexedDB, which this never touches.
+      (function () {
+        var KEY = 'toki-pona-mended';
+        var busy = null;
+        var get = function (url) {
+          var c = new AbortController();
+          setTimeout(function () {
+            c.abort();
+          }, 8000);
+          return fetch(url, { cache: 'reload', signal: c.signal });
+        };
+        var each = function (xs, f) {
+          return Promise.all(xs.map(f));
+        };
+        // Does the site have the page and all its files? Resolves to the files, or null.
+        var whole = function () {
+          // The query gets past the service worker, which answers "/" from its saved copy.
+          return get('/?mend=' + Date.now())
+            .then(function (r) {
+              return r.ok ? r.text() : '';
+            })
+            .then(function (html) {
+              var files = html.match(/\/assets\/[^"]+\.(js|css)/g);
+              return (
+                files &&
+                each(files, function (f) {
+                  return get(f + '?mend=' + Date.now()).then(function (r) {
+                    var right = r.ok && (r.headers.get('content-type') || '').indexOf(/js$/.test(f) ? 'javascript' : 'css') >= 0;
+                    // To the end: the connection can drop after the headers (Codex, PR 68).
+                    return r.text().then(function () {
+                      return right;
+                    });
+                  });
+                }).then(function (ok) {
+                  return ok.every(Boolean) ? files : null;
+                })
+              );
+            });
+        };
+        // The service worker goes first: left behind with its files gone, it would never save them again.
+        var drop = function () {
+          var sw = navigator.serviceWorker;
+          return Promise.resolve(sw ? sw.getRegistrations() : [])
+            .then(function (rs) {
+              return each(rs, function (r) {
+                return r.unregister();
+              });
+            })
+            .then(function () {
+              return window.caches ? caches.keys() : [];
+            })
+            .then(function (ks) {
+              return each(ks, function (k) {
+                return caches.delete(k);
+              });
+            });
+        };
+        // Downloads the page and its files again, then drops the saved copies and opens the new ones. False, with nothing
+        // dropped, when the site can't be reached or isn't whole: the saved copy may be all an offline phone has.
+        // go: asked once everything has downloaded, whether it's still fine to reload. other: only for a different version.
+        var mend = function (go, other) {
+          return (busy =
+            busy ||
+            whole()
+              .then(function (files) {
+                if (!files) return false;
+                var here = document.querySelector('script[src*="/assets/"]');
+                if (other && here && files.indexOf(new URL(here.src).pathname) >= 0) return false;
+                return Promise.resolve(go()).then(function (yes) {
+                  if (!yes) return false;
+                  return drop()
+                    .then(function () {
+                      // The browser's own cache can hold the broken file too, under its plain name.
+                      return each(files, function (f) {
+                        return get(f)
+                          .then(function (r) {
+                            return r.text();
+                          })
+                          .catch(function () {});
+                      });
+                    })
+                    .then(function () {
+                      location.reload();
+                      return true;
+                    });
+                });
+              })
+              .catch(function () {
+                return false;
+              })
+              .then(function (ok) {
+                if (!ok) busy = null;
+                return ok;
+              }));
+        };
+        window.tpMend = mend;
+
+        var started = function () {
+          var root = document.getElementById('root');
+          return !!root && root.childElementCount > 0;
+        };
+        var stuck = function () {
+          return !started();
+        };
+        var say = function () {
+          if (started() || document.getElementById('mend')) return;
+          var d = document.createElement('div');
+          d.id = 'mend';
+          d.lang = 'en';
+          d.setAttribute('role', 'alert');
+          d.style.cssText =
+            'position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;background:#33235a;color:#fff;font:18px/1.5 system-ui,sans-serif';
+          d.innerHTML =
+            '<b style="font-size:24px">The app couldn\'t open</b><span>Your progress is still saved on this device, so don\'t delete the app. Check you\'re online, then try again.</span><button style="min-height:52px;padding:0 28px;border:0;border-radius:16px;background:#ffc93c;color:#2a1636;font:700 18px system-ui,sans-serif">Try again</button>';
+          d.querySelector('button').addEventListener('click', function () {
+            mend(stuck).then(function (ok) {
+              if (!ok && stuck()) location.reload();
+            });
+          });
+          document.body.appendChild(d);
+          // The app was only slow: get out of its way.
+          new MutationObserver(function (_, o) {
+            if (!started()) return;
+            o.disconnect();
+            d.remove();
+          }).observe(document.getElementById('root'), { childList: true });
+        };
+        var failed = function () {
+          if (started()) return;
+          var last = 0;
+          try {
+            last = +sessionStorage.getItem(KEY) || 0;
+            sessionStorage.setItem(KEY, Date.now());
+          } catch (e) {
+            last = Date.now(); // can't remember having tried, so leave it to the button rather than risk a loop
+          }
+          // Mended a moment ago and still broken: say so.
+          if (Date.now() - last < 60000) return say();
+          mend(stuck).then(function (ok) {
+            if (!ok) say();
+          });
+        };
+        // A script or stylesheet that didn't load, or anything else that leaves the page empty.
+        addEventListener(
+          'error',
+          function (e) {
+            var t = e.target;
+            if (t && (t.tagName === 'SCRIPT' || (t.tagName === 'LINK' && t.rel === 'stylesheet'))) failed();
+          },
+          true,
+        );
+        // From now, not from the load event, which a download that never finishes holds up (Codex, PR 68).
+        setTimeout(failed, 15000);
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

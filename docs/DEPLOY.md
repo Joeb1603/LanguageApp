@@ -30,6 +30,8 @@ After that, every push to `main` deploys to production, and every other branch o
   Installed apps pick up a new version on the next launch.
 - Each build writes `version.json` (its commit, PR number and date). The path's version label compares it with the running
   build, so it must never be cached or precached by the service worker.
+- `apps/web/public/404.html` must stay: without it Pages answers a missing file with the home page and `200 OK`, and an app
+  updating in the middle of a deploy saves that as its code. For the same reason `/assets/*` has no long cache time.
 - Progress lives in each browser's IndexedDB. Moving to another domain later means people would need to export and
   import their progress, so pick the final domain before sharing the link widely.
 - Cloudflare now also offers Workers Builds for Git-connected sites. Pages is still supported and is simpler for a static site;
