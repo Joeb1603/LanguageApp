@@ -70,6 +70,15 @@ describe('artwork', () => {
     expect(ALT.mute).toContain('ball99');
     expect(D.ball99).toContain('×99+');
   });
+  // Joe, 2026-12-23: "for any image which may be confusing or the meaning unclear, there should be a collage of a few similar images".
+  it('numbers are collages, and one plain picture in a sentence', () => {
+    for (const k of ['wan', 'tu', 'mute', 'ale', 'nanpa']) {
+      expect(VAR[k], k).toHaveLength(4);
+      for (let v = 0; v < 4; v++) expect(sentPic(k, v)).toBe(k);
+    }
+    // Two things joined would be tu, and two more things in a sentence.
+    for (let v = 0; v < 4; v++) expect(sentPic('en', v)).toBe('en');
+  });
   // Joe, 2026-12-23: sina is a person pointing at another person; the loose pointing hand is gone, everywhere.
   it('sina always shows two people, never a loose hand', () => {
     expect(ALT.sina).toEqual(['sina', 'sina2']);

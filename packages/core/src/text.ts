@@ -3,9 +3,9 @@ import { PH } from './content';
 /** A word reduced to its key: lowercase letters, digits and underscores only. */
 export const clean = (w: string): string => w.toLowerCase().replace(/[^a-z0-9_]/g, '');
 
-/** Normalises typed answers: lowercase, punctuation to spaces, single spaces. */
+/** Normalises typed answers: lowercase, punctuation to spaces, single spaces. ali is ale's other spelling. */
 export const norm = (s: string): string =>
-  s.toLowerCase().replace(/[^a-z\s]/g, ' ').replace(/\s+/g, ' ').trim();
+  s.toLowerCase().replace(/[^a-z\s]/g, ' ').replace(/\s+/g, ' ').trim().replace(/\bali\b/g, 'ale');
 
 /** Pronunciation spelling of a phrase; blanks (containing _) become ___. */
 export const ph = (t: string): string =>

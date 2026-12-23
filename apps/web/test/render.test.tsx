@@ -1735,7 +1735,7 @@ describe('second batch of experience test fixes', () => {
   it('placement counts its own tests, and the results leave no unit number out', async () => {
     const ctl = await open(1);
     ract(() => ctl.act({ type: 'tourDone', then: 'test' }));
-    expect(document.querySelector('.plu')!.textContent).toContain('1 / 7');
+    expect(document.querySelector('.plu')!.textContent).toContain('1 / 8');
     let g = 0;
     while (ctl.scr === 'les' && g++ < 200) {
       if (ctl.run!.place === STARTER_UNIT) right(ctl);

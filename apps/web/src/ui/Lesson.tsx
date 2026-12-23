@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { PATH_UNITS, UNITS, coloursIn, labelLearned, norm, ph, sceneOf, type SceneItem, type Step } from '@toki/core';
+import { PATH_UNITS, UNITS, coloursIn, countsIn, labelLearned, norm, ph, sceneOf, type SceneItem, type Step } from '@toki/core';
 import { NOT_FOR } from '../art/alts';
 import { AltCtx, altPic, Pic, PicBrowser, Ppk, Scene, Sign, Vg, hasAlts, hasSentAlts } from '../art/Art';
 import { D, HP, VAR } from '../art/pictures';
@@ -18,11 +18,12 @@ function Gl({ s }: { s: string }) {
   const ws = s.split(' ');
   // Colours as in the scene: "waso li laso" had a yellow duck here, and laso on a leaf is green.
   const hue = coloursIn(ws);
+  const many = countsIn(ws);
   return (
     <div className="gl">
       {ws.map((w, i) => (
         <button key={i} className={`gw${D[w] ? '' : ' pt'}`} data-say={w}>
-          {D[w] ? <Pic k={w} c={hue[i]} sent /> : <span className="sp">{(w === 'li' || w === 'e') && <Sign w={w} />}</span>}
+          {D[w] ? <Pic k={w} c={hue[i]} n={many[i]} sent /> : <span className="sp">{(w === 'li' || w === 'e') && <Sign w={w} />}</span>}
           <b>{w}</b>
           {p.phon && <i>{phWord(w)}</i>}
         </button>
