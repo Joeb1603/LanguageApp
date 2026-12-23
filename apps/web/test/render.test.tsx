@@ -312,9 +312,10 @@ describe('app screens render', () => {
       const store = await ProgressStore.open(new MemoryStorage());
       const t = Date.now();
       const ws = ['tomo', 'waso', 'kasi'];
+      // Met, but missed last time: words answered right would skip their picture questions.
       store.append([
         { type: 'lessonDone', t, lesson: 'ma' },
-        ...ws.map((w) => ({ type: 'answer' as const, t, lesson: 'ma', step: 'type' as const, word: w, ok: true, typed: true, expected: w, given: w })),
+        ...ws.map((w) => ({ type: 'answer' as const, t, lesson: 'ma', step: 'type' as const, word: w, ok: false, typed: true, expected: w, given: '' })),
       ]);
       const ctl = new Controller(store, seeded(5));
       render(<App ctl={ctl} />);
@@ -469,7 +470,7 @@ describe('app screens render', () => {
       // (o-open not done: finishing it now shows its labels at once, without a badge.)
       { type: 'answer', t, lesson: 'o-tawa', step: 'pick', word: 'tawa', ok: true, typed: false, expected: 'tawa', given: 'tawa' },
     ]);
-    const ctl = new Controller(store, seeded(2)); // A seed where o lukin's first right answer comes before a typing question.
+    const ctl = new Controller(store, seeded(1)); // A seed where o lukin's first right answer comes before a typing question.
     render(<App ctl={ctl} />);
     ract(() => ctl.act({ type: 'les', id: 'o-tawa' }));
     let g = 0;
@@ -525,7 +526,11 @@ describe('app screens render', () => {
     ract(() => ctl.act({ type: 'answer', kind: 'chk', value: 'xx' }));
     expect(vi.mocked(say)).toHaveBeenLastCalledWith(a, false, undefined);
     ract(() => ctl.act({ type: 'go' }));
-    while (ctl.run!.step!.t !== 'type') ract(() => ctl.act({ type: 'go' }));
+    // Its picture question comes first (Joe, 2026-12-23), then another word is typed.
+    expect(ctl.run!.step).toMatchObject({ t: 'pick', k: a });
+    ract(() => ctl.act({ type: 'answer', kind: 'opt', value: a }));
+    ract(() => ctl.act({ type: 'go' }));
+    expect(ctl.run!.step!.t).toBe('type');
     const b = (ctl.run!.step as { a: string }).a;
     ract(() => ctl.act({ type: 'answer', kind: 'chk', value: b }));
     expect(vi.mocked(say)).toHaveBeenLastCalledWith(b, false, 'bell');

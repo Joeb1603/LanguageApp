@@ -3,7 +3,7 @@ import {
   ALL_WORDS, DAY, PATH_UNITS, LESSONS, LessonRun, MIX_ID, NOUN, ORDER, PH, PICTURED, PRAC_ID, UNITS, WEAK_ID,
   applyEvent, barPercent, buildSteps, canReview, currentLesson, emptyProgress, fade, full, isLocked, isProgressEvent,
   knownWords, lesson, lessonWords, mastered, norm, ph, recordAnswer, replay, sceneOf, seeded, shuffle, starsFor,
-  PLACE_PASS, PARTICLES, sentenceKind, sentenceSaid, sameSentences, alsoTrue, clash, labelLearned, isQuestion, practiceOf, veryWeak, PATH_REVIEWS_SINCE, reviewOpenable, isSimplePath, STARTER_UNIT, isBakedReview, PATH_LEARN_SINCE, PLACE_STOP, strength, testOf, typeStep, unitStars, weakestFirst, wordsUpTo, UNLOCK_STARS, REVIEW_MIN, DUE_ID, dueWords, reviewDue, type Progress, type ProgressEvent, type Step,
+  PLACE_PASS, PARTICLES, sentenceKind, sentenceSaid, sameSentences, alsoTrue, clash, labelLearned, isQuestion, practiceOf, veryWeak, PATH_REVIEWS_SINCE, reviewOpenable, isSimplePath, STARTER_UNIT, isBakedReview, PATH_LEARN_SINCE, PLACE_STOP, strength, testOf, typeStep, unitStars, weakestFirst, wordsUpTo, UNLOCK_STARS, REVIEW_MIN, DUE_ID, dueWords, reviewDue, type Progress, type ProgressEvent, type Step, type WordStat,
 } from '../src';
 
 const T0 = Date.UTC(2026, 0, 1);
@@ -158,8 +158,22 @@ describe('word strength', () => {
     const now = strength(o, T0 + 2)!;
     const later = strength(o, T0 + 30 * DAY)!;
     expect(later).toBeLessThan(now);
-    const stable = { ...o, s: 100 };
+    const stable = { ...o, s: 100, one: false };
     expect(strength(stable, T0 + 30 * DAY)!).toBeGreaterThan(later);
+  });
+  // Joe, 2026-12-23: two weeks was too long for a word only got right in one sitting. The other rates stay as they were.
+  it('a word only got right in one sitting fades in about four days, and in weeks once right on another day', () => {
+    const right = (days: number[]) => days.reduce<WordStat | undefined>((o, d) => recordAnswer(o, true, true, T0 + d * DAY), undefined)!;
+    const fadesAfter = (o: WordStat) => {
+      let d = 0;
+      while (strength(o, o.t! + d * DAY)! >= 0.7) d += 0.25;
+      return d;
+    };
+    expect(fadesAfter(right([0, 0.01]))).toBeCloseTo(4, 0);
+    // Later the same day is still one sitting, however often it's asked; the next morning isn't.
+    expect(fadesAfter(right([0, 0.01, 0.1, 0.2, 0.3]))).toBeCloseTo(4, 0);
+    expect(fadesAfter(right([0, 0.01, 0.5]))).toBeGreaterThan(14);
+    expect(fadesAfter(right([0, 1, 3, 7]))).toBeGreaterThan(60);
   });
   it('is null for unseen words and bars stay in range', () => {
     expect(strength(undefined, T0)).toBeNull();
@@ -480,8 +494,12 @@ describe('path', () => {
     // Only words actually met, never ones merely listed in an earlier lesson.
     expect(new Set(steps.lesson.w)).toEqual(new Set(['tawa', 'lukin', 'sona', 'pona']));
     expect(steps.steps.some((s) => s.t === 'type')).toBe(true);
-    // QA, 2026-12-18: recaps were all typing. Words not mastered get a picture question first.
-    expect(steps.steps.some((s) => s.t === 'pick')).toBe(true);
+    // Joe, 2026-12-23: no multiple choice for words known well. Only one missed last time gets its picture first.
+    expect(steps.steps.some((s) => s.t === 'pick')).toBe(false);
+    const missed = { ...p, words: { ...p.words, sona: recordAnswer(p.words.sona, false, true, N) } };
+    const again = buildSteps(lesson('review-1'), missed, seeded(3), N).steps;
+    expect(again.flatMap((s) => (s.t === 'pick' ? [s.k] : []))).toEqual(['sona']);
+    expect(again.findIndex((s) => s.t === 'pick')).toBeLessThan(again.findIndex((s) => s.t === 'type'));
     // No faded-words review right before a baked-in one.
     expect(reviewDue(p, N + 200 * DAY)).toBe(false);
     // One star doesn't clear it or start the gap; clearing it does, replaying it doesn't.
@@ -712,7 +730,7 @@ describe('lesson run', () => {
   it('stars: 2 for one or two first-try misses, 1 for more', () => {
     expect([0, 1, 2, 3, 9].map(starsFor)).toEqual([3, 2, 2, 1, 1]);
   });
-  it('a missed question comes back after two others, and typing repeats until right', () => {
+  it('a word missed while typing gets its picture next, then is typed again after two others, until right', () => {
     const p = emptyProgress();
     const run = new LessonRun(lesson('nimi-open'), p, seeded(6), T0);
     while (run.step!.t !== 'type') run.next();
@@ -720,9 +738,12 @@ describe('lesson run', () => {
     const before = run.steps.length;
     run.answer('chk', 'nope', T0);
     expect(run.fb!.ok).toBe(false);
-    expect(run.steps.length).toBe(before + 1);
+    // Joe, 2026-12-23: "if you've forgotten it then do multiple choice".
+    expect(run.steps.length).toBe(before + 2);
+    const pic = run.steps[run.i + 1];
+    expect(pic.t === 'pick' && pic.k).toBe((missed as Extract<Step, { t: 'type' }>).a);
     const at = run.steps.findIndex((s, i) => i > run.i && s.t === 'type' && s.re);
-    expect(at).toBe(Math.min(run.i + 3, run.steps.length - 1));
+    expect(at).toBe(Math.min(run.i + 4, run.steps.length - 1));
     expect((run.steps[at] as typeof missed).a).toBe((missed as Extract<Step, { t: 'type' }>).a);
     // Getting the repeat wrong again adds yet another repeat.
     run.i = at;
@@ -767,11 +788,27 @@ describe('lesson run', () => {
     run.i = run.steps.length - 1;
     const last = run.step as Extract<Step, { t: 'type' }>;
     run.answer('chk', 'zz', T0);
-    expect(run.steps).toHaveLength(11);
-    const filler = run.steps[run.i + 1];
+    expect(run.steps).toHaveLength(12);
+    const pic = run.steps[run.i + 1];
+    expect(pic.t === 'pick' && pic.k).toBe(last.a);
+    const filler = run.steps[run.i + 2];
     expect(filler.t).toBe('pick');
     expect(filler.t === 'pick' && filler.k).not.toBe(last.a);
     expect(filler.t === 'pick' && filler.o.length).toBeGreaterThanOrEqual(3); // only words up to here (Joe's rule)
+  });
+  // Joe, 2026-12-23: the lukin lesson started from lukin's picture again, though it was learned units before.
+  it('a lesson types words already known, and starts new and shaky ones from the picture', () => {
+    const say = (ok: boolean, t = T0) => ({ type: 'answer' as const, t, lesson: 'o-tawa', step: 'type' as const, word: 'lukin', ok, typed: true, expected: 'lukin', given: '' });
+    const asked = (evs: ReturnType<typeof say>[], now = T0) => {
+      const p = emptyProgress();
+      evs.forEach((e) => applyEvent(p, e));
+      return buildSteps(lesson('lukin'), p, seeded(4), now).steps.flatMap((s) => ((s.t === 'pick' && s.k === 'lukin') || (s.t === 'type' && s.a === 'lukin') ? [s.t] : []));
+    };
+    expect(asked([])).toEqual(['pick', 'type']);
+    expect(asked([say(true)])).toEqual(['type']);
+    expect(asked([say(true), say(false)])).toEqual(['pick', 'type']);
+    // Nearly forgotten.
+    expect(asked([say(true)], T0 + 200 * DAY)).toEqual(['pick', 'type']);
   });
   it('a repeated pick is not asked a third time', () => {
     const p = emptyProgress();
@@ -854,9 +891,13 @@ describe('review fixes', () => {
     const run = new LessonRun({ ...lesson(PRAC_ID), w: ['telo'] }, p, seeded(22), T0);
     run.i = run.steps.length - 1;
     run.answer('idk', '', T0);
-    const next = run.steps[run.i + 1];
+    // Its own picture, then another word, then typing it again.
+    const pic = run.steps[run.i + 1];
+    expect(pic.t === 'pick' && pic.k).toBe('telo');
+    const next = run.steps[run.i + 2];
     expect(next.t).toBe('pick');
     expect(next.t === 'pick' && next.k).not.toBe('telo');
+    expect(run.steps[run.i + 3].t).toBe('type');
     expect(next.t === 'pick' && next.o.length).toBeGreaterThanOrEqual(3);
   });
   it('rejects imported events with bad stars or step kinds', () => {

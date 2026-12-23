@@ -33,10 +33,10 @@ npm run preview    # serve the build (service worker included)
 ## How the course works
 
 - **Placement:** answering Yes at the end of the tour runs unit checkpoints in order until one is failed; passed units are unlocked. No starts the first lesson.
-- **Lessons:** show each new word, then pick its picture, then type it. Grammar (li, e) is taught by pattern and example sentences, never explained.
+- **Lessons:** show each new word, then pick its picture, then type it. A word already known goes straight to typing. Grammar (li, e) is taught by pattern and example sentences, never explained.
 - **Sentences:** see examples, pick the picture, build it from word blocks, then type it whole. Typing comes in later lessons, once that kind of sentence has been built from blocks, and in every unit test.
-- **Missed questions** come back two questions later. Typing questions repeat until right.
+- **Missed questions** come back two questions later. A word missed while typing gets its picture question next, then is typed again. Typing questions repeat until right.
 - **Stars:** three for no first-try misses, two for one or two, one for more. The best is kept.
-- **Word strength:** every pick and typed answer updates the word. Its memory rate grows with spaced right answers and halves on a miss; strength fades over time at that rate. Two correct typed answers in a row (while still strong) marks it mastered.
+- **Word strength:** every pick and typed answer updates the word. Its memory rate grows with spaced right answers and halves on a miss; strength fades over time at that rate, except that a word only got right in one sitting fades in about four days. Two correct typed answers in a row (while still strong) marks it mastered.
 - **Checkpoints:** each unit ends with a typing-only test; 80% unlocks the next unit.
 - **Reviews** (shuffle and weakest words) only use words from finished lessons. Pinned words always join the weakest-words review.

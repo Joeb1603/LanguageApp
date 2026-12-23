@@ -78,6 +78,7 @@ export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number, place
   const st: Step[] = [];
   const sh = <T>(a: readonly T[]) => shuffle(a, rng);
   const mast = (k: string) => mastered(p.words[k], now);
+  const shaky = (k: string) => veryWeak(p.words[k], now);
   // Only words from this lesson or earlier on the path, in every kind of round (Joe, 2026-12-18).
   const upto = wordsUpTo(p, L.id);
   const ok = (w: string) => upto.has(w);
@@ -117,12 +118,9 @@ export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number, place
     };
     const TY = (k: string): Step => typeStep(k);
     if (L.mix && L.mix >= 2) {
-      // Straight to typing, like shuffle. Only words the learner is really shaky on get a
-      // picture question first, as a warm-up.
-      // (The path's reviews, recaps and learn rounds give a picture warm-up to every word not mastered.)
-      // Recaps and learn rounds (4, 5) too: all typing felt like a test (QA, 2026-12-18).
-      const warm = L.mix >= 3 ? (k: string) => !mast(k) : (k: string) => veryWeak(p.words[k], now);
-      sh(ws.filter(warm)).slice(0, 5).forEach((k) => st.push(PK(k)));
+      // Straight to typing. Only words the learner is really shaky on get a picture question first, as a warm-up,
+      // in every one of these rounds (Joe, 2026-12-23: no multiple choice for words you know well).
+      sh(ws.filter(shaky)).slice(0, 5).forEach((k) => st.push(PK(k)));
       sh(ws).forEach((k) => st.push(TY(k)));
       return { lesson: L, steps: st };
     }
@@ -178,7 +176,9 @@ export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number, place
   if (L.intro) return { lesson: L, steps: st };
   if (L.p) st.push({ t: 'rule', p: L.p, ex: (L.s || []).slice(0, 2), kn: met(L.p) });
   if (L.s) L.s.slice(0, 3).forEach((s) => st.push({ t: 'see', s }));
-  sh(W).forEach((k) => st.push(pk(k)));
+  // Words already known go straight to typing (Joe, 2026-12-23: lukin, learned units before, started from its picture
+  // again). New and shaky ones start with the picture, and practice of missed words always does.
+  sh(W.filter((k) => L.prac || shaky(k))).forEach((k) => st.push(pk(k)));
   sh(W).forEach((k) => st.push(typeStep(k, L.s)));
   // Up to two words missed earlier and not yet mastered come back as reviews.
   if (!L.ui && !L.prac)
