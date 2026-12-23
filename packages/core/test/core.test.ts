@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { gapAlso } from '../src/sentences';
 import {
   ALL_WORDS, DAY, LEARN_FILL, LEARN_MIN_S, learnSentences, PATH_UNITS, LESSONS, LessonRun, MIX_ID, NOUN, ORDER, PH, PICTURED, PRAC_ID, UNITS, WEAK_ID,
   applyEvent, barPercent, buildSteps, canReview, currentLesson, emptyProgress, fade, full, isLocked, isProgressEvent,
@@ -1494,6 +1495,8 @@ describe('wrong choices are never also right', () => {
           if (/ wile( ala)? e /.test(y)) continue;
           // One of a thing needn't be counted: "jan li jo" for "jan wan li jo" is right too.
           if (y.split(' ').sort().join() === own.filter((w) => w !== 'wan').sort().join()) continue;
+          // "mi sama sina", or "suno la", says it with fewer of the same blocks, no spare one needed.
+          if (/ sama |^(suno|pimeja) la /.test(y) && y.split(' ').every((w) => own.includes(w))) continue;
           const left = [...st.tiles];
           const can = y.split(' ').every((w) => left.includes(w) && left.splice(left.indexOf(w), 1).length > 0);
           expect(can, `${id}: ${y} from ${st.tiles}`).toBe(false);
@@ -1986,5 +1989,53 @@ describe('the people, food and buying unit', () => {
     expect(sentenceSaid('mi lon tomo', 'mi lon esun')).toBe('mi lon tomo');
     expect(sentenceSaid('jan mute li musi', 'kulupu li musi')).toBe('jan mute li musi');
     expect(sentenceSaid('meli li pana e moku', 'mama li pana e moku')).toBe('meli li pana e moku');
+  });
+});
+
+describe('the time and stories unit', () => {
+  it('teaches its six words last, a few at a time', () => {
+    const ls = ['tenpo', 'sama', 'taso'].map((id) => lesson(id));
+    expect(ls.flatMap((l) => l.n ?? [])).toEqual(['tenpo', 'la', 'sama', 'ante', 'anu', 'taso']);
+    expect(ORDER.indexOf('tenpo')).toBeGreaterThan(ORDER.indexOf('esun'));
+    for (const l of ls) for (const w of l.n ?? []) expect(l.s?.some((s) => s.split(' ').includes(w)), w).toBe(true);
+  });
+  it('shows la and taso in pairs of scenes, and draws their sentences as one', () => {
+    for (const id of ['tenpo', 'taso']) {
+      expect(Object.values(lesson(id).pr ?? {}).flat()).toHaveLength(3);
+      for (const s of lesson(id).s ?? []) expect(sceneOf(s)[0].whole, s).toBe(s);
+    }
+  });
+  it('takes the same thing said another way', () => {
+    for (const [said, s] of [
+      ['mi pali lon tenpo suno', 'tenpo suno la mi pali'],
+      ['suno la mi pali', 'tenpo suno la mi pali'],
+      ['jan li pali lon tenpo suno', 'tenpo suno la mi pali'],
+      ['mi moku e pan anu kili', 'mi moku e kili anu pan'],
+      ['mi moku e kili anu e pan', 'mi moku e kili anu pan'],
+      ['sina sama mi', 'mi en sina li sama'],
+      ['mi sama ona', 'ona li sama mi'],
+      ['pimeja la mi lape', 'tenpo pimeja la mi lape'],
+      ['sina o pana e kili anu telo', 'o pana e telo anu kili'],
+      ['mi en sina li sama ala', 'mi en sina li ante'],
+      ['mi wile e lape taso waso li mu', 'mi wile lape taso waso li mu'],
+      ['mi wile e moku taso moku li weka', 'mi wile moku taso moku li weka'],
+      ['pipi li lili taso pipi li wawa', 'pipi li lili taso ona li wawa'],
+    ]) expect(sentenceSaid(said, s), said).toBe(said);
+    expect(sentenceSaid('pipi li lili taso jan li wawa', 'pipi li lili taso ona li wawa')).toBeNull();
+    expect(gapAlso({ q: 'pipi li lili taso _ li wawa', a: 'ona' })).toEqual(['pipi']);
+    expect(sentenceSaid('tenpo pini la mi moku', 'tenpo kama la mi moku')).toBeNull();
+    expect(sentenceSaid('mi en sina li ante', 'mi en sina li sama')).toBeNull();
+    expect(sentenceSaid('tenpo suno la jan pali', 'tenpo suno la mi pali')).toBeNull();
+  });
+  it('keeps new words off pictures that show them too', () => {
+    for (const [a, b] of [['tenpo', 'awen'], ['taso', 'kalama'], ['ante', 'anu'], ['anu', 'seme']]) expect(pickClash(a, b), a).toBe(true);
+    expect(pickClash('sama', 'ante')).toBe(false);
+  });
+  it('never sets part of a sentence against the whole', () => {
+    expect(alsoTrue('mi pali', 'tenpo suno la mi pali')).toBe(true);
+    expect(alsoTrue('mi wile moku', 'mi wile moku taso moku li weka')).toBe(true);
+    expect(alsoTrue('waso li mu', 'mi wile lape taso waso li mu')).toBe(true);
+    expect(alsoTrue('mi jo e kili', 'mi jo e kili wan taso')).toBe(true);
+    expect(alsoTrue('tenpo suno la mi pali', 'tenpo pimeja la mi lape')).toBe(false);
   });
 });

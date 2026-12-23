@@ -9,7 +9,7 @@ import { full, norm } from './text';
 export const sentenceKind = (s: string): string =>
   s
     .split(' ')
-    .map((w) => (['li', 'e', 'en', 'o', 'a', 'lon', 'tan', 'kepeken'].includes(w) ? w : '_'))
+    .map((w) => (['li', 'e', 'en', 'o', 'a', 'lon', 'tan', 'kepeken', 'la', 'anu', 'taso'].includes(w) ? w : '_'))
     .join(' ');
 
 /**
@@ -72,7 +72,22 @@ function withDrawn(s: string): string[] {
  * said another way. "tomo li suli" is also "ni li tomo suli" (this is a big house; "ni li telo" already counts for a
  * lone word), and someone eating is also "jan li moku e moku" (eats food).
  */
-export function sameSentences(s: string): string[] {
+export function sameSentences(s: string): readonly string[] {
+  let v = SAME.get(s);
+  if (!v) SAME.set(s, (v = allSame(s)));
+  return v;
+}
+
+/** Worked out once each: choosing a lesson's wrong answers asks thousands of times. */
+const SAME = new Map<string, readonly string[]>();
+
+function allSame(s: string): string[] {
+  // Each side of taso can be said its own way. There ona is what the first side is about, not just anyone.
+  const but = /^(.+) taso (.+)$/.exec(s);
+  if (but) {
+    const right = but[2].startsWith('ona ') ? [but[2], but[2].replace('ona', but[1].split(' ')[0])] : sameSentences(but[2]);
+    return sameSentences(but[1]).flatMap((x) => right.map((y) => `${x} taso ${y}`));
+  }
   const swaps = s.split(' ').reduce<string[][]>((out, w) => out.flatMap((o) => [w, ...(ALSO_TRUE[w] ?? [])].map((x) => [...o, x])), [[]]);
   const out = swaps.map((w) => {
     // mi and sina take no li; the word in their place does.
@@ -80,12 +95,27 @@ export function sameSentences(s: string): string[] {
     const bare = /^(mi|sina) (?!en )/.test(s) && w[0] === 'jan';
     return (bare ? ['jan', 'li', ...w.slice(1)] : w).join(' ');
   })
+    .map((x) => x.replace(/ la jan (?!li )/, ' la jan li '))
     // Something broken is bad, but breaking it isn't "mi ike e ilo".
     .filter((x, i) => !i || !/ ike e /.test(x) || / ike e /.test(s));
   // Two joined by en can be said either way round, and one of a thing needn't be counted.
   for (const x of [...out]) {
     const e = /^(\S+) en (\S+)( .*)$/.exec(x);
     if (e) out.push(`${e[2]} en ${e[1]}${e[3]}`);
+    // "I work by day", said the other way round, or without tenpo.
+    const la = /^tenpo (\S+) la (.*)$/.exec(x);
+    if (la) {
+      out.push(`${la[2]} lon tenpo ${la[1]}`);
+      if (la[1] === 'suno' || la[1] === 'pimeja') out.push(`${la[1]} la ${la[2]}`);
+    }
+    // This or that is that or this, with an e each or one between them.
+    const or = /^(.*) (e) (\S+) anu (\S+)$/.exec(x);
+    if (or) for (const [a, b] of [[or[3], or[4]], [or[4], or[3]]]) out.push(`${or[1]} e ${a} anu ${b}`, `${or[1]} e ${a} anu e ${b}`);
+    // Two alike: each is like the other.
+    const like = /^(\S+) en (\S+) li sama$/.exec(x) ?? /^(\S+)(?: li)? sama (\S+)$/.exec(x);
+    if (like) for (const [a, b] of [[like[1], like[2]], [like[2], like[1]]]) out.push(`${a} en ${b} li sama`, `${a}${/^(mi|sina)$/.test(a) ? '' : ' li'} sama ${b}`);
+    const unlike = /^(\S+) en (\S+) li ante$/.exec(x);
+    if (unlike) out.push(`${unlike[1]} en ${unlike[2]} li sama ala`, `${unlike[2]} en ${unlike[1]} li sama ala`);
     const w = x.split(' ');
     const i = w.findIndex((k, j) => k === 'wan' && j > 0 && !['nanpa', 'li', 'e', 'en', 'o'].includes(w[j - 1]));
     if (i > 0) out.push(w.filter((_, j) => j !== i).join(' '));
@@ -119,7 +149,7 @@ const heard = (thing: string): string[] => [...(thing === 'kalama' ? [] : ['kala
 
 /** Other words that make a true sentence in this gap. None for a word on its own: there, the word is what's taught. */
 export const gapAlso = (st: { q: string; a: string }): string[] =>
-  st.q === '_' ? [] : [...(ALSO_TRUE[st.a] ?? []), ...(/ kute e _$/.test(st.q) ? heard(st.a) : [])].filter((w) => sameSentences(full(st)).includes(full({ q: st.q, a: w })));
+  st.q === '_' ? [] : [...(ALSO_TRUE[st.a] ?? []), ...(/ taso _ /.test(st.q) ? [st.q.split(' ')[0]] : []), ...(/ kute e _$/.test(st.q) ? heard(st.a) : [])].filter((w) => sameSentences(full(st)).includes(full({ q: st.q, a: w })));
 
 /** Whether `s` is also true of the picture for the sentence `shown`, so that picture can't be a wrong choice for it. */
 export function alsoTrue(s: string, shown: string): boolean {
@@ -129,6 +159,9 @@ export function alsoTrue(s: string, shown: string): boolean {
   if (shown.startsWith(`${s} `)) return true;
   // Someone looking at a bird can look.
   if (/ ken (?!ala )/.test(s) && alsoTrue(s.replace(' ken ', ' '), shown)) return true;
+  // What's said after la, and either side of taso, is true too, and so is the sentence without its "only".
+  const parts = / la /.test(shown) ? [shown.split(' la ')[1]] : shown.split(/ taso\b ?/).filter(Boolean);
+  if ((parts.length > 1 || parts[0] !== shown) && parts.some((x) => alsoTrue(s, x))) return true;
   // Someone and someone else asleep: each of them is.
   const both = /^(\S+) en (\S+) li (.*)$/.exec(shown);
   if (both && [both[1], both[2]].some((x) => alsoTrue(s, /^(mi|sina)$/.test(x) ? `${x} ${both[3]}` : `${x} li ${both[3]}`))) return true;
@@ -190,6 +223,8 @@ const SHOWS: Record<string, string[]> = {
   lipu: ['sitelen', 'nimi'], poki: ['insa', 'pana'], supa: ['anpa', 'lape'], nena: ['ma'], selo: ['kili', 'moku'],
   // A parent, a woman and a man are people, any of them me or you; a group is many; a shop is a building.
   mama: ['jan', 'mi', 'sina', 'ona', 'meli', 'mije'], meli: ['jan', 'mi', 'sina', 'ona'], mije: ['jan', 'mi', 'sina', 'ona'], kulupu: ['jan', 'mute', 'ale'], pan: ['moku'], suwi: ['moku', 'pona'], esun: ['tomo'],
+  // A clock is a tool, or-questions ask, and different things have colours.
+  tenpo: ['ilo', 'suno', 'mun'], anu: ['seme'], la: ['tenpo', 'suno', 'mun', 'lape', 'pali', 'moku', 'sewi'], taso: ['wan', 'lape', 'moku', 'kili', 'wile', 'ike', 'ala', 'pipi'],
   // Faces feel good or bad; what's broken, dead or fighting is bad.
   pilin: ['pona', 'ike', 'olin'], olin: ['pona'], utala: ['ike', 'wawa'], pakala: ['ike', 'moli'], moli: ['ike'], nasa: ['ike', 'musi'],
   // A fire is a light, and what's dirty is bad.
@@ -213,7 +248,7 @@ export const pickClash = (a: string, b: string): boolean =>
 
 /** Words for a person, and words whose collage always has someone in it. */
 const PERSON = ['jan', 'mi', 'sina', 'ona', 'lawa', 'sijelo', 'mama', 'meli', 'mije'];
-const SOMEONE = ['pali', 'sona', 'toki', 'pana', 'lape', 'tawa', 'ni', 'seme', 'jo', 'o', 'lawa', 'sijelo', 'poka', 'sinpin', 'monsi', 'tan', 'lon', 'kama', 'wile', 'ken', 'awen', 'kepeken', 'nena', 'kon', 'pilin', 'olin', 'wawa', 'nasa', 'kulupu', 'alasa', 'esun'];
+const SOMEONE = ['pali', 'sona', 'toki', 'pana', 'lape', 'tawa', 'ni', 'seme', 'jo', 'o', 'lawa', 'sijelo', 'poka', 'sinpin', 'monsi', 'tan', 'lon', 'kama', 'wile', 'ken', 'awen', 'kepeken', 'nena', 'kon', 'pilin', 'olin', 'wawa', 'nasa', 'kulupu', 'alasa', 'esun', 'sama', 'ante', 'la', 'taso'];
 /** Other words whose collage always has a picture that shows the second one too (ala's empty plate had an apple on it, nanpa's dice are two of a thing). */
 const IN_COLLAGE: Record<string, string[]> = {
   ala: ['moku', 'kili', 'ike'], nasin: ['moku', 'open'], tawa: ['waso', 'pana'], toki: ['sitelen', 'nimi'], kule: ['sitelen'], sona: ['a', 'pona'], pona: ['sin', 'telo', 'moku'], lili: ['jan'], ma: ['ni'], nanpa: ['tu'],
@@ -228,6 +263,9 @@ const IN_COLLAGE: Record<string, string[]> = {
   // A cat and kitten, sheep and fish; wheat, honey, a chick; a net, a bow, an apple tree; what a shop sells; coins, notes, a piggy bank.
   mama: ['soweli', 'waso', 'lili', 'olin', 'poka'], kulupu: ['soweli', 'kala', 'sike', 'poka', 'len'], pan: ['kasi', 'poki', 'ilo'], suwi: ['kili', 'poki', 'waso', 'olin', 'lete', 'ko'],
   alasa: ['kala', 'kili', 'kasi', 'telo', 'ilo', 'palisa', 'linja', 'moku', 'utala', 'pana', 'poki'], esun: ['kili', 'moku', 'mani', 'pana', 'poki', 'jo', 'pan', 'ilo', 'nanpa'], mani: ['sike', 'lipu', 'poki', 'soweli', 'pana', 'kiwen', 'mute', 'nanpa', 'jo'],
+  // A clock face, sun and moon; food, doors, shirts; twins, cats, shirts; hair, socks, shapes; working, asleep, eating; a bird, an ant with a rock.
+  tenpo: ['sike', 'lipu', 'nanpa', 'sewi', 'pimeja', 'tawa', 'kama', 'awen'], anu: ['ante', 'kili', 'moku', 'pan', 'open', 'len', 'nasin', 'tomo', 'kule', 'tawa'], sama: ['soweli', 'len', 'sike', 'tu', 'meli', 'mama', 'kulupu'], ante: ['sike', 'len', 'kule', 'noka', 'meli', 'tawa', 'sin'],
+  la: ['ilo', 'sona', 'supa', 'suli', 'lili', 'kama'], taso: ['waso', 'mu', 'kalama', 'weka', 'kiwen', 'wawa', 'supa', 'jo', 'pilin'],
   // Hearts, a cat with a ball of wool, a broken house, a fish with feet: what else is in these.
   pilin: ['kasi', 'luka', 'wile', 'a', 'pakala'], olin: ['wile', 'soweli', 'lon', 'poka'], musi: ['soweli', 'sike', 'linja', 'ilo', 'open', 'sin', 'sewi', 'kon', 'ijo'], wawa: ['luka', 'suli', 'kiwen', 'tawa', 'sijelo', 'pali', 'seli', 'suno'],
   utala: ['soweli', 'ilo', 'luka', 'supa', 'len', 'musi'], pakala: ['pona', 'moku', 'ilo', 'palisa', 'tomo', 'sike', 'ala', 'lupa', 'supa'], nasa: ['kala', 'tomo', 'soweli', 'noka', 'sike', 'len', 'pona'], moli: ['kasi', 'kala', 'kiwen', 'lawa', 'ala', 'moku'],

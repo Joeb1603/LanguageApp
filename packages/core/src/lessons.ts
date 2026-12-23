@@ -46,8 +46,8 @@ export const everyday = (k: string): string[] => (COLOURS.includes(k) ? COLOURS 
 /** Extra spare blocks for a sentence about an ijo, where no thing can be one. */
 const notThings = (s: string): string[] => (s.split(' ').includes('ijo') ? NOT_THINGS : []);
 
-/** Never a spare block: "ona", "ni" and "ijo" can stand for what's there, and o or a fits nearly any sentence. */
-const NO_SPARE = new Set(['ona', 'ni', 'ijo', 'o', 'a']);
+/** Never a spare block: "ona", "ni" and "ijo" can stand for what's there, and o, a or taso fits nearly any sentence. */
+const NO_SPARE = new Set(['ona', 'ni', 'ijo', 'o', 'a', 'taso']);
 
 /** With these, e is right in some sentences and nearly right in others, so it's no fair spare block. */
 const NO_E = ['wile', 'kepeken', 'pilin'];

@@ -22,6 +22,7 @@ export const PH: Record<string, string> = {
   seli: 'SEH-lee', lete: 'LEH-teh', mun: 'moon', kon: 'kohn', kiwen: 'KEE-wen', ko: 'koh', jaki: 'YAH-kee',
   pilin: 'PEE-leen', olin: 'OH-leen', musi: 'MOO-see', wawa: 'WAH-wah', utala: 'OO-tah-lah', pakala: 'PAH-kah-lah', nasa: 'NAH-sah', moli: 'MOH-lee',
   mama: 'MAH-mah', meli: 'MEH-lee', mije: 'MEE-yeh', kulupu: 'KOO-loo-poo', pan: 'pahn', suwi: 'SOO-wee', alasa: 'AH-lah-sah', esun: 'EH-soon', mani: 'MAH-nee',
+  tenpo: 'TEHN-poh', sama: 'SAH-mah', ante: 'AHN-teh', anu: 'AH-noo', taso: 'TAH-soh',
 };
 
 /** Everyday nouns, used as distractors and spare tiles. */
@@ -58,6 +59,7 @@ export const PICTURED = new Set([
   'seli', 'lete', 'mun', 'kon', 'kiwen', 'ko', 'jaki',
   'pilin', 'olin', 'musi', 'wawa', 'utala', 'pakala', 'nasa', 'moli',
   'mama', 'meli', 'mije', 'kulupu', 'pan', 'suwi', 'alasa', 'esun', 'mani',
+  'tenpo', 'la', 'sama', 'ante', 'anu', 'taso',
 ]);
 
 export interface Lesson {
@@ -167,6 +169,18 @@ const BASE: Lesson[] = [
   { id: 'mama', t: 'mama kulupu', ic: 'mama', n: ['mama', 'meli', 'mije', 'kulupu'], s: ['mi olin e mama mi', 'meli li lukin e mije', 'kulupu li musi', 'mama li pana e moku'] },
   { id: 'pan', t: 'pan suwi', ic: 'pan', n: ['pan', 'suwi', 'alasa'], s: ['mi wile e pan', 'kili li suwi', 'soweli li alasa e waso', 'mi alasa e kili'] },
   { id: 'esun', t: 'esun mani', ic: 'esun', n: ['esun', 'mani'], s: ['mi lon esun', 'mi jo e mani mute', 'esun li open', 'o pana e mani'] },
+  // When, the same or different, this or that, and but. la and taso join whole sentences, so they're met in pairs of scenes.
+  {
+    id: 'tenpo', t: 'tenpo suno', ic: 'tenpo', n: ['tenpo', 'la'],
+    pr: { la: [['tenpo suno la mi pali', 'tenpo pimeja la mi lape'], ['tenpo pini la mi lili', 'tenpo ni la mi suli'], ['tenpo ni la mi moku', 'tenpo kama la mi moku']] },
+    s: ['tenpo suno la mi pali', 'tenpo pimeja la mi lape', 'tenpo pini la mi lili', 'tenpo kama la mi moku'],
+  },
+  { id: 'sama', t: 'sama ante', ic: 'sama', n: ['sama', 'ante', 'anu'], s: ['mi en sina li sama', 'mi en sina li ante', 'mi moku e kili anu pan', 'ona li sama mi', 'o pana e telo anu kili'] },
+  {
+    id: 'taso', t: 'wan taso', ic: 'taso', n: ['taso'],
+    pr: { taso: [['mi jo e kili mute', 'mi jo e kili wan taso'], ['mi wile lape', 'mi wile lape taso waso li mu'], ['mi wile moku', 'mi wile moku taso moku li weka']] },
+    s: ['mi jo e kili wan taso', 'mi wile lape taso waso li mu', 'mi wile moku taso moku li weka', 'pipi li lili taso ona li wawa'],
+  },
   { id: 'o-open', t: 'o open', ic: 'tawa', ui: 1, intro: true, w: ['sona', 'tawa', 'lukin', 'pona', 'ala', 'sitelen', 'sin', 'open', 'pali', 'nimi'] },
   { id: 'o-tawa', t: 'o tawa', ic: 'sona', ui: 1, w: ['sona', 'tawa', 'lukin'] },
   { id: 'pona-ala', t: 'pona ala', ic: 'pona', ui: 1, w: ['pona', 'ala', 'sitelen', 'sin'] },
@@ -193,10 +207,11 @@ const BASE_UNITS: Unit[] = [
   { t: 'seli', ls: ['seli', 'mun', 'kiwen'] },
   { t: 'pilin', ls: ['pilin', 'wawa', 'nasa'] },
   { t: 'mama mi', ls: ['mama', 'pan', 'esun'] },
+  { t: 'tenpo kama', ls: ['tenpo', 'sama', 'taso'] },
 ];
 
 /** Placeholder unit shown locked at the end of the path. */
-export const LOCKED_UNIT = { t: 'suno', ls: [{ t: 'suno', ic: 'suno' }, { t: 'sin', ic: 'sin' }] };
+export const LOCKED_UNIT = { t: 'toki suli', ls: [{ t: 'toki', ic: 'toki' }, { t: 'lipu', ic: 'lipu' }] };
 
 export const MIX_ID = 'review-mix';
 export const WEAK_ID = 'review-weak';
@@ -254,7 +269,7 @@ export function lesson(id: string): Lesson {
  * events and lesson ids), so units are reordered here, never in UNITS. The simple starter unit
  * of easy picture words comes first; the interface-word units follow.
  */
-export const PATH_UNITS: number[] = [3, 0, 1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
+export const PATH_UNITS: number[] = [3, 0, 1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16];
 /** The starter unit: the path shows only it until it's passed. */
 export const STARTER_UNIT = PATH_UNITS[0];
 
@@ -299,7 +314,8 @@ export const hueOf = (colour: string, thing?: string): string => (colour === 'la
 export function coloursIn(ws: string[]): (string | undefined)[] {
   const out: (string | undefined)[] = ws.map(() => undefined);
   ws.forEach((w, i) => {
-    if (!COLOURS.includes(w)) return;
+    // Night isn't a black clock.
+    if (!COLOURS.includes(w) || ws[i - 1] === 'tenpo') return;
     const thing = ws[i - 1] === 'li' ? i - 2 : i - 1;
     out[i] = hueOf(w, ws[thing]);
     if (thing >= 0) out[thing] = out[i];
@@ -323,7 +339,7 @@ export function countsIn(ws: string[]): (Count | undefined)[] {
  * Sentences drawn as one scene. Wanting and being able don't show in a row of pictures, so the lessons for wile and ken
  * use these. The web app has the drawings (`SCENES`), and a test that none is missing.
  */
-export const SCENED: ReadonlySet<string> = new Set(BASE.flatMap((l) => [...Object.values(l.pr ?? {}).flat(2), ...(l.pr ? (l.s ?? []) : [])]).filter((s) => / (wile|ken) /.test(s)));
+export const SCENED: ReadonlySet<string> = new Set(BASE.flatMap((l) => [...Object.values(l.pr ?? {}).flat(2), ...(l.pr ? (l.s ?? []) : [])]).filter((s) => / (wile|ken|la|taso)\b/.test(s)));
 
 /**
  * Turns a sentence into the pictures that show it. li and e mark the picture after them (`p`); suli and lili
@@ -333,7 +349,7 @@ export const SCENED: ReadonlySet<string> = new Set(BASE.flatMap((l) => [...Objec
  * shows that many of the picture before it, and en puts a + between two.
  */
 export function sceneOf(sentence: string): SceneItem[] {
-  if (SCENED.has(sentence)) return [{ k: sentence.split(' ').find((w) => w === 'wile' || w === 'ken') ?? sentence.split(' ')[0], whole: sentence }];
+  if (SCENED.has(sentence)) return [{ k: ['la', 'taso', 'wile', 'ken'].find((w) => sentence.split(' ').includes(w)) ?? sentence.split(' ')[0], whole: sentence }];
   const it: SceneItem[] = [];
   let p: SceneItem['p'];
   const ws = sentence.split(' ');
