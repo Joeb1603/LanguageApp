@@ -4,9 +4,10 @@
  * exported, imported, merged or synced later without losing history.
  */
 import { DUE_ID, lesson, lessonWords, LESSONS, UNITS } from './content';
+import { sentenceKind } from './sentences';
 import { recordAnswer, type WordStat } from './strength';
 
-export type StepKind = 'pick' | 'pickS' | 'type' | 'build';
+export type StepKind = 'pick' | 'pickS' | 'type' | 'build' | 'typeS';
 
 export type ProgressEvent =
   | {
@@ -56,6 +57,8 @@ export interface Progress {
   /** Best checkpoint score per checkpoint lesson. */
   tests: Record<string, { sc: number; tot: number }>;
   words: Record<string, WordStat>;
+  /** Kinds of sentence built right from blocks (`sentenceKind`): those can be asked as typing. */
+  built: Set<string>;
   /** The intro lesson has been seen (or skipped by passing unit 1). */
   intro: boolean;
   pins: Set<string>;
@@ -73,6 +76,7 @@ export function emptyProgress(): Progress {
     stars: {},
     tests: {},
     words: {},
+    built: new Set(),
     intro: false,
     pins: new Set(),
     phon: true,
@@ -98,6 +102,7 @@ export function applyEvent(p: Progress, e: ProgressEvent): Progress {
     case 'answer':
       p.started = true;
       if (e.word) p.words[e.word] = recordAnswer(p.words[e.word], e.ok === true, e.typed, e.t);
+      if (e.step === 'build' && e.ok === true) p.built.add(sentenceKind(e.expected));
       break;
     case 'lessonDone': {
       p.started = true;
@@ -167,7 +172,7 @@ export function replay(events: readonly ProgressEvent[]): Progress {
   return p;
 }
 
-const STEP_KINDS: StepKind[] = ['pick', 'pickS', 'type', 'build'];
+const STEP_KINDS: StepKind[] = ['pick', 'pickS', 'type', 'build', 'typeS'];
 const isCount = (x: unknown) => typeof x === 'number' && Number.isInteger(x) && x >= 0;
 const isStar = (x: unknown) => x === 1 || x === 2 || x === 3;
 

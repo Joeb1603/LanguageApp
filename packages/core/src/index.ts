@@ -1,5 +1,6 @@
 export * from './content';
 export * from './text';
+export * from './sentences';
 export * from './rng';
 export * from './strength';
 export * from './progress';

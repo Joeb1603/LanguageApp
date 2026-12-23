@@ -46,6 +46,7 @@ function autoSayText(ctl: Controller): { key: unknown; t: string; bell?: boolean
   const fb = ctl.scr === 'les' ? ctl.run?.fb : null;
   const cur = ctl.run?.step;
   if (fb && cur?.t === 'type') return { key: fb, t: cur.q === '_' ? cur.a : full(cur), bell: fb.ok === true };
+  if (fb && cur?.t === 'typeS') return { key: fb, t: cur.s, bell: fb.ok === true };
   // Every right answer gets the da-ding, then the answer read out (Joe, 2026-12-22). Wrong and helped ones never ring.
   if (fb?.ok === true) return { key: fb, t: fb.txt, bell: true };
   const st = ctl.scr === 'les' && ctl.run && !ctl.run.fb ? ctl.run.step : undefined;
@@ -317,7 +318,7 @@ export function App({ ctl, updater = null }: { ctl: Controller; updater?: Update
   // Keyboard layout only while the answer box is on screen. Answering swaps the box for the
   // feedback sheet; leaving kb mode in that same render puts the sheet straight at the bottom,
   // instead of under the shrunk content and then jumping down once the keyboard has closed.
-  const typing = ctl.scr === 'les' && ctl.run?.step?.t === 'type' && !ctl.run.fb;
+  const typing = ctl.scr === 'les' && (step?.t === 'type' || step?.t === 'typeS') && !fb;
   // Also clear the state itself, so a stale flag can't shrink the next question before its box is focused.
   useEffect(() => {
     if (!typing) setKb(false);

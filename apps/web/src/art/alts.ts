@@ -596,6 +596,12 @@ export const SENT_ALT: Record<string, string[]> = {
   telo: ['telo', 'wave'],
 };
 
+/**
+ * Pictures left out of a picture question's wrong choices when it asks for this word, because they show it too: the
+ * sun sets over the sea, and the duck swims. (Words that clash whatever the picture are in the core's `clash`.)
+ */
+export const NOT_FOR: Record<string, string[]> = { telo: ['sunset', 'duck'] };
+
 /** The swap button's icon: a turning arrow with a small picture. */
 IC.swap =
   '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.5 9.5A7 7 0 1 0 12 19" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M19 3.5v6.5h-6.5" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="13.5" y="13.5" width="9" height="8" rx="1.6" fill="currentColor"/><circle cx="20" cy="15.8" r="1" fill="#ce82ff"/><path d="M14.3 20.6l2.6-3 1.8 1.8 1.2-1.1 1.9 2.3z" fill="#ce82ff"/></svg>';

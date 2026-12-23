@@ -2,11 +2,12 @@
  * A lesson in progress: answers, feedback, re-asking missed questions, and the events
  * to log when it ends. Mutable on purpose; the UI re-renders after each call.
  */
-import { NOUN, PH, PICTURED, UNITS, lesson as getLesson, type Lesson } from './content';
+import { NOUN, PICTURED, UNITS, lesson as getLesson, type Lesson } from './content';
 import { buildSteps, isQuestion, sentencesFrom, type Step } from './lessons';
 import { wordsUpTo } from './path';
 import type { Progress, ProgressEvent } from './progress';
 import { shuffle, type Rng } from './rng';
+import { alsoTrue, clash, gapAlso, isTypo, sameSentences, sentenceSaid } from './sentences';
 import { full, norm } from './text';
 
 /** Share of a checkpoint that must be right to pass. */
@@ -19,6 +20,8 @@ export interface Feedback {
   txt: string;
   /** What was given. */
   v: string;
+  /** Right, but not the sentence asked: the other true sentence given, shown with the more exact one (Joe, 2026-12-23). */
+  also?: string;
 }
 
 /** Stars for a lesson from first-try misses: 3 for none, 2 for one or two, 1 for more. */
@@ -52,23 +55,6 @@ export const PLACE_PASS = 0.7;
 /** Placement stops after this many misses in a row. */
 export const PLACE_STOP = 3;
 
-/** toki pona words the course doesn't use: typing one is a different word, not a typo (tawa / lawa, suli / suwi). */
-const OTHER_WORDS = new Set(
-  `a akesi alasa ale ali anpa ante anu awen esun insa jaki jelo jo kala ken kepeken kin kipisi kiwen ko kon kulupu kute
-  lanpan lawa leko len lete linja lipu loje lupa mama mani meli meso mije misikeke moli monsi monsuta mun musi namako nasa
-  nena noka oko olin ona pake palisa pan pilin pimeja pini pipi poka poki pu sama seli selo sewi sijelo sike sinpin sona
-  soko sonko suwi taso tan tenpo toki tonsi tu uta utala walo wan waso wawa weka wile`.split(/\s+/),
-);
-
-/** Whether two words differ by one letter: changed, missing, extra, or two neighbours swapped. */
-function oneSlip(a: string, b: string): boolean {
-  if (a === b || Math.abs(a.length - b.length) > 1) return false;
-  let i = 0;
-  while (i < a.length && a[i] === b[i]) i++;
-  if (a.length !== b.length) return a.length > b.length ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1);
-  return a.slice(i + 1) === b.slice(i + 1) || (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
-}
-
 export class LessonRun {
   readonly id: string;
   readonly lesson: Lesson;
@@ -81,6 +67,8 @@ export class LessonRun {
   arr: number[] = [];
   /** Letters of the answer revealed with ? in this typing question (letter hints). */
   hinted = 0;
+  /** What the answer box shows after a hint. */
+  hintText = '';
   /** Words answered wrong at least once. */
   bad = new Set<string>();
   /** Of those, the ones missed on their own, not as part of a sentence. */
@@ -112,7 +100,7 @@ export class LessonRun {
   private rng: Rng;
 
   constructor(lesson: Lesson, p: Progress, rng: Rng, now: number, place = -1) {
-    const b = buildSteps(lesson, p, rng, now);
+    const b = buildSteps(lesson, p, rng, now, place >= 0);
     this.id = lesson.id;
     this.lesson = b.lesson;
     this.steps = b.steps;
@@ -152,9 +140,11 @@ export class LessonRun {
   /** Whether this is a right answer to the current typing question (before any hint counts against it). */
   typedRight(typed: string): boolean {
     const st = this.step;
+    // To the letter: ? on "... e tel" gives the o, though ✓ would let that slip off.
+    if (st?.t === 'typeS') return sameSentences(st.s).includes(norm(typed));
     if (!st || st.t !== 'type') return false;
     const v = norm(typed);
-    return !!v && (v === st.a || v === norm(full(st)) || (st.q === '_' && v === norm(`ni li ${st.a}`)));
+    return !!v && (v === st.a || v === norm(full(st)) || (st.q === '_' && v === norm(`ni li ${st.a}`)) || this.gapWord(v) !== null);
   }
 
   /**
@@ -163,30 +153,41 @@ export class LessonRun {
    */
   private typo(typed: string): boolean {
     const st = this.step;
-    if (this.place < 0 || !st || st.t !== 'type' || st.a.length < 4) return false;
-    const v = norm(typed);
-    return !(v in PH) && !OTHER_WORDS.has(v) && oneSlip(v, st.a);
+    return this.place >= 0 && st?.t === 'type' && isTypo(norm(typed), st.a);
+  }
+
+  /** The other true word given for a sentence's gap ("moku" or "moku li pona" for an apple's "_ li pona"), or null. */
+  private gapWord(v: string): string | null {
+    const st = this.step;
+    if (st?.t !== 'type') return null;
+    return gapAlso(st).find((w) => v === w || v === norm(full({ q: st.q, a: w }))) ?? null;
   }
 
   hintLetter(typed = ''): string | null {
     const st = this.step;
     // The placement quiz too (Joe, 2026-12-18: be consistent). A hinted answer counts as not known there,
     // and toward the PLACE_STOP run, so hints can't place anyone too far ahead.
-    if (!st || st.t !== 'type' || this.fb) return null;
+    if (!st || (st.t !== 'type' && st.t !== 'typeS') || this.fb) return null;
     // Typing the whole sentence is fine too, so count letters from where the blank starts (review, 2026-12-22:
     // ? part way through a sentence threw the right letters away).
-    let t = typed.toLowerCase().trimStart();
-    const before = st.q === '_' ? 'ni li ' : st.q.slice(0, st.q.indexOf('_'));
+    let t = typed.toLowerCase().replace(/\s+/g, ' ').trimStart();
+    const before = st.t === 'typeS' ? '' : st.q === '_' ? 'ni li ' : st.q.slice(0, st.q.indexOf('_'));
     if (before && t.startsWith(before)) t = t.slice(before.length);
-    let ok = 0;
-    while (ok < t.length && ok < st.a.length && t[ok] === st.a[ok]) ok++;
+    const same = (x: string) => {
+      let n = 0;
+      while (n < x.length && t[n] === x[n]) n++;
+      return n;
+    };
+    // Part way through another true sentence ("moku li po" for an apple), the hint carries on with that one.
+    const a = (st.t === 'type' ? [st.a, ...gapAlso(st)] : sameSentences(st.s)).reduce((best, x) => (same(x) > same(best) ? x : best));
+    let ok = same(a);
     // The next letter, not a space: spaces come free.
-    while (ok < st.a.length && st.a[ok] === ' ') ok++;
-    if (ok >= st.a.length) return null;
+    while (ok < a.length && a[ok] === ' ') ok++;
+    if (ok >= a.length) return null;
     this.hinted = ok + 1;
     // Spaces come free with the letter before them.
-    while (this.hinted < st.a.length && st.a[this.hinted] === ' ') this.hinted++;
-    return st.a.slice(0, this.hinted);
+    while (this.hinted < a.length && a[this.hinted] === ' ') this.hinted++;
+    return (this.hintText = a.slice(0, this.hinted));
   }
 
   /**
@@ -201,6 +202,9 @@ export class LessonRun {
     let txt: string;
     let v: string;
     const idk = kind === 'idk';
+    // The sentence typed, if it's true of the picture: the one asked, or another.
+    const gw = idk ? null : this.gapWord(norm(value));
+    const said = idk ? null : st.t === 'typeS' ? sentenceSaid(value, st.s) : st.t === 'type' && gw ? full({ q: st.q, a: gw }) : null;
     switch (st.t) {
       case 'type': {
         v = norm(value);
@@ -209,6 +213,15 @@ export class LessonRun {
         // The sentence, or the word alone; "ni li <word>" (this is <word>) also counts for a lone word.
         ok = idk ? null : this.typedRight(value) || this.typo(value);
         // Helped by letter hints: shown the answer, not known (Joe: ? always counts as a miss).
+        if (this.hinted > 0 && ok === true) ok = null;
+        break;
+      }
+      case 'typeS': {
+        v = norm(value);
+        if (!idk && !v) return [];
+        txt = st.s;
+        ok = idk ? null : said !== null;
+        // Helped by letter hints: a miss, as for a word.
         if (this.hinted > 0 && ok === true) ok = null;
         break;
       }
@@ -235,14 +248,14 @@ export class LessonRun {
         ok = idk ? null : v === st.s;
         break;
     }
-    const wk = st.t === 'pick' ? st.k : st.t === 'type' ? st.a : null;
+    const wk = st.t === 'pick' ? st.k : st.t === 'type' ? ((ok === true && gw) || st.a) : null;
     const ev: ProgressEvent = {
-      type: 'answer', t: now, lesson: this.id, step: st.t, word: wk, ok, typed: st.t === 'type', expected: txt, given: v,
+      type: 'answer', t: now, lesson: this.id, step: st.t, word: wk, ok, typed: st.t === 'type' || st.t === 'typeS', expected: txt, given: v,
     };
     this.asked = true;
     if (ok !== true && !st.re) this.nmiss++;
     const LW = this.lesson.w || this.lesson.n || [];
-    const s = st.t === 'build' || st.t === 'pickS' ? st.s : '';
+    const s = st.t === 'build' || st.t === 'pickS' || st.t === 'typeS' ? st.s : '';
     // A lesson with no words of its own (e) counts every pictured word in its sentences: otherwise its end screen
     // had nothing to show for a missed sentence (review, 2026-12-22).
     const asked = wk ? [wk] : s.split(' ').filter((x) => (LW.length ? LW.includes(x) : PICTURED.has(x)));
@@ -255,7 +268,7 @@ export class LessonRun {
       if (!s) asked.forEach((x) => this.badOwn.add(x));
       else if (!this.badS.includes(s)) this.badS.push(s);
     }
-    this.fb = { ok, txt, v };
+    this.fb = { ok, txt, v, ...(ok === true && said && said !== txt ? { also: said } : {}) };
 
     if (this.lesson.chk) {
       // Checkpoints: no retries.
@@ -273,7 +286,7 @@ export class LessonRun {
       return [ev];
     }
 
-    if (ok !== true && (st.t === 'type' || !st.re)) {
+    if (ok !== true && (st.t === 'type' || st.t === 'typeS' || !st.re)) {
       // Ask it again after a couple of other questions. If this was the last question,
       // add a quick extra one first so the repeat isn't immediate.
       if (this.i === this.steps.length - 1) this.addFiller(st);
@@ -291,14 +304,14 @@ export class LessonRun {
       const nouns = NOUN.filter((x) => this.allowed.has(x));
       const k = sh(L.w.filter((x) => x !== skip))[0] || sh(nouns.filter((x) => x !== skip))[0];
       if (!k) return;
-      const others = sh([...new Set([...L.w, ...sh(nouns)])].filter((x) => x !== k));
+      const others = sh([...new Set([...L.w, ...sh(nouns)])].filter((x) => !clash(x, k)));
       this.steps.push({ t: 'pick', k, o: sh([k, ...others.slice(0, 3)]), re: true });
     } else if (L.s && L.s.length) {
       const S = L.prac ? [...new Set([...L.s, ...sentencesFrom(this.allowed)])] : L.s;
-      const cur = st.t === 'type' ? full(st) : st.t === 'build' || st.t === 'pickS' ? st.s : '';
+      const cur = st.t === 'type' ? full(st) : 's' in st ? st.s : '';
       const x = sh(S.filter((y) => y !== cur))[0];
       if (!x) return;
-      this.steps.push({ t: 'pickS', s: x, o: sh([x, ...sh(S.filter((y) => y !== x)).slice(0, 2)]), re: true });
+      this.steps.push({ t: 'pickS', s: x, o: sh([x, ...sh(S.filter((y) => !alsoTrue(x, y))).slice(0, 2)]), re: true });
     }
   }
 

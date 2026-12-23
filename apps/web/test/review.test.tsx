@@ -127,13 +127,10 @@ it('a sentence missed in a test shows its picture and can be practised, replay i
     ract(() => {
       const st = ctl.run!.step!;
       if (st.t === 'type') ctl.act({ type: 'answer', kind: 'chk', value: st.a });
-      else if (st.t === 'build' && !missed) {
-        missed = st.s;
-        ctl.act({ type: 'answer', kind: 'idk' });
-      } else if (st.t === 'build') {
-        const left = st.tiles.map((w, i) => ({ w, i }));
-        for (const w of st.s.split(' ')) ctl.act({ type: 'tile', i: left.splice(left.findIndex((x) => x.w === w), 1)[0].i });
-        ctl.act({ type: 'answer', kind: 'chk' });
+      // A unit's test types its sentences whole (Joe, 2026-12-23).
+      else if (st.t === 'typeS') {
+        ctl.act(missed ? { type: 'answer', kind: 'chk', value: st.s } : { type: 'answer', kind: 'idk' });
+        missed ||= st.s;
       }
       ctl.act({ type: 'go' });
     });

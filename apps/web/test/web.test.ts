@@ -215,6 +215,8 @@ describe('controller', () => {
         return c.act({ type: 'answer', kind: 'opt', value: st.s });
       case 'type':
         return c.act({ type: 'answer', kind: 'chk', value: st.a });
+      case 'typeS':
+        return c.act({ type: 'answer', kind: 'chk', value: st.s });
       case 'build': {
         const used = new Set<number>();
         for (const w of st.s.split(' ')) {

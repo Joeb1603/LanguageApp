@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { PATH_UNITS, UNITS, labelLearned, norm, ph, sceneOf, type Step } from '@toki/core';
-import { AltCtx, Pic, PicBrowser, Ppk, Scene, Vg, hasAlts, hasSentAlts } from '../art/Art';
+import { PARTICLES, PATH_UNITS, UNITS, labelLearned, norm, ph, sceneOf, type Step } from '@toki/core';
+import { NOT_FOR } from '../art/alts';
+import { AltCtx, altPic, Pic, PicBrowser, Ppk, Scene, Vg, hasAlts, hasSentAlts } from '../art/Art';
 import { D, HP, VAR } from '../art/pictures';
 import { Bl, HideContext, Hw, Icon, Lbl, MuteBtn, PinB, Spk, SysIcon, Tp, phWord, type DemoPin } from './common';
 import { useApp } from './context';
@@ -79,7 +80,7 @@ export function Sheet({
 }: {
   st: Step;
   /** dock: sit at the bottom of the screen in place of the buttons, as in a lesson. */
-  demo?: { f: { ok: boolean | null; txt: string; v: string }; pin?: DemoPin; onGo?: () => void; dock?: boolean };
+  demo?: { f: { ok: boolean | null; txt: string; v: string; also?: string }; pin?: DemoPin; onGo?: () => void; dock?: boolean };
 }) {
   const { p, run, act } = useApp();
   const f = demo ? demo.f : run!.fb!;
@@ -145,9 +146,17 @@ export function Sheet({
           <Lbl t={h} />
         </h3>
       )}
+      {/* Another true sentence is right too; the more exact one comes under it (Joe, 2026-12-23). */}
+      {f.also && (
+        <div className="ans also">
+          <Icon n="yes" />
+          <Tp t={f.also} nh />
+        </div>
+      )}
       {/* Joe, 2026-12-18: say the right answer again when you get it right too, with its hint and sound line. */}
       {(f.ok === true || helped) && f.txt && (
         <div className="ans okw">
+          {f.also && <Icon n="star" />}
           {/* In a tour demo the word opens no hint: the global hint card would save a real 🎯. */}
           <Tp t={f.txt} nh={!!demo} />
           <Spk t={f.txt} />
@@ -223,10 +232,11 @@ export function PickCard({
   );
 }
 
-const TypePrompt = () => (
-  <p className="prompt">
+/** ps: a whole sentence to type. It stays with the keyboard up, since nothing else says to type it all. */
+const TypePrompt = ({ s }: { s?: boolean }) => (
+  <p className={`prompt${s ? ' ps' : ''}`}>
     <Icon n="pen" />
-    <Lbl t="o pana e nimi" />
+    <Lbl t={s ? 'o pana e toki' : 'o pana e nimi'} />
   </p>
 );
 
@@ -337,9 +347,8 @@ function TypeFoot({ hide, typed, setTyped }: { hide: Set<string> | null; typed: 
     if (!settled()) return;
     act({ type: 'letter', typed });
     const r = ctl.run;
-    const st = r?.step;
-    if (r && !r.fb && st && st.t === 'type' && r.hinted > 0) {
-      setTyped(st.a.slice(0, r.hinted));
+    if (r && !r.fb && r.hinted > 0) {
+      setTyped(r.hintText);
       document.getElementById('ans')?.focus();
     }
   };
@@ -414,6 +423,7 @@ function pictured(st: Step): string[] {
     case 'type':
       return st.sc.filter((i) => !i.f).map((i) => i.k);
     case 'build':
+    case 'typeS':
     case 'see':
       return sceneOf(st.s).map((i) => i.k);
     default:
@@ -435,14 +445,26 @@ export function Lesson() {
   // moves every picture on, new words included. Learn and rule steps always show the main picture.
   const [sw, setSw] = useState(0);
   const salt = `${ctl.runSerial}-${r.i}`;
-  const ver = (k: string) => (ctl.metAtRun.has(k) ? hashOf(`${salt}-${k}`) : 0) + sw;
+  const ver = (k: string) => {
+    let v = (ctl.metAtRun.has(k) ? hashOf(`${salt}-${k}`) : 0) + sw;
+    // A wrong choice never takes a picture that shows the word asked too.
+    if (st.t === 'pick' && k !== st.k) while (NOT_FOR[st.k]?.includes(altPic(k, v))) v++;
+    return v;
+  };
   const alt = st.t === 'learn' || st.t === 'rule' ? null : ver;
   const FB = r.fb;
   const settled = useSettled();
   const idk = () => settled() && act({ type: 'answer', kind: 'idk' });
   // The typed text is per question; the key on <Lesson> resets it.
   const [typed, setTyped] = useState('');
-  const hide = st.t === 'type' && !FB ? new Set(st.a.split(' ')) : null;
+  // A whole sentence hides its words too, but not li and e: every instruction has an e in it.
+  const hide = FB
+    ? null
+    : st.t === 'type'
+      ? new Set(st.a.split(' '))
+      : st.t === 'typeS'
+        ? new Set(st.s.split(' ').filter((w) => !PARTICLES.has(w)))
+        : null;
   let b: React.ReactNode = null;
   let f: React.ReactNode = null;
   // sw: the card keeps a column for the swap button, once answered too, so its pictures don't change size.
@@ -567,6 +589,18 @@ export function Lesson() {
             </>
           )}
           <SentQ q={st} typed={typed} />
+          {!FB && <TypeFoot hide={hide} typed={typed} setTyped={setTyped} />}
+        </>
+      );
+      break;
+    case 'typeS':
+      b = (
+        <>
+          <TypePrompt s />
+          <div className={`card tc ${swc}`}>
+            <Scene items={sceneOf(st.s)} />
+            {swap}
+          </div>
           {!FB && <TypeFoot hide={hide} typed={typed} setTyped={setTyped} />}
         </>
       );

@@ -1,0 +1,104 @@
+/** Typing a whole sentence: which sentences are ready for it, and which answers count. */
+import { PH } from './content';
+import { full, norm } from './text';
+
+/**
+ * The kind of sentence, by its particles: "jan li moku" and "tomo li suli" are both "_ li _". A sentence is typed
+ * whole only once one of its kind has been built from blocks (Joe, 2026-12-22).
+ */
+export const sentenceKind = (s: string): string =>
+  s
+    .split(' ')
+    .map((w) => (w === 'li' || w === 'e' ? w : '_'))
+    .join(' ');
+
+/**
+ * Words that are just as true of another word's picture: fruit is food, and "me" and "you" are people. Typing a
+ * sentence with one of these is right too (Joe, 2026-12-23: "kili li pona" beside "moku li pona").
+ */
+const ALSO_TRUE: Record<string, string[]> = { kili: ['moku'], mi: ['jan'], sina: ['jan'] };
+
+/**
+ * Every sentence that's true of the picture for `s`, `s` first: with words from ALSO_TRUE in place of its own, and
+ * said another way. "tomo li suli" is also "ni li tomo suli" (this is a big house; "ni li telo" already counts for a
+ * lone word), and someone eating is also "jan li moku e moku" (eats food).
+ */
+export function sameSentences(s: string): string[] {
+  const swaps = s.split(' ').reduce<string[][]>((out, w) => out.flatMap((o) => [w, ...(ALSO_TRUE[w] ?? [])].map((x) => [...o, x])), [[]]);
+  const out = swaps.map((w) => {
+    // mi and sina take no li; the word in their place does.
+    const bare = /^(mi|sina) /.test(s) && w[0] === 'jan';
+    return (bare ? ['jan', 'li', ...w.slice(1)] : w).join(' ');
+  });
+  for (const x of [...out]) {
+    const w = x.split(' ');
+    if (sentenceKind(x) === '_ li _') out.push(`ni li ${w[0]} ${w[2]}`);
+    if (!w.includes('e') && w[w.length - 1] === 'moku') out.push(`${x} e moku`);
+  }
+  return [...new Set(out)];
+}
+
+/** Other words that make a true sentence in this gap. None for a word on its own: there, the word is what's taught. */
+export const gapAlso = (st: { q: string; a: string }): string[] =>
+  st.q === '_' ? [] : (ALSO_TRUE[st.a] ?? []).filter((w) => sameSentences(full(st)).includes(full({ q: st.q, a: w })));
+
+/** Whether `s` is also true of the picture for the sentence `shown`, so that picture can't be a wrong choice for it. */
+export const alsoTrue = (s: string, shown: string): boolean =>
+  s === shown || shown.startsWith(`${s} e `) || sameSentences(shown).includes(s);
+
+/**
+ * What else each word's pictures show, any of its alternatives included: suli's are a big apple, tree and house, and
+ * someone is walking, giving, building or asleep in others. Neither word of a pair is a wrong choice for the other.
+ * A word that gets a new picture needs checking here.
+ */
+const SHOWS: Record<string, string[]> = {
+  kili: ['moku'], moku: ['kili', 'telo'],
+  suli: ['kili', 'moku', 'kasi', 'tomo'], lili: ['kili', 'moku', 'kasi', 'tomo'],
+  ike: ['kili', 'moku', 'luka'], pona: ['luka'],
+  mi: ['jan'], sina: ['jan', 'luka'], lukin: ['jan'], lape: ['jan'], tawa: ['jan'], pana: ['jan', 'luka'], pali: ['jan'], nimi: ['jan'],
+  ma: ['kasi', 'telo'], nasin: ['tawa'],
+};
+
+/** Whether two words could both be true of one picture, so one is never offered as a wrong answer for the other (Joe, 2026-12-23). */
+export const clash = (a: string, b: string): boolean => a === b || !!SHOWS[a]?.includes(b) || !!SHOWS[b]?.includes(a);
+
+/** toki pona words the course doesn't use: typing one is a different word, not a typo (tawa / lawa, suli / suwi). */
+export const OTHER_WORDS = new Set(
+  `a akesi alasa ale ali anpa ante anu awen esun insa jaki jelo jo kala ken kepeken kin kipisi kiwen ko kon kulupu kute
+  lanpan lawa leko len lete linja lipu loje lupa mama mani meli meso mije misikeke moli monsi monsuta mun musi namako nasa
+  nena noka oko olin ona pake palisa pan pilin pimeja pini pipi poka poki pu sama seli selo sewi sijelo sike sinpin sona
+  soko sonko suwi taso tan tenpo toki tonsi tu uta utala walo wan waso wawa weka wile`.split(/\s+/),
+);
+
+/** Whether two words differ by one letter: changed, missing, extra, or two neighbours swapped. */
+export function oneSlip(a: string, b: string): boolean {
+  if (a === b || Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i++;
+  if (a.length !== b.length) return a.length > b.length ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1);
+  return a.slice(i + 1) === b.slice(i + 1) || (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
+}
+
+/** One letter off in a word of four letters or more, unless that spells another word. */
+export const isTypo = (typed: string, word: string): boolean =>
+  word.length >= 4 && !(typed in PH) && !OTHER_WORDS.has(typed) && oneSlip(typed, word);
+
+/**
+ * The sentence that what's typed says, if it's true of the picture for `s`: `s` itself, or one of `sameSentences`.
+ * Null if it's wrong. The sentence is what's asked, and its words' spelling has its own questions, so one slip is let
+ * off: a typo in one word (`isTypo`), or a space missing or in the wrong place. Short words, li and e among them,
+ * have to be right.
+ */
+export function sentenceSaid(typed: string, s: string): string | null {
+  const v = norm(typed);
+  if (!v) return null;
+  const vw = v.split(' ');
+  const said = sameSentences(s).find((x) => {
+    if (v.replace(/ /g, '') === x.replace(/ /g, '')) return true;
+    const w = x.split(' ');
+    if (w.length !== vw.length) return false;
+    const off = w.flatMap((k, i) => (k === vw[i] ? [] : [i]));
+    return off.length === 1 && isTypo(vw[off[0]], w[off[0]]);
+  });
+  return said ?? null;
+}

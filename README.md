@@ -34,6 +34,7 @@ npm run preview    # serve the build (service worker included)
 
 - **Placement:** answering Yes at the end of the tour runs unit checkpoints in order until one is failed; passed units are unlocked. No starts the first lesson.
 - **Lessons:** show each new word, then pick its picture, then type it. Grammar (li, e) is taught by pattern and example sentences, never explained.
+- **Sentences:** see examples, pick the picture, build it from word blocks, then type it whole. Typing comes in later lessons, once that kind of sentence has been built from blocks, and in every unit test.
 - **Missed questions** come back two questions later. Typing questions repeat until right.
 - **Stars:** three for no first-try misses, two for one or two, one for more. The best is kept.
 - **Word strength:** every pick and typed answer updates the word. Its memory rate grows with spaced right answers and halves on a miss; strength fades over time at that rate. Two correct typed answers in a row (while still strong) marks it mastered.
