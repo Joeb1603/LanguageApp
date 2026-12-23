@@ -61,6 +61,7 @@ Add to it whenever Joe says something about a picture.
 | toki | two people talking, phone, two languages, waving hello | |
 | ma | mountains, field, desert, soil, globe on a stand | a plain map |
 | mute | tally marks, stack of boxes, ball ×99+ | balloons, fish, jar, books, crowd, coins, sweets |
+| nanpa | everyday numbers: 123, a door with a 24, a number 7 shirt, dice. It shouldn't feel like maths | podium; the calculator (too much like maths) |
 | en | an apple + a banana, a cat + a dog | |
 | kama | coming home, caterpillar to butterfly, the next day | train, storm, seed, beckoning hand |
 | kule | palette, crayons | rainbow |
@@ -70,8 +71,6 @@ Add to it whenever Joe says something about a picture.
 Joe ticked every new kind of food, fruit, animal, bird and plant.
 
 **Left out on purpose:** "important" for suli and "complicated" for ike are hard to draw, so sentences will teach them (Joe agreed).
-
-**Still to settle with Joe:** new pictures for nanpa.
 
 ## What we've worked out from it
 

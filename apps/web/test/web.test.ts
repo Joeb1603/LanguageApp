@@ -82,6 +82,16 @@ describe('artwork', () => {
     // Two things joined would be tu, and two more things in a sentence.
     for (let v = 0; v < 4; v++) expect(sentPic('en', v)).toBe('en');
   });
+  // Joe, 2026-12-23: nanpa is numbers you see every day, so it doesn't feel like maths. No podium either.
+  it('nanpa shows everyday numbers, not maths', () => {
+    expect(VAR.nanpa).toEqual(['nanpaNum', 'door24', 'shirt7', 'dice']);
+    expect(D.calculator).toBeUndefined();
+    expect(D.podium).toBeUndefined();
+    // Its two dice are two of a thing, so nanpa and tu are never choices together.
+    expect(pickClash('nanpa', 'tu')).toBe(true);
+    expect(pickClash('tu', 'nanpa')).toBe(true);
+    expect(pickClash('nanpa', 'mute')).toBe(false);
+  });
   // Joe, 2026-12-23: sina is a person pointing at another person; the loose pointing hand is gone, everywhere.
   it('sina always shows two people, never a loose hand', () => {
     const eyes = (s: string) => s.match(/<circle cx="(44|55)\.5" cy="34" r="1\.9"/g)?.length ?? 0;
