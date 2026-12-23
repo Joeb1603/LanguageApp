@@ -50,7 +50,7 @@ D.palisaPole = rot(38, 50, 50, box(44, 3, 12, 94, 6, '#fff', '#e2dce9', 0.4) + [
 /* linja: long and bendy */
 D.linja = st('M8 76C28 98 44 84 38 62S38 20 58 26S62 62 80 58S92 32 88 14', P[1], 11) + st('M8 76C28 98 44 84 38 62S38 20 58 26S62 62 80 58S92 32 88 14', P[0], 6.500);
 D.linjaRope = [66, 50, 34].map((y) => `<ellipse cx="46" cy="${y}" rx="34" ry="15" fill="none" stroke="${CARD[2]}" stroke-width="12"/><ellipse cx="46" cy="${y}" rx="34" ry="15" fill="none" stroke="${CARD[0]}" stroke-width="7.500"/>`).join('') + st('M78 42Q92 58 86 90', CARD[2], 12) + st('M78 42Q92 58 86 90', CARD[0], 7.500);
-D.linjaNeedle = st('M10 30C20 4 42 10 40 34S14 66 30 80S66 70 56 50S62 22 74 25', R[0], 5) + rot(35, 72, 50, f('M72 14Q79 14 78.500 26L72.500 96L65.500 26Q65 14 72 14z', '#9aa0ad') + f('M72 14Q79 14 78.500 26L72.500 96z', '#7a7f8c') + el(72, 23, 2.6, 6, '#fff'));
+D.linjaSpool = sh(34, 24) + box(12, 12, 44, 12, 4, WOOD[0], WOOD[1]) + box(12, 78, 44, 12, 4, WOOD[0], WOOD[1]) + box(17, 24, 34, 54, 3, R[0], R[1]) + st('M18 33L50 29M18 43L50 39M18 53L50 49M18 63L50 59M18 73L50 69', R[1], 2.4) + st('M50 70C70 74 66 44 78 42S92 58 84 68 74 84 92 86', R[0], 5);
 D.linjaCable = st('M26 34C26 70 6 62 10 80S46 92 50 70S44 34 62 30S88 48 82 90', INK, 7) + box(14, 14, 24, 22, 5, '#5c6170', '#474b58') + st('M20 14V5M32 14V5', '#9aa0ad', 5);
 
 /* lupa: a hole; the arrow goes to it */
@@ -82,7 +82,7 @@ Object.assign(VAR, {
   supa: ['supa', 'supaBed', 'supaBench', 'supaSofa'],
   sike: ['sike', 'sikeWheel', 'sikeCoin', 'sikeRing'],
   palisa: ['palisa', 'palisaPencil', 'palisaMatch', 'palisaPole'],
-  linja: ['linja', 'linjaRope', 'linjaNeedle', 'linjaCable'],
+  linja: ['linja', 'linjaRope', 'linjaSpool', 'linjaCable'],
   lupa: ['lupa', 'lupaSock', 'lupaWall', 'lupaKey'],
   nena: ['nena', 'nenaRoad', 'nenaNose', 'nenaCamel'],
   selo: ['selo', 'seloEgg', 'seloLog', 'seloTurtle'],

@@ -1918,6 +1918,10 @@ describe('the objects and shapes unit', () => {
     for (const w of ['suno', 'kili', 'insa', 'sewi', 'tawa']) expect(pickClash('sike', w), w).toBe(true);
     expect(pickClash('palisa', 'ilo')).toBe(true);
     expect(pickClash('sike', 'palisa')).toBe(false);
+    // Code review: a globe is round, a face has a nose, an open box is a box, and shoes are clothes.
+    for (const [a, b] of [['sike', 'ma'], ['nena', 'jan'], ['poki', 'open'], ['poki', 'jo'], ['lipu', 'pana'], ['supa', 'weka'], ['len', 'sin']]) expect(pickClash(a, b), a).toBe(true);
+    // The peel is on a fruit, so no fruit among the spare blocks.
+    expect(clash('selo', 'kili')).toBe(true);
   });
   it('takes the colour a shirt or a ball is drawn in', () => {
     expect(sentenceSaid('mi wile e len loje', 'mi wile e len')).toBe('mi wile e len loje');
