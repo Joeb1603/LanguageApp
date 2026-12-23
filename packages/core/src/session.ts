@@ -287,11 +287,13 @@ export class LessonRun {
     }
 
     if (ok !== true && (st.t === 'type' || st.t === 'typeS' || !st.re)) {
+      // A word missed while typing gets its picture question next, then it's typed again (Joe, 2026-12-23).
+      const pic = st.t === 'type' ? this.pickFor(wk!) : null;
+      // Its picture may be waiting to be asked again already: once is enough.
+      if (pic) this.steps = this.steps.filter((x, i) => i <= this.i || x.t !== 'pick' || x.k !== wk);
       // Ask it again after a couple of other questions. If this was the last question,
       // add a quick extra one first so the repeat isn't immediate.
       if (this.i === this.steps.length - 1) this.addFiller(st);
-      // A word missed while typing gets its picture question next, then it's typed again (Joe, 2026-12-23).
-      const pic = st.t === 'type' ? this.pickFor(wk!) : null;
       if (pic) this.steps.splice(this.i + 1, 0, pic);
       this.steps.splice(Math.min(this.i + (pic ? 4 : 3), this.steps.length), 0, { ...st, re: true });
     }

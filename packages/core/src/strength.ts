@@ -50,6 +50,8 @@ export function recordAnswer(prev: WordStat | undefined, ok: boolean, typed: boo
   const e = o.r / (o.r + o.w);
   const st = o.s || stab0(o);
   o.s = ok ? Math.min(365, st * (1 + 1.5 * e * Math.min(1, d / st + 0.1))) : Math.max(0.3, st * 0.5);
+  // A clock set ahead and then corrected must not keep it a one-sitting word (pitfall 84).
+  if (o.f! > now) o.f = now;
   if (o.one && ok && (now - o.f!) / DAY >= SITTING) o.one = false;
   o.t = now;
   o.h = (o.h || []).concat(ok ? 1 : 0).slice(-5);

@@ -119,8 +119,8 @@ export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number, place
     const TY = (k: string): Step => typeStep(k);
     if (L.mix && L.mix >= 2) {
       // Straight to typing. Only words the learner is really shaky on get a picture question first, as a warm-up,
-      // in every one of these rounds (Joe, 2026-12-23: no multiple choice for words you know well).
-      sh(ws.filter(shaky)).slice(0, 5).forEach((k) => st.push(PK(k)));
+      // the five weakest at most, in every one of these rounds (Joe, 2026-12-23: no multiple choice for words you know well).
+      sh(weakestFirst(p.words, ws.filter(shaky), now).slice(0, 5)).forEach((k) => st.push(PK(k)));
       sh(ws).forEach((k) => st.push(TY(k)));
       return { lesson: L, steps: st };
     }
@@ -178,13 +178,11 @@ export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number, place
   if (L.s) L.s.slice(0, 3).forEach((s) => st.push({ t: 'see', s }));
   // Words already known go straight to typing (Joe, 2026-12-23: lukin, learned units before, started from its picture
   // again). New and shaky ones start with the picture, and practice of missed words always does.
-  sh(W.filter((k) => L.prac || shaky(k))).forEach((k) => st.push(pk(k)));
+  // Up to two words missed earlier and not yet mastered come back as reviews, by the same rule.
+  const back = L.ui || L.prac ? [] : sh(Object.keys(p.words).filter((k) => !W.includes(k) && p.words[k].w > 0 && !mast(k) && PICTURED.has(k) && ok(k))).slice(0, 2);
+  sh([...W.filter((k) => L.prac || shaky(k)), ...back.filter(shaky)]).forEach((k) => st.push(pk(k)));
   sh(W).forEach((k) => st.push(typeStep(k, L.s)));
-  // Up to two words missed earlier and not yet mastered come back as reviews.
-  if (!L.ui && !L.prac)
-    sh(Object.keys(p.words).filter((k) => !W.includes(k) && p.words[k].w > 0 && !mast(k) && PICTURED.has(k) && ok(k)))
-      .slice(0, 2)
-      .forEach((k) => st.push({ ...typeStep(k), rv: true }));
+  back.forEach((k) => st.push({ ...typeStep(k), rv: true }));
   if (L.s) {
     const S = L.s;
     sh(S).slice(0, 2).forEach((s) => st.push({ t: 'pickS', s, o: sh([s, ...sh(S.filter((x) => !alsoTrue(s, x))).slice(0, 2)]) }));

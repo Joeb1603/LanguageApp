@@ -174,6 +174,8 @@ describe('word strength', () => {
     expect(fadesAfter(right([0, 0.01, 0.1, 0.2, 0.3]))).toBeCloseTo(4, 0);
     expect(fadesAfter(right([0, 0.01, 0.5]))).toBeGreaterThan(14);
     expect(fadesAfter(right([0, 1, 3, 7]))).toBeGreaterThan(60);
+    // First answered with the clock a year ahead, then corrected (pitfall 84).
+    expect(right([365, 0, 1, 3, 7]).one).toBe(false);
   });
   it('is null for unseen words and bars stay in range', () => {
     expect(strength(undefined, T0)).toBeNull();
@@ -449,6 +451,8 @@ describe('path', () => {
     applyEvent(p, { type: 'lessonDone', t: T0, lesson: 'nimi-open', stars: 3 });
     const ans = (word: string, ok: boolean) =>
       applyEvent(p, { type: 'answer', t: T0, lesson: 'nimi-open', step: 'type', word, ok, typed: true, expected: word, given: ok ? word : 'x' });
+    // (The five weakest get a picture, and words never answered are weaker still, so answer the rest.)
+    knownWords(p).forEach((w) => ans(w, true));
     ans('suno', true);
     ans('suno', true);
     ans('telo', true);
@@ -459,6 +463,13 @@ describe('path', () => {
     expect(picked).not.toContain('suno');
     expect(steps.filter((s) => s.t === 'type').length).toBeGreaterThan(0);
     expect(veryWeak(undefined, T0)).toBe(true);
+    // More than five shaky words: the weakest five get the picture.
+    const weak = knownWords(p).filter((w) => w !== 'telo').slice(0, 6);
+    weak.forEach((w) => ans(w, false));
+    ['telo', 'telo', 'telo'].forEach((w) => ans(w, false));
+    const five = buildSteps(lesson(WEAK_ID), p, seeded(2), T0).steps.flatMap((s) => (s.t === 'pick' ? [s.k] : []));
+    expect(five).toHaveLength(5);
+    expect(five).toContain('telo');
   });
   // Bug (Joe, 2026-12-18): a review asked kili, which he'd never been shown. Placement had
   // passed its unit, and every word of a passed unit counted as known.
@@ -809,6 +820,29 @@ describe('lesson run', () => {
     expect(asked([say(true), say(false)])).toEqual(['pick', 'type']);
     // Nearly forgotten.
     expect(asked([say(true)], T0 + 200 * DAY)).toEqual(['pick', 'type']);
+    // A shaky word from an earlier lesson, mixed in as a review, too.
+    const p = emptyProgress();
+    for (const id of ORDER.slice(0, ORDER.indexOf('li'))) applyEvent(p, { type: 'lessonDone', t: T0, lesson: id, stars: 3 });
+    applyEvent(p, { ...say(false), word: 'telo' });
+    const telo = buildSteps(lesson('li'), p, seeded(4), T0).steps.flatMap((s) => ((s.t === 'pick' && s.k === 'telo') || (s.t === 'type' && s.a === 'telo') ? [s.t] : []));
+    expect(telo).toEqual(['pick', 'type']);
+  });
+  it("a picture missed and then the word missed while typing doesn't ask the picture twice in a row", () => {
+    const p = emptyProgress();
+    for (const id of ORDER.slice(0, 6)) applyEvent(p, { type: 'lessonDone', t: T0, lesson: id, stars: 3 });
+    const run = new LessonRun({ ...lesson(PRAC_ID), w: ['telo'] }, p, seeded(22), T0);
+    run.answer('idk', '', T0);
+    run.next();
+    while (run.step!.t !== 'type') {
+      run.answer('opt', (run.step as Extract<Step, { t: 'pick' }>).k, T0);
+      run.next();
+    }
+    run.answer('idk', '', T0);
+    const next = run.steps.slice(run.i + 1).map((s) => (s.t === 'pick' ? s.k : s.t));
+    expect(next[0]).toBe('telo');
+    expect(next.filter((x) => x === 'telo')).toHaveLength(1);
+    expect(next[1]).not.toBe('type');
+    expect(next.at(-1)).toBe('type');
   });
   it('a repeated pick is not asked a third time', () => {
     const p = emptyProgress();
