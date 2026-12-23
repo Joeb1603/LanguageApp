@@ -611,13 +611,17 @@ describe('path', () => {
     const noE = upTo(id);
     noE.taught.delete('e');
     noE.built = new Set([...noE.built].filter((k) => !k.includes('e')));
-    buildSteps(lesson(id), noE, seeded(1), T0).steps.forEach((s) => (s.t === 'build' || s.t === 'typeS') && expect(s.s.split(' ')).not.toContain('e'));
+    for (let seed = 1; seed < 20; seed++)
+      buildSteps(lesson(id), noE, seeded(seed), T0).steps.forEach((s) => {
+        if (s.t === 'build' || s.t === 'typeS') expect(s.s.split(' ')).not.toContain('e');
+        if (s.t === 'build') expect(s.tiles).not.toContain('e'); // Nor as a spare block (Codex review).
+      });
     // No sentence with a word never met.
     const gap = upTo(id);
     delete gap.words.kili;
     gap.taught.delete('moku'); // (The lesson kili is in, only placed past.)
     const G = buildSteps(lesson(id), gap, seeded(1), T0).steps;
-    G.forEach((s) => (s.t === 'build' || s.t === 'typeS') && expect(s.s.split(' ')).not.toContain('kili'));
+    G.forEach((s) => (s.t === 'build' || s.t === 'typeS') && expect(s.t === 'build' ? s.tiles : s.s.split(' ')).not.toContain('kili'));
   });
 
   // Joe, 2026-12-18: the simple starter unit has no recap or learn lesson, just its word lessons and test.

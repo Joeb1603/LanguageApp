@@ -68,13 +68,18 @@ export const LEARN_FILL = 10;
 export const LEARN_MIN_S = 2;
 
 /**
+ * Particles met: the card was shown, or a sentence with it built. A test passed to skip ahead may have asked none
+ * (pitfall 12).
+ */
+const metParts = (p: Progress): string[] =>
+  PARTS.filter((w) => taughtWord(p, w) || [...p.built].some((k) => k.split(' ').includes(w)));
+
+/**
  * Up to n of the unit's sentences for its learn lesson, from lessons done and made of words and particles met: one
  * from each lesson in turn, so every pattern comes up, and those with the weakest words first.
  */
 export function learnSentences(L: Lesson, p: Progress, n: number, known: string[], rng: Rng, now: number): string[] {
-  // A particle counts once its card was shown, or a sentence with it built: a test passed to skip ahead may have asked
-  // none (pitfall 12).
-  const met = new Set([...known, ...PARTS.filter((w) => taughtWord(p, w) || [...p.built].some((k) => k.split(' ').includes(w)))]);
+  const met = new Set([...known, ...metParts(p)]);
   const weak = (s: string) => Math.min(...s.split(' ').filter((w) => PICTURED.has(w)).map((w) => strength(p.words[w], now) ?? 0));
   const per = UNITS[L.unit!].ls
     .filter((id) => p.done.has(id))
@@ -162,7 +167,9 @@ export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number, place
       if (L.mix === 5) {
         const S = learnSentences(L, p, Math.max(LEARN_MIN_S, LEARN_FILL - st.length), kw, rng, now);
         const ty = sh(S.filter((s) => p.built.has(sentenceKind(s)))).slice(0, Math.ceil(S.length / 2));
-        sh(S.filter((s) => !ty.includes(s))).forEach((s) => st.push(buildStep(s, [...PARTS.filter(ok), ...NOUN.filter(ok)], rng)));
+        // Spare blocks are words met, too, not just words from earlier on the path (Codex review).
+        const spare = [...metParts(p).filter(ok), ...NOUN.filter((w) => kw.includes(w))];
+        sh(S.filter((s) => !ty.includes(s))).forEach((s) => st.push(buildStep(s, spare, rng)));
         ty.forEach((s) => st.push({ t: 'typeS', s }));
       }
       return { lesson: L, steps: st };
