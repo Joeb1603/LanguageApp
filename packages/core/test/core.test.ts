@@ -1928,3 +1928,24 @@ describe('the objects and shapes unit', () => {
     expect(sentenceSaid('mi wile e len laso', 'mi wile e len')).toBeNull();
   });
 });
+
+describe('the materials unit', () => {
+  it('teaches its seven words after the shapes, a few at a time', () => {
+    const ls = ['seli', 'mun', 'kiwen'].map((id) => lesson(id));
+    expect(ls.flatMap((l) => l.n ?? [])).toEqual(['seli', 'lete', 'mun', 'kon', 'kiwen', 'ko', 'jaki']);
+    expect(ORDER.indexOf('seli')).toBeGreaterThan(ORDER.indexOf('lupa'));
+    for (const l of ls) for (const w of l.n ?? []) expect(l.s?.some((s) => s.split(' ').includes(w)), w).toBe(true);
+  });
+  it('sets hot against cold, never against light, and dirty never against bad', () => {
+    expect(pickClash('seli', 'lete')).toBe(false);
+    for (const [a, b] of [['seli', 'suno'], ['mun', 'suno'], ['mun', 'sike'], ['jaki', 'ike'], ['ko', 'ma'], ['jaki', 'pipi'], ['lete', 'len'], ['ko', 'nena'], ['kiwen', 'sewi']]) expect(pickClash(a, b), a).toBe(true);
+    // Code review: the bin bag in "o weka e jaki" is a bag.
+    expect(clash('jaki', 'poki')).toBe(true);
+  });
+  it('takes what is just as true: a yellow moon, a bird up high, a dirty shirt that is bad', () => {
+    expect(sentenceSaid('mi lukin e mun jelo', 'mi lukin e mun')).toBe('mi lukin e mun jelo');
+    expect(sentenceSaid('waso li lon sewi', 'waso li lon kon')).toBe('waso li lon sewi');
+    expect(sentenceSaid('mun li lon kon', 'mun li lon sewi')).toBeNull();
+    expect(sentenceSaid('len li ike', 'len li jaki')).toBe('len li ike');
+  });
+});

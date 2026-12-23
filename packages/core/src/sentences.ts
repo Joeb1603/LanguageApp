@@ -21,6 +21,8 @@ const ALSO_TRUE: Record<string, string[]> = { kili: ['moku'], mi: ['jan'], sina:
   mu: ['kalama'], kala: ['moku'],
   // Going away is going.
   weka: ['tawa'],
+  // What's dirty is bad.
+  jaki: ['ike'],
 };
 
 /**
@@ -31,7 +33,7 @@ const DRAWN: Record<string, string[]> = {
   kili: ['loje', 'laso'], kasi: ['laso'], telo: ['laso'], waso: ['laso', 'jelo', 'loje', 'walo', 'pimeja'],
   soweli: ['loje', 'jelo', 'walo', 'pimeja'], tomo: ['loje', 'jelo', 'walo'],
   kala: ['loje', 'jelo', 'laso', 'walo'], pipi: ['loje', 'jelo', 'pimeja'], akesi: ['laso'],
-  len: ['loje'], sike: ['loje'], lipu: ['walo', 'laso'],
+  len: ['loje'], sike: ['loje'], lipu: ['walo', 'laso'], mun: ['jelo'],
 };
 
 /** Whether a colour, or wan, could also be said of something in the sentence that has none: one apple is drawn as "kili". */
@@ -83,6 +85,9 @@ export function sameSentences(s: string): string[] {
     if (i > 0) out.push(w.filter((_, j) => j !== i).join(' '));
   }
   for (const x of [...out]) {
+    // A bird up in the air is up high.
+    if (/^waso .*li lon kon$/.test(x)) out.push(x.replace('kon', 'sewi'));
+    if (/^waso .*li lon sewi$/.test(x)) out.push(x.replace('sewi', 'kon'));
     const w = x.split(' ');
     if (sentenceKind(x) === '_ li _' && w[0] !== 'ni' && w[0] !== 'ona') out.push(`ni li ${w[0]} ${w[2]}`);
     if (!w.includes('e') && w[w.length - 1] === 'moku') out.push(`${x} e moku`);
@@ -175,6 +180,8 @@ const SHOWS: Record<string, string[]> = {
   wile: ['ken'], ilo: ['kepeken', 'pali'], kepeken: ['pali', 'luka', 'jo'],
   // Writing is on a page, a box is what something's inside, and a bed is flat.
   lipu: ['sitelen', 'nimi'], poki: ['insa', 'pana'], supa: ['anpa', 'lape'], nena: ['ma'], selo: ['kili', 'moku'],
+  // A fire is a light, and what's dirty is bad.
+  seli: ['suno'], mun: ['suno'], jaki: ['ike', 'poki', 'pipi'],
   // A body has all of these, and a head most of them.
   kala: ['moku'], mu: ['kalama', 'toki'], kalama: ['toki'], kute: ['kalama', 'mu'], lawa: ['jan', 'uta', 'kute', 'sona'], sijelo: ['jan', 'lawa', 'noka', 'uta', 'kute', 'luka'],
 };
@@ -194,7 +201,7 @@ export const pickClash = (a: string, b: string): boolean =>
 
 /** Words for a person, and words whose collage always has someone in it. */
 const PERSON = ['jan', 'mi', 'sina', 'ona', 'lawa', 'sijelo'];
-const SOMEONE = ['pali', 'sona', 'toki', 'pana', 'lape', 'tawa', 'ni', 'seme', 'jo', 'o', 'lawa', 'sijelo', 'poka', 'sinpin', 'monsi', 'tan', 'lon', 'kama', 'wile', 'ken', 'awen', 'kepeken', 'nena'];
+const SOMEONE = ['pali', 'sona', 'toki', 'pana', 'lape', 'tawa', 'ni', 'seme', 'jo', 'o', 'lawa', 'sijelo', 'poka', 'sinpin', 'monsi', 'tan', 'lon', 'kama', 'wile', 'ken', 'awen', 'kepeken', 'nena', 'kon'];
 /** Other words whose collage always has a picture that shows the second one too (ala's empty plate had an apple on it, nanpa's dice are two of a thing). */
 const IN_COLLAGE: Record<string, string[]> = {
   ala: ['moku', 'kili', 'ike'], nasin: ['moku', 'open'], tawa: ['waso', 'pana'], toki: ['sitelen', 'nimi'], kule: ['sitelen'], sona: ['a', 'pona'], pona: ['sin', 'telo', 'moku'], lili: ['jan'], ma: ['ni'], nanpa: ['tu'],
@@ -206,6 +213,9 @@ const IN_COLLAGE: Record<string, string[]> = {
   sike: ['tawa', 'suli', 'lili', 'insa', 'poka', 'sewi', 'anpa', 'sinpin', 'monsi', 'tan', 'weka', 'lon', 'jo', 'suno', 'kili', 'moku', 'ma', 'awen', 'pona', 'ike', 'seme', 'open', 'sin', 'mute', 'pana', 'ala'], palisa: ['kule', 'moku', 'ilo', 'sitelen', 'pali', 'kasi', 'kepeken'], linja: ['ilo', 'pali', 'akesi'],
   lipu: ['sona', 'toki', 'nasin', 'pana'], supa: ['tomo', 'awen', 'lon', 'weka', 'ken'], poki: ['lon', 'ala', 'open', 'jo', 'ni'],
   len: ['sin', 'lape', 'jan', 'mi', 'sina', 'ona'],
+  // Hot and cold have a thermometer, a kettle, ice; the moon is round and up high; soft things include sand and butter.
+  seli: ['ilo', 'telo', 'moku', 'open'], lete: ['ilo', 'telo', 'jan', 'mi', 'sina', 'ona', 'len'], mun: ['sike', 'sewi', 'lape', 'ma', 'pimeja'], kon: ['kasi', 'ilo', 'uta', 'sewi', 'tawa', 'toki'],
+  kiwen: ['ma', 'tomo', 'suli', 'poki', 'sewi'], ko: ['ma', 'moku', 'telo', 'ilo', 'kule', 'poki', 'nena'], jaki: ['len', 'luka', 'sin', 'noka', 'ma', 'poki', 'sitelen', 'tawa', 'moku', 'nasin', 'pipi'],
   lupa: ['open', 'len', 'noka', 'ma', 'tomo'], nena: ['suli', 'lawa', 'uta', 'sewi', 'soweli', 'nasin'], selo: ['kili', 'moku', 'kasi', 'akesi'],
   wile: ['kili', 'ma', 'sona', 'moku', 'lape', 'pona', 'telo', 'kasi'], ken: ['kili', 'moku', 'soweli', 'tawa', 'lukin', 'open', 'kama', 'weka'], awen: ['ala'], pini: ['moku', 'kili', 'ala', 'pona'],
 };

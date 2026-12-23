@@ -87,6 +87,10 @@ Add to it whenever Joe says something about a picture.
 | sike, palisa, linja | ball, wheel, coin, ring; stick, pencil, match, striped pole; wavy line, coiled rope, thread off a spool, cable |
 | lupa, nena | an arrow to each: hole in the ground, in a sock, in a wall, keyhole; hill, speed bump, nose, camel's hump |
 | selo | orange peel, eggshell, bark, turtle shell, with the rest faded |
+| seli, lete | fire, thermometer, kettle, radiator; snowflake, thermometer, snowman, ice cubes |
+| mun, kon | crescent, full moon, star, night sky; gusts, someone blowing, a fan, a bent tree |
+| kiwen, ko | rock, brick, gem, metal bars; modelling clay, sand, toothpaste, butter |
+| jaki | bin bag with flies, stained shirt, muddy hand, muddy footprints |
 | tan, weka | an arrow out of an empty space, an apple from a tree, rain from a cloud; something gone, a gap on a shelf, a boat far off |
 
 Joe ticked every new kind of food, fruit, animal, bird and plant.
