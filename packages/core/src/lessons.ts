@@ -1,5 +1,5 @@
 /** Builds the list of steps (questions and teaching screens) for a lesson. */
-import { COLOURS, LESSONS, NOUN, ORDER, PICTURED, PRAC_ID, UNITS, lesson, sceneOf, type Lesson, type SceneItem } from './content';
+import { COLOURS, LESSONS, NOUN, NUMBERS, ORDER, PICTURED, PRAC_ID, UNITS, lesson, sceneOf, type Lesson, type SceneItem } from './content';
 import { PATH_REVIEW_MIN, dueWords, knownWords, reviewPool, taughtWord, wordsUpTo } from './path';
 import type { Progress } from './progress';
 import { shuffle, type Rng } from './rng';
@@ -38,8 +38,8 @@ export function typeStep(k: string, sentences?: string[]): Extract<Step, { t: 't
   return { t: 'type', sc: sceneOf(s), q: w.join(' '), a: k };
 }
 
-/** Everyday wrong choices for a word's picture question: things for a thing, the other colours for a colour. */
-export const everyday = (k: string): string[] => (COLOURS.includes(k) ? COLOURS : k === 'ijo' ? NOT_THINGS : NOUN);
+/** Everyday wrong choices for a word's picture question: things for a thing, the other colours for a colour, the other numbers for a number. */
+export const everyday = (k: string): string[] => (COLOURS.includes(k) ? COLOURS : NUMBERS.includes(k) ? NUMBERS : k === 'ijo' ? NOT_THINGS : NOUN);
 
 /** Extra spare blocks for a sentence about an ijo, where no thing can be one. */
 const notThings = (s: string): string[] => (s.split(' ').includes('ijo') ? NOT_THINGS : []);

@@ -14,7 +14,7 @@ export const PH: Record<string, string> = {
   open: 'OH-pen', nasin: 'NAH-seen', kama: 'KAH-mah', sitelen: 'SEE-teh-len', kule: 'KOO-leh',
   nanpa: 'NAHN-pah', en: 'en', lon: 'lohn', ijo: 'EE-yoh', kalama: 'KAH-lah-mah', ma: 'mah', pi: 'pee',
   la: 'lah', loje: 'LOH-yeh', jelo: 'YEH-loh', laso: 'LAH-soh', walo: 'WAH-loh', pimeja: 'PEE-meh-yah',
-  ona: 'OH-nah', jo: 'yoh', a: 'ah',
+  ona: 'OH-nah', jo: 'yoh', a: 'ah', wan: 'wahn', tu: 'too', ale: 'AH-leh',
 };
 
 /** Everyday nouns, used as distractors and spare tiles. */
@@ -26,6 +26,14 @@ export const NOUN = ['suno', 'telo', 'jan', 'moku', 'kili', 'soweli', 'tomo', 'w
  */
 export const COLOURS = ['loje', 'jelo', 'laso', 'walo', 'pimeja'];
 
+/** How many: said after a thing, it shows that many of it (`countsIn`). */
+export const COUNTS = ['wan', 'tu', 'mute', 'ale'];
+/**
+ * The words about counting. Like colours, they're only offered beside each other in a picture question: a grid of four
+ * animals is many too. en's + goes with them.
+ */
+export const NUMBERS = [...COUNTS, 'nanpa', 'en'];
+
 /**
  * Words that have their own picture. Review modes and picture questions only use these.
  * The web app has a test that checks its artwork covers every word here.
@@ -35,6 +43,7 @@ export const PICTURED = new Set([
   'suli', 'lili', 'mi', 'sina', 'ma', 'tawa', 'sona', 'ala', 'luka', 'sitelen', 'pana', 'nimi', 'pali',
   'toki', 'sin', 'open', 'nasin', 'kule', ...COLOURS,
   'ni', 'seme', 'ona', 'ijo', 'jo', 'o', 'a',
+  ...NUMBERS,
 ]);
 
 export interface Lesson {
@@ -96,6 +105,11 @@ const BASE: Lesson[] = [
   { id: 'jo', t: 'mi jo', ic: 'jo', n: ['jo', 'ona'], s: ['mi jo e soweli', 'ona li jo e kili', 'sina jo e waso', 'ona li jo e waso laso'] },
   { id: 'ni-seme', t: 'ni li seme', ic: 'seme', n: ['ni', 'seme', 'ijo'], s: ['ni li seme', 'ni li waso', 'sina jo e seme', 'ona li jo e ijo'] },
   { id: 'o-a', t: 'pona a', ic: 'a', n: ['o', 'a'], s: ['o pana e kili', 'o lukin e ni', 'pona a', 'o lape'] },
+  // Numbers (Joe's plan, 2026-12-23): how many of a thing, who's together, and who's first. en only joins who does it:
+  // after e, each thing gets its own e.
+  { id: 'wan-tu', t: 'wan tu mute', ic: 'tu', n: ['wan', 'tu', 'mute'], s: ['mi jo e soweli tu', 'jan wan li jo e kili mute', 'waso tu li lape', 'mi lukin e waso mute'] },
+  { id: 'en-ale', t: 'mi en sina', ic: 'ale', n: ['en', 'ale'], s: ['mi en sina li moku', 'jan ale li pona', 'soweli en waso li lape', 'jan en soweli li lukin e waso'] },
+  { id: 'nanpa', t: 'nanpa wan', ic: 'nanpa', n: ['nanpa'], s: ['sina nanpa wan', 'mi nanpa tu', 'ni li nanpa seme', 'jan nanpa wan li pona'] },
   { id: 'o-open', t: 'o open', ic: 'tawa', ui: 1, intro: true, w: ['sona', 'tawa', 'lukin', 'pona', 'ala', 'sitelen', 'sin', 'open', 'pali', 'nimi'] },
   { id: 'o-tawa', t: 'o tawa', ic: 'sona', ui: 1, w: ['sona', 'tawa', 'lukin'] },
   { id: 'pona-ala', t: 'pona ala', ic: 'pona', ui: 1, w: ['pona', 'ala', 'sitelen', 'sin'] },
@@ -114,10 +128,11 @@ const BASE_UNITS: Unit[] = [
   { t: 'mi lukin e sina', ls: ['e', 'lukin', 'mi-sina'] },
   { t: 'kule', ls: ['loje', 'pimeja', 'waso-laso'] },
   { t: 'ni li seme', ls: ['jo', 'ni-seme', 'o-a'] },
+  { t: 'nanpa', ls: ['wan-tu', 'en-ale', 'nanpa'] },
 ];
 
 /** Placeholder unit shown locked at the end of the path. */
-export const LOCKED_UNIT = { t: 'nanpa', ls: [{ t: 'nanpa', ic: 'kule' }, { t: 'mute', ic: 'kule' }] };
+export const LOCKED_UNIT = { t: 'soweli', ls: [{ t: 'soweli', ic: 'soweli' }, { t: 'kalama', ic: 'soweli' }] };
 
 export const MIX_ID = 'review-mix';
 export const WEAK_ID = 'review-weak';
@@ -175,7 +190,7 @@ export function lesson(id: string): Lesson {
  * events and lesson ids), so units are reordered here, never in UNITS. The simple starter unit
  * of easy picture words comes first; the interface-word units follow.
  */
-export const PATH_UNITS: number[] = [3, 0, 1, 2, 4, 5, 6, 7];
+export const PATH_UNITS: number[] = [3, 0, 1, 2, 4, 5, 6, 7, 8];
 /** The starter unit: the path shows only it until it's passed. */
 export const STARTER_UNIT = PATH_UNITS[0];
 
@@ -194,13 +209,17 @@ export const unitOf = (id: string): number => UNITS.findIndex((u) => u.ls.includ
 /** Every word taught on the path, in order (for the stats screen). */
 export const ALL_WORDS: string[] = uniq(ORDER.flatMap((id) => [...(lesson(id).w || []), ...(lesson(id).n || [])]));
 
+export type Count = 'wan' | 'tu' | 'mute' | 'ale';
+
 /** A picture in a scene: k = picture key, s = scale, f = faded reference object. */
 export interface SceneItem {
   k: string;
   s?: number;
   f?: boolean;
   /** The particle said just before this picture: its sign stands between the two. */
-  p?: 'li' | 'e';
+  p?: 'li' | 'e' | 'en';
+  /** How many of it: "soweli tu" is two cats. On nanpa, which place: "nanpa wan" is first. */
+  n?: Count;
   /** The colour it's shown in: a colour word, or green, which is laso too. */
   c?: string;
 }
@@ -222,17 +241,32 @@ export function coloursIn(ws: string[]): (string | undefined)[] {
   return out;
 }
 
+/** How many of each word's thing a sentence shows: said after the thing, or after its colour ("waso laso tu"). */
+export function countsIn(ws: string[]): (Count | undefined)[] {
+  const out: (Count | undefined)[] = ws.map(() => undefined);
+  ws.forEach((w, i) => {
+    if (!COUNTS.includes(w)) return;
+    let j = i - 1;
+    while (j >= 0 && COLOURS.includes(ws[j])) j--;
+    if (j >= 0 && !['li', 'e', 'en', 'o'].includes(ws[j])) out[j] = w as Count;
+  });
+  return out;
+}
+
 /**
  * Turns a sentence into the pictures that show it. li and e mark the picture after them (`p`); suli and lili
  * resize the previous picture and add a faded copy of it at the other size for comparison. There the li has
  * no picture after it, so it has no mark: thing and size are one picture. A colour colours the picture before it;
- * after li, a splash of it comes too ("waso li laso" is a blue bird > blue, "waso laso" just a blue bird).
+ * after li, a splash of it comes too ("waso li laso" is a blue bird > blue, "waso laso" just a blue bird). A number
+ * shows that many of the picture before it, and en puts a + between two.
  */
 export function sceneOf(sentence: string): SceneItem[] {
   const it: SceneItem[] = [];
   let p: SceneItem['p'];
-  for (const w of sentence.split(' ')) {
-    if (w === 'li' || w === 'e') {
+  const ws = sentence.split(' ');
+  const many = countsIn(ws);
+  for (const [i, w] of ws.entries()) {
+    if ((w === 'li' || w === 'e' || w === 'en') && ws.length > 1) {
       p = w;
       continue;
     }
@@ -253,7 +287,9 @@ export function sceneOf(sentence: string): SceneItem[] {
       p = undefined;
       continue;
     }
-    it.push(p ? { k: w, p } : { k: w });
+    // Its thing already shows how many.
+    if (COUNTS.includes(w) && it.length && !p) continue;
+    it.push({ k: w, ...(p ? { p } : {}), ...(many[i] ? { n: many[i] } : {}) });
     p = undefined;
   }
   return it;

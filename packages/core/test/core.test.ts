@@ -3,7 +3,7 @@ import {
   ALL_WORDS, DAY, LEARN_FILL, LEARN_MIN_S, learnSentences, PATH_UNITS, LESSONS, LessonRun, MIX_ID, NOUN, ORDER, PH, PICTURED, PRAC_ID, UNITS, WEAK_ID,
   applyEvent, barPercent, buildSteps, canReview, currentLesson, emptyProgress, fade, full, isLocked, isProgressEvent,
   knownWords, lesson, lessonWords, mastered, norm, ph, recordAnswer, replay, sceneOf, seeded, shuffle, starsFor,
-  COLOURS, coloursIn, hueOf, pickClash, PLACE_PASS, PARTICLES, sentenceKind, sentenceSaid, sameSentences, alsoTrue, clash, labelLearned, isQuestion, practiceOf, veryWeak, PATH_REVIEWS_SINCE, reviewOpenable, isSimplePath, STARTER_UNIT, isBakedReview, PATH_LEARN_SINCE, PLACE_STOP, strength, testOf, typeStep, unitStars, weakestFirst, wordsUpTo, UNLOCK_STARS, REVIEW_MIN, DUE_ID, dueWords, reviewDue, type Progress, type ProgressEvent, type Step, type WordStat,
+  COLOURS, countsIn, NUMBERS, coloursIn, hueOf, pickClash, PLACE_PASS, PARTICLES, sentenceKind, sentenceSaid, sameSentences, alsoTrue, clash, labelLearned, isQuestion, practiceOf, veryWeak, PATH_REVIEWS_SINCE, reviewOpenable, isSimplePath, STARTER_UNIT, isBakedReview, PATH_LEARN_SINCE, PLACE_STOP, strength, testOf, typeStep, unitStars, weakestFirst, wordsUpTo, UNLOCK_STARS, REVIEW_MIN, DUE_ID, dueWords, reviewDue, type Progress, type ProgressEvent, type Step, type WordStat,
 } from '../src';
 
 const T0 = Date.UTC(2026, 0, 1);
@@ -1365,8 +1365,8 @@ describe('typing whole sentences', () => {
       got[id] = run.steps.filter((s) => s.t === 'typeS').length;
       if (run.steps.length) play(run, p, allRight);
     }
-    expect(Object.keys(got).filter((id) => got[id] === 1)).toEqual(['suli-lili', 'pona-ike', 'lukin', 'loje', 'pimeja', 'waso-laso', 'jo', 'ni-seme']);
-    expect(Object.keys(got).filter((id) => lesson(id).chk && got[id] === 2)).toEqual(['test-4', 'test-5', 'test-6', 'test-7']);
+    expect(Object.keys(got).filter((id) => got[id] === 1)).toEqual(['suli-lili', 'pona-ike', 'lukin', 'loje', 'pimeja', 'waso-laso', 'jo', 'ni-seme', 'wan-tu', 'en-ale']);
+    expect(Object.keys(got).filter((id) => lesson(id).chk && got[id] === 2)).toEqual(['test-4', 'test-5', 'test-6', 'test-7', 'test-8']);
   });
   // Joe, 2026-12-23: "in a quiz sentences should only be typing it yourself".
   it("a unit's test always types its two sentences; the placement quiz builds them", () => {
@@ -1486,6 +1486,8 @@ describe('wrong choices are never also right', () => {
         // ("a pona" for "pona a"), which is right too.
         for (const y of sameSentences(st.s).slice(1)) {
           if ([...y.split(' ')].sort().join() === [...own].sort().join()) continue;
+          // One of a thing needn't be counted: "jan li jo" for "jan wan li jo" is right too.
+          if (y.split(' ').sort().join() === own.filter((w) => w !== 'wan').sort().join()) continue;
           const left = [...st.tiles];
           const can = y.split(' ').every((w) => left.includes(w) && left.splice(left.indexOf(w), 1).length > 0);
           expect(can, `${id}: ${y} from ${st.tiles}`).toBe(false);
@@ -1729,5 +1731,72 @@ describe('the asking and having unit', () => {
     expect(alsoTrue('ona li jo e ijo', 'ona li jo e waso laso')).toBe(true);
     expect(alsoTrue('ona li jo e ijo', 'sina jo e waso')).toBe(false);
     for (const [a, b] of [['ni', 'luka'], ['ni', 'sina'], ['ona', 'toki'], ['o', 'toki']]) expect(clash(a, b)).toBe(true);
+  });
+});
+
+describe('the numbers unit', () => {
+  const met = () => {
+    const p = emptyProgress();
+    for (const id of ORDER) {
+      const run = new LessonRun(lesson(id), p, seeded(4), T0);
+      if (run.steps.length) play(run, p, () => true);
+    }
+    return p;
+  };
+  it('a number shows that many of its thing, in the scene and word by word', () => {
+    expect(sceneOf('mi jo e soweli tu')).toEqual([{ k: 'mi' }, { k: 'jo' }, { k: 'soweli', p: 'e', n: 'tu' }]);
+    expect(sceneOf('waso laso mute li lape')[0]).toEqual({ k: 'waso', n: 'mute', c: 'laso' });
+    expect(countsIn('mi jo e soweli tu'.split(' '))).toEqual([undefined, undefined, undefined, 'tu', undefined]);
+    // nanpa wan is a place, not one of something. A number on its own is its own picture.
+    expect(sceneOf('sina nanpa wan')).toEqual([{ k: 'sina' }, { k: 'nanpa', n: 'wan' }]);
+    expect(sceneOf('tu')).toEqual([{ k: 'tu' }]);
+  });
+  it('en is a + between two, said either way round', () => {
+    expect(sceneOf('mi en sina li moku')).toEqual([{ k: 'mi' }, { k: 'sina', p: 'en' }, { k: 'moku', p: 'li' }]);
+    for (const typed of ['sina en mi li moku', 'jan en sina li moku']) expect(sentenceSaid(typed, 'mi en sina li moku'), typed).toBe(typed);
+    expect(sentenceSaid('mi li moku', 'mi en sina li moku')).toBeNull();
+    // Each of the two is asleep, so that picture is never a wrong choice for one of them.
+    expect(alsoTrue('soweli li lape', 'soweli en waso li lape')).toBe(true);
+    expect(alsoTrue('mi moku', 'mi en sina li moku')).toBe(true);
+    expect(alsoTrue('jan li lape', 'soweli en waso li lape')).toBe(false);
+  });
+  it('one of a thing may be counted or not, and any other number has to be said', () => {
+    expect(sentenceSaid('mi jo e soweli wan', 'mi jo e soweli')).toBe('mi jo e soweli wan');
+    expect(sentenceSaid('jan li jo e kili mute', 'jan wan li jo e kili mute')).toBe('jan li jo e kili mute');
+    expect(sentenceSaid('mi jo e soweli', 'mi jo e soweli tu')).toBeNull();
+    expect(sentenceSaid('mi jo e soweli wan', 'mi jo e soweli tu')).toBeNull();
+    // Everyone is many people, but many aren't everyone.
+    expect(sentenceSaid('jan mute li pona', 'jan ale li pona')).toBe('jan mute li pona');
+    expect(sentenceSaid('waso ale li lape', 'waso mute li lape')).toBeNull();
+    expect(alsoTrue('mi lukin e waso', 'mi lukin e waso mute')).toBe(true);
+    expect(alsoTrue('waso tu li lape', 'waso mute li lape')).toBe(false);
+    for (let n = 1; n < 60; n++)
+      for (const st of buildSteps(lesson('test-5'), met(), seeded(n), T0, true).steps) if (st.t === 'build') expect(st.tiles, st.s).not.toContain('wan');
+  });
+  it("ali, ale's other spelling, is right", () => {
+    const run = new LessonRun(lesson('en-ale'), emptyProgress(), seeded(2), T0);
+    run.steps = [{ t: 'type', sc: [{ k: 'ale' }], q: '_', a: 'ale' }];
+    run.answer('chk', 'ali', T0);
+    expect(run.fb?.ok).toBe(true);
+    expect(sentenceSaid('jan ali li pona', 'jan ale li pona')).toBe('jan ale li pona');
+  });
+  it('a number is only ever offered beside other numbers', () => {
+    const all = met();
+    let asked = 0;
+    for (const p of [emptyProgress(), all])
+      for (const id of ['wan-tu', 'en-ale', 'nanpa', 'review-8', 'learn-8', MIX_ID, WEAK_ID])
+        for (let n = 1; n < 20; n++)
+          for (const st of buildSteps(lesson(id), p, seeded(n), T0).steps) {
+            if (st.t !== 'pick' || !st.o.some((x) => NUMBERS.includes(x))) continue;
+            expect(st.o.every((x) => NUMBERS.includes(x)), st.o.join(' ')).toBe(true);
+            expect(st.o.length, st.k).toBeGreaterThan(2);
+            asked++;
+          }
+    expect(asked).toBeGreaterThan(50);
+  });
+  it('comes next for someone who had finished the path', () => {
+    const p = emptyProgress();
+    for (const unit of PATH_UNITS.filter((j) => j < 8)) applyEvent(p, { type: 'unitPassed', t: T0, unit, stars: {} });
+    expect(currentLesson(p)).toBe('wan-tu');
   });
 });
