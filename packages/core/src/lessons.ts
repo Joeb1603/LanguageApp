@@ -3,7 +3,7 @@ import { COLOURS, LESSONS, NOUN, ORDER, PICTURED, PRAC_ID, UNITS, lesson, sceneO
 import { PATH_REVIEW_MIN, dueWords, knownWords, reviewPool, taughtWord, wordsUpTo } from './path';
 import type { Progress } from './progress';
 import { shuffle, type Rng } from './rng';
-import { alsoTrue, clash, drawnToo, pickClash, sentenceKind } from './sentences';
+import { NOT_THINGS, alsoTrue, clash, drawnToo, pickClash, sentenceKind } from './sentences';
 import { mastered, strength, weakestFirst, type WordStat } from './strength';
 
 export type Step =
@@ -39,7 +39,13 @@ export function typeStep(k: string, sentences?: string[]): Extract<Step, { t: 't
 }
 
 /** Everyday wrong choices for a word's picture question: things for a thing, the other colours for a colour. */
-export const everyday = (k: string): string[] => (COLOURS.includes(k) ? COLOURS : NOUN);
+export const everyday = (k: string): string[] => (COLOURS.includes(k) ? COLOURS : k === 'ijo' ? NOT_THINGS : NOUN);
+
+/** Extra spare blocks for a sentence about an ijo, where no thing can be one. */
+const notThings = (s: string): string[] => (s.split(' ').includes('ijo') ? NOT_THINGS : []);
+
+/** Never a spare block: "ona", "ni" and "ijo" can stand for what's there, and o or a fits nearly any sentence. */
+const NO_SPARE = new Set(['ona', 'ni', 'ijo', 'o', 'a']);
 
 /** Particles offered as spare blocks, once taught: e showed up a unit before its lesson (review, 2026-12-22). */
 const PARTS = ['li', 'e'];
@@ -48,7 +54,7 @@ function buildStep(s: string, spare: string[], rng: Rng): Extract<Step, { t: 'bu
   const w = s.split(' ');
   // Never a spare block that makes another true sentence: moku beside "kili li pona" (Joe, 2026-12-23), or loje
   // beside a red apple.
-  const ex = shuffle([...new Set(spare)].filter((x) => !w.some((y) => clash(x, y)) && !drawnToo(x, w)), rng).slice(0, 2);
+  const ex = shuffle([...new Set(spare)].filter((x) => !NO_SPARE.has(x) && !w.some((y) => clash(x, y)) && !drawnToo(x, w)), rng).slice(0, 2);
   return { t: 'build', s, tiles: shuffle([...w, ...ex], rng) };
 }
 
@@ -173,7 +179,7 @@ export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number, place
         const ty = sh(S.filter((s) => p.built.has(sentenceKind(s)))).slice(0, Math.ceil(S.length / 2));
         // Spare blocks are words met, too, not just words from earlier on the path (Codex review).
         const spare = [...metParts(p).filter(ok), ...NOUN.filter((w) => kw.includes(w))];
-        sh(S.filter((s) => !ty.includes(s))).forEach((s) => st.push(buildStep(s, spare, rng)));
+        sh(S.filter((s) => !ty.includes(s))).forEach((s) => st.push(buildStep(s, [...spare, ...notThings(s).filter((w) => kw.includes(w))], rng)));
         ty.forEach((s) => st.push({ t: 'typeS', s }));
       }
       return { lesson: L, steps: st };
@@ -192,7 +198,7 @@ export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number, place
     if (s2.length)
       sh(s2)
         .slice(0, 2)
-        .forEach((s) => st.push(place ? buildStep(s, [...PARTS.filter(ok), ...w2, ...NOUN.filter(ok)], rng) : { t: 'typeS', s }));
+        .forEach((s) => st.push(place ? buildStep(s, [...PARTS.filter(ok), ...w2, ...NOUN.filter(ok), ...notThings(s).filter(ok)], rng) : { t: 'typeS', s }));
     return { lesson: L, steps: st };
   }
 
@@ -211,7 +217,7 @@ export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number, place
       const k = sh(s.split(' ').filter((x) => PICTURED.has(x) && !W.includes(x)))[0];
       if (k) st.push(typeStep(k, [s]));
     });
-    sh(S).forEach((s) => st.push(buildStep(s, [...PARTS.filter(ok), ...nouns], rng)));
+    sh(S).forEach((s) => st.push(buildStep(s, [...PARTS.filter(ok), ...nouns, ...notThings(s).filter(ok)], rng)));
     sh(S.filter((s) => p.built.has(sentenceKind(s)))).forEach((s) => st.push({ t: 'typeS', s }));
     return { lesson: L, steps: st };
   }
@@ -245,7 +251,7 @@ export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number, place
     const ty = sh(S.filter((s) => p.built.has(sentenceKind(s)))).slice(0, 1);
     sh(S.filter((s) => !ty.includes(s)))
       .slice(0, 2)
-      .forEach((s) => st.push(buildStep(s, [...PARTS.filter(ok), ...(L.n || []), ...NOUN.filter(ok)], rng)));
+      .forEach((s) => st.push(buildStep(s, [...PARTS.filter(ok), ...(L.n || []), ...NOUN.filter(ok), ...notThings(s).filter(ok)], rng)));
     ty.forEach((s) => st.push({ t: 'typeS', s }));
   }
   return { lesson: L, steps: st };

@@ -2,6 +2,7 @@ import { Fragment, createContext, memo, useContext, useRef, useState } from 'rea
 import type { CSSProperties } from 'react';
 import type { SceneItem } from '@toki/core';
 import { ALT, SENT_ALT } from './alts';
+import './asking';
 import { inColour } from './colours';
 import './more';
 import { D, HP, VAR } from './pictures';

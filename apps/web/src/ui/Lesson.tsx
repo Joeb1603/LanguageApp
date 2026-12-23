@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { PARTICLES, PATH_UNITS, UNITS, coloursIn, labelLearned, norm, ph, sceneOf, type SceneItem, type Step } from '@toki/core';
+import { PATH_UNITS, UNITS, coloursIn, labelLearned, norm, ph, sceneOf, type SceneItem, type Step } from '@toki/core';
 import { NOT_FOR } from '../art/alts';
 import { AltCtx, Pic, PicBrowser, Ppk, Scene, Sign, Vg, hasAlts, hasSentAlts, shownAt } from '../art/Art';
 import { D, HP, VAR } from '../art/pictures';
@@ -373,7 +373,7 @@ function TypeFoot({ hide, typed, setTyped }: { hide: Set<string> | null; typed: 
           onChange={(e) => setTyped(e.target.value)}
           // Interface words only once learned, like every label (Joe: the starter unit showed "o sitelen...").
           // Only once learned, and not when it gives the answer away.
-          placeholder={hide && hide.has('sitelen') ? '…' : labelLearned(p, 'o sitelen') ? 'o sitelen...' : '…'}
+          placeholder={hide && (hide.has('sitelen') || hide.has('o')) ? '…' : labelLearned(p, 'o sitelen') ? 'o sitelen...' : '…'}
           autoCapitalize="none"
           autoCorrect="off"
           spellCheck={false}
@@ -469,7 +469,7 @@ export function Lesson() {
     : st.t === 'type'
       ? new Set(st.a.split(' '))
       : st.t === 'typeS'
-        ? new Set(st.s.split(' ').filter((w) => !PARTICLES.has(w)))
+        ? new Set(st.s.split(' ').filter((w) => w !== 'li' && w !== 'e'))
         : null;
   let b: React.ReactNode = null;
   let f: React.ReactNode = null;
