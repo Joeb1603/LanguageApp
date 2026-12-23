@@ -82,6 +82,12 @@ export function sameSentences(s: string): readonly string[] {
 const SAME = new Map<string, readonly string[]>();
 
 function allSame(s: string): string[] {
+  // Each side of taso can be said its own way. There ona is what the first side is about, not just anyone.
+  const but = /^(.+) taso (.+)$/.exec(s);
+  if (but) {
+    const right = but[2].startsWith('ona ') ? [but[2], but[2].replace('ona', but[1].split(' ')[0])] : sameSentences(but[2]);
+    return sameSentences(but[1]).flatMap((x) => right.map((y) => `${x} taso ${y}`));
+  }
   const swaps = s.split(' ').reduce<string[][]>((out, w) => out.flatMap((o) => [w, ...(ALSO_TRUE[w] ?? [])].map((x) => [...o, x])), [[]]);
   const out = swaps.map((w) => {
     // mi and sina take no li; the word in their place does.
@@ -96,16 +102,11 @@ function allSame(s: string): string[] {
   for (const x of [...out]) {
     const e = /^(\S+) en (\S+)( .*)$/.exec(x);
     if (e) out.push(`${e[2]} en ${e[1]}${e[3]}`);
-    const w = x.split(' ');
-    const i = w.findIndex((k, j) => k === 'wan' && j > 0 && !['nanpa', 'li', 'e', 'en', 'o'].includes(w[j - 1]));
-    if (i > 0) out.push(w.filter((_, j) => j !== i).join(' '));
-  }
-  for (const x of [...out]) {
     // "I work by day", said the other way round, or without tenpo.
     const la = /^tenpo (\S+) la (.*)$/.exec(x);
     if (la) {
       out.push(`${la[2]} lon tenpo ${la[1]}`);
-      if (la[1] === 'suno') out.push(`suno la ${la[2]}`);
+      if (la[1] === 'suno' || la[1] === 'pimeja') out.push(`${la[1]} la ${la[2]}`);
     }
     // This or that is that or this, with an e each or one between them.
     const or = /^(.*) (e) (\S+) anu (\S+)$/.exec(x);
@@ -113,6 +114,13 @@ function allSame(s: string): string[] {
     // Two alike: each is like the other.
     const like = /^(\S+) en (\S+) li sama$/.exec(x) ?? /^(\S+)(?: li)? sama (\S+)$/.exec(x);
     if (like) for (const [a, b] of [[like[1], like[2]], [like[2], like[1]]]) out.push(`${a} en ${b} li sama`, `${a}${/^(mi|sina)$/.test(a) ? '' : ' li'} sama ${b}`);
+    const unlike = /^(\S+) en (\S+) li ante$/.exec(x);
+    if (unlike) out.push(`${unlike[1]} en ${unlike[2]} li sama ala`, `${unlike[2]} en ${unlike[1]} li sama ala`);
+    const w = x.split(' ');
+    const i = w.findIndex((k, j) => k === 'wan' && j > 0 && !['nanpa', 'li', 'e', 'en', 'o'].includes(w[j - 1]));
+    if (i > 0) out.push(w.filter((_, j) => j !== i).join(' '));
+  }
+  for (const x of [...out]) {
     // A bird up in the air is up high.
     if (/^waso .*li lon kon$/.test(x)) out.push(x.replace('kon', 'sewi'));
     if (/^waso .*li lon sewi$/.test(x)) out.push(x.replace('sewi', 'kon'));
@@ -141,7 +149,7 @@ const heard = (thing: string): string[] => [...(thing === 'kalama' ? [] : ['kala
 
 /** Other words that make a true sentence in this gap. None for a word on its own: there, the word is what's taught. */
 export const gapAlso = (st: { q: string; a: string }): string[] =>
-  st.q === '_' ? [] : [...(ALSO_TRUE[st.a] ?? []), ...(/ kute e _$/.test(st.q) ? heard(st.a) : [])].filter((w) => sameSentences(full(st)).includes(full({ q: st.q, a: w })));
+  st.q === '_' ? [] : [...(ALSO_TRUE[st.a] ?? []), ...(/ taso _ /.test(st.q) ? [st.q.split(' ')[0]] : []), ...(/ kute e _$/.test(st.q) ? heard(st.a) : [])].filter((w) => sameSentences(full(st)).includes(full({ q: st.q, a: w })));
 
 /** Whether `s` is also true of the picture for the sentence `shown`, so that picture can't be a wrong choice for it. */
 export function alsoTrue(s: string, shown: string): boolean {
@@ -256,8 +264,8 @@ const IN_COLLAGE: Record<string, string[]> = {
   mama: ['soweli', 'waso', 'lili', 'olin', 'poka'], kulupu: ['soweli', 'kala', 'sike', 'poka', 'len'], pan: ['kasi', 'poki', 'ilo'], suwi: ['kili', 'poki', 'waso', 'olin', 'lete', 'ko'],
   alasa: ['kala', 'kili', 'kasi', 'telo', 'ilo', 'palisa', 'linja', 'moku', 'utala', 'pana', 'poki'], esun: ['kili', 'moku', 'mani', 'pana', 'poki', 'jo', 'pan', 'ilo', 'nanpa'], mani: ['sike', 'lipu', 'poki', 'soweli', 'pana', 'kiwen', 'mute', 'nanpa', 'jo'],
   // A clock face, sun and moon; food, doors, shirts; twins, cats, shirts; hair, socks, shapes; working, asleep, eating; a bird, an ant with a rock.
-  tenpo: ['sike', 'lipu', 'nanpa', 'sewi', 'pimeja', 'tawa', 'kama'], anu: ['kili', 'moku', 'pan', 'open', 'len', 'nasin', 'tomo', 'kule', 'tawa'], sama: ['soweli', 'len', 'sike', 'tu', 'meli', 'mama', 'kulupu'], ante: ['sike', 'len', 'kule', 'noka', 'meli', 'tawa', 'sin'],
-  la: ['ilo', 'sona', 'supa', 'suli', 'lili', 'kama'], taso: ['waso', 'mu', 'weka', 'kiwen', 'wawa', 'supa', 'jo', 'pilin'],
+  tenpo: ['sike', 'lipu', 'nanpa', 'sewi', 'pimeja', 'tawa', 'kama', 'awen'], anu: ['ante', 'kili', 'moku', 'pan', 'open', 'len', 'nasin', 'tomo', 'kule', 'tawa'], sama: ['soweli', 'len', 'sike', 'tu', 'meli', 'mama', 'kulupu'], ante: ['sike', 'len', 'kule', 'noka', 'meli', 'tawa', 'sin'],
+  la: ['ilo', 'sona', 'supa', 'suli', 'lili', 'kama'], taso: ['waso', 'mu', 'kalama', 'weka', 'kiwen', 'wawa', 'supa', 'jo', 'pilin'],
   // Hearts, a cat with a ball of wool, a broken house, a fish with feet: what else is in these.
   pilin: ['kasi', 'luka', 'wile', 'a', 'pakala'], olin: ['wile', 'soweli', 'lon', 'poka'], musi: ['soweli', 'sike', 'linja', 'ilo', 'open', 'sin', 'sewi', 'kon', 'ijo'], wawa: ['luka', 'suli', 'kiwen', 'tawa', 'sijelo', 'pali', 'seli', 'suno'],
   utala: ['soweli', 'ilo', 'luka', 'supa', 'len', 'musi'], pakala: ['pona', 'moku', 'ilo', 'palisa', 'tomo', 'sike', 'ala', 'lupa', 'supa'], nasa: ['kala', 'tomo', 'soweli', 'noka', 'sike', 'len', 'pona'], moli: ['kasi', 'kala', 'kiwen', 'lawa', 'ala', 'moku'],
