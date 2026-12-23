@@ -170,9 +170,9 @@ export const pickClash = (a: string, b: string): boolean =>
 /** Words for a person, and words whose collage always has someone in it. */
 const PERSON = ['jan', 'mi', 'sina', 'ona', 'lawa', 'sijelo'];
 const SOMEONE = ['pali', 'sona', 'toki', 'pana', 'lape', 'tawa', 'ni', 'seme', 'jo', 'o', 'lawa', 'sijelo'];
-/** Other words whose collage always has a picture that shows the second one too (ala's empty plate had an apple on it). */
+/** Other words whose collage always has a picture that shows the second one too (ala's empty plate had an apple on it, nanpa's dice are two of a thing). */
 const IN_COLLAGE: Record<string, string[]> = {
-  ala: ['moku', 'kili', 'ike'], nasin: ['moku', 'open'], tawa: ['waso', 'pana'], toki: ['sitelen', 'nimi'], kule: ['sitelen'], sona: ['a', 'pona'], pona: ['sin', 'telo', 'moku'], lili: ['jan'], ma: ['ni'],
+  ala: ['moku', 'kili', 'ike'], nasin: ['moku', 'open'], tawa: ['waso', 'pana'], toki: ['sitelen', 'nimi'], kule: ['sitelen'], sona: ['a', 'pona'], pona: ['sin', 'telo', 'moku'], lili: ['jan'], ma: ['ni'], nanpa: ['tu'],
   mu: ['soweli', 'waso', 'akesi'], lawa: ['soweli', 'lape', 'a', 'pona', 'ike'], sijelo: ['soweli'], noka: ['tawa', 'sin'],
 };
 
