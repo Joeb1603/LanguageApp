@@ -11,9 +11,9 @@ import { STEPS, wrongHint, BrowseStep, LetterStep, PinStep, SwapStep, TilesStep 
 import { ALT } from '../src/art/alts';
 import { AltCtx, Scene, Svg100, altPic, hasAlts, sentPic } from '../src/art/Art';
 import { D, HP } from '../src/art/pictures';
-import { say, stopSpeaking } from '../src/speech';
+import { holdAudio, say, stopSpeaking } from '../src/speech';
 
-vi.mock('../src/speech', async (orig) => ({ ...(await orig<typeof import('../src/speech')>()), say: vi.fn(), stopSpeaking: vi.fn() }));
+vi.mock('../src/speech', async (orig) => ({ ...(await orig<typeof import('../src/speech')>()), say: vi.fn(), stopSpeaking: vi.fn(), holdAudio: vi.fn() }));
 import { Controller } from '../src/controller';
 import { MemoryStorage } from '../src/storage/memory';
 import { ProgressStore } from '../src/store';
@@ -571,6 +571,20 @@ describe('app screens render', () => {
     vi.mocked(say).mockReset();
     expect(document.querySelector('.sheet.ok')).toBeTruthy();
     expect(drawn).toEqual([false]); // once, and first
+  });
+
+  it('sound is kept ready in lessons and the tour, but not when muted', async () => {
+    const ctl = await setup();
+    ract(() => ctl.act({ type: 'tourDone', then: 'new' })); // started: leaving a lesson goes to the path, not the tour
+    ract(() => ctl.act({ type: 'les', id: 'nimi-open' }));
+    expect(vi.mocked(holdAudio)).toHaveBeenLastCalledWith(true);
+    ract(() => ctl.act({ type: 'mute' }));
+    expect(vi.mocked(holdAudio)).toHaveBeenLastCalledWith(false);
+    ract(() => ctl.act({ type: 'mute' }));
+    expect(vi.mocked(holdAudio)).toHaveBeenLastCalledWith(true);
+    ract(() => ctl.act({ type: 'path' }));
+    expect(ctl.scr).toBe('path');
+    expect(vi.mocked(holdAudio)).toHaveBeenLastCalledWith(false);
   });
 
   // Joe, 2026-12-22: "add the soft wood sound for when you learn a new word, like when you click the sona button".

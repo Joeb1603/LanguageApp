@@ -107,8 +107,9 @@ export function App({ ctl }: { ctl: Controller }) {
   }, [ctl]);
 
   // Sound stays ready through a lesson, however long a question takes.
-  const lesson = ctl.scr === 'les' || ctl.scr === 'tour';
-  useEffect(() => holdAudio(lesson), [lesson]);
+  // Not when muted: the tour's speaker demos still play then, and would keep other apps' music stopped (review).
+  const hold = (ctl.scr === 'les' || ctl.scr === 'tour') && !p.mute;
+  useEffect(() => holdAudio(hold), [hold]);
   // Opening a lesson is a tap, so sound can start up here rather than at its first answer.
   useEffect(() => {
     if (ctl.scr === 'les' && !p.mute) readyAudio();
