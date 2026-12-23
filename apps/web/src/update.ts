@@ -2,7 +2,7 @@ import type { Controller } from './controller';
 import { BUILD, fetchLatest, type Build } from './version';
 
 /** How often a tap on the update button checks that the new version is still downloading; if it isn't, it reloads anyway. */
-export const LOAD_WAIT_MS = 10_000;
+export const LOAD_WAIT_MS = 1_000;
 /** How long after the app is opened or brought to the front it may still reload by itself. Later, someone is using it. */
 export const FRESH_MS = 10_000;
 
@@ -11,6 +11,12 @@ type Registration = Pick<ServiceWorkerRegistration, 'update' | 'installing' | 'w
 
 /** What the updater needs from the app, so tests can stand in for it. */
 type App = Pick<Controller, 'scr' | 'notes' | 'hasPaused' | 'runSerial' | 'store'>;
+
+declare global {
+  interface Window {
+    tpMend?: () => Promise<boolean>;
+  }
+}
 
 /**
  * Reloads into a new version only when that loses nothing (review, 2026-12-22: the app reloaded itself as soon
@@ -40,6 +46,8 @@ export class Updater {
   constructor(
     private reload: () => void = () => location.reload(),
     private getLatest: () => Promise<Build | null> = fetchLatest,
+    /** Fetches the app afresh from the site and opens it (index.html); false if it can't. */
+    private mend: () => Promise<boolean> = async () => (await window.tpMend?.()) ?? false,
   ) {}
 
   subscribe = (f: () => void) => {
@@ -137,6 +145,9 @@ export class Updater {
       // Something couldn't be saved, or the learner has moved on meanwhile.
       if (s.notSaving || !this.idle(asked)) return;
     }
+    // Asked for, but nothing was downloaded (the update failed, or saved an old page in the middle of a deploy): opening the
+    // saved copy again would change nothing, so get the app afresh (Joe, 2026-12-23).
+    if (asked && !this.ready && (await this.mend())) return;
     this.ready = false;
     this.reload();
   }
