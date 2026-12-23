@@ -204,10 +204,6 @@ export function PickCard({
   swap?: React.ReactNode;
   onPick: (k: string) => void;
 }) {
-  // Choices with different signs could be told apart by them alone (only one has >>, or "tomo li suli" has none though
-  // it says li), so then they wait for the answer.
-  const signsOf = (s: string) => sceneOf(s).map((i) => i.p ?? '').join();
-  const hideSigns = isS && !fb && new Set(opts.map(signsOf)).size > 1;
   return (
     <>
       <p className="prompt">
@@ -228,7 +224,8 @@ export function PickCard({
             aria-label={k}
             onClick={() => onPick(k)}
           >
-            <Scene items={isS ? sceneOf(k) : [{ k }]} hideSigns={hideSigns} />
+            {/* The signs always show, even when only one choice has them: they're part of what the picture says (Joe, 2026-12-23). */}
+            <Scene items={isS ? sceneOf(k) : [{ k }]} />
           </button>
         ))}
       </div>

@@ -1867,18 +1867,14 @@ describe('signs for li and e', () => {
     expect(sizes()).toEqual(before);
   });
 
-  // Claude review: "tomo li suli" was the one choice with no >, and "mi lukin e sina" the one with >>.
-  it('show on picture choices only when they give nothing away', async () => {
-    await at({ t: 'pickS', s: S, o: ['jan li moku e kili', S, 'waso li moku e kasi'] });
-    expect(signs(document.querySelector('.opts')!)).toEqual(['li', 'e', 'li', 'e', 'li', 'e']);
-    cleanup();
-    for (const o of [['tomo li suli', 'jan li moku', 'kili li pona'], ['mi lukin e sina', 'mi moku', 'sina lape']]) {
-      const ctl = await at({ t: 'pickS', s: o[0], o });
-      expect(signs(document.querySelector('.opts')!)).toEqual([]);
-      ract(() => ctl.act({ type: 'answer', kind: 'opt', value: o[0] }));
-      expect(signs(document.querySelector('.opts')!).length).toBeGreaterThan(0);
-      cleanup();
-    }
+  // Joe, 2026-12-23: hidden when only one choice had >>, the pictures weren't clear. "Keep the >> in those."
+  it('always show on picture choices, before and after answering, even when only one has them', async () => {
+    const o = ['mi moku', 'sina lape', 'mi lukin e sina'];
+    const ctl = await at({ t: 'pickS', s: o[2], o });
+    const each = () => [...document.querySelectorAll('.opts > .opt')].map((e) => signs(e));
+    expect(each()).toEqual([[], [], ['e']]);
+    ract(() => ctl.act({ type: 'answer', kind: 'opt', value: o[2] }));
+    expect(each()).toEqual([[], [], ['e']]);
   });
 
   it('show while typing one word, since the sentence already has its li and e', async () => {
