@@ -1,5 +1,5 @@
 import {
-  DUE_ID, LessonRun, applyEvent, replay, knownWords, MIX_ID, ORDER, PATH_UNITS, isSimplePath, currentLesson, reviewDue, PICTURED, PRAC_ID, UNITS, WEAK_ID, isQuestion, lesson, testOf, type Lesson, type Progress, type ProgressEvent, type Rng,
+  DUE_ID, LessonRun, applyEvent, replay, knownWords, MIX_ID, ORDER, PATH_UNITS, isSimplePath, currentLesson, reviewDue, PRAC_ID, practiceOf, UNITS, WEAK_ID, isQuestion, lesson, testOf, type Lesson, type Progress, type ProgressEvent, type Rng,
 } from '@toki/core';
 import { forgetSeen } from './seen';
 import type { ProgressStore } from './store';
@@ -263,14 +263,14 @@ export class Controller {
         this.startLesson(lesson(DUE_ID));
         break;
       case 'prac':
-        if (r) this.startLesson({ ...lesson(PRAC_ID), w: [...r.bad].filter((w) => PICTURED.has(w)) });
+        if (r) this.startLesson(practiceOf([...r.badOwn, ...r.badS]));
         break;
       case 'tprac':
-        if (r) this.startLesson({ ...lesson(PRAC_ID), w: [...new Set(r.mw)].filter((w) => PICTURED.has(w)) });
+        if (r) this.startLesson(practiceOf(r.mw));
         break;
       case 'retake':
         // A practice round or the faded-words review replays the same words (Codex, PR 28: replay did nothing).
-        if (r && (r.id === PRAC_ID || r.lesson.mix === 3)) this.startLesson({ ...lesson(PRAC_ID), w: r.lesson.w || [] });
+        if (r && (r.id === PRAC_ID || r.lesson.mix === 3)) this.startLesson(practiceOf([...(r.lesson.w || []), ...(r.lesson.s || [])]));
         else if (r) this.startLesson(lesson(r.id));
         break;
       case 'answer':

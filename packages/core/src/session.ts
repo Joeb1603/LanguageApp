@@ -3,7 +3,7 @@
  * to log when it ends. Mutable on purpose; the UI re-renders after each call.
  */
 import { NOUN, PH, PICTURED, UNITS, lesson as getLesson, type Lesson } from './content';
-import { buildSteps, isQuestion, type Step } from './lessons';
+import { buildSteps, isQuestion, sentencesFrom, type Step } from './lessons';
 import { wordsUpTo } from './path';
 import type { Progress, ProgressEvent } from './progress';
 import { shuffle, type Rng } from './rng';
@@ -85,8 +85,10 @@ export class LessonRun {
   bad = new Set<string>();
   /** Of those, the ones missed on their own, not as part of a sentence. */
   badOwn = new Set<string>();
-  /** Sentences missed in a lesson with no words of its own (e): its end screen lists these, not all their words. */
+  /** Sentences missed: the end screen lists these, not all their words, and practises them (Joe, 2026-12-23). */
   badS: string[] = [];
+  /** Sentences answered right. */
+  okS: string[] = [];
   /** Words in at least one right answer. */
   right = new Set<string>();
   /** Any question has been asked. */
@@ -245,12 +247,13 @@ export class LessonRun {
     // had nothing to show for a missed sentence (review, 2026-12-22).
     const asked = wk ? [wk] : s.split(' ').filter((x) => (LW.length ? LW.includes(x) : PICTURED.has(x)));
     asked.forEach((x) => !this.seen.includes(x) && this.seen.push(x));
-    if (ok === true) asked.forEach((x) => this.right.add(x));
-    else {
+    if (ok === true) {
+      asked.forEach((x) => this.right.add(x));
+      if (s && !this.okS.includes(s)) this.okS.push(s);
+    } else {
       asked.forEach((x) => this.bad.add(x));
-      if (s && !LW.length) {
-        if (!this.badS.includes(s)) this.badS.push(s);
-      } else asked.forEach((x) => this.badOwn.add(x));
+      if (!s) asked.forEach((x) => this.badOwn.add(x));
+      else if (!this.badS.includes(s)) this.badS.push(s);
     }
     this.fb = { ok, txt, v };
 
@@ -291,7 +294,7 @@ export class LessonRun {
       const others = sh([...new Set([...L.w, ...sh(nouns)])].filter((x) => x !== k));
       this.steps.push({ t: 'pick', k, o: sh([k, ...others.slice(0, 3)]), re: true });
     } else if (L.s && L.s.length) {
-      const S = L.s;
+      const S = L.prac ? [...new Set([...L.s, ...sentencesFrom(this.allowed)])] : L.s;
       const cur = st.t === 'type' ? full(st) : st.t === 'build' || st.t === 'pickS' ? st.s : '';
       const x = sh(S.filter((y) => y !== cur))[0];
       if (!x) return;

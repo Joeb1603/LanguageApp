@@ -3,7 +3,7 @@ import {
   ALL_WORDS, DAY, PATH_UNITS, LESSONS, LessonRun, MIX_ID, NOUN, ORDER, PH, PICTURED, PRAC_ID, UNITS, WEAK_ID,
   applyEvent, barPercent, buildSteps, canReview, currentLesson, emptyProgress, fade, full, isLocked, isProgressEvent,
   knownWords, lesson, lessonWords, mastered, norm, ph, recordAnswer, replay, sceneOf, seeded, shuffle, starsFor,
-  PLACE_PASS, PARTICLES, labelLearned, isQuestion, veryWeak, PATH_REVIEWS_SINCE, reviewOpenable, isSimplePath, STARTER_UNIT, isBakedReview, PATH_LEARN_SINCE, PLACE_STOP, strength, testOf, typeStep, unitStars, weakestFirst, wordsUpTo, UNLOCK_STARS, REVIEW_MIN, DUE_ID, dueWords, reviewDue, type Progress, type ProgressEvent, type Step,
+  PLACE_PASS, PARTICLES, labelLearned, isQuestion, practiceOf, veryWeak, PATH_REVIEWS_SINCE, reviewOpenable, isSimplePath, STARTER_UNIT, isBakedReview, PATH_LEARN_SINCE, PLACE_STOP, strength, testOf, typeStep, unitStars, weakestFirst, wordsUpTo, UNLOCK_STARS, REVIEW_MIN, DUE_ID, dueWords, reviewDue, type Progress, type ProgressEvent, type Step,
 } from '../src';
 
 const T0 = Date.UTC(2026, 0, 1);
@@ -1177,5 +1177,51 @@ describe("a new word's card shows once", () => {
     const p = emptyProgress();
     applyEvent(p, { type: 'lessonDone', t: T0, lesson: 'o-open' });
     expect(cards('o-open', p)).toEqual(lesson('o-open').w);
+  });
+});
+
+// Joe, 2026-12-23: a passed test whose one miss was "kili li pona" had no practise button: practice took words only.
+describe('practice of missed sentences', () => {
+  const after = (n: number) => replay(ORDER.slice(0, n).map((lesson): ProgressEvent => ({ type: 'lessonDone', t: 1, lesson, stars: 3 })));
+  it('asks the sentence itself: its picture, a word of it, and building it', () => {
+    const L = practiceOf(['kili li pona', 'kili li pona']);
+    expect(L).toMatchObject({ prac: true, w: [], s: ['kili li pona'] });
+    const r = new LessonRun(L, after(ORDER.length), seeded(4), 1);
+    expect(r.steps.map((s) => s.t)).toEqual(['pickS', 'type', 'build']);
+    expect((r.steps[0] as { o: string[] }).o).toHaveLength(3);
+  });
+  it('takes words and sentences together, and lists a sentence missed again', () => {
+    const r = new LessonRun(practiceOf(['lili', 'kili li pona']), after(ORDER.length), seeded(4), 1);
+    expect(new Set(r.steps.map((s) => s.t))).toEqual(new Set(['pick', 'pickS', 'type', 'build']));
+    for (let g = 0; g < 40 && !r.finished; g++) {
+      const st = r.step!;
+      if (st.t === 'type' && st.re) r.answer('chk', st.a);
+      else r.answer('idk');
+      r.next();
+    }
+    expect(r.finished).toBe(true);
+    expect(r.badS).toEqual(['kili li pona']);
+    expect(r.badOwn).toContain('lili');
+  });
+  it('never offers a sentence with a word from a later lesson', () => {
+    for (let n = 0; n <= ORDER.length; n++) {
+      const p = after(n);
+      const ok = wordsUpTo(p, PRAC_ID);
+      const r = new LessonRun(practiceOf(['kili li pona']), p, seeded(n + 1), 1);
+      for (const s of r.steps)
+        if (s.t === 'pickS') for (const o of s.o) if (o !== 'kili li pona') expect(o.split(' ').every((w) => ok.has(w))).toBe(true);
+    }
+  });
+  it('a sentence missed in any lesson is listed as itself', () => {
+    const r = new LessonRun(lesson('li'), after(ORDER.indexOf('li')), seeded(2), 1);
+    while (!r.finished) {
+      const st = r.step!;
+      if (st.t === 'pickS' || st.t === 'build') r.answer('idk');
+      else if (st.t === 'pick') r.answer('opt', st.k);
+      else if (st.t === 'type') r.answer('chk', st.a);
+      r.next();
+    }
+    expect(r.badS.length).toBeGreaterThan(0);
+    expect(r.badOwn.size).toBe(0);
   });
 });
