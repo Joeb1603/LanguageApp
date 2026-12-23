@@ -18,10 +18,11 @@ export const PH: Record<string, string> = {
   kala: 'KAH-lah', pipi: 'PEE-pee', akesi: 'AH-keh-see', mu: 'moo', kute: 'KOO-teh', uta: 'OO-tah', lawa: 'LAH-wah', noka: 'NOH-kah', sijelo: 'SEE-yeh-loh',
   insa: 'EEN-sah', poka: 'POH-kah', sewi: 'SEH-wee', anpa: 'AHN-pah', sinpin: 'SEEN-peen', monsi: 'MOHN-see', tan: 'tahn', weka: 'WEH-kah',
   wile: 'WEE-leh', ken: 'ken', awen: 'AH-wen', pini: 'PEE-nee', ilo: 'EE-loh', kepeken: 'KEH-peh-ken',
+  len: 'len', lipu: 'LEE-poo', poki: 'POH-kee', supa: 'SOO-pah', sike: 'SEE-keh', palisa: 'PAH-lee-sah', linja: 'LEEN-yah', lupa: 'LOO-pah', nena: 'NEH-nah', selo: 'SEH-loh',
 };
 
 /** Everyday nouns, used as distractors and spare tiles. */
-export const NOUN = ['suno', 'telo', 'jan', 'moku', 'kili', 'soweli', 'tomo', 'waso', 'kasi', 'kala', 'pipi', 'akesi'];
+export const NOUN = ['suno', 'telo', 'jan', 'moku', 'kili', 'soweli', 'tomo', 'waso', 'kasi', 'kala', 'pipi', 'akesi', 'len', 'lipu', 'poki', 'supa', 'sike', 'palisa', 'linja', 'lupa', 'nena', 'selo'];
 
 /**
  * Colours. A picture of a red apple is an apple and it's red, so a colour is only ever offered beside other colours
@@ -50,6 +51,7 @@ export const PICTURED = new Set([
   'kala', 'pipi', 'akesi', 'mu', 'kalama', 'kute', 'uta', 'lawa', 'noka', 'sijelo',
   'lon', 'kama', 'insa', 'poka', 'sewi', 'anpa', 'sinpin', 'monsi', 'tan', 'weka',
   'wile', 'ken', 'awen', 'pini', 'ilo', 'kepeken',
+  'len', 'lipu', 'poki', 'supa', 'sike', 'palisa', 'linja', 'lupa', 'nena', 'selo',
 ]);
 
 export interface Lesson {
@@ -142,6 +144,11 @@ const BASE: Lesson[] = [
   },
   { id: 'awen', t: 'awen pini', ic: 'awen', n: ['awen', 'pini'], s: ['o awen', 'soweli li awen lon tomo', 'moku li pini', 'mi wile awen'] },
   { id: 'ilo', t: 'kepeken ilo', ic: 'ilo', n: ['ilo', 'kepeken'], s: ['mi wile e ilo', 'mi pali kepeken ilo', 'o kepeken ilo', 'ilo li pona'] },
+  // Everyday objects, and the shapes of things.
+  { id: 'len', t: 'len lipu', ic: 'len', n: ['len', 'lipu'], s: ['mi wile e len', 'len li laso', 'jan li lukin e lipu', 'mi jo e lipu mute'] },
+  { id: 'poki', t: 'poki supa', ic: 'poki', n: ['poki', 'supa'], s: ['o open e poki', 'kili li lon insa poki', 'soweli li lon supa', 'moku li lon supa'] },
+  { id: 'sike', t: 'sike palisa linja', ic: 'sike', n: ['sike', 'palisa', 'linja'], s: ['soweli li lukin e sike', 'sike li jelo', 'o pana e palisa', 'soweli li wile e linja'] },
+  { id: 'lupa', t: 'lupa nena selo', ic: 'nena', n: ['lupa', 'nena', 'selo'], s: ['pipi li lon insa lupa', 'soweli li lon sewi nena', 'kili li jo e selo', 'o weka e selo'] },
   { id: 'o-open', t: 'o open', ic: 'tawa', ui: 1, intro: true, w: ['sona', 'tawa', 'lukin', 'pona', 'ala', 'sitelen', 'sin', 'open', 'pali', 'nimi'] },
   { id: 'o-tawa', t: 'o tawa', ic: 'sona', ui: 1, w: ['sona', 'tawa', 'lukin'] },
   { id: 'pona-ala', t: 'pona ala', ic: 'pona', ui: 1, w: ['pona', 'ala', 'sitelen', 'sin'] },
@@ -164,10 +171,11 @@ const BASE_UNITS: Unit[] = [
   { t: 'kala en sijelo', ls: ['kala', 'mu', 'noka', 'sijelo'] },
   { t: 'lon tomo', ls: ['lon', 'insa', 'sewi', 'sinpin', 'tan'] },
   { t: 'mi wile', ls: ['wile', 'ken', 'awen', 'ilo'] },
+  { t: 'poki', ls: ['len', 'poki', 'sike', 'lupa'] },
 ];
 
 /** Placeholder unit shown locked at the end of the path. */
-export const LOCKED_UNIT = { t: 'jo', ls: [{ t: 'jo', ic: 'jo' }, { t: 'ijo', ic: 'ijo' }] };
+export const LOCKED_UNIT = { t: 'telo', ls: [{ t: 'telo', ic: 'telo' }, { t: 'ma', ic: 'ma' }] };
 
 export const MIX_ID = 'review-mix';
 export const WEAK_ID = 'review-weak';
@@ -225,7 +233,7 @@ export function lesson(id: string): Lesson {
  * events and lesson ids), so units are reordered here, never in UNITS. The simple starter unit
  * of easy picture words comes first; the interface-word units follow.
  */
-export const PATH_UNITS: number[] = [3, 0, 1, 2, 4, 5, 6, 7, 8, 9, 10, 11];
+export const PATH_UNITS: number[] = [3, 0, 1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 /** The starter unit: the path shows only it until it's passed. */
 export const STARTER_UNIT = PATH_UNITS[0];
 

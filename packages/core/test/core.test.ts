@@ -1905,3 +1905,22 @@ describe('the wile and ken unit', () => {
         for (const st of buildSteps(lesson(id), emptyProgress(), seeded(n), T0).steps) if (st.t === 'build' && / (wile|kepeken) /.test(st.s) && !st.s.split(' ').includes('e')) expect(st.tiles, st.s).not.toContain('e');
   });
 });
+
+describe('the objects and shapes unit', () => {
+  const words = ['len', 'lipu', 'poki', 'supa', 'sike', 'palisa', 'linja', 'lupa', 'nena', 'selo'];
+  it('teaches its ten words after wile and ken, a few at a time', () => {
+    const ls = ['len', 'poki', 'sike', 'lupa'].map((id) => lesson(id));
+    expect(ls.flatMap((l) => l.n ?? [])).toEqual(words);
+    expect(ORDER.indexOf('len')).toBeGreaterThan(ORDER.indexOf('ilo'));
+    for (const l of ls) for (const w of l.n ?? []) expect(l.s?.some((s) => s.split(' ').includes(w)), w).toBe(true);
+  });
+  it('never offers something else round beside sike, or a pencil beside ilo', () => {
+    for (const w of ['suno', 'kili', 'insa', 'sewi', 'tawa']) expect(pickClash('sike', w), w).toBe(true);
+    expect(pickClash('palisa', 'ilo')).toBe(true);
+    expect(pickClash('sike', 'palisa')).toBe(false);
+  });
+  it('takes the colour a shirt or a ball is drawn in', () => {
+    expect(sentenceSaid('mi wile e len loje', 'mi wile e len')).toBe('mi wile e len loje');
+    expect(sentenceSaid('mi wile e len laso', 'mi wile e len')).toBeNull();
+  });
+});

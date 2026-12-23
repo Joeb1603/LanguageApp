@@ -63,6 +63,8 @@ const PAINT: Record<string, Record<string, number>> = {
   soweli: { '#f4a259': 0, '#e08f45': 1, '#d9823b': 1, '#c46f2a': 2, '#ffd3a1': 3, '#ffc48a': 3 },
   waso: { '#4cc9f0': 0, '#2a9fd0': 1, '#1d86b8': 2, '#d5f3fd': 3 },
   tomo: { '#fde6c0': 0, '#efc893': 1, '#ff5a5f': 1, '#d63f48': 2 },
+  len: { '#ff5a5f': 0, '#d63f48': 1 },
+  sike: { '#ff5a5f': 0, '#d63f48': 1, '#ffb3b6': 3 },
   kasi: { '#3cb371': 0, '#2f9e60': 1, '#24834f': 2 },
 };
 /** The things a sentence can give a colour. */
