@@ -79,6 +79,8 @@ export function alsoTrue(s: string, shown: string): boolean {
   // "soweli li lape" is true of a black cat asleep; and with no colour said, the thing drawn may be that colour anyway
   // (the apple in "kili li pona" is red).
   if (same(s, plain) || (plain === shown && same(uncoloured(s), shown))) return true;
+  // Anything held or seen is an ijo.
+  if (s.endsWith(' e ijo') && same(s, plain.replace(/ e (\w+)$/, (e, w) => (NOUN.includes(w) ? ' e ijo' : e)))) return true;
   const [thing, li, colour, more] = s.split(' ');
   if (li !== 'li' || more || !COLOURS.includes(colour)) return false;
   const w = shown.split(' ');
@@ -107,7 +109,7 @@ const SHOWS: Record<string, string[]> = {
   mi: ['jan'], sina: ['jan', 'luka'], lukin: ['jan'], lape: ['jan'], tawa: ['jan'], pana: ['jan', 'luka'], pali: ['jan'], nimi: ['jan'],
   ma: ['kasi', 'telo'], nasin: ['tawa'], kule: COLOURS,
   // A thing is an ijo, whatever it is, and a box is held, asked about and pointed at.
-  ijo: [...NOUN, 'ni', 'jo', 'seme', 'pana'], jo: ['jan', 'pana', 'luka'], ona: ['jan'], ni: ['jan'], seme: ['jan', 'kili', 'moku'], o: ['jan'], a: ['pona'],
+  ijo: [...NOUN, 'ni', 'jo', 'seme', 'pana'], jo: ['jan', 'pana', 'luka'], ona: ['jan', 'toki'], ni: ['jan', 'luka', 'sina'], seme: ['jan', 'kili', 'moku'], o: ['jan', 'toki'], a: ['pona'],
 };
 
 /** Whether two words could both be true of one picture, so one is never offered as a wrong answer for the other (Joe, 2026-12-23). */
@@ -117,7 +119,11 @@ export const clash = (a: string, b: string): boolean => a === b || !!SHOWS[a]?.i
  * The same for a picture question. A colour goes only beside other colours: an apple is as red as a splash of red, and
  * colours side by side show that the colour is what's asked.
  */
-export const pickClash = (a: string, b: string): boolean => clash(a, b) || COLOURS.includes(a) !== COLOURS.includes(b);
+export const pickClash = (a: string, b: string): boolean =>
+  clash(a, b) || COLOURS.includes(a) !== COLOURS.includes(b) || (a === 'ijo' && !NOT_THINGS.includes(b)) || (b === 'ijo' && !NOT_THINGS.includes(a));
+
+/** For ijo, which every thing is: words whose pictures aren't things. */
+export const NOT_THINGS = ['lukin', 'lape', 'pona', 'tawa', 'sona'];
 
 /** toki pona words the course doesn't use: typing one is a different word, not a typo (tawa / lawa, suli / suwi). */
 export const OTHER_WORDS = new Set(

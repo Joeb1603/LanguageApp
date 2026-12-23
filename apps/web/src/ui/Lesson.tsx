@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { PARTICLES, PATH_UNITS, UNITS, coloursIn, labelLearned, norm, ph, sceneOf, type SceneItem, type Step } from '@toki/core';
+import { PATH_UNITS, UNITS, coloursIn, labelLearned, norm, ph, sceneOf, type SceneItem, type Step } from '@toki/core';
 import { NOT_FOR } from '../art/alts';
 import { AltCtx, altPic, Pic, PicBrowser, Ppk, Scene, Sign, Vg, hasAlts, hasSentAlts } from '../art/Art';
 import { D, HP, VAR } from '../art/pictures';
@@ -467,7 +467,7 @@ export function Lesson() {
     : st.t === 'type'
       ? new Set(st.a.split(' '))
       : st.t === 'typeS'
-        ? new Set(st.s.split(' ').filter((w) => !PARTICLES.has(w)))
+        ? new Set(st.s.split(' ').filter((w) => w !== 'li' && w !== 'e'))
         : null;
   let b: React.ReactNode = null;
   let f: React.ReactNode = null;

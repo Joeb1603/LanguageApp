@@ -3,7 +3,7 @@ import { COLOURS, LESSONS, NOUN, ORDER, PICTURED, PRAC_ID, UNITS, lesson, sceneO
 import { PATH_REVIEW_MIN, dueWords, knownWords, reviewPool, taughtWord, wordsUpTo } from './path';
 import type { Progress } from './progress';
 import { shuffle, type Rng } from './rng';
-import { alsoTrue, clash, drawnToo, pickClash, sentenceKind } from './sentences';
+import { NOT_THINGS, alsoTrue, clash, drawnToo, pickClash, sentenceKind } from './sentences';
 import { mastered, strength, weakestFirst, type WordStat } from './strength';
 
 export type Step =
@@ -38,8 +38,6 @@ export function typeStep(k: string, sentences?: string[]): Extract<Step, { t: 't
   return { t: 'type', sc: sceneOf(s), q: w.join(' '), a: k };
 }
 
-/** For ijo, which every thing is: words that aren't things. */
-const NOT_THINGS = ['lukin', 'lape', 'pona', 'tawa', 'sona'];
 /** Everyday wrong choices for a word's picture question: things for a thing, the other colours for a colour. */
 export const everyday = (k: string): string[] => (COLOURS.includes(k) ? COLOURS : k === 'ijo' ? NOT_THINGS : NOUN);
 

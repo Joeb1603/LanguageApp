@@ -144,7 +144,7 @@ export class LessonRun {
     if (st?.t === 'typeS') return sameSentences(st.s).includes(norm(typed));
     if (!st || st.t !== 'type') return false;
     const v = norm(typed);
-    return !!v && (v === st.a || v === norm(full(st)) || (st.q === '_' && v === norm(`ni li ${st.a}`)) || this.gapWord(v) !== null);
+    return !!v && (v === st.a || v === norm(full(st)) || (st.q === '_' && v === norm(`ni li ${st.a}`)) || this.gapWord(v) !== null || this.saidWhole(v) !== null);
   }
 
   /**
@@ -161,6 +161,12 @@ export class LessonRun {
     const st = this.step;
     if (st?.t !== 'type') return null;
     return gapAlso(st).find((w) => v === w || v === norm(full({ q: st.q, a: w }))) ?? null;
+  }
+
+  /** Another true sentence typed in full into a gap: "sina o pana e kili" for "_ pana e kili". */
+  private saidWhole(v: string): string | null {
+    const st = this.step;
+    return st?.t === 'type' && st.q !== '_' && v !== full(st) && sameSentences(full(st)).includes(v) ? v : null;
   }
 
   hintLetter(typed = ''): string | null {
@@ -205,7 +211,7 @@ export class LessonRun {
     let other: string | null = null;
     // The sentence typed, if it's true of the picture: the one asked, or another.
     const gw = idk ? null : this.gapWord(norm(value));
-    const said = idk ? null : st.t === 'typeS' ? sentenceSaid(value, st.s) : st.t === 'type' && gw ? full({ q: st.q, a: gw }) : null;
+    const said = idk ? null : st.t === 'typeS' ? sentenceSaid(value, st.s) : st.t === 'type' && gw ? full({ q: st.q, a: gw }) : this.saidWhole(norm(value));
     switch (st.t) {
       case 'type': {
         v = norm(value);

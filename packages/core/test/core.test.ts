@@ -1689,6 +1689,14 @@ describe('the asking and having unit', () => {
     run.answer('chk', '', T0);
     expect(run.fb).toMatchObject({ ok: true, txt: 'pona a', also: 'a pona' });
   });
+  it('another true sentence typed in full into a gap is right', () => {
+    for (const [q, a, v] of [['_ pana e kili', 'o', 'sina o pana e kili'], ['pona _', 'a', 'a pona']]) {
+      const run = new LessonRun(lesson('o-a'), emptyProgress(), seeded(2), T0);
+      run.steps = [{ t: 'type', sc: [], q, a }];
+      run.answer('chk', v, T0);
+      expect(run.fb).toMatchObject({ ok: true, also: v });
+    }
+  });
   it('o and a make their own kinds of sentence, built before they are typed', () => {
     expect(sentenceKind('o lape')).toBe('o _');
     expect(sentenceKind('pona a')).toBe('_ a');
@@ -1699,7 +1707,7 @@ describe('the asking and having unit', () => {
       const run = new LessonRun(lesson(id), p, seeded(4), T0);
       if (run.steps.length) play(run, p, () => true);
     }
-    for (const id of ['jo', 'ni-seme', 'o-a', 'learn-7', 'test-7'])
+    for (const id of ['jo', 'ni-seme', 'o-a', 'learn-7', 'test-7', MIX_ID, WEAK_ID])
       for (let n = 1; n < 30; n++)
         for (const st of buildSteps(lesson(id), n % 2 ? p : emptyProgress(), seeded(n), T0, id === 'test-7').steps) {
           if (st.t === 'build') {
@@ -1709,12 +1717,17 @@ describe('the asking and having unit', () => {
           }
           if (st.t === 'pick' && st.k === 'ijo') {
             expect(st.o.length).toBeGreaterThan(2);
-            for (const w of NOUN) expect(st.o).not.toContain(w);
+            for (const w of [...NOUN, 'suli', 'lili', 'open', 'sitelen', 'nimi', 'pali', 'nasin']) expect(st.o).not.toContain(w);
           }
         }
   });
   it('a picture with the thing in it is never a wrong choice for "this is one"', () => {
     expect(alsoTrue('ni li waso', 'sina jo e waso')).toBe(true);
     expect(alsoTrue('ni li waso', 'ni li seme')).toBe(false);
+    // An apple held is a thing held.
+    expect(alsoTrue('ona li jo e ijo', 'ona li jo e kili')).toBe(true);
+    expect(alsoTrue('ona li jo e ijo', 'ona li jo e waso laso')).toBe(true);
+    expect(alsoTrue('ona li jo e ijo', 'sina jo e waso')).toBe(false);
+    for (const [a, b] of [['ni', 'luka'], ['ni', 'sina'], ['ona', 'toki'], ['o', 'toki']]) expect(clash(a, b)).toBe(true);
   });
 });
