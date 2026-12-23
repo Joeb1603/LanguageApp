@@ -9,6 +9,7 @@ import './feelings';
 import './materials';
 import './objects';
 import './people';
+import './stories';
 import './time';
 import { SCENES } from './scenes';
 import { inColour } from './colours';

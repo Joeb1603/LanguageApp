@@ -109,6 +109,18 @@ export function Overview() {
             <Spk t={k} />
           </div>
         ))}
+        {/* A story has no new words: its scenes, with what they say. */}
+        {L.story && (L.s ?? []).map((s) => (
+          <div className="srow st" key={s}>
+            <div className="card">
+              <Scene items={sceneOf(s)} />
+            </div>
+            <div className="sw">
+              <Tp t={s} />
+            </div>
+            <Spk t={s} />
+          </div>
+        ))}
       </div>
       {/* A way on from here (QA, 2026-12-18: the overview was a dead end): start the lesson, if it's open. */}
       {!isLocked(L.id, p) && (

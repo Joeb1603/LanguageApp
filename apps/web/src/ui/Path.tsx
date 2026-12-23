@@ -191,7 +191,7 @@ const unitAt = (k: number) => (k < PATH_UNITS.length ? UNITS[PATH_UNITS[k]] : un
 /** A unit's picture: its first lesson's icon. */
 const uicon = (k: number) => {
   const u = unitAt(k);
-  return u ? lesson(u.ls[0]).ic : LOCKED_UNIT.ls[0].ic;
+  return u ? lesson(u.ls[0]).ic : (LOCKED_UNIT?.ls[0].ic ?? 'pona');
 };
 
 /** The card pinned to the top of the path: the unit in view (by path position), its name once learned, and how far along it is. */
@@ -207,7 +207,7 @@ export function UnitBanner({ k }: { k: number }) {
         <Pic k={uicon(k)} />
       </span>
       <span className="unm">
-        <Lbl t={u ? u.t : LOCKED_UNIT.t} />
+        <Lbl t={u?.t ?? LOCKED_UNIT?.t ?? ''} />
       </span>
       {u && ls.length > 0 && (
         <span className="uprw" aria-label={`${n} / ${ls.length}`}>
@@ -235,7 +235,7 @@ function UnitDivider({ k }: { k: number }) {
         <span className="uic">
           <Pic k={uicon(k)} />
         </span>
-        <Lbl t={u ? u.t : LOCKED_UNIT.t} />
+        <Lbl t={u?.t ?? LOCKED_UNIT?.t ?? ''} />
       </span>
     </div>
   );
@@ -398,7 +398,7 @@ export function PathScreen() {
                 </div>
               </div>
             </section>
-          ) : (
+          ) : LOCKED_UNIT && (
           <section className="unit" style={{ ['--i' as string]: PATH_UNITS.length }}>
             <UnitDivider k={PATH_UNITS.length} />
             <div className="nodes">

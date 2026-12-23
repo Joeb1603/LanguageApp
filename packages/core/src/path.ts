@@ -73,7 +73,9 @@ export function reviewPool(p: Progress, id: string): string[] {
   for (const l of new Set(before)) {
     if (!p.done.has(l)) continue;
     const L = LESSONS.get(l);
-    if (L && !L.mix && !L.prac) lessonWords(L).forEach((w) => PICTURED.has(w) && p.words[w] && out.add(w));
+    // A story teaches no new words, but asks the ones in it.
+    const asks = L?.story ? (L.s ?? []).flatMap((s) => s.split(' ')) : L && !L.mix && !L.prac ? lessonWords(L) : [];
+    asks.forEach((w) => PICTURED.has(w) && p.words[w] && out.add(w));
   }
   return [...out];
 }

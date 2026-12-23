@@ -1,5 +1,5 @@
 /** Typing a whole sentence: which sentences are ready for it, and which answers count. */
-import { COLOURS, COUNTS, NOUN, NUMBERS, PH, coloursIn, countsIn } from './content';
+import { COLOURS, COUNTS, LESSONS, NOUN, NUMBERS, PH, coloursIn, countsIn } from './content';
 import { full, norm } from './text';
 
 /**
@@ -9,7 +9,7 @@ import { full, norm } from './text';
 export const sentenceKind = (s: string): string =>
   s
     .split(' ')
-    .map((w) => (['li', 'e', 'en', 'o', 'a', 'lon', 'tan', 'kepeken', 'la', 'anu', 'taso'].includes(w) ? w : '_'))
+    .map((w) => (['li', 'e', 'en', 'o', 'a', 'lon', 'tan', 'kepeken', 'la', 'anu', 'taso', 'pi'].includes(w) ? w : '_'))
     .join(' ');
 
 /**
@@ -74,9 +74,19 @@ function withDrawn(s: string): string[] {
  */
 export function sameSentences(s: string): readonly string[] {
   let v = SAME.get(s);
-  if (!v) SAME.set(s, (v = allSame(s)));
+  if (!v) SAME.set(s, (v = theyAre(s) ? [...allSame(s), ...allSame(s.replace(/\bona\b/, 'jan tu'))] : allSame(s)));
   return v;
 }
+
+/** In the story of two people, ona is them: "jan tu li pali e tomo lili" is right too. */
+const theyAre = (s: string): boolean => /\bona\b/.test(s) && !!LESSONS.get('toki-jan')?.s?.includes(s);
+
+/** Story sentences that are also true of another scene in the same story: a cat that wants a fish wants food. */
+const STORY_ALSO: Record<string, string> = {
+  'tenpo suno la soweli li wile moku': 'soweli li wile e kala taso poki li suli',
+  'soweli li lukin e poki pi kala lili': 'soweli li wile e kala taso poki li suli',
+  'tenpo suno la ona li pilin pona': 'jan tu li lon ma pi kasi mute',
+};
 
 /** Worked out once each: choosing a lesson's wrong answers asks thousands of times. */
 const SAME = new Map<string, readonly string[]>();
@@ -95,13 +105,16 @@ function allSame(s: string): string[] {
     const bare = /^(mi|sina) (?!en )/.test(s) && w[0] === 'jan';
     return (bare ? ['jan', 'li', ...w.slice(1)] : w).join(' ');
   })
-    .map((x) => x.replace(/ la jan (?!li )/, ' la jan li '))
+    .map((x) => x.replace(/ la jan (?!(?:li|tu) )/, ' la jan li '))
     // Something broken is bad, but breaking it isn't "mi ike e ilo".
     .filter((x, i) => !i || !/ ike e /.test(x) || / ike e /.test(s));
   // Two joined by en can be said either way round, and one of a thing needn't be counted.
   for (const x of [...out]) {
     const e = /^(\S+) en (\S+)( .*)$/.exec(x);
     if (e) out.push(`${e[2]} en ${e[1]}${e[3]}`);
+    // "This is a big box of apples" without "this is", or with what describes it the other way round (pi changes that).
+    const thing = /^ni li (\S+) (?:(\S+) (\S+)|(pi .+))$/.exec(x);
+    if (thing && (thing[4] || !COLOURS.includes(thing[2]))) out.push(x.slice(6), ...(thing[4] ? [] : [`ni li ${thing[1]} ${thing[3]} ${thing[2]}`, `${thing[1]} ${thing[3]} ${thing[2]}`]));
     // "I work by day", said the other way round, or without tenpo.
     const la = /^tenpo (\S+) la (.*)$/.exec(x);
     if (la) {
@@ -149,12 +162,12 @@ const heard = (thing: string): string[] => [...(thing === 'kalama' ? [] : ['kala
 
 /** Other words that make a true sentence in this gap. None for a word on its own: there, the word is what's taught. */
 export const gapAlso = (st: { q: string; a: string }): string[] =>
-  st.q === '_' ? [] : [...(ALSO_TRUE[st.a] ?? []), ...(/ taso _ /.test(st.q) ? [st.q.split(' ')[0]] : []), ...(/ kute e _$/.test(st.q) ? heard(st.a) : [])].filter((w) => sameSentences(full(st)).includes(full({ q: st.q, a: w })));
+  st.q === '_' ? [] : [...(ALSO_TRUE[st.a] ?? []), ...(/ taso _ /.test(st.q) ? [st.q.split(' ')[0]] : []), ...(st.a === 'ona' && theyAre(full(st)) ? ['jan tu'] : []), ...(/ kute e _$/.test(st.q) ? heard(st.a) : [])].filter((w) => sameSentences(full(st)).includes(full({ q: st.q, a: w })));
 
 /** Whether `s` is also true of the picture for the sentence `shown`, so that picture can't be a wrong choice for it. */
 export function alsoTrue(s: string, shown: string): boolean {
   const same = (a: string, b: string) => a === b || b.startsWith(`${a} e `) || sameSentences(b).includes(a);
-  if (same(s, shown)) return true;
+  if (same(s, shown) || STORY_ALSO[s] === shown) return true;
   // Left unfinished, a sentence is still true: "o kama", "mi kama" of "mi kama tan tomo", "lon sewi" of "lon sewi tomo".
   if (shown.startsWith(`${s} `)) return true;
   // Someone looking at a bird can look.
@@ -225,6 +238,8 @@ const SHOWS: Record<string, string[]> = {
   mama: ['jan', 'mi', 'sina', 'ona', 'meli', 'mije'], meli: ['jan', 'mi', 'sina', 'ona'], mije: ['jan', 'mi', 'sina', 'ona'], kulupu: ['jan', 'mute', 'ale'], pan: ['moku'], suwi: ['moku', 'pona'], esun: ['tomo'],
   // A clock is a tool, or-questions ask, and different things have colours.
   tenpo: ['ilo', 'suno', 'mun'], anu: ['seme'], la: ['tenpo', 'suno', 'mun', 'lape', 'pali', 'moku', 'sewi'], taso: ['wan', 'lape', 'moku', 'kili', 'wile', 'ike', 'ala', 'pipi'],
+  // The book is a book, and it's read.
+  pu: ['lipu', 'sitelen', 'sona', 'lukin'],
   // Faces feel good or bad; what's broken, dead or fighting is bad.
   pilin: ['pona', 'ike', 'olin'], olin: ['pona'], utala: ['ike', 'wawa'], pakala: ['ike', 'moli'], moli: ['ike'], nasa: ['ike', 'musi'],
   // A fire is a light, and what's dirty is bad.
@@ -248,7 +263,7 @@ export const pickClash = (a: string, b: string): boolean =>
 
 /** Words for a person, and words whose collage always has someone in it. */
 const PERSON = ['jan', 'mi', 'sina', 'ona', 'lawa', 'sijelo', 'mama', 'meli', 'mije'];
-const SOMEONE = ['pali', 'sona', 'toki', 'pana', 'lape', 'tawa', 'ni', 'seme', 'jo', 'o', 'lawa', 'sijelo', 'poka', 'sinpin', 'monsi', 'tan', 'lon', 'kama', 'wile', 'ken', 'awen', 'kepeken', 'nena', 'kon', 'pilin', 'olin', 'wawa', 'nasa', 'kulupu', 'alasa', 'esun', 'sama', 'ante', 'la', 'taso'];
+const SOMEONE = ['pali', 'sona', 'toki', 'pana', 'lape', 'tawa', 'ni', 'seme', 'jo', 'o', 'lawa', 'sijelo', 'poka', 'sinpin', 'monsi', 'tan', 'lon', 'kama', 'wile', 'ken', 'awen', 'kepeken', 'nena', 'kon', 'pilin', 'olin', 'wawa', 'nasa', 'kulupu', 'alasa', 'esun', 'sama', 'ante', 'la', 'taso', 'pu'];
 /** Other words whose collage always has a picture that shows the second one too (ala's empty plate had an apple on it, nanpa's dice are two of a thing). */
 const IN_COLLAGE: Record<string, string[]> = {
   ala: ['moku', 'kili', 'ike'], nasin: ['moku', 'open'], tawa: ['waso', 'pana'], toki: ['sitelen', 'nimi'], kule: ['sitelen'], sona: ['a', 'pona'], pona: ['sin', 'telo', 'moku'], lili: ['jan'], ma: ['ni'], nanpa: ['tu'],
@@ -266,6 +281,8 @@ const IN_COLLAGE: Record<string, string[]> = {
   // A clock face, sun and moon; food, doors, shirts; twins, cats, shirts; hair, socks, shapes; working, asleep, eating; a bird, an ant with a rock.
   tenpo: ['sike', 'lipu', 'nanpa', 'sewi', 'pimeja', 'tawa', 'kama', 'awen'], anu: ['ante', 'kili', 'moku', 'pan', 'open', 'len', 'nasin', 'tomo', 'kule', 'tawa'], sama: ['soweli', 'len', 'sike', 'tu', 'meli', 'mama', 'kulupu'], ante: ['sike', 'len', 'kule', 'noka', 'meli', 'tawa', 'sin'],
   la: ['ilo', 'sona', 'supa', 'suli', 'lili', 'kama'], taso: ['waso', 'mu', 'kalama', 'weka', 'kiwen', 'wawa', 'supa', 'jo', 'pilin'],
+  // A big apple on a box, a shirt of cats, a fruit shop, a book with a bird; the toki pona book, whose sign is a smiling sun.
+  pi: ['kili', 'moku', 'poki', 'suli', 'len', 'soweli', 'mute', 'tomo', 'esun', 'lipu', 'waso', 'sitelen', 'suwi'], pu: ['suno', 'pona', 'nimi', 'toki', 'pana', 'luka', 'jo', 'pilin', 'open'],
   // Hearts, a cat with a ball of wool, a broken house, a fish with feet: what else is in these.
   pilin: ['kasi', 'luka', 'wile', 'a', 'pakala'], olin: ['wile', 'soweli', 'lon', 'poka'], musi: ['soweli', 'sike', 'linja', 'ilo', 'open', 'sin', 'sewi', 'kon', 'ijo'], wawa: ['luka', 'suli', 'kiwen', 'tawa', 'sijelo', 'pali', 'seli', 'suno'],
   utala: ['soweli', 'ilo', 'luka', 'supa', 'len', 'musi'], pakala: ['pona', 'moku', 'ilo', 'palisa', 'tomo', 'sike', 'ala', 'lupa', 'supa'], nasa: ['kala', 'tomo', 'soweli', 'noka', 'sike', 'len', 'pona'], moli: ['kasi', 'kala', 'kiwen', 'lawa', 'ala', 'moku'],

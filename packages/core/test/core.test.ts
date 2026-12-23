@@ -1371,7 +1371,7 @@ describe('typing whole sentences', () => {
     // Later units each type at least one, in their lessons too.
     const later = PATH_UNITS.slice(PATH_UNITS.indexOf(9));
     for (const j of later) expect(UNITS[j].ls.some((id) => typed.includes(id)), UNITS[j].t).toBe(true);
-    expect(Object.keys(got).filter((id) => lesson(id).chk && got[id] === 2)).toEqual(PATH_UNITS.slice(PATH_UNITS.indexOf(4)).map((j) => `test-${j}`));
+    expect(Object.keys(got).filter((id) => lesson(id).chk && got[id] >= 2)).toEqual(PATH_UNITS.slice(PATH_UNITS.indexOf(4)).map((j) => `test-${j}`));
   });
   // Joe, 2026-12-23: "in a quiz sentences should only be typing it yourself".
   it("a unit's test always types its two sentences; the placement quiz builds them", () => {
@@ -1495,8 +1495,8 @@ describe('wrong choices are never also right', () => {
           if (/ wile( ala)? e /.test(y)) continue;
           // One of a thing needn't be counted: "jan li jo" for "jan wan li jo" is right too.
           if (y.split(' ').sort().join() === own.filter((w) => w !== 'wan').sort().join()) continue;
-          // "mi sama sina", or "suno la", says it with fewer of the same blocks, no spare one needed.
-          if (/ sama |^(suno|pimeja) la /.test(y) && y.split(' ').every((w) => own.includes(w))) continue;
+          // "mi sama sina", "suno la", or a thing without "ni li", says it with fewer of the same blocks, no spare one needed.
+          if ((/ sama |^(suno|pimeja) la /.test(y) || st.s.startsWith('ni li ')) && y.split(' ').every((w) => own.includes(w))) continue;
           const left = [...st.tiles];
           const can = y.split(' ').every((w) => left.includes(w) && left.splice(left.indexOf(w), 1).length > 0);
           expect(can, `${id}: ${y} from ${st.tiles}`).toBe(false);
@@ -2037,5 +2037,72 @@ describe('the time and stories unit', () => {
     expect(alsoTrue('waso li mu', 'mi wile lape taso waso li mu')).toBe(true);
     expect(alsoTrue('mi jo e kili', 'mi jo e kili wan taso')).toBe(true);
     expect(alsoTrue('tenpo suno la mi pali', 'tenpo pimeja la mi lape')).toBe(false);
+  });
+});
+
+describe('pi, pu and the stories', () => {
+  it('come last', () => {
+    expect(ORDER.indexOf('pi')).toBeGreaterThan(ORDER.indexOf('taso'));
+    expect(['pi', 'pu', 'toki-soweli', 'toki-jan'].flatMap((id) => lesson(id).n ?? [])).toEqual(['pi', 'pu']);
+  });
+  it('pi changes what a sentence says', () => {
+    for (const [a, b] of lesson('pi').pr!.pi) {
+      expect(alsoTrue(`ni li ${a}`, `ni li ${b}`), a).toBe(false);
+      expect(alsoTrue(`ni li ${b}`, `ni li ${a}`), b).toBe(false);
+      expect(sentenceSaid(`ni li ${a}`, `ni li ${b}`), a).toBeNull();
+      expect(sentenceSaid(`ni li ${b}`, `ni li ${a}`), b).toBeNull();
+      expect(sentenceSaid(b, `ni li ${b}`)).toBe(b);
+    }
+    // A big box of fruit, either way round, but not with pi.
+    expect(sentenceSaid('ni li poki suli kili', 'ni li poki kili suli')).toBe('ni li poki suli kili');
+    expect(sentenceSaid('ni li poki pi suli kili', 'ni li poki pi kili suli')).toBeNull();
+  });
+  // Code review, 2026-12-23: with two new words, the unit's learn lesson was skipped and one miss failed its test.
+  it('the last unit has its learn lesson, and a test one miss can pass', () => {
+    const p = emptyProgress();
+    const now = PATH_LEARN_SINCE + DAY;
+    for (const unit of PATH_UNITS.filter((j) => j < 17)) applyEvent(p, { type: 'unitPassed', t: now, unit, stars: {} });
+    for (let g = 0; g < 9 && currentLesson(p) !== 'learn-17'; g++) play(new LessonRun(lesson(currentLesson(p)!), p, seeded(g), now), p, () => true, now);
+    expect(currentLesson(p)).toBe('learn-17');
+    const { steps } = buildSteps(lesson('test-17'), p, seeded(1), now);
+    expect(steps.length).toBeGreaterThanOrEqual(5);
+  });
+  it('another scene of the story that fits too is never a wrong choice', () => {
+    expect(alsoTrue('tenpo suno la soweli li wile moku', 'soweli li wile e kala taso poki li suli')).toBe(true);
+    for (let n = 1; n < 30; n++)
+      for (const id of ['toki-soweli', 'toki-jan'])
+        for (const st of buildSteps(lesson(id), emptyProgress(), seeded(n), T0).steps)
+          if (st.t === 'pickS') {
+            expect(st.o.length).toBeGreaterThanOrEqual(3);
+            for (const x of st.o) if (x !== st.s) expect(alsoTrue(st.s, x), `${x} for ${st.s}`).toBe(false);
+          }
+  });
+  it('the two people of the story can be called jan tu', () => {
+    expect(sentenceSaid('jan tu li pilin pona lon tenpo suno', 'tenpo suno la ona li pilin pona')).not.toBeNull();
+    expect(sentenceSaid('jan tu li wile lape taso tomo li weka', 'ona li wile lape taso tomo li weka')).not.toBeNull();
+    expect(gapAlso({ q: 'tenpo suno la _ li pilin pona', a: 'ona' })).toContain('jan tu');
+  });
+  it('a story is shown in order, all of it, before it is asked', () => {
+    for (const id of ['toki-soweli', 'toki-jan']) {
+      const { steps } = buildSteps(lesson(id), emptyProgress(), seeded(3), T0);
+      expect(steps.slice(0, 4)).toEqual(lesson(id).s!.map((s) => ({ t: 'see', s })));
+      expect(steps.slice(4).every(isQuestion)).toBe(true);
+      expect(steps.slice(4).length).toBeGreaterThanOrEqual(8);
+      for (const s of lesson(id).s!) expect(sceneOf(s)[0].whole).toBe(s);
+    }
+  });
+});
+
+describe('every word on the list', () => {
+  // The 120 words of the first toki pona book, but for unpa (Joe, 2026-12-23: "120, no sex").
+  const BOOK = `a akesi ala alasa ale anpa ante anu awen e en esun ijo ike ilo insa jaki jan jelo jo kala kalama kama kasi ken
+    kepeken kili kiwen ko kon kule kulupu kute la lape laso lawa len lete li lili linja lipu loje lon luka lukin lupa ma
+    mama mani meli mi mije moku moli monsi mu mun musi mute nanpa nasa nasin nena ni nimi noka o olin ona open pakala pali
+    palisa pan pana pi pilin pimeja pini pipi poka poki pona pu sama seli selo seme sewi sijelo sike sin sina sinpin sitelen
+    sona soweli suli suno supa suwi tan taso tawa telo tenpo toki tomo tu unpa uta utala walo wan waso wawa weka wile`.split(/\s+/);
+  it('is taught by a lesson on the path, except unpa', () => {
+    expect(new Set(BOOK).size).toBe(120);
+    const taught = new Set(ORDER.map((id) => lesson(id)).flatMap((l) => [...(l.w ?? []), ...(l.n ?? []), ...(l.p ? [l.p] : [])]));
+    expect(BOOK.filter((w) => !taught.has(w))).toEqual(['unpa']);
   });
 });

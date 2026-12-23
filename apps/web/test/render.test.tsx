@@ -4,7 +4,7 @@ import appSrc from '../src/App.tsx?raw';
 import tourSrc from '../src/ui/Tour.tsx?raw';
 import { act as ract, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { LESSONS, MIX_ID, PATH_UNITS, STARTER_UNIT, UNITS, currentLesson, emptyProgress, sceneOf, seeded, type Step } from '@toki/core';
+import { LESSONS, MIX_ID, PATH_UNITS, LOCKED_UNIT, STARTER_UNIT, UNITS, currentLesson, emptyProgress, sceneOf, seeded, type Step } from '@toki/core';
 import { App } from '../src/App';
 import { IDK_SETTLE_MS } from '../src/ui/Lesson';
 import { UCOL, uink } from '../src/ui/Path';
@@ -733,7 +733,7 @@ describe('app screens render', () => {
     cleanup();
     render(<App ctl={ctl} />);
     ract(() => ctl.act({ type: 'path' }));
-    expect(document.querySelectorAll('section.unit').length).toBe(PATH_UNITS.length + 1);
+    expect(document.querySelectorAll('section.unit').length).toBe(PATH_UNITS.length + (LOCKED_UNIT ? 1 : 0));
     // The reveal animates the new units in (no banner: QA found its '✨ ✨' read like a dead button).
     expect(document.querySelector('.pcol.reveal')).toBeTruthy();
     expect(document.querySelector('.rvl')).toBeNull();
@@ -1635,6 +1635,40 @@ describe('the li and e cards', () => {
       expect(c.querySelectorAll('.gl > .gw').length).toBe(5);
       expect(c.querySelector('.vg, .scene')).toBeNull();
     }
+  });
+});
+
+describe('stories', () => {
+  it('a long sentence word by word takes two rows', async () => {
+    const ctl = new Controller(await ProgressStore.open(new MemoryStorage()), seeded(1));
+    render(<App ctl={ctl} />);
+    ract(() => ctl.act({ type: 'les', id: 'toki-soweli' }));
+    expect(ctl.run!.step!.t).toBe('see');
+    expect(document.querySelectorAll('.gl.two > .gw').length).toBe(7);
+    expect(document.querySelector('.scene svg.whole')).toBeTruthy();
+    const css = readFileSync('src/styles.css', 'utf8');
+    expect(css).toMatch(/\.gl\.two\{flex-wrap:wrap/);
+  });
+  it('its overview shows its scenes', async () => {
+    const ctl = new Controller(await ProgressStore.open(new MemoryStorage()), seeded(1));
+    render(<App ctl={ctl} />);
+    ract(() => ctl.act({ type: 'ov', id: 'toki-soweli' }));
+    expect(document.querySelectorAll('.ovw .srow svg.whole')).toHaveLength(4);
+  });
+  it('a long sentence offers five words to pin, with room for their pictures', async () => {
+    const ctl = new Controller(await ProgressStore.open(new MemoryStorage()), seeded(1));
+    render(<App ctl={ctl} />);
+    ract(() => ctl.act({ type: 'les', id: 'toki-jan' }));
+    for (let i = 0; i < 60 && ctl.run!.step!.t !== 'pickS'; i++) {
+      const st = ctl.run!.step!;
+      if (st.t === 'type') ract(() => ctl.act({ type: 'answer', kind: 'chk', value: st.a }));
+      else if (st.t === 'pick') ract(() => ctl.act({ type: 'answer', kind: 'opt', value: st.k }));
+      ract(() => ctl.act({ type: 'go' }));
+    }
+    expect(ctl.run!.step!.t).toBe('pickS');
+    ract(() => ctl.act({ type: 'answer', kind: 'idk' }));
+    expect(document.querySelectorAll('.pinr .pw')).toHaveLength(5);
+    expect(document.querySelector('.big.long')).toBeTruthy();
   });
 });
 

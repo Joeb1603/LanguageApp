@@ -61,7 +61,7 @@ Agreed with Joe, 2026-12-23. The goal is the 120 words of the original toki pona
 9. **Feelings and events** (built): pilin olin musi, wawa utala pakala, nasa moli
 10. **People, food, buying** (built): mama meli mije kulupu, pan suwi alasa, esun mani
 11. **Time and stories** (built): tenpo la, sama ante anu, taso. "When" and "if".
-12. **pi:** grouping words, longer stories, and pu (the book itself).
+12. **pi, pu and stories** (built): pi, pu (the book itself), and two short stories. That's every word of the 120 but unpa, which Joe left out.
 
 Before unit 6 is built, its pictures for wile and ken are tried on people who know no toki pona. Units 6 and 11 need two new kinds of question: pairs of scenes with one thing changed, and short picture stories.
 

@@ -202,7 +202,8 @@ export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number, place
     // A unit's own test types its sentences whole, as it does its words (Joe, 2026-12-23).
     if (s2.length)
       sh(s2)
-        .slice(0, 2)
+        // At least five questions, so one miss can still pass in a unit with few new words.
+        .slice(0, Math.max(2, 5 - w2.length))
         .forEach((s) => st.push(place ? buildStep(s, [...PARTS.filter(ok), ...w2, ...NOUN.filter(ok), ...notThings(s).filter(ok)], rng) : { t: 'typeS', s }));
     return { lesson: L, steps: st };
   }
@@ -245,13 +246,18 @@ export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number, place
   if (L.intro) return { lesson: L, steps: st };
   if (L.p) st.push({ t: 'rule', p: L.p, ex: (L.s || []).slice(0, 2), kn: met(L.p) });
   // (The pairs have just shown these sentences.)
-  if (L.s && !st.some((x) => x.t === 'pair')) L.s.slice(0, 3).forEach((s) => st.push({ t: 'see', s }));
+  if (L.s && !st.some((x) => x.t === 'pair')) L.s.slice(0, L.story ? 4 : 3).forEach((s) => st.push({ t: 'see', s }));
   // Words already known go straight to typing (Joe, 2026-12-23: lukin, learned units before, started from its picture
   // again). New and shaky ones start with the picture, and practice of missed words always does.
   // Up to two words missed earlier and not yet mastered come back as reviews, by the same rule.
   const back = L.ui || L.prac ? [] : sh(Object.keys(p.words).filter((k) => !W.includes(k) && p.words[k].w > 0 && !mast(k) && PICTURED.has(k) && ok(k))).slice(0, 2);
   sh([...W.filter((k) => L.prac || shaky(k)), ...back.filter(shaky)]).forEach((k) => st.push(pk(k)));
   sh(W).forEach((k) => st.push(typeStep(k, L.s)));
+  // A story has no new words: a word from each of its sentences instead.
+  if (L.story) sh(L.s ?? []).forEach((s) => {
+    const k = sh([...new Set(s.split(' '))].filter((x) => PICTURED.has(x)))[0];
+    st.push(typeStep(k, [s]));
+  });
   back.forEach((k) => st.push({ ...typeStep(k), rv: true }));
   if (L.s) {
     const S = L.s;
