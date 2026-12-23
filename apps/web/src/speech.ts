@@ -127,7 +127,7 @@ export function prepareClips(): Promise<void> {
   });
   return decoding;
 }
-if (typeof window !== 'undefined' && OAC) setTimeout(() => void prepareClips(), 1500);
+if (typeof window !== 'undefined' && OAC) setTimeout(() => void prepareClips(), 300);
 
 /** The words' samples joined, each starting as the one before ends; null until they're all decoded. */
 function joined(ws: string[]): { data: Float32Array<ArrayBuffer>; rate: number } | null {
@@ -210,6 +210,8 @@ let resting = false;
 /** With nothing said for this long, the phone's sound is let go of, so other apps can have it back. */
 const IDLE_MS = 20_000;
 let idle: ReturnType<typeof setTimeout> | undefined;
+/** A lesson or the tour is on screen: a sound may be due at any tap, so a quiet spell doesn't let go. */
+let held = false;
 
 function session(type: 'playback' | 'auto') {
   try {
@@ -219,7 +221,7 @@ function session(type: 'playback' | 'auto') {
   }
 }
 
-/** Starts live sound again if the phone or `restAudio` paused it. On every press, so it's running by the time a tap needs it. */
+/** Starts live sound again if the phone or `restAudio` paused it. On every press and typed letter, so it's running by the time a tap needs it. */
 export function wakeAudio(muted = false) {
   if (!ctx || !wanted || muted || (ctx.state === 'running' && !resting)) return;
   resting = false;
@@ -229,7 +231,7 @@ export function wakeAudio(muted = false) {
 }
 
 /**
- * Lets go of the phone's sound: when the app leaves the screen, when it's muted, and after a quiet spell. A page still holding it is
+ * Lets go of the phone's sound: when the app leaves the screen, when it's muted, and after a quiet spell outside lessons. A page still holding it is
  * shown on the iPhone's lock screen as a music player (Joe, 2026-12-21 and 22); one that has paused its own isn't.
  */
 export function restAudio(muted = false) {
@@ -241,7 +243,17 @@ export function restAudio(muted = false) {
 /** Lets go once the sound now playing (`secs` long) has ended and nothing else has been said for a while. */
 function restLater(secs: number) {
   clearTimeout(idle);
-  idle = setTimeout(letGo, secs * 1000 + IDLE_MS);
+  if (!held) idle = setTimeout(letGo, secs * 1000 + IDLE_MS);
+}
+
+/**
+ * Keeps sound ready while a lesson or the tour is on screen. Waking the phone's sound takes a moment, so after
+ * 20 quiet seconds on a question its da-ding came late (Joe, 2026-12-23), worst when typing: the phone's
+ * keyboard gives no press to wake it on.
+ */
+export function holdAudio(on: boolean) {
+  held = on;
+  if (ctx && !resting) restLater(0);
 }
 
 function letGo() {
@@ -251,15 +263,29 @@ function letGo() {
   session('auto');
 }
 
+function context(): AudioContext {
+  wanted = true;
+  if (!ctx) session('playback');
+  return (ctx ??= new AudioContext({ latencyHint: 'interactive' }));
+}
+
+/** Starts live sound up ahead of the first thing to say. From a tap, which phones need. */
+export function readyAudio() {
+  if (!canLive) return;
+  try {
+    context();
+    wakeAudio();
+  } catch {
+    /* ignore */
+  }
+}
+
 /** Plays the clips live, from this very tap. False if it can't: not decoded yet, or no live sound here. */
 function playLive(ws: string[], instead: () => void): boolean {
   const j = canLive ? joined(ws) : null;
   if (!j) return false;
   try {
-    wanted = true;
-    if (!ctx) session('playback');
-    ctx ??= new AudioContext({ latencyHint: 'interactive' });
-    const c = ctx;
+    const c = context();
     const sure = c.state === 'running' && !resting;
     wakeAudio();
     if (sure) stuck = false;

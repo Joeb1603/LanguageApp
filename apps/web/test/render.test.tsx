@@ -558,6 +558,21 @@ describe('app screens render', () => {
     expect(rang()).toBe(false);
   });
 
+  // Joe, 2026-12-23: the da-ding should come "as soon as you click the button to submit answer".
+  it('the da-ding starts before the answer panel is drawn', async () => {
+    const ctl = await setup();
+    ract(() => ctl.act({ type: 'les', id: 'nimi-open' }));
+    while (ctl.run!.step!.t !== 'pick') ract(() => ctl.act({ type: 'go' }));
+    const k = (ctl.run!.step as { k: string }).k;
+    const drawn: boolean[] = [];
+    vi.mocked(say).mockClear();
+    vi.mocked(say).mockImplementation(() => void drawn.push(!!document.querySelector('.sheet')));
+    fireEvent.click(document.querySelector(`.opt[aria-label=${k}]`)!);
+    vi.mocked(say).mockReset();
+    expect(document.querySelector('.sheet.ok')).toBeTruthy();
+    expect(drawn).toEqual([false]); // once, and first
+  });
+
   // Joe, 2026-12-22: "add the soft wood sound for when you learn a new word, like when you click the sona button".
   it("a new word's sona! button gets the soft wood sound, before what the next step reads", async () => {
     const ctl = await setup();
