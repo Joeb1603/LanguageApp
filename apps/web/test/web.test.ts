@@ -5,7 +5,7 @@ import { IDBFactory } from 'fake-indexeddb';
 import { PICTURED, ALL_WORDS, LESSONS, seeded, type ProgressEvent } from '@toki/core';
 import { D, HP, VAR, IC } from '../src/art/pictures';
 import { ALT } from '../src/art/alts';
-import { altCount } from '../src/art/Art';
+import { altCount, sentPic } from '../src/art/Art';
 import { SEN } from '../src/ui/common';
 import { Controller } from '../src/controller';
 import { IdbStorage } from '../src/storage/idb';
@@ -50,7 +50,6 @@ describe('artwork', () => {
     // tawa's car (a word of its own), sin's sprout (read as growing), pali's gears (unclear).
     for (const k of ['car', 'sprout', 'gears']) expect(all.has(k), k).toBe(false);
     expect(ALT.tawa).toContain('walk');
-    expect(ALT.sina).toContain('sina3');
     expect(ALT.nimi).toContain('nametag');
     expect(ALT.lukin).toContain('reading');
     expect(ALT.sitelen).toContain('monitor');
@@ -69,6 +68,23 @@ describe('artwork', () => {
     // And a ball ×99+ (Joe: not ×10, which reads as exactly ten).
     expect(ALT.mute).toContain('ball99');
     expect(D.ball99).toContain('×99+');
+  });
+  // Joe, 2026-12-23: sina is a person pointing at another person; the loose pointing hand is gone, everywhere.
+  it('sina always shows two people, never a loose hand', () => {
+    expect(ALT.sina).toEqual(['sina', 'sina2']);
+    const eyes = (s: string) => s.match(/<circle cx="(44|55)\.5" cy="34" r="1\.9"/g)?.length ?? 0;
+    expect(eyes(D.jan)).toBe(2);
+    for (const k of ALT.sina) {
+      expect(eyes(D[k]), k).toBe(4);
+      expect(sentPic('sina', ALT.sina.indexOf(k))).toBe(k);
+    }
+  });
+  // Joe, 2026-12-23: tawa's walker was messed up (straight sticks for limbs, overlapping at the hips).
+  it("tawa's walker has knees and elbows", () => {
+    // Two arms and two legs, each a path with a bend: start, joint, end.
+    // (A sleeve is drawn twice, edge then fill, so count each path once.)
+    const limbs = new Set(D.walk.match(/d="M[\d. ]+L[\d. ]+L[\d. ]+" stroke="[^"]+" stroke-width="[\d.]+"/g)?.map((x) => x.split('" ')[0]));
+    expect(limbs.size).toBe(4);
   });
   it('icons are complete svg elements', () => {
     for (const [k, s] of Object.entries(IC)) expect(s, k).toMatch(/^<svg[^>]*>[\s\S]*<\/svg>$/);

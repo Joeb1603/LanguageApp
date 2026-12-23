@@ -165,6 +165,10 @@ describe('lesson screens keep their parts apart', () => {
   it('a sentence takes a whole row on end screens, in the green box too', () => {
     expect(css).toMatch(/\.grp:not\(\.sm\) \.chip\.st\{grid-column:1\/-1;flex-direction:row/);
   });
+  // Picture review, 2026-12-23: dark hair, eyelids and arrows couldn't be seen on the word list's dark rows.
+  it('pictures in lists sit on a light plate in dark mode', () => {
+    expect(css).toMatch(/\.srow>\.pic,\.srow>\.vg\{background:light-dark\(transparent,#d8ecfb\)/);
+  });
   it('the sun on end screens is not cut off', () => {
     expect(css).toMatch(/\.hero \.sun\{[^}]*top:\d+px;right:\d+px\}/);
   });
