@@ -74,17 +74,21 @@ D.aleTicks =
   box(12, 6, 76, 88, 7, '#fff', '#e9e2f0', 0.08) + `<rect x="12" y="6" width="76" height="88" rx="7" fill="none" stroke="${INK}" stroke-width="3.5"/>` +
   [22, 41, 60, 79].map((y) => `<rect x="21" y="${y - 7}" width="14" height="14" rx="3" fill="${GRN[0]}"/><path d="M24.5 ${y}l3 3.2 5-6.2" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M44 ${y}H76" stroke="#b9b1c4" stroke-width="5" stroke-linecap="round"/>`).join('');
 
-/* nanpa: numbers, a calculator (from the sheet of new pictures); with wan or tu, a medal for that place */
+/* nanpa: numbers you see every day, so it doesn't feel like maths (Joe, 2026-12-23); with wan or tu, a medal for that place */
 D.nanpa = D.nanpaNum = HP.nanpa;
 D.nanpa456 = txt(50, 67, 50, '456');
 D.shirt7 =
   `<path d="M34 12L10 24 4 48l16 5 4-9v46h52V44l4 9 16-5-6-24-24-12q-16 12-32 0z" fill="${RED[0]}"/><path d="M66 12L90 24 96 48l-16 5-4-9v46H64q6-40 2-78z" fill="${RED[1]}"/>` + txt(49, 74, 44, '7', '#fff');
-D.calculator =
-  sh(50, 30) + box(20, 6, 60, 86, 8, '#5c6170', '#3f4350', 0.2) + `<rect x="27" y="14" width="46" height="19" rx="3" fill="#cdeccf"/>` + txt(57, 29.5, 15, '123') +
-  [42, 55, 68, 81].map((y, j) => [32, 44, 56, 68].map((x, i) => `<rect x="${x - 4.8}" y="${y - 4.8}" width="9.6" height="9.6" rx="2.5" fill="${i === 3 ? '#ff9f1c' : j === 3 && i === 0 ? '#ff5a5f' : '#fff'}"/>`).join('')).join('');
+const rect = (x: number, y: number, w: number, h: number, r: number, f: string) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}"/>`;
+D.door24 =
+  sh(50, 46, 94) + rect(14, 2, 72, 88, 5, '#fff') + '<rect x="14" y="2" width="72" height="88" rx="5" fill="none" stroke="#d8cfe2" stroke-width="2"/>' + box(21, 9, 58, 81, 2, BLUE[0], BLUE[1], 0.1) +
+  txt(47, 42, 32, '24', '#fff') + rect(35, 51, 24, 6, 3, YEL[0]) + rect(29, 65, 15, 19, 2, BLUE[1]) + rect(50, 65, 15, 19, 2, BLUE[1]) + `<circle cx="68" cy="57" r="4" fill="${YEL[0]}"/>` + rect(8, 87, 84, 7, 2.5, '#b9b1c4');
+const pips = (at: number[][]) => at.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4.2" fill="#fff"/>`).join('');
+D.dice =
+  sh(34, 25, 93) + `<g transform="rotate(-8 32 64)">${box(8, 42, 46, 46, 9, RED[0], RED[1], 0.2)}${pips([[20, 54], [42, 54], [31, 65], [20, 76], [42, 76]])}</g>` +
+  `<g transform="rotate(12 72 34)">${box(53, 14, 38, 38, 8, BLUE[0], BLUE[1], 0.2)}${pips([[63, 24], [72, 33], [81, 42]])}</g>`;
 const medal = (t: string, a: string, d: string, e: string) =>
   `<path d="M24 4H44L58 42H40z" fill="${BLUE[1]}"/><path d="M76 4H56L42 42H60z" fill="${BLUE[0]}"/>` + ball(50, 64, 30, a, d) + `<circle cx="50" cy="64" r="22" fill="none" stroke="${e}" stroke-width="3"/>` + txt(50, 76, 34, t);
-D.medal3 = medal('3', '#e0a05a', '#c4813d', '#a4662b');
 D['nanpa-wan'] = medal('1', '#ffc93c', '#f4b400', '#d99a12');
 D['nanpa-tu'] = medal('2', '#d5dae4', '#b3bac8', '#8d95a6');
 
@@ -101,7 +105,7 @@ VAR.tu = ['tuBalls', 'tuHand', 'tuDie', 'tuStar'];
 VAR.mute = ['muteBalls', 'muteStars', 'ball99', 'muteTally'];
 VAR.ale = ['aleRing', 'aleTicks', 'aleTray', 'aleStars'];
 VAR.en = ['enPlus', 'enPets'];
-VAR.nanpa = ['nanpaNum', 'calculator', 'shirt7', 'medal3'];
+VAR.nanpa = ['nanpaNum', 'door24', 'shirt7', 'dice'];
 D.wanBall = D.wan;
 D.tuBalls = D.tu;
 D.aleDots = D.aleRing.replace('r="44" fill="#fff"', 'r="44" fill="#eafaf0"');
@@ -111,7 +115,7 @@ Object.assign(ALT, {
   wan: ['wan', 'wanCube'], tu: ['tu', 'tuCube'], ale: ['ale', 'aleTicks'], nanpa: ['nanpa', 'nanpa456'], en: ['en', 'enKey'], enPlus: ['enPlus', 'enKey'], enPets: ['enPets', 'en'],
   wanBall: ['wanBall', 'wanCube'], tuBalls: ['tuBalls', 'tuCube'], muteBalls: ['muteBalls', 'manydots'], aleRing: ['aleRing', 'aleDots'], nanpaNum: ['nanpaNum', 'nanpa456'],
   muteStars: ['muteStars', 'stack'],
-  ...own('wanHand', 'wanDie', 'wanStar', 'tuHand', 'tuDie', 'tuStar', 'ball99', 'muteTally', 'aleTicks', 'aleTray', 'aleStars', 'calculator', 'shirt7', 'medal3'),
+  ...own('wanHand', 'wanDie', 'wanStar', 'tuHand', 'tuDie', 'tuStar', 'ball99', 'muteTally', 'aleTicks', 'aleTray', 'aleStars', 'door24', 'shirt7', 'dice'),
 });
 // Word by word under a scene, a cube or a hand would be one more thing.
 Object.assign(SENT_ALT, own('wan', 'tu', 'mute', 'ale', 'nanpa', 'en'));
