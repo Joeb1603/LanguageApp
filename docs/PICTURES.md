@@ -68,6 +68,16 @@ Add to it whenever Joe says something about a picture.
 | lon | pin on a map, a real animal beside a made-up one, question then ✓ | goldfish bowl, apple in a thought bubble, nodding |
 | kalama | bell, alarm clock, notes, guitar, trumpet | |
 
+**Drawn by Claude, not yet seen by Joe** (from the units after numbers; change them when Joe says):
+
+| Word | Shown as |
+|---|---|
+| kala, pipi, akesi | one animal each, clear alone; fish, insects and spiders, reptiles and frogs to browse |
+| mu, kalama, kute | animals with sound coming out; speaker, drum, bell, notes; an ear |
+| lawa | a person's head and a cat's (bodies faded), a king, a captain |
+| uta, noka | a mouth; a leg down to its foot |
+| sijelo | whole bodies with one line round them, an X-ray |
+
 Joe ticked every new kind of food, fruit, animal, bird and plant.
 
 **Left out on purpose:** "important" for suli and "complicated" for ike are hard to draw, so sentences will teach them (Joe agreed).

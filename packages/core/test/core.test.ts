@@ -3,7 +3,7 @@ import {
   ALL_WORDS, DAY, LEARN_FILL, LEARN_MIN_S, learnSentences, PATH_UNITS, LESSONS, LessonRun, MIX_ID, NOUN, ORDER, PH, PICTURED, PRAC_ID, UNITS, WEAK_ID,
   applyEvent, barPercent, buildSteps, canReview, currentLesson, emptyProgress, fade, full, isLocked, isProgressEvent,
   knownWords, lesson, lessonWords, mastered, norm, ph, recordAnswer, replay, sceneOf, seeded, shuffle, starsFor,
-  COLOURS, countsIn, NUMBERS, coloursIn, hueOf, pickClash, PLACE_PASS, PARTICLES, sentenceKind, sentenceSaid, sameSentences, alsoTrue, clash, labelLearned, isQuestion, practiceOf, veryWeak, PATH_REVIEWS_SINCE, reviewOpenable, isSimplePath, STARTER_UNIT, isBakedReview, PATH_LEARN_SINCE, PLACE_STOP, strength, testOf, typeStep, unitStars, weakestFirst, wordsUpTo, UNLOCK_STARS, REVIEW_MIN, DUE_ID, dueWords, reviewDue, type Progress, type ProgressEvent, type Step, type WordStat,
+  COLOURS, countsIn, NUMBERS, coloursIn, hueOf, pickClash, PLACE_PASS, PARTICLES, sentenceKind, sentenceSaid, sameSentences, alsoTrue, clash, labelLearned, isQuestion, practiceOf, veryWeak, PATH_REVIEWS_SINCE, reviewOpenable, isSimplePath, STARTER_UNIT, isBakedReview, PATH_LEARN_SINCE, PLACE_STOP, strength, testOf, typeStep, unitOf, unitStars, weakestFirst, wordsUpTo, UNLOCK_STARS, REVIEW_MIN, DUE_ID, dueWords, reviewDue, type Progress, type ProgressEvent, type Step, type WordStat,
 } from '../src';
 
 const T0 = Date.UTC(2026, 0, 1);
@@ -1365,8 +1365,12 @@ describe('typing whole sentences', () => {
       got[id] = run.steps.filter((s) => s.t === 'typeS').length;
       if (run.steps.length) play(run, p, allRight);
     }
-    expect(Object.keys(got).filter((id) => got[id] === 1)).toEqual(['suli-lili', 'pona-ike', 'lukin', 'loje', 'pimeja', 'waso-laso', 'jo', 'ni-seme', 'wan-tu', 'en-ale']);
-    expect(Object.keys(got).filter((id) => lesson(id).chk && got[id] === 2)).toEqual(['test-4', 'test-5', 'test-6', 'test-7', 'test-8']);
+    const typed = Object.keys(got).filter((id) => got[id] === 1 && unitOf(id) >= 9);
+    expect(Object.keys(got).filter((id) => got[id] === 1)).toEqual(['suli-lili', 'pona-ike', 'lukin', 'loje', 'pimeja', 'waso-laso', 'jo', 'ni-seme', 'wan-tu', 'en-ale', ...typed]);
+    // Later units each type at least one, in their lessons too.
+    const later = PATH_UNITS.slice(PATH_UNITS.indexOf(9));
+    for (const j of later) expect(UNITS[j].ls.some((id) => typed.includes(id)), UNITS[j].t).toBe(true);
+    expect(Object.keys(got).filter((id) => lesson(id).chk && got[id] === 2)).toEqual(PATH_UNITS.slice(PATH_UNITS.indexOf(4)).map((j) => `test-${j}`));
   });
   // Joe, 2026-12-23: "in a quiz sentences should only be typing it yourself".
   it("a unit's test always types its two sentences; the placement quiz builds them", () => {
@@ -1820,5 +1824,27 @@ describe('the numbers unit', () => {
     const p = emptyProgress();
     for (const unit of PATH_UNITS.filter((j) => j < 8)) applyEvent(p, { type: 'unitPassed', t: T0, unit, stars: {} });
     expect(currentLesson(p)).toBe('wan-tu');
+  });
+});
+
+describe('the animals and body unit', () => {
+  it('whose body it is comes after it, as its own picture', () => {
+    expect(sceneOf('lawa mi li ike')).toEqual([{ k: 'lawa' }, { k: 'mi' }, { k: 'ike', p: 'li' }]);
+    expect(sceneOf('pipi li jo e noka mute')).toEqual([{ k: 'pipi' }, { k: 'jo', p: 'li' }, { k: 'noka', p: 'e', n: 'mute' }]);
+  });
+  it('an animal making its sound makes a sound', () => {
+    expect(sentenceSaid('soweli li kalama', 'soweli li mu')).toBe('soweli li kalama');
+    expect(sentenceSaid('pipi li mu', 'pipi li kalama')).toBeNull();
+    expect(pickClash('mu', 'kalama')).toBe(true);
+    // Code review: what's heard is a sound too, whether typed or built, so neither word is a spare block.
+    for (const x of ['mi kute e kalama', 'mi kute e mu']) expect(sentenceSaid(x, 'mi kute e waso'), x).toBe(x);
+    for (let n = 1; n < 40; n++)
+      for (const st of buildSteps(lesson('mu'), emptyProgress(), seeded(n), T0).steps) if (st.t === 'build' && st.s === 'mi kute e waso') for (const x of ['kalama', 'mu']) expect(st.tiles).not.toContain(x);
+    expect(sentenceSaid('soweli li lukin e moku', 'soweli li lukin e kala')).toBe('soweli li lukin e moku');
+  });
+  it('a whole body is never a wrong choice for one of its parts, nor for someone', () => {
+    for (const w of ['jan', 'mi', 'lawa', 'noka', 'uta', 'luka', 'soweli', 'tawa', 'jo', 'pana']) expect(pickClash('sijelo', w), w).toBe(true);
+    // Fish is food.
+    expect(pickClash('kala', 'moku')).toBe(true);
   });
 });

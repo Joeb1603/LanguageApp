@@ -3,6 +3,7 @@ import type { CSSProperties } from 'react';
 import type { Count, SceneItem } from '@toki/core';
 import { ALT, SENT_ALT } from './alts';
 import './asking';
+import './animals';
 import { inColour } from './colours';
 import './more';
 import { COUNT_W, counted } from './numbers';

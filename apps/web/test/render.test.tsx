@@ -4,7 +4,7 @@ import appSrc from '../src/App.tsx?raw';
 import tourSrc from '../src/ui/Tour.tsx?raw';
 import { act as ract, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { LESSONS, MIX_ID, PATH_UNITS, STARTER_UNIT, currentLesson, emptyProgress, sceneOf, seeded, type Step } from '@toki/core';
+import { LESSONS, MIX_ID, PATH_UNITS, STARTER_UNIT, UNITS, currentLesson, emptyProgress, sceneOf, seeded, type Step } from '@toki/core';
 import { App } from '../src/App';
 import { IDK_SETTLE_MS } from '../src/ui/Lesson';
 import { UCOL, uink } from '../src/ui/Path';
@@ -1736,7 +1736,7 @@ describe('second batch of experience test fixes', () => {
   it('placement counts its own tests, and the results leave no unit number out', async () => {
     const ctl = await open(1);
     ract(() => ctl.act({ type: 'tourDone', then: 'test' }));
-    expect(document.querySelector('.plu')!.textContent).toContain('1 / 8');
+    expect(document.querySelector('.plu')!.textContent).toContain(`1 / ${UNITS.filter((u) => u.ls.some((id) => LESSONS.get(id)!.chk)).length}`);
     let g = 0;
     while (ctl.scr === 'les' && g++ < 200) {
       if (ctl.run!.place === STARTER_UNIT) right(ctl);
