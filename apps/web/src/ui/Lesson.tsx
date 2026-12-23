@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { PARTICLES, PATH_UNITS, UNITS, labelLearned, norm, ph, sceneOf, type Step } from '@toki/core';
 import { NOT_FOR } from '../art/alts';
-import { AltCtx, altPic, Pic, PicBrowser, Ppk, Scene, Vg, hasAlts, hasSentAlts } from '../art/Art';
+import { AltCtx, altPic, Pic, PicBrowser, Ppk, Scene, Sign, Vg, hasAlts, hasSentAlts } from '../art/Art';
 import { D, HP, VAR } from '../art/pictures';
 import { Bl, HideContext, Hw, Icon, Lbl, MuteBtn, PinB, Spk, SysIcon, Tp, phWord, type DemoPin } from './common';
 import { useApp } from './context';
@@ -11,7 +11,7 @@ type TypeStep = Extract<Step, { t: 'type' }>;
 
 /**
  * A sentence word by word, on one line: each word under one small picture, tap to hear it. One picture, not the
- * word's grid: grids broke the sentence over several lines (user experience test, 2026-12-22).
+ * word's grid (li and e: their sign): grids broke the sentence over several lines (user experience test, 2026-12-22).
  */
 function Gl({ s }: { s: string }) {
   const { p } = useApp();
@@ -19,7 +19,7 @@ function Gl({ s }: { s: string }) {
     <div className="gl">
       {s.split(' ').map((w, i) => (
         <button key={i} className={`gw${D[w] ? '' : ' pt'}`} data-say={w}>
-          {D[w] ? <Pic k={w} sent /> : <span className="sp" />}
+          {D[w] ? <Pic k={w} sent /> : <span className="sp">{(w === 'li' || w === 'e') && <Sign w={w} />}</span>}
           <b>{w}</b>
           {p.phon && <i>{phWord(w)}</i>}
         </button>
@@ -204,6 +204,10 @@ export function PickCard({
   swap?: React.ReactNode;
   onPick: (k: string) => void;
 }) {
+  // Choices with different signs could be told apart by them alone (only one has >>, or "tomo li suli" has none though
+  // it says li), so then they wait for the answer.
+  const signsOf = (s: string) => sceneOf(s).map((i) => i.p ?? '').join();
+  const hideSigns = isS && !fb && new Set(opts.map(signsOf)).size > 1;
   return (
     <>
       <p className="prompt">
@@ -224,7 +228,7 @@ export function PickCard({
             aria-label={k}
             onClick={() => onPick(k)}
           >
-            <Scene items={isS ? sceneOf(k) : [{ k }]} />
+            <Scene items={isS ? sceneOf(k) : [{ k }]} hideSigns={hideSigns} />
           </button>
         ))}
       </div>
@@ -598,7 +602,8 @@ export function Lesson() {
         <>
           <TypePrompt s />
           <div className={`card tc ${swc}`}>
-            <Scene items={sceneOf(st.s)} />
+            {/* The signs would say where li and e go, so they come with the answer (here and with blocks). */}
+            <Scene items={sceneOf(st.s)} hideSigns={!FB} />
             {swap}
           </div>
           {!FB && <TypeFoot hide={hide} typed={typed} setTyped={setTyped} />}
@@ -613,7 +618,7 @@ export function Lesson() {
             <Lbl t="o pali e toki" />
           </p>
           <div className={`card ${swc}`}>
-            <Scene items={sceneOf(st.s)} />
+            <Scene items={sceneOf(st.s)} hideSigns={!FB} />
             {swap}
           </div>
           <BuildTiles tiles={st.tiles} arr={r.arr} onTile={(i) => act({ type: 'tile', i })} onUntile={(i) => act({ type: 'untile', i })} />

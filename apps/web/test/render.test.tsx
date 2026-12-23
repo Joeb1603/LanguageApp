@@ -3,7 +3,7 @@ import appSrc from '../src/App.tsx?raw';
 import tourSrc from '../src/ui/Tour.tsx?raw';
 import { act as ract, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { LESSONS, MIX_ID, PATH_UNITS, STARTER_UNIT, currentLesson, emptyProgress, sceneOf, seeded } from '@toki/core';
+import { LESSONS, MIX_ID, PATH_UNITS, STARTER_UNIT, currentLesson, emptyProgress, sceneOf, seeded, type Step } from '@toki/core';
 import { App } from '../src/App';
 import { IDK_SETTLE_MS } from '../src/ui/Lesson';
 import { UCOL, uink } from '../src/ui/Path';
@@ -1820,5 +1820,69 @@ describe('picture choices never show the word asked by accident', () => {
         fireEvent.click(document.querySelector('.swp')!);
       }
     }
+  });
+});
+
+// Joe, 2026-12-23: "should there be a symbol for li and e? Otherwise it just looks like 3 things."
+describe('signs for li and e', () => {
+  const signs = (el: ParentNode) => [...el.querySelectorAll('[data-sign]')].map((e) => e.getAttribute('data-sign'));
+  const at = async (step: Step) => {
+    const ctl = await setup();
+    ract(() => ctl.act({ type: 'les', id: 'e' }));
+    ctl.run!.steps = [step];
+    ract(() => ctl.refresh());
+    return ctl;
+  };
+  const S = 'soweli li moku e telo';
+
+  it('stand between the pictures they join, and mi and sina get no li', () => {
+    const kinds = (s: string) => {
+      const { container, unmount } = render(<Scene items={sceneOf(s)} />);
+      const k = [...container.querySelector('.scene')!.children].map((e) => e.getAttribute('data-sign') ?? 'pic');
+      unmount();
+      return k;
+    };
+    expect(kinds(S)).toEqual(['pic', 'li', 'pic', 'e', 'pic']);
+    expect(kinds('kili li pona')).toEqual(['pic', 'li', 'pic']);
+    expect(kinds('mi moku')).toEqual(['pic', 'pic']);
+    expect(kinds('mi lukin e sina')).toEqual(['pic', 'pic', 'e', 'pic']);
+  });
+
+  it('show on an example sentence, above its li and e too', async () => {
+    await at({ t: 'see', s: S });
+    expect(signs(document.querySelector('.scene')!)).toEqual(['li', 'e']);
+    expect([...document.querySelectorAll('.gl .gw')].filter((g) => g.querySelector('[data-sign]')).map((g) => g.getAttribute('data-say'))).toEqual(['li', 'e']);
+  });
+
+  it.each<Step>([
+    { t: 'build', s: S, tiles: ['e', 'telo', 'soweli', 'li', 'moku'] },
+    { t: 'typeS', s: S },
+  ])('never give away where li and e go: $t shows them only once answered, and its pictures keep their size', async (step) => {
+    const ctl = await at(step);
+    const sizes = () => [...document.querySelectorAll<HTMLElement>('.scene .it')].map((e) => e.getAttribute('style'));
+    const before = sizes();
+    expect(signs(document)).toEqual([]);
+    ract(() => ctl.act({ type: 'answer', kind: 'idk' }));
+    expect(signs(document.querySelector('.scene')!)).toEqual(['li', 'e']);
+    expect(sizes()).toEqual(before);
+  });
+
+  // Claude review: "tomo li suli" was the one choice with no >, and "mi lukin e sina" the one with >>.
+  it('show on picture choices only when they give nothing away', async () => {
+    await at({ t: 'pickS', s: S, o: ['jan li moku e kili', S, 'waso li moku e kasi'] });
+    expect(signs(document.querySelector('.opts')!)).toEqual(['li', 'e', 'li', 'e', 'li', 'e']);
+    cleanup();
+    for (const o of [['tomo li suli', 'jan li moku', 'kili li pona'], ['mi lukin e sina', 'mi moku', 'sina lape']]) {
+      const ctl = await at({ t: 'pickS', s: o[0], o });
+      expect(signs(document.querySelector('.opts')!)).toEqual([]);
+      ract(() => ctl.act({ type: 'answer', kind: 'opt', value: o[0] }));
+      expect(signs(document.querySelector('.opts')!).length).toBeGreaterThan(0);
+      cleanup();
+    }
+  });
+
+  it('show while typing one word, since the sentence already has its li and e', async () => {
+    await at({ t: 'type', sc: sceneOf(S), q: 'soweli li _ e telo', a: 'moku' });
+    expect(signs(document.querySelector('.scene')!)).toEqual(['li', 'e']);
   });
 });

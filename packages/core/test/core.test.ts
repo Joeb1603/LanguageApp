@@ -69,7 +69,9 @@ describe('content', () => {
     expect(ALL_WORDS.length).toBeGreaterThan(20);
   });
   it('builds scenes from sentences', () => {
-    expect(sceneOf('jan li moku e kili')).toEqual([{ k: 'jan' }, { k: 'moku' }, { k: 'kili' }]);
+    expect(sceneOf('jan li moku e kili')).toEqual([{ k: 'jan' }, { k: 'moku', p: 'li' }, { k: 'kili', p: 'e' }]);
+    // mi and sina take no li (Joe, 2026-12-23: signs for li and e).
+    expect(sceneOf('mi lukin e sina')).toEqual([{ k: 'mi' }, { k: 'lukin' }, { k: 'sina', p: 'e' }]);
     // Joe, 2026-12-21: compare with a faded copy of the same thing, not a faded person or house.
     expect(sceneOf('tomo li suli')).toEqual([{ k: 'tomo', s: 1.5 }, { k: 'tomo', s: 0.55, f: true }]);
     expect(sceneOf('jan li lili')).toEqual([{ k: 'jan', s: 0.55 }, { k: 'jan', s: 1, f: true }]);
