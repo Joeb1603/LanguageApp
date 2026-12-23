@@ -1646,6 +1646,18 @@ describe('the colour unit', () => {
     expect(alsoTrue('soweli li walo', 'soweli pimeja li lape')).toBe(false);
     expect(alsoTrue('waso li laso', 'kasi li laso')).toBe(false);
   });
+  it('saying the colour a thing is drawn in is right, and never a trap', () => {
+    const s = 'waso pimeja li moku e kili';
+    expect(sentenceSaid(`${s} loje`, s)).toBe(`${s} loje`);
+    expect(sentenceSaid('kili loje li pona', 'kili li pona')).toBe('kili loje li pona');
+    // Not a colour it isn't, nor in place of the one said.
+    expect(sentenceSaid(`${s} walo`, s)).toBeNull();
+    expect(sentenceSaid('waso laso li moku e kili', s)).toBeNull();
+    expect(sentenceSaid('kili laso li loje', 'kili li loje')).toBeNull();
+    for (let n = 1; n < 80; n++)
+      for (const st of buildSteps(lesson('test-6'), met(), seeded(n), T0, true).steps)
+        if (st.t === 'build' && st.s === s) for (const c of ['loje', 'laso']) expect(st.tiles).not.toContain(c);
+  });
   it('comes next for someone who had finished the path, who keeps their place', () => {
     const p = emptyProgress();
     for (const unit of PATH_UNITS.filter((j) => j !== 6)) applyEvent(p, { type: 'unitPassed', t: T0, unit, stars: {} });

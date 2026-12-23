@@ -1,5 +1,5 @@
 /** Typing a whole sentence: which sentences are ready for it, and which answers count. */
-import { COLOURS, PH } from './content';
+import { COLOURS, PH, coloursIn } from './content';
 import { full, norm } from './text';
 
 /**
@@ -19,6 +19,30 @@ export const sentenceKind = (s: string): string =>
 const ALSO_TRUE: Record<string, string[]> = { kili: ['moku'], mi: ['jan'], sina: ['jan'] };
 
 /**
+ * The colours each thing is drawn in when its sentence says none, whichever of its pictures shows (an apple or a pear).
+ * Saying that colour too is right: "waso pimeja li moku e kili loje" beside a red apple.
+ */
+const DRAWN: Record<string, string[]> = {
+  kili: ['loje', 'laso'], kasi: ['laso'], telo: ['laso'], waso: ['laso', 'jelo'],
+  soweli: ['loje', 'jelo', 'walo', 'pimeja'], tomo: ['loje', 'jelo', 'walo'],
+};
+
+/** Whether a colour could also be said of something in the sentence that it gives no colour. */
+export const drawnToo = (colour: string, words: string[]): boolean => {
+  const said = coloursIn(words);
+  return words.some((w, i) => !said[i] && !!DRAWN[w]?.includes(colour));
+};
+
+/** The sentence, and the same with the colours its things are drawn in. */
+function withDrawn(s: string): string[] {
+  const words = s.split(' ');
+  const said = coloursIn(words);
+  return words
+    .reduce<string[][]>((out, w, i) => out.flatMap((o) => [[...o, w], ...(said[i] ? [] : (DRAWN[w] ?? [])).map((c) => [...o, w, c])]), [[]])
+    .map((w) => w.join(' '));
+}
+
+/**
  * Every sentence that's true of the picture for `s`, `s` first: with words from ALSO_TRUE in place of its own, and
  * said another way. "tomo li suli" is also "ni li tomo suli" (this is a big house; "ni li telo" already counts for a
  * lone word), and someone eating is also "jan li moku e moku" (eats food).
@@ -35,7 +59,7 @@ export function sameSentences(s: string): string[] {
     if (sentenceKind(x) === '_ li _') out.push(`ni li ${w[0]} ${w[2]}`);
     if (!w.includes('e') && w[w.length - 1] === 'moku') out.push(`${x} e moku`);
   }
-  return [...new Set(out)];
+  return [...new Set([...out, ...out.flatMap(withDrawn)])];
 }
 
 /** Other words that make a true sentence in this gap. None for a word on its own: there, the word is what's taught. */

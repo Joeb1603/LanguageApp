@@ -3,7 +3,7 @@ import { COLOURS, LESSONS, NOUN, ORDER, PICTURED, PRAC_ID, UNITS, lesson, sceneO
 import { PATH_REVIEW_MIN, dueWords, knownWords, reviewPool, taughtWord, wordsUpTo } from './path';
 import type { Progress } from './progress';
 import { shuffle, type Rng } from './rng';
-import { alsoTrue, clash, pickClash, sentenceKind } from './sentences';
+import { alsoTrue, clash, drawnToo, pickClash, sentenceKind } from './sentences';
 import { mastered, strength, weakestFirst, type WordStat } from './strength';
 
 export type Step =
@@ -46,8 +46,9 @@ const PARTS = ['li', 'e'];
 
 function buildStep(s: string, spare: string[], rng: Rng): Extract<Step, { t: 'build' }> {
   const w = s.split(' ');
-  // Never a spare block that makes another true sentence: moku beside "kili li pona" (Joe, 2026-12-23).
-  const ex = shuffle([...new Set(spare)].filter((x) => !w.some((y) => clash(x, y))), rng).slice(0, 2);
+  // Never a spare block that makes another true sentence: moku beside "kili li pona" (Joe, 2026-12-23), or loje
+  // beside a red apple.
+  const ex = shuffle([...new Set(spare)].filter((x) => !w.some((y) => clash(x, y)) && !drawnToo(x, w)), rng).slice(0, 2);
   return { t: 'build', s, tiles: shuffle([...w, ...ex], rng) };
 }
 
