@@ -543,7 +543,7 @@ export function TilesStep({ done, ok }: { done: Done; ok: boolean }) {
       </p>
       {/* The real sentence question from a lesson: its picture, answer line and blocks. */}
       <div className="card swc tbuild">
-        <Scene items={sceneOf('jan li moku')} hideSigns={!ok} />
+        <Scene items={sceneOf('jan li moku')} />
       </div>
       <BuildTiles
         tiles={tiles}
