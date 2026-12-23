@@ -155,10 +155,9 @@ export function Sign({ w, style }: { w: 'li' | 'e'; style?: CSSProperties }) {
 
 /**
  * A row of pictures sized so the scene fills the card, with the signs for li and e between them.
- * hideSigns: a question that asks where li and e go. Their room is kept, so the pictures don't change size
- * when the answer brings the signs in.
+ * They show in questions too, before the answer: they're part of what the picture says (Joe, 2026-12-23).
  */
-export function Scene({ items, hideSigns }: { items: SceneItem[]; hideSigns?: boolean }) {
+export function Scene({ items }: { items: SceneItem[] }) {
   if (items.length === 1 && VAR[items[0].k] && !items[0].s) return <Vg k={items[0].k} />;
   // suli: an arrow pointing up between the big thing and its faded smaller copy (Joe, 2026-12-21).
   const up = (j: number) => !!items[j + 1]?.f && (items[j].s || 1) > 1;
@@ -172,7 +171,7 @@ export function Scene({ items, hideSigns }: { items: SceneItem[]; hideSigns?: bo
     <div className="scene" style={{ '--mw': mw.toFixed(1) } as CSSProperties}>
       {items.map((i, j) => (
         <Fragment key={j}>
-          {i.p && !hideSigns && <Sign w={i.p} style={{ width: `calc(${(SIGN_W[i.p] * u).toFixed(1)} * var(--su, 1cqw))` }} />}
+          {i.p && <Sign w={i.p} style={{ width: `calc(${(SIGN_W[i.p] * u).toFixed(1)} * var(--su, 1cqw))` }} />}
           <div className={`it${i.f ? ' ref' : ''}`} style={{ width: `calc(${((i.s || 1) * u).toFixed(1)} * var(--su, 1cqw))` }}>
             {/* The faded copy (for suli and lili) is the same thing, so it shows the same version. */}
             <Pic k={i.k} sent={items.length > 1} />
