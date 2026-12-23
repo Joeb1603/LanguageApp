@@ -46,7 +46,14 @@ export default defineConfig({
       workbox: {
         // Precache everything so the whole app works offline. Not version.json: that must come from the site.
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2,mp3}'],
+        // On Cloudflare 404.html is answered with a 404, which would stop every update from installing.
+        globIgnores: ['**/node_modules/**/*', '404.html'],
+        // Gives hashed files a revision too, so installing an update always downloads them from the site, never from the
+        // browser's own cache, which may hold a wrong answer from the middle of a deploy (Joe, 2026-12-23).
+        dontCacheBustURLsMatching: /(?!)/,
         navigateFallback: '/index.html',
+        // index.html's own repair needs the page from the site.
+        navigateFallbackDenylist: [/[?&]mend=/],
         cleanupOutdatedCaches: true,
       },
     }),
