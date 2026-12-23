@@ -106,6 +106,7 @@ describe('app screens render', () => {
       const st = ctl.run!.step!;
       if (st.t === 'pick') ract(() => ctl.act({ type: 'answer', kind: 'opt', value: st.k }));
       else if (st.t === 'type') ract(() => ctl.act({ type: 'answer', kind: 'chk', value: st.a }));
+      else if (st.t === 'typeS') ract(() => ctl.act({ type: 'answer', kind: 'chk', value: st.s }));
       ract(() => ctl.act({ type: 'go' }));
     }
     expect(ctl.scr).toBe('done');
@@ -176,6 +177,7 @@ describe('app screens render', () => {
       const st = ctl.run!.step!;
       if (st.t === 'pick') ract(() => ctl.act({ type: 'answer', kind: 'opt', value: st.k }));
       else if (st.t === 'type') ract(() => ctl.act({ type: 'answer', kind: 'chk', value: st.a }));
+      else if (st.t === 'typeS') ract(() => ctl.act({ type: 'answer', kind: 'chk', value: st.s }));
       ract(() => ctl.act({ type: 'go' }));
     }
     ract(() => ctl.act({ type: 'path' }));
@@ -234,6 +236,7 @@ describe('app screens render', () => {
       const miss = misses++ < 6;
       if (st.t === 'pick') ract(() => ctl.act({ type: 'answer', kind: miss ? 'idk' : 'opt', value: st.k }));
       else if (st.t === 'type') ract(() => ctl.act({ type: 'answer', kind: miss ? 'idk' : 'chk', value: st.a }));
+      else if (st.t === 'typeS') ract(() => ctl.act({ type: 'answer', kind: miss ? 'idk' : 'chk', value: st.s }));
       else if (st.t === 'pickS') ract(() => ctl.act({ type: 'answer', kind: miss ? 'idk' : 'opt', value: st.s }));
       else if (st.t === 'build') {
         if (miss) ract(() => ctl.act({ type: 'answer', kind: 'idk' }));
@@ -267,6 +270,7 @@ describe('app screens render', () => {
         const st = ctl.run.step!;
         if (st.t === 'pick') ract(() => ctl.act({ type: 'answer', kind: 'opt', value: st.k }));
         else if (st.t === 'type') ract(() => ctl.act({ type: 'answer', kind: 'chk', value: st.a }));
+        else if (st.t === 'typeS') ract(() => ctl.act({ type: 'answer', kind: 'chk', value: st.s }));
         else if (st.t === 'pickS') ract(() => ctl.act({ type: 'answer', kind: 'opt', value: st.s }));
         else if (st.t === 'build') ract(() => ctl.act({ type: 'answer', kind: 'idk' }));
         ract(() => ctl.act({ type: 'go' }));
@@ -465,7 +469,7 @@ describe('app screens render', () => {
       // (o-open not done: finishing it now shows its labels at once, without a badge.)
       { type: 'answer', t, lesson: 'o-tawa', step: 'pick', word: 'tawa', ok: true, typed: false, expected: 'tawa', given: 'tawa' },
     ]);
-    const ctl = new Controller(store, seeded(1)); // A seed where o lukin's first right answer comes before a typing question.
+    const ctl = new Controller(store, seeded(2)); // A seed where o lukin's first right answer comes before a typing question.
     render(<App ctl={ctl} />);
     ract(() => ctl.act({ type: 'les', id: 'o-tawa' }));
     let g = 0;
@@ -478,6 +482,7 @@ describe('app screens render', () => {
       if ([...document.querySelectorAll('.nbdg')].some((b) => b.parentElement!.textContent!.includes('o lukin'))) lukinBadge = true;
       if (st.t === 'pick') ract(() => ctl.act({ type: 'answer', kind: 'opt', value: st.k }));
       else if (st.t === 'type') ract(() => ctl.act({ type: 'answer', kind: 'chk', value: st.a }));
+      else if (st.t === 'typeS') ract(() => ctl.act({ type: 'answer', kind: 'chk', value: st.s }));
       ract(() => ctl.act({ type: 'go' }));
     }
     expect(lukinBadge).toBe(true);
@@ -498,6 +503,7 @@ describe('app screens render', () => {
       const st = ctl.run!.step!;
       if (st.t === 'pick') ract(() => ctl.act({ type: 'answer', kind: 'opt', value: st.k }));
       else if (st.t === 'type') ract(() => ctl.act({ type: 'answer', kind: 'chk', value: st.a }));
+      else if (st.t === 'typeS') ract(() => ctl.act({ type: 'answer', kind: 'chk', value: st.s }));
       ract(() => ctl.act({ type: 'go' }));
     }
     expect(ctl.scr).toBe('done');
@@ -831,6 +837,7 @@ describe('right-answer panel', () => {
     const st = ctl.run!.step!;
     if (st.t === 'pick') ract(() => ctl.act({ type: 'answer', kind: 'opt', value: st.k }));
     else if (st.t === 'type') ract(() => ctl.act({ type: 'answer', kind: 'chk', value: st.a }));
+    else if (st.t === 'typeS') ract(() => ctl.act({ type: 'answer', kind: 'chk', value: st.s }));
     expect(document.querySelector('.sheet.ok .ans.okw')!.textContent).toContain(ctl.run!.fb!.txt);
   });
 });
@@ -892,6 +899,7 @@ describe('one-picture typing question', () => {
       const st = ctl.run!.step!;
       if (st.t === 'pick') ract(() => ctl.act({ type: 'answer', kind: 'opt', value: st.k }));
       else if (st.t === 'type') ract(() => ctl.act({ type: 'answer', kind: 'chk', value: st.a }));
+      else if (st.t === 'typeS') ract(() => ctl.act({ type: 'answer', kind: 'chk', value: st.s }));
       else if (st.t === 'pickS') ract(() => ctl.act({ type: 'answer', kind: 'opt', value: st.s }));
       else if (st.t === 'build') ract(() => ctl.act({ type: 'answer', kind: 'idk' }));
       ract(() => ctl.act({ type: 'go' }));
@@ -914,6 +922,7 @@ describe('sentence-picture choices fit on one screen', () => {
       const st = ctl.run!.step!;
       if (st.t === 'pick') ract(() => ctl.act({ type: 'answer', kind: 'opt', value: st.k }));
       else if (st.t === 'type') ract(() => ctl.act({ type: 'answer', kind: 'chk', value: st.a }));
+      else if (st.t === 'typeS') ract(() => ctl.act({ type: 'answer', kind: 'chk', value: st.s }));
       else if (st.t === 'build') ract(() => ctl.act({ type: 'answer', kind: 'idk' }));
       ract(() => ctl.act({ type: 'go' }));
     }
@@ -944,6 +953,7 @@ describe('icon-first lesson text', () => {
     const st = ctl.run!.step!;
     if (st.t === 'pick') ract(() => ctl.act({ type: 'answer', kind: 'opt', value: st.k }));
     else if (st.t === 'type') ract(() => ctl.act({ type: 'answer', kind: 'chk', value: st.a }));
+    else if (st.t === 'typeS') ract(() => ctl.act({ type: 'answer', kind: 'chk', value: st.s }));
     expect(visible()).not.toContain('pona!');
     expect(document.querySelector('.sheet h3')!.querySelector('[data-h]')).toBeNull();
   });
@@ -997,6 +1007,7 @@ describe('starter test result', () => {
       } else if (st.t === 'pick') ract(() => ctl.act({ type: 'answer', kind: 'opt', value: st.k }));
       else if (st.t === 'pickS') ract(() => ctl.act({ type: 'answer', kind: 'opt', value: st.s }));
       else if (st.t === 'type') ract(() => ctl.act({ type: 'answer', kind: 'chk', value: st.a }));
+      else if (st.t === 'typeS') ract(() => ctl.act({ type: 'answer', kind: 'chk', value: st.s }));
       else if (st.t === 'build') ract(() => ctl.act({ type: 'answer', kind: 'idk' }));
       ract(() => ctl.act({ type: 'go' }));
     }
@@ -1028,13 +1039,14 @@ describe('starter test result', () => {
     let missed = false;
     while (ctl.scr === 'les' && ctl.run!.step && g++ < 80) {
       const st = ctl.run!.step!;
-      const q = st.t === 'pick' || st.t === 'type' || st.t === 'pickS' || st.t === 'build';
+      const q = st.t === 'pick' || st.t === 'type' || st.t === 'pickS' || st.t === 'build' || st.t === 'typeS';
       if (q && (!pass || !missed)) {
         ract(() => ctl.act({ type: 'answer', kind: 'idk' }));
         missed = true;
       } else if (st.t === 'pick') ract(() => ctl.act({ type: 'answer', kind: 'opt', value: st.k }));
       else if (st.t === 'pickS') ract(() => ctl.act({ type: 'answer', kind: 'opt', value: st.s }));
       else if (st.t === 'type') ract(() => ctl.act({ type: 'answer', kind: 'chk', value: st.a }));
+      else if (st.t === 'typeS') ract(() => ctl.act({ type: 'answer', kind: 'chk', value: st.s }));
       else if (st.t === 'build') {
         const used = new Set<number>();
         for (const w of st.s.split(' ')) {
@@ -1334,6 +1346,7 @@ describe('lesson end screen', () => {
       const st = ctl.run!.step;
       if (st?.t === 'pick') ract(() => ctl.act({ type: 'answer', kind: 'opt', value: st.k }));
       else if (st?.t === 'type') ract(() => ctl.act({ type: 'answer', kind: 'chk', value: st.a }));
+      else if (st?.t === 'typeS') ract(() => ctl.act({ type: 'answer', kind: 'chk', value: st.s }));
       ract(() => ctl.act({ type: 'go' }));
     }
     expect(ctl.scr).toBe('done');
@@ -1449,6 +1462,7 @@ describe('icon-only buttons', () => {
       const st = ctl.run!.step;
       if (st?.t === 'pick') ract(() => ctl.act({ type: 'answer', kind: 'opt', value: st.k }));
       else if (st?.t === 'type') ract(() => ctl.act({ type: 'answer', kind: 'chk', value: st.a }));
+      else if (st?.t === 'typeS') ract(() => ctl.act({ type: 'answer', kind: 'chk', value: st.s }));
       ract(() => ctl.act({ type: 'go' }));
     }
     expect(ctl.scr).toBe('done');
@@ -1478,6 +1492,7 @@ describe('replay button size', () => {
         if (st?.t === 'pick') ract(() => ctl.act({ type: 'answer', kind: 'opt', value: st.k }));
         else if (st?.t === 'pickS') ract(() => ctl.act({ type: 'answer', kind: 'opt', value: st.s }));
         else if (st?.t === 'type') ract(() => ctl.act({ type: 'answer', kind: 'chk', value: st.a }));
+        else if (st?.t === 'typeS') ract(() => ctl.act({ type: 'answer', kind: 'chk', value: st.s }));
         else if (st?.t === 'build') ract(() => ctl.act({ type: 'answer', kind: 'idk' }));
         ract(() => ctl.act({ type: 'go' }));
       }
@@ -1591,6 +1606,7 @@ describe('second batch of experience test fixes', () => {
     if (st.t === 'pick') ract(() => ctl.act({ type: 'answer', kind: 'opt', value: st.k }));
     else if (st.t === 'pickS') ract(() => ctl.act({ type: 'answer', kind: 'opt', value: st.s }));
     else if (st.t === 'type') ract(() => ctl.act({ type: 'answer', kind: 'chk', value: st.a }));
+    else if (st.t === 'typeS') ract(() => ctl.act({ type: 'answer', kind: 'chk', value: st.s }));
     else if (st.t === 'build') {
       for (const w of st.s.split(' ')) ract(() => ctl.act({ type: 'tile', i: st.tiles.findIndex((t, j) => t === w && !ctl.run!.arr.includes(j)) }));
       ract(() => ctl.act({ type: 'answer', kind: 'chk' }));
@@ -1672,5 +1688,108 @@ describe('second batch of experience test fixes', () => {
     expect(ctl.scr).toBe('res');
     expect([...document.querySelectorAll('.urow .un')].map((e) => e.textContent)).toEqual(['1', '2', '3']);
     expect([...document.querySelectorAll('.urow')].map((e) => e.className)).toEqual(['urow g', 'urow nx', 'urow rd']);
+  });
+});
+
+// Joe, 2026-12-22: typing a whole sentence, once its kind has been built from blocks.
+describe('typing a whole sentence', () => {
+  const S = 'jan li lukin e waso';
+  async function open(known: string[] = []) {
+    vi.mocked(say).mockClear();
+    const ctl = await setup();
+    ract(() => {
+      ctl.store.append(known.map((word) => ({ type: 'answer', t: 1, lesson: 'x', step: 'type', word, ok: true, typed: true, expected: word, given: word }) as const));
+      ctl.act({ type: 'les', id: 'lukin' });
+      ctl.run!.steps = [{ t: 'typeS', s: S }, { t: 'pick', k: 'waso', o: ['waso', 'kili'] }];
+      ctl.runSerial++;
+      ctl.refresh();
+    });
+    return ctl;
+  }
+  const box = () => document.getElementById('ans') as HTMLInputElement;
+
+  it('shows the picture and an instruction, never the words', async () => {
+    await open(['pana', 'toki', 'lukin', 'sitelen', 'waso', 'jan']);
+    expect(document.querySelectorAll('.card .scene .it')).toHaveLength(3);
+    expect(document.querySelector('.prompt.ps')!.textContent).toContain('o pana e toki');
+    expect(document.activeElement).toBe(box());
+    // The check button's "o lukin" would give a word away.
+    expect(document.querySelector('#sub')!.textContent).not.toContain('lukin');
+    expect(document.querySelector('.body')!.textContent).not.toMatch(/waso|jan/);
+  });
+  it('its instruction is icon-only until its words are learned', async () => {
+    await open();
+    expect(document.querySelector('.prompt.ps svg')).toBeTruthy();
+    expect(document.querySelector('.prompt.ps .w')).toBeNull();
+  });
+  it('typed right: the green panel with the sentence, the da-ding, then the sentence read out', async () => {
+    await open();
+    fireEvent.change(box(), { target: { value: 'Jan li lukin e waso.' } });
+    fireEvent.submit(box().form!);
+    expect(document.querySelector('.sheet.ok .okw')!.textContent).toContain(S);
+    expect(say).toHaveBeenLastCalledWith(S, false, 'bell');
+    expect(box()).toBeNull();
+  });
+  it('wrong: shows the sentence over what was typed, with no da-ding', async () => {
+    await open();
+    fireEvent.change(box(), { target: { value: 'jan lukin waso' } });
+    fireEvent.submit(box().form!);
+    expect(document.querySelector('.sheet.no .cm.y')!.textContent).toContain(S);
+    expect(document.querySelector('.sheet.no .cm.n')!.textContent).toContain('jan lukin waso');
+    expect(say).toHaveBeenLastCalledWith(S, false, undefined);
+  });
+  it('? fills in the next letter, and the answer then counts as helped', async () => {
+    const now = vi.spyOn(Date, 'now');
+    const t = Date.now();
+    await open();
+    now.mockReturnValue(t + IDK_SETTLE_MS + 1000);
+    fireEvent.change(box(), { target: { value: 'jan li' } });
+    fireEvent.click(document.querySelector('.act .q')!);
+    expect(box().value).toBe('jan li l');
+    fireEvent.change(box(), { target: { value: S } });
+    fireEvent.submit(box().form!);
+    expect(document.querySelector('.sheet.hp')).toBeTruthy();
+    now.mockRestore();
+  });
+  // Joe, 2026-12-23: another true sentence is right, then the more exact one shows.
+  it('another true sentence is right, shown with the more exact one', async () => {
+    const ctl = await open();
+    ract(() => {
+      ctl.run!.steps = [{ t: 'typeS', s: 'kili li pona' }];
+      ctl.runSerial++;
+      ctl.refresh();
+    });
+    fireEvent.change(box(), { target: { value: 'moku li pona' } });
+    fireEvent.submit(box().form!);
+    expect(document.querySelector('.sheet.ok .also')!.textContent).toContain('moku li pona');
+    expect(document.querySelector('.sheet.ok .okw')!.textContent).toContain('kili li pona');
+    expect(say).toHaveBeenLastCalledWith('kili li pona', false, 'bell');
+  });
+});
+
+// Joe, 2026-12-23: a wrong choice that also shows the word asked.
+describe('picture choices never show the word asked by accident', () => {
+  it('water is never beside a sunset over the sea or a swimming duck', async () => {
+    const ctl = await setup();
+    const word = (w: string) => ({ type: 'answer', t: 1, lesson: 'x', step: 'type', word: w, ok: true, typed: true, expected: w, given: w }) as const;
+    ract(() => ctl.store.append(['telo', 'suno', 'waso', 'jan'].map(word)));
+    const svg = (k: string) => {
+      const e = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      e.innerHTML = D[k];
+      return e.innerHTML;
+    };
+    for (let n = 0; n < 12; n++) {
+      ract(() => {
+        ctl.act({ type: 'les', id: 'nimi-open' });
+        ctl.run!.steps = [{ t: 'pick', k: 'telo', o: ['telo', 'suno', 'waso'] }];
+        ctl.runSerial++;
+        ctl.refresh();
+      });
+      for (let i = 0; i < 4; i++) {
+        const html = document.querySelector('.opts')!.innerHTML;
+        for (const bad of ['sunset', 'duck']) expect(html.includes(svg(bad)), bad).toBe(false);
+        fireEvent.click(document.querySelector('.swp')!);
+      }
+    }
   });
 });

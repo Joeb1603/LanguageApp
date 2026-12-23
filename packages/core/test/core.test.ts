@@ -3,7 +3,7 @@ import {
   ALL_WORDS, DAY, PATH_UNITS, LESSONS, LessonRun, MIX_ID, NOUN, ORDER, PH, PICTURED, PRAC_ID, UNITS, WEAK_ID,
   applyEvent, barPercent, buildSteps, canReview, currentLesson, emptyProgress, fade, full, isLocked, isProgressEvent,
   knownWords, lesson, lessonWords, mastered, norm, ph, recordAnswer, replay, sceneOf, seeded, shuffle, starsFor,
-  PLACE_PASS, PARTICLES, labelLearned, isQuestion, veryWeak, PATH_REVIEWS_SINCE, reviewOpenable, isSimplePath, STARTER_UNIT, isBakedReview, PATH_LEARN_SINCE, PLACE_STOP, strength, testOf, typeStep, unitStars, weakestFirst, wordsUpTo, UNLOCK_STARS, REVIEW_MIN, DUE_ID, dueWords, reviewDue, type Progress, type ProgressEvent, type Step,
+  PLACE_PASS, PARTICLES, sentenceKind, sentenceSaid, sameSentences, alsoTrue, clash, labelLearned, isQuestion, veryWeak, PATH_REVIEWS_SINCE, reviewOpenable, isSimplePath, STARTER_UNIT, isBakedReview, PATH_LEARN_SINCE, PLACE_STOP, strength, testOf, typeStep, unitStars, weakestFirst, wordsUpTo, UNLOCK_STARS, REVIEW_MIN, DUE_ID, dueWords, reviewDue, type Progress, type ProgressEvent, type Step,
 } from '../src';
 
 const T0 = Date.UTC(2026, 0, 1);
@@ -19,6 +19,7 @@ function play(run: LessonRun, p: Progress, right: (s: Step) => boolean, now = T0
     if (st.t === 'pick') ev = run.answer('opt', right(st) ? st.k : st.o.find((x) => x !== st.k)!, now);
     else if (st.t === 'pickS') ev = run.answer('opt', right(st) ? st.s : st.o.find((x) => x !== st.s)!, now);
     else if (st.t === 'type') ev = run.answer('chk', right(st) ? st.a : 'xx', now);
+    else if (st.t === 'typeS') ev = run.answer('chk', right(st) ? st.s : 'xx', now);
     else if (st.t === 'build') {
       if (right(st)) {
         const used = new Set<number>();
@@ -384,6 +385,7 @@ describe('path', () => {
           if (st.t === 'pick') r2.answer('opt', st.k, T0);
           else if (st.t === 'type') r2.answer('chk', st.a, T0);
           else if (st.t === 'pickS') r2.answer('opt', st.s, T0);
+          else if (st.t === 'typeS') r2.answer('chk', st.s, T0);
           else {
             st.s.split(' ').forEach((w) => r2.placeTile(st.tiles.findIndex((t, j) => t === w && !r2.arr.includes(j))));
             r2.answer('chk', '', T0);
@@ -402,7 +404,7 @@ describe('path', () => {
       const st = r3.step!;
       if (isQuestion(st)) {
         if (st.t === 'pick') r3.answer('opt', st.o.find((x) => x !== st.k)!, T0);
-        else if (st.t === 'type') r3.answer('chk', 'xx', T0);
+        else if (st.t === 'type' || st.t === 'typeS') r3.answer('chk', 'xx', T0);
         else if (st.t === 'pickS') r3.answer('opt', st.o.find((x) => x !== st.s)!, T0);
         else {
           r3.placeTile(0);
@@ -1014,7 +1016,7 @@ describe('words in a lesson', () => {
   // Joe's rule: a word from a later lesson never shows, in any round, even if placement says it's known.
   it('no lesson or round shows a word from a later lesson', () => {
     const words = (st: Step): string[] =>
-      st.t === 'pick' ? st.o : st.t === 'pickS' ? st.o.flatMap((s) => s.split(' ')) : st.t === 'type' ? full(st).split(' ') : st.t === 'build' ? st.tiles : [];
+      st.t === 'pick' ? st.o : st.t === 'pickS' ? st.o.flatMap((s) => s.split(' ')) : st.t === 'type' ? full(st).split(' ') : st.t === 'build' ? st.tiles : st.t === 'typeS' ? st.s.split(' ') : [];
     const ROUNDS = [...LESSONS.values()].filter((L) => L.mix && !ORDER.includes(L.id));
     for (let at = 0; at < ORDER.length; at += 3) {
       // Everything before `at` done, plus answers for words far ahead (as placement could give).
@@ -1177,5 +1179,177 @@ describe("a new word's card shows once", () => {
     const p = emptyProgress();
     applyEvent(p, { type: 'lessonDone', t: T0, lesson: 'o-open' });
     expect(cards('o-open', p)).toEqual(lesson('o-open').w);
+  });
+});
+
+// Joe, 2026-12-22: type whole sentences, not just word blocks.
+describe('typing whole sentences', () => {
+  const built = (...ss: string[]) => {
+    const p = emptyProgress();
+    for (const x of ss) applyEvent(p, { type: 'answer', t: T0, lesson: 'x', step: 'build', word: null, ok: true, typed: false, expected: x, given: x });
+    return p;
+  };
+  const steps = (id: string, p: Progress, seed = 1) => buildSteps(lesson(id), p, seeded(seed), T0).steps;
+  const typedOf = (id: string, p: Progress, seed = 1) => steps(id, p, seed).flatMap((s) => (s.t === 'typeS' ? [s.s] : []));
+  const ask = (s: string, place = -1) => {
+    const run = new LessonRun(lesson('li'), emptyProgress(), seeded(2), T0, place);
+    run.steps = [{ t: 'typeS', s }];
+    return run;
+  };
+
+  const sentenceRight = (typed: string, s: string) => sentenceSaid(typed, s) !== null;
+
+  it('come only once that kind of sentence has been built from blocks', () => {
+    for (const id of ORDER) if (steps(id, emptyProgress()).some((s) => s.t === 'typeS')) throw new Error(id);
+    for (let n = 1; n < 20; n++) {
+      expect(typedOf('suli-lili', built('jan li moku'), n)).toHaveLength(1);
+      expect(typedOf('e', built('jan li moku'), n)).toHaveLength(0);
+      expect(typedOf('mi-sina', built('mi moku'), n).map(sentenceKind)).toEqual(['_ _']);
+    }
+    // Getting the blocks wrong isn't building it.
+    const p = emptyProgress();
+    applyEvent(p, { type: 'answer', t: T0, lesson: 'x', step: 'build', word: null, ok: false, typed: false, expected: 'jan li moku', given: 'li' });
+    expect(typedOf('suli-lili', p)).toHaveLength(0);
+  });
+  it('show up along the real path: from the second sentence lesson, and in the later tests', () => {
+    const p = emptyProgress();
+    const got: Record<string, number> = {};
+    for (const id of ORDER) {
+      const run = new LessonRun(lesson(id), p, seeded(4), T0);
+      got[id] = run.steps.filter((s) => s.t === 'typeS').length;
+      if (run.steps.length) play(run, p, allRight);
+    }
+    expect(Object.keys(got).filter((id) => got[id] === 1)).toEqual(['suli-lili', 'pona-ike', 'lukin']);
+    expect(Object.keys(got).filter((id) => got[id] === 2)).toEqual(['test-4', 'test-5']);
+  });
+  it('a test still asks three sentences at most, none of them twice', () => {
+    for (let n = 1; n < 20; n++) {
+      const ss = steps('test-4', built('jan li moku'), n).flatMap((s) => (s.t === 'build' || s.t === 'typeS' ? [s.s] : []));
+      expect(ss).toHaveLength(3);
+      expect(new Set(ss).size).toBe(3);
+    }
+  });
+  it('take other sentences that say the same', () => {
+    expect(sentenceRight('Tomo li suli.', 'tomo li suli')).toBe(true);
+    expect(sentenceRight('ni li tomo suli', 'tomo li suli')).toBe(true);
+    expect(sentenceRight('jan li moku e moku', 'jan li moku')).toBe(true);
+    for (const x of ['tomo suli', 'suli li tomo', 'tomo li lili', 'tomo li', 'tomo e suli', '']) expect(sentenceRight(x, 'tomo li suli'), x).toBe(false);
+    // mi and sina take no li: that's what their lesson teaches.
+    expect(sentenceRight('mi li moku', 'mi moku')).toBe(false);
+    expect(sentenceRight('jan li moku kili', 'jan li moku e kili')).toBe(false);
+  });
+  it('let one slip off, but never in li, e or a word that means something else', () => {
+    const S = 'soweli li moku e telo';
+    for (const x of ['sowli li moku e telo', 'soweli li moku e tleo', 'soweli limoku e telo']) expect(sentenceRight(x, S), x).toBe(true);
+    for (const x of ['sowli li moku e tleo', 'soweli lo moku e telo', 'soweli li moku o telo', 'soweli li moku e selo', 'soweli li luka e telo'])
+      expect(sentenceRight(x, S), x).toBe(false);
+  });
+  // Joe, 2026-12-23: an apple is food too, so "moku li pona" is true of the "kili li pona" picture.
+  it('take a word that is just as true of the picture, and say which sentence was given', () => {
+    expect(sentenceSaid('moku li pona', 'kili li pona')).toBe('moku li pona');
+    expect(sentenceSaid('ni li moku pona', 'kili li pona')).toBe('ni li moku pona');
+    expect(sentenceSaid('kili li pona', 'kili li pona')).toBe('kili li pona');
+    expect(sentenceSaid('jan li moku', 'mi moku')).toBe('jan li moku');
+    expect(sentenceSaid('jan li lukin e jan', 'mi lukin e sina')).toBe('jan li lukin e jan');
+    // Not the other way round: a bowl of rice isn't fruit, and not without its li.
+    expect(sentenceSaid('kili li pona', 'moku li pona')).toBeNull();
+    expect(sentenceSaid('jan moku', 'mi moku')).toBeNull();
+    expect(sentenceSaid('telo li pona', 'kili li pona')).toBeNull();
+    const run = ask('kili li pona');
+    run.answer('chk', 'Moku li pona', T0);
+    expect(run.fb).toMatchObject({ ok: true, txt: 'kili li pona', also: 'moku li pona' });
+    const exact = ask('kili li pona');
+    exact.answer('chk', 'kili li poan', T0);
+    expect(exact.fb!.ok).toBe(true);
+    expect(exact.fb!.also).toBeUndefined();
+  });
+  it('? adds the next letter to the right start, across words', () => {
+    const run = ask('jan li moku');
+    expect(run.hintLetter('')).toBe('j');
+    expect(run.hintLetter('jan')).toBe('jan l');
+    expect(run.hintLetter('jan  li x')).toBe('jan li m');
+    expect(run.hintLetter('ja')).toBe('jan ');
+    expect(run.hintLetter('jan li moku')).toBeNull();
+    run.answer('chk', 'jan li moku', T0);
+    expect(run.fb!.ok).toBeNull();
+  });
+  it('are logged as typed, name no single word, and come back until right', () => {
+    const run = new LessonRun(lesson('suli-lili'), built('jan li moku'), seeded(3), T0);
+    while (run.step!.t !== 'typeS') run.next();
+    const s = (run.step as { s: string }).s;
+    const [e] = run.answer('chk', 'mi', T0);
+    expect(e).toMatchObject({ step: 'typeS', word: null, ok: false, typed: true, expected: s });
+    expect(isProgressEvent(e)).toBe(true);
+    for (let k = 0; k < 2; k++) {
+      do run.next();
+      while (run.step!.t !== 'typeS');
+      expect(run.step).toMatchObject({ s, re: true });
+      if (k === 0) run.answer('idk', '', T0);
+    }
+    run.answer('chk', s, T0);
+    run.next();
+    expect(run.finished).toBe(true);
+  });
+});
+
+// Joe, 2026-12-23, with a screenshot: "kili li pona" offered moku as a spare block, and an apple is food too.
+describe('wrong choices are never also right', () => {
+  it('knows which words share a picture', () => {
+    for (const [a, b] of [['kili', 'moku'], ['jan', 'mi'], ['tomo', 'suli'], ['tawa', 'jan']]) {
+      expect(clash(a, b)).toBe(true);
+      expect(clash(b, a)).toBe(true);
+    }
+    expect(clash('kili', 'tomo')).toBe(false);
+    expect(alsoTrue('jan li moku', 'jan li moku e kili')).toBe(true);
+    expect(alsoTrue('jan li moku', 'jan li lape')).toBe(false);
+  });
+  it('in any question of any lesson or round, fillers after a miss included', () => {
+    let builds = 0;
+    const check = (st: Step, id: string) => {
+      if (st.t === 'pick') {
+        for (const x of st.o) if (x !== st.k) expect(clash(x, st.k), `${id}: ${x} for ${st.k}`).toBe(false);
+        expect(st.o.length, `${id}: ${st.k}`).toBeGreaterThanOrEqual(3);
+      }
+      if (st.t === 'pickS') for (const x of st.o) if (x !== st.s) expect(alsoTrue(st.s, x), `${id}: ${x} for ${st.s}`).toBe(false);
+      if (st.t === 'build') {
+        builds++;
+        const own = st.s.split(' ');
+        const spare = st.tiles.filter((x) => !own.includes(x));
+        expect(spare).toHaveLength(2);
+        for (const x of spare) for (const w of own) expect(clash(x, w), `${id}: ${x} in ${st.s}`).toBe(false);
+        // No other true sentence can be laid with these blocks.
+        for (const y of sameSentences(st.s).slice(1)) {
+          const left = [...st.tiles];
+          const can = y.split(' ').every((w) => left.includes(w) && left.splice(left.indexOf(w), 1).length > 0);
+          expect(can, `${id}: ${y} from ${st.tiles}`).toBe(false);
+        }
+      }
+    };
+    for (let n = 1; n < 6; n++) {
+      const p = emptyProgress();
+      const rounds = [...LESSONS.values()].filter((L) => L.mix && !ORDER.includes(L.id));
+      for (const id of ORDER) {
+        for (const L of [lesson(id), ...rounds]) {
+          const run = new LessonRun(L, p, seeded(n), T0);
+          for (let g = 0; run.step && g < 200; g++) {
+            check(run.step, L.id);
+            if (g < run.steps.length && isQuestion(run.step) && !('re' in run.step)) run.answer('idk', '', T0);
+            run.next();
+          }
+        }
+        const run = new LessonRun(lesson(id), p, seeded(n), T0);
+        if (run.steps.length) play(run, p, allRight);
+      }
+    }
+    expect(builds).toBeGreaterThan(50);
+  });
+  // Gaps in sentences are typed, so nothing is offered; but none may have a second true answer either.
+  it('no gap in a sentence has a second true answer', () => {
+    for (const L of LESSONS.values())
+      for (const k of [...(L.w ?? []), ...(L.n ?? []), ...(L.w2 ?? [])]) {
+        const st = typeStep(k, L.s ?? L.s2);
+        if (st.q === '_') continue;
+        for (const w of ALL_WORDS) if (w !== k) expect(sameSentences(full(st)), `${st.q}: ${w}`).not.toContain(st.q.replace('_', w));
+      }
   });
 });

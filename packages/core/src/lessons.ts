@@ -3,6 +3,7 @@ import { NOUN, PICTURED, sceneOf, type Lesson, type SceneItem } from './content'
 import { PATH_REVIEW_MIN, dueWords, knownWords, reviewPool, taughtWord, wordsUpTo } from './path';
 import type { Progress } from './progress';
 import { shuffle, type Rng } from './rng';
+import { alsoTrue, clash, sentenceKind } from './sentences';
 import { mastered, strength, weakestFirst, type WordStat } from './strength';
 
 export type Step =
@@ -19,12 +20,14 @@ export type Step =
   /** Type the missing word. rv: a review of a word missed in an earlier lesson. */
   | { t: 'type'; sc: SceneItem[]; q: string; a: string; rv?: boolean; re?: boolean }
   /** Build the sentence from tiles. */
-  | { t: 'build'; s: string; tiles: string[]; re?: boolean };
+  | { t: 'build'; s: string; tiles: string[]; re?: boolean }
+  /** Type the whole sentence, from its picture alone. */
+  | { t: 'typeS'; s: string; re?: boolean };
 
-export type Question = Extract<Step, { t: 'pick' | 'pickS' | 'type' | 'build' }>;
+export type Question = Extract<Step, { t: 'pick' | 'pickS' | 'type' | 'build' | 'typeS' }>;
 
 export const isQuestion = (s: Step): s is Question =>
-  s.t === 'pick' || s.t === 'pickS' || s.t === 'type' || s.t === 'build';
+  s.t === 'pick' || s.t === 'pickS' || s.t === 'type' || s.t === 'build' || s.t === 'typeS';
 
 /** A typing question for word k: a lesson sentence with k blanked out, or else the picture and a blank. */
 export function typeStep(k: string, sentences?: string[]): Extract<Step, { t: 'type' }> {
@@ -40,7 +43,8 @@ const PARTS = ['li', 'e'];
 
 function buildStep(s: string, spare: string[], rng: Rng): Extract<Step, { t: 'build' }> {
   const w = s.split(' ');
-  const ex = shuffle(spare.filter((x) => !w.includes(x)), rng).slice(0, 2);
+  // Never a spare block that makes another true sentence: moku beside "kili li pona" (Joe, 2026-12-23).
+  const ex = shuffle([...new Set(spare)].filter((x) => !w.some((y) => clash(x, y))), rng).slice(0, 2);
   return { t: 'build', s, tiles: shuffle([...w, ...ex], rng) };
 }
 
@@ -66,6 +70,10 @@ export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number): { le
   // Only words from this lesson or earlier on the path, in every kind of round (Joe, 2026-12-18).
   const upto = wordsUpTo(p, L.id);
   const ok = (w: string) => upto.has(w);
+
+  // Sentences to type whole, picked before the ones to build so a question never shows the answer to a later one.
+  // Only kinds of sentence already built from blocks in an earlier lesson (Joe, 2026-12-22).
+  const typed = (S: string[], n: number) => sh(S.filter((s) => p.built.has(sentenceKind(s)))).slice(0, n);
 
   if (L.mix) {
     const kw = knownWords(p).filter(ok);
@@ -94,7 +102,12 @@ export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number): { le
     L = { ...L, w: ws };
     const kp = kw;
     const pool = kp.length >= 4 ? kp : [...new Set([...kp, ...NOUN.filter(ok)])];
-    const PK = (k: string): Step => ({ t: 'pick', k, o: sh([k, ...sh(pool.filter((x) => x !== k)).slice(0, 3)]) });
+    const PK = (k: string): Step => {
+      const o = sh(pool.filter((x) => !clash(x, k)));
+      // Too few left that can't also be right: everyday words the learner has met fill in.
+      const more = o.length < 3 ? sh(NOUN.filter((x) => ok(x) && !clash(x, k) && !o.includes(x))) : [];
+      return { t: 'pick', k, o: sh([k, ...[...o, ...more].slice(0, 3)]) };
+    };
     const TY = (k: string): Step => typeStep(k);
     if (L.mix && L.mix >= 2) {
       // Straight to typing, like shuffle. Only words the learner is really shaky on get a
@@ -116,7 +129,12 @@ export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number): { le
     const w2 = L.w2 || [];
     const s2 = L.s2 || [];
     sh(w2).forEach((k) => st.push(typeStep(k, s2)));
-    if (s2.length) sh(s2).slice(0, 2).forEach((s) => st.push(buildStep(s, [...PARTS.filter(ok), ...w2, ...NOUN.filter(ok)], rng)));
+    // Three sentences, two of them typed whole; just two from blocks while no kind of sentence has been built yet.
+    const ty = typed(s2, 2);
+    sh(s2.filter((s) => !ty.includes(s)))
+      .slice(0, Math.min(2, 3 - ty.length))
+      .forEach((s) => st.push(buildStep(s, [...PARTS.filter(ok), ...w2, ...NOUN.filter(ok)], rng)));
+    ty.forEach((s) => st.push({ t: 'typeS', s }));
     return { lesson: L, steps: st };
   }
 
@@ -126,7 +144,7 @@ export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number): { le
   const pk = (k: string): Step => ({
     t: 'pick',
     k,
-    o: sh([k, ...sh(W.filter((x) => x !== k)).slice(0, 2), ...sh(NOUN.filter((x) => !W.includes(x) && ok(x)))].slice(0, 4)),
+    o: sh([k, ...sh(W.filter((x) => !clash(x, k))).slice(0, 2), ...sh(NOUN.filter((x) => !W.includes(x) && ok(x) && !clash(x, k)))].slice(0, 4)),
   });
   // A word's card shows once, in the first lesson the learner does that introduces it (Joe, 2026-12-22: pona came up as
   // a new word again units after the intro). Being asked it in a test isn't seeing its card (pitfall 12), so a word
@@ -145,8 +163,12 @@ export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number): { le
       .forEach((k) => st.push({ ...typeStep(k), rv: true }));
   if (L.s) {
     const S = L.s;
-    sh(S).slice(0, 2).forEach((s) => st.push({ t: 'pickS', s, o: sh([s, ...sh(S.filter((x) => x !== s)).slice(0, 2)]) }));
-    sh(S).slice(0, 2).forEach((s) => st.push(buildStep(s, [...PARTS.filter(ok), ...(L.n || []), ...NOUN.filter(ok)], rng)));
+    sh(S).slice(0, 2).forEach((s) => st.push({ t: 'pickS', s, o: sh([s, ...sh(S.filter((x) => !alsoTrue(s, x))).slice(0, 2)]) }));
+    const ty = typed(S, 1);
+    sh(S.filter((s) => !ty.includes(s)))
+      .slice(0, 2)
+      .forEach((s) => st.push(buildStep(s, [...PARTS.filter(ok), ...(L.n || []), ...NOUN.filter(ok)], rng)));
+    ty.forEach((s) => st.push({ t: 'typeS', s }));
   }
   return { lesson: L, steps: st };
 }

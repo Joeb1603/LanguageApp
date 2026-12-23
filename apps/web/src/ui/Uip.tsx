@@ -161,5 +161,10 @@ export const UIP: Record<string, () => ReactNode> = {
       <Mix />
     </>
   ),
-  toki: () => <Prompt i="tiles" t="o pali e toki" />,
+  toki: () => (
+    <>
+      <Prompt i="tiles" t="o pali e toki" />
+      <Prompt i="pen" t="o pana e toki" />
+    </>
+  ),
 };
