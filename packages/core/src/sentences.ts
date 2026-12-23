@@ -23,6 +23,8 @@ const ALSO_TRUE: Record<string, string[]> = { kili: ['moku'], mi: ['jan'], sina:
   weka: ['tawa'],
   // What's dirty is bad.
   jaki: ['ike'],
+  // Whoever they are, they're a person, and bread is food.
+  mama: ['jan'], meli: ['jan'], mije: ['jan'], pan: ['moku'],
   // So is what's broken or dead.
   pakala: ['ike'], moli: ['ike'],
 };
@@ -35,7 +37,7 @@ const DRAWN: Record<string, string[]> = {
   kili: ['loje', 'laso'], kasi: ['laso'], telo: ['laso'], waso: ['laso', 'jelo', 'loje', 'walo', 'pimeja'],
   soweli: ['loje', 'jelo', 'walo', 'pimeja'], tomo: ['loje', 'jelo', 'walo'],
   kala: ['loje', 'jelo', 'laso', 'walo'], pipi: ['loje', 'jelo', 'pimeja'], akesi: ['laso'],
-  len: ['loje'], sike: ['loje'], lipu: ['walo', 'laso'], mun: ['jelo'],
+  len: ['loje'], sike: ['loje'], lipu: ['walo', 'laso'], mun: ['jelo'], mani: ['laso', 'jelo'],
 };
 
 /** Whether a colour, or wan, could also be said of something in the sentence that has none: one apple is drawn as "kili". */
@@ -186,6 +188,8 @@ const SHOWS: Record<string, string[]> = {
   wile: ['ken'], ilo: ['kepeken', 'pali'], kepeken: ['pali', 'luka', 'jo'],
   // Writing is on a page, a box is what something's inside, and a bed is flat.
   lipu: ['sitelen', 'nimi'], poki: ['insa', 'pana'], supa: ['anpa', 'lape'], nena: ['ma'], selo: ['kili', 'moku'],
+  // A parent, a woman and a man are people, any of them me or you; a group is many; a shop is a building.
+  mama: ['jan', 'mi', 'sina', 'ona', 'meli', 'mije'], meli: ['jan', 'mi', 'sina', 'ona'], mije: ['jan', 'mi', 'sina', 'ona'], kulupu: ['jan', 'mute', 'ale'], pan: ['moku'], suwi: ['moku', 'pona'], esun: ['tomo'],
   // Faces feel good or bad; what's broken, dead or fighting is bad.
   pilin: ['pona', 'ike', 'olin'], olin: ['pona'], utala: ['ike', 'wawa'], pakala: ['ike', 'moli'], moli: ['ike'], nasa: ['ike', 'musi'],
   // A fire is a light, and what's dirty is bad.
@@ -208,8 +212,8 @@ export const pickClash = (a: string, b: string): boolean =>
   (a === 'ijo' && !NO_THING_SHOWN.includes(b)) || (b === 'ijo' && !NO_THING_SHOWN.includes(a));
 
 /** Words for a person, and words whose collage always has someone in it. */
-const PERSON = ['jan', 'mi', 'sina', 'ona', 'lawa', 'sijelo'];
-const SOMEONE = ['pali', 'sona', 'toki', 'pana', 'lape', 'tawa', 'ni', 'seme', 'jo', 'o', 'lawa', 'sijelo', 'poka', 'sinpin', 'monsi', 'tan', 'lon', 'kama', 'wile', 'ken', 'awen', 'kepeken', 'nena', 'kon', 'pilin', 'olin', 'wawa', 'nasa'];
+const PERSON = ['jan', 'mi', 'sina', 'ona', 'lawa', 'sijelo', 'mama', 'meli', 'mije'];
+const SOMEONE = ['pali', 'sona', 'toki', 'pana', 'lape', 'tawa', 'ni', 'seme', 'jo', 'o', 'lawa', 'sijelo', 'poka', 'sinpin', 'monsi', 'tan', 'lon', 'kama', 'wile', 'ken', 'awen', 'kepeken', 'nena', 'kon', 'pilin', 'olin', 'wawa', 'nasa', 'kulupu', 'alasa', 'esun'];
 /** Other words whose collage always has a picture that shows the second one too (ala's empty plate had an apple on it, nanpa's dice are two of a thing). */
 const IN_COLLAGE: Record<string, string[]> = {
   ala: ['moku', 'kili', 'ike'], nasin: ['moku', 'open'], tawa: ['waso', 'pana'], toki: ['sitelen', 'nimi'], kule: ['sitelen'], sona: ['a', 'pona'], pona: ['sin', 'telo', 'moku'], lili: ['jan'], ma: ['ni'], nanpa: ['tu'],
@@ -220,7 +224,10 @@ const IN_COLLAGE: Record<string, string[]> = {
   // The red ball and the block that show where something is, a pencil, a nose, a sock.
   sike: ['tawa', 'suli', 'lili', 'insa', 'poka', 'sewi', 'anpa', 'sinpin', 'monsi', 'tan', 'weka', 'lon', 'jo', 'suno', 'kili', 'moku', 'ma', 'awen', 'pona', 'ike', 'seme', 'open', 'sin', 'mute', 'pana', 'ala'], palisa: ['kule', 'moku', 'ilo', 'sitelen', 'pali', 'kasi', 'kepeken'], linja: ['ilo', 'pali', 'akesi'],
   lipu: ['sona', 'toki', 'nasin', 'pana'], supa: ['tomo', 'awen', 'lon', 'weka', 'ken'], poki: ['lon', 'ala', 'open', 'jo', 'ni'],
-  len: ['sin', 'lape', 'jan', 'mi', 'sina', 'ona'],
+  len: ['sin', 'lape', 'jan', 'mi', 'sina', 'ona', 'mama', 'meli', 'mije'],
+  // A cat and kitten, sheep and fish; wheat, honey, a chick; a net, a bow, an apple tree; what a shop sells; coins, notes, a piggy bank.
+  mama: ['soweli', 'waso', 'lili', 'olin', 'poka'], kulupu: ['soweli', 'kala', 'sike', 'poka', 'len'], pan: ['kasi', 'poki', 'ilo'], suwi: ['kili', 'poki', 'waso', 'olin', 'lete', 'ko'],
+  alasa: ['kala', 'kili', 'kasi', 'telo', 'ilo', 'palisa', 'linja', 'moku', 'utala', 'pana', 'poki'], esun: ['kili', 'moku', 'mani', 'pana', 'poki', 'jo', 'pan', 'ilo', 'nanpa'], mani: ['sike', 'lipu', 'poki', 'soweli', 'pana', 'kiwen', 'mute', 'nanpa', 'jo'],
   // Hearts, a cat with a ball of wool, a broken house, a fish with feet: what else is in these.
   pilin: ['kasi', 'luka', 'wile', 'a', 'pakala'], olin: ['wile', 'soweli', 'lon', 'poka'], musi: ['soweli', 'sike', 'linja', 'ilo', 'open', 'sin', 'sewi', 'kon', 'ijo'], wawa: ['luka', 'suli', 'kiwen', 'tawa', 'sijelo', 'pali', 'seli', 'suno'],
   utala: ['soweli', 'ilo', 'luka', 'supa', 'len', 'musi'], pakala: ['pona', 'moku', 'ilo', 'palisa', 'tomo', 'sike', 'ala', 'lupa', 'supa'], nasa: ['kala', 'tomo', 'soweli', 'noka', 'sike', 'len', 'pona'], moli: ['kasi', 'kala', 'kiwen', 'lawa', 'ala', 'moku'],

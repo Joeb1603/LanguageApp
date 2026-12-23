@@ -8,6 +8,7 @@ import './places';
 import './feelings';
 import './materials';
 import './objects';
+import './people';
 import { SCENES } from './scenes';
 import { inColour } from './colours';
 import './more';

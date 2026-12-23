@@ -96,6 +96,12 @@ Add to it whenever Joe says something about a picture.
 | wawa, utala | flexed arm, weightlifter, lightning, a lorry with a rock; crossed swords, boxing gloves, cat and dog, arm wrestling |
 | pakala | broken plate, cracked phone, snapped pencil, split house |
 | nasa, moli | dizzy face, fish in a hat with feet, house on bird legs, cow on the ceiling; gravestone, dead flower, fish bones, skull |
+| mama | a mother and child, a bird with chicks, a father with a baby, a cat and kitten |
+| meli, mije | a person with the sign, two more, then the sign alone |
+| kulupu | people in a ring, fish, sheep, a team |
+| pan, suwi | bread, rice, pasta, wheat; a sweet, an ice cream, honey, a chick (no cake: it's pan too) |
+| alasa | a net, a bow, picking apples, fishing |
+| esun, mani | stall, trolley, till, two people trading; notes and coins, coins, wallet, piggy bank |
 | tan, weka | an arrow out of an empty space, an apple from a tree, rain from a cloud; something gone, a gap on a shelf, a boat far off |
 
 Joe ticked every new kind of food, fruit, animal, bird and plant.

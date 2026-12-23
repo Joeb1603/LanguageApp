@@ -21,10 +21,11 @@ export const PH: Record<string, string> = {
   len: 'len', lipu: 'LEE-poo', poki: 'POH-kee', supa: 'SOO-pah', sike: 'SEE-keh', palisa: 'PAH-lee-sah', linja: 'LEEN-yah', lupa: 'LOO-pah', nena: 'NEH-nah', selo: 'SEH-loh',
   seli: 'SEH-lee', lete: 'LEH-teh', mun: 'moon', kon: 'kohn', kiwen: 'KEE-wen', ko: 'koh', jaki: 'YAH-kee',
   pilin: 'PEE-leen', olin: 'OH-leen', musi: 'MOO-see', wawa: 'WAH-wah', utala: 'OO-tah-lah', pakala: 'PAH-kah-lah', nasa: 'NAH-sah', moli: 'MOH-lee',
+  mama: 'MAH-mah', meli: 'MEH-lee', mije: 'MEE-yeh', kulupu: 'KOO-loo-poo', pan: 'pahn', suwi: 'SOO-wee', alasa: 'AH-lah-sah', esun: 'EH-soon', mani: 'MAH-nee',
 };
 
 /** Everyday nouns, used as distractors and spare tiles. */
-export const NOUN = ['suno', 'telo', 'jan', 'moku', 'kili', 'soweli', 'tomo', 'waso', 'kasi', 'kala', 'pipi', 'akesi', 'len', 'lipu', 'poki', 'supa', 'sike', 'palisa', 'linja', 'lupa', 'nena', 'selo', 'mun', 'kiwen', 'ko'];
+export const NOUN = ['suno', 'telo', 'jan', 'moku', 'kili', 'soweli', 'tomo', 'waso', 'kasi', 'kala', 'pipi', 'akesi', 'len', 'lipu', 'poki', 'supa', 'sike', 'palisa', 'linja', 'lupa', 'nena', 'selo', 'mun', 'kiwen', 'ko', 'mama', 'meli', 'mije', 'kulupu', 'pan', 'esun', 'mani'];
 
 /**
  * Colours. A picture of a red apple is an apple and it's red, so a colour is only ever offered beside other colours
@@ -56,6 +57,7 @@ export const PICTURED = new Set([
   'len', 'lipu', 'poki', 'supa', 'sike', 'palisa', 'linja', 'lupa', 'nena', 'selo',
   'seli', 'lete', 'mun', 'kon', 'kiwen', 'ko', 'jaki',
   'pilin', 'olin', 'musi', 'wawa', 'utala', 'pakala', 'nasa', 'moli',
+  'mama', 'meli', 'mije', 'kulupu', 'pan', 'suwi', 'alasa', 'esun', 'mani',
 ]);
 
 export interface Lesson {
@@ -161,6 +163,10 @@ const BASE: Lesson[] = [
   { id: 'pilin', t: 'pilin olin musi', ic: 'olin', n: ['pilin', 'olin', 'musi'], s: ['mi pilin pona', 'mi olin e sina', 'soweli li musi', 'sina pilin seme'] },
   { id: 'wawa', t: 'wawa utala pakala', ic: 'wawa', n: ['wawa', 'utala', 'pakala'], s: ['kiwen li wawa', 'soweli tu li utala', 'poki li pakala', 'mi pakala e ilo'] },
   { id: 'nasa', t: 'nasa moli', ic: 'nasa', n: ['nasa', 'moli'], s: ['kasi li moli', 'soweli li nasa', 'mi lukin e pipi moli', 'jan nasa li musi'] },
+  // Family and groups, things to eat, and buying them.
+  { id: 'mama', t: 'mama kulupu', ic: 'mama', n: ['mama', 'meli', 'mije', 'kulupu'], s: ['mi olin e mama mi', 'meli li lukin e mije', 'kulupu li musi', 'mama li pana e moku'] },
+  { id: 'pan', t: 'pan suwi', ic: 'pan', n: ['pan', 'suwi', 'alasa'], s: ['mi wile e pan', 'kili li suwi', 'soweli li alasa e waso', 'mi alasa e kili'] },
+  { id: 'esun', t: 'esun mani', ic: 'esun', n: ['esun', 'mani'], s: ['mi lon esun', 'mi jo e mani mute', 'esun li open', 'o pana e mani'] },
   { id: 'o-open', t: 'o open', ic: 'tawa', ui: 1, intro: true, w: ['sona', 'tawa', 'lukin', 'pona', 'ala', 'sitelen', 'sin', 'open', 'pali', 'nimi'] },
   { id: 'o-tawa', t: 'o tawa', ic: 'sona', ui: 1, w: ['sona', 'tawa', 'lukin'] },
   { id: 'pona-ala', t: 'pona ala', ic: 'pona', ui: 1, w: ['pona', 'ala', 'sitelen', 'sin'] },
@@ -186,10 +192,11 @@ const BASE_UNITS: Unit[] = [
   { t: 'poki', ls: ['len', 'poki', 'sike', 'lupa'] },
   { t: 'seli', ls: ['seli', 'mun', 'kiwen'] },
   { t: 'pilin', ls: ['pilin', 'wawa', 'nasa'] },
+  { t: 'mama mi', ls: ['mama', 'pan', 'esun'] },
 ];
 
 /** Placeholder unit shown locked at the end of the path. */
-export const LOCKED_UNIT = { t: 'jan', ls: [{ t: 'jan', ic: 'jan' }, { t: 'moku', ic: 'moku' }] };
+export const LOCKED_UNIT = { t: 'suno', ls: [{ t: 'suno', ic: 'suno' }, { t: 'sin', ic: 'sin' }] };
 
 export const MIX_ID = 'review-mix';
 export const WEAK_ID = 'review-weak';
@@ -247,7 +254,7 @@ export function lesson(id: string): Lesson {
  * events and lesson ids), so units are reordered here, never in UNITS. The simple starter unit
  * of easy picture words comes first; the interface-word units follow.
  */
-export const PATH_UNITS: number[] = [3, 0, 1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14];
+export const PATH_UNITS: number[] = [3, 0, 1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
 /** The starter unit: the path shows only it until it's passed. */
 export const STARTER_UNIT = PATH_UNITS[0];
 
