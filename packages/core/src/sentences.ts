@@ -104,7 +104,7 @@ const uncoloured = (s: string): string =>
  */
 const SHOWS: Record<string, string[]> = {
   kili: ['moku'], moku: ['kili', 'telo'],
-  suli: ['kili', 'moku', 'kasi', 'tomo'], lili: ['kili', 'moku', 'kasi', 'tomo'],
+  suli: ['kili', 'moku', 'kasi', 'tomo'], lili: ['kili', 'moku', 'kasi', 'tomo', 'jan'],
   ike: ['kili', 'moku', 'luka'], pona: ['luka'],
   mi: ['jan'], sina: ['jan', 'luka'], lukin: ['jan'], lape: ['jan'], tawa: ['jan'], pana: ['jan', 'luka'], pali: ['jan'], nimi: ['jan'],
   ma: ['kasi', 'telo'], nasin: ['tawa'], kule: COLOURS,

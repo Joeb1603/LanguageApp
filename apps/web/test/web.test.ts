@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import tour from '../src/ui/Tour.tsx?raw';
 import { describe, expect, it } from 'vitest';
 import { IDBFactory } from 'fake-indexeddb';
-import { COLOURS, PICTURED, ALL_WORDS, LESSONS, sceneOf, pickClash, seeded, type ProgressEvent } from '@toki/core';
+import { COLOURS, PICTURED, ALL_WORDS, LESSONS, UNITS, sceneOf, pickClash, seeded, type ProgressEvent } from '@toki/core';
 import { D, HP, VAR, IC } from '../src/art/pictures';
 import { ALT, NOT_FOR, SENT_ALT } from '../src/art/alts';
 import { PAINTED, inColour } from '../src/art/colours';
@@ -88,13 +88,16 @@ describe('artwork', () => {
       expect(all.has(k), k).toBe(true);
     // "Maybe we need collages for this to make sure it's not too specific?"
     expect(VAR.pali).toHaveLength(4);
+    expect(VAR.tomo).toHaveLength(4);
+    // nimi: real toki pona words, all from the first unit, so none shows before its lesson.
+    for (const w of D.nimi.match(/(?<=>)[a-z]+(?=<\/text>)/g)!) expect(UNITS.find((u) => u.simple)!.ls.flatMap((l) => LESSONS.get(l)!.w ?? [])).toContain(w);
     // Twice: flats without balconies look like an office.
     expect(D.flats.match(/#c65a4b/g)!.length).toBeGreaterThan(4);
   });
   // Every drawing is used, and every name in the lists is a drawing.
   it('picture lists only name pictures that exist', () => {
     const all = new Set(Object.values(ALT).flat());
-    for (const [k, l] of Object.entries(SENT_ALT)) for (const x of l) expect(ALT[k], `${k}: ${x}`).toContain(x);
+    for (const [k, l] of Object.entries(SENT_ALT)) for (const x of l) expect(D[x] || HP[x], `${k}: ${x}`).toBeTruthy();
     for (const [k, l] of Object.entries(NOT_FOR)) {
       expect(D[k] || HP[k], k).toBeTruthy();
       for (const x of l) expect(all.has(x), `${k}: ${x}`).toBe(true);

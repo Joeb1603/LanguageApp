@@ -7,6 +7,7 @@ Add to it whenever Joe says something about a picture.
 ## What Joe wants
 
 **Say the word, and only that word**
+- **If a picture may be confusing or its meaning unclear, use a collage of a few similar pictures** (Joe's rule for every picture, 23 December). A small picture inside a sentence is the exception: there, one simple picture reads better.
 - A broad word shows several examples, with lines between them "to be clear that it's not talking about a group".
 - When one picture is too specific, use a collage. Joe asked for one for sitelen (paintings, photos), pali, tawa, sona and en.
 - A word with several meanings has a picture for each, combined for the general word. In a sentence, show only the meaning it has there.
@@ -39,7 +40,8 @@ Add to it whenever Joe says something about a picture.
 | telo | tap, bucket, river, someone in swimming trunks in the shower, bath | |
 | jan | many kinds of people, from babies to grandparents | someone doing an action |
 | lape | hammock, a coloured pillow, a sleeping face | a white pillow |
-| pona | OK hand, rosette, mended cup | heart with a face |
+| tomo | house, flats, shop, room, castle, tent, igloo, hut: any building or place inside, not only a home | flats like an office |
+| pona | OK hand, rosette, mended cup, friends with an arm round a shoulder and a thumbs up | heart with a face, anything that looks like love |
 | ike | broken cup, poison, devil | spill, smelly sock, tangle |
 | suli | elephant, ball, weight, tall building | a king ("reads more as king") |
 | lili | elephant, ball, a little water in a glass | |
@@ -52,7 +54,7 @@ Add to it whenever Joe says something about a picture.
 | sin | play again, repeat; new shoes and "one more" only just | sprout, new phone (reads as fixed) |
 | open | window, key in a lock, power button | curtains, rocket, start line, queue |
 | pali | sawing, cooking, painting, laptop | gears, toolbox |
-| nimi | name tag on a person | dog tag, name on a jar, signature, "abc" in a bubble (reads as talking) |
+| nimi | a collage of things with their real toki pona names under them, name tag on a person | dog tag, name on a jar, signature, "abc" in a bubble (reads as talking) |
 | luka | light switch, tap, press | handprint, high five, holding hands, flexed arm (reads as strong) |
 | nasin | road through a field, compass, steps 1 2 3, maze | stepping stones, fork in the road |
 | pana | coin into a hand, giving a flower, paper plane, delivery | |
@@ -66,8 +68,9 @@ Add to it whenever Joe says something about a picture.
 
 Joe ticked every new kind of food, fruit, animal, bird and plant.
 
-**Still to settle with Joe:** more pictures for tomo (it can be a home, a building or a room), nimi, nanpa, the friends
-picture for pona, "important" for suli and "complicated" for ike.
+**Left out on purpose:** "important" for suli and "complicated" for ike are hard to draw, so sentences will teach them (Joe agreed).
+
+**Still to settle with Joe:** new pictures for nanpa.
 
 ## What we've worked out from it
 

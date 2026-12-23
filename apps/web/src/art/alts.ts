@@ -148,6 +148,8 @@ D.label =
   '<rect x="11" y="29" width="78" height="58" rx="8" fill="#ff5a5f"/><path d="M72 29h9a8 8 0 0 1 8 8v42a8 8 0 0 1-8 8h-9C77 70 77 46 72 29z" fill="#d63f48"/><rect x="42" y="34" width="16" height="4.5" rx="2.25" fill="#fff"/>' +
   '<rect x="18" y="45" width="64" height="35" rx="4" fill="#fff"/><circle cx="33" cy="57.5" r="5.5" fill="#f2b38a"/><path d="M23 75a10 9 0 0 1 20 0z" fill="#3aa0ff"/><path d="M51 57h24M51 68h15" stroke="#2a1636" stroke-width="4.5" stroke-linecap="round"/>';
 
+D.abc = HP.nimi;
+
 /* pali: work, make */
 D.hammer =
   sh(50, 43) +
@@ -508,6 +510,7 @@ D.lonAt = HP.lon;
 VAR.lon = ['lonAt', 'lonReal', 'lonYes'];
 
 
+VAR.tomo = ['tomo', 'flats', 'shop', 'room'];
 VAR.pali = ['pali', 'saw', 'paintRoll', 'laptop'];
 
 /**
@@ -520,10 +523,9 @@ VAR.pali = ['pali', 'saw', 'paintRoll', 'laptop'];
 export const ALT: Record<string, string[]> = {
   suno: ['suno', 'sunset', 'candle', 'sunCloud', 'sunHills', 'sunLamp', 'sunTorch'],
   telo: ['telo', 'wave', 'rain', 'faucet', 'river', 'bucket', 'shower', 'bathtub'],
-  tomo: ['tomo', 'flats', 'hut'],
   waso: ['waso', 'owl', 'duck', 'flyer', 'chicken', 'penguin', 'parrot', 'flamingo'],
   lape: ['lape', 'bed', 'hammock', 'pillow', 'sleepFace'],
-  pona: ['pona', 'thumbup', 'okHand', 'gold', 'fixed'],
+  pona: ['pona', 'thumbup', 'okHand', 'gold', 'fixed', 'friends'],
   ike: ['ike', 'thumbdown', 'rotten', 'devil', 'broken', 'poison'],
   suli: ['suli', 'suliTree', 'suliTomo', 'suliEle', 'suliBall', 'suliTall', 'heavy', 'grownUp'],
   lili: ['lili', 'liliTree', 'liliTomo', 'liliEle', 'liliBall', 'bit', 'young'],
@@ -535,7 +537,8 @@ export const ALT: Record<string, string[]> = {
   sona: ['sona', 'aha', 'headBrain', 'sonaMix'],
   ala: ['ala', 'shake', 'bigX', 'armsX', 'stopHand', 'emptyPlate', 'zero'],
   pana: ['pana', 'gift', 'mail', 'coinHand', 'giveFlower', 'paperPlane', 'delivery'],
-  nimi: ['nimi', 'label', 'nametag'],
+  // Things with their names under them (Joe, 2026-12-23); abc is the icon on its own.
+  nimi: ['nimi', 'abc', 'label', 'nametag'],
   toki: ['toki', 'chat', 'twoTalk', 'phoneCall', 'languages', 'hello'],
   nasin: ['nasin', 'signpost', 'trail', 'fieldRoad', 'compass', 'method', 'maze'],
   // Grid words: a set for each picture in the grid.
@@ -559,6 +562,11 @@ export const ALT: Record<string, string[]> = {
   tree: ['tree', 'pine', 'palmTree', 'maple'],
   flower: ['flower', 'tulip', 'sunflower'],
   leaf: ['leaf', 'grass', 'clover'],
+  // A building, a home, a room: any place inside (Joe, 2026-12-23).
+  tomo: ['tomo', 'hut'],
+  flats: ['flats', 'castle'],
+  shop: ['shop', 'tent'],
+  room: ['room', 'igloo'],
   // Several kinds of work, so it isn't only building (Joe, 2026-12-23).
   pali: ['pali', 'hammer'],
   saw: ['saw', 'cook'],
@@ -578,6 +586,7 @@ export const ALT: Record<string, string[]> = {
 };
 // A grid word can also show as one picture (in a sentence, or scaled by suli and lili): then it
 // uses its own main picture and that meaning's alternatives.
+ALT.tomo = ['tomo', 'flats', 'hut', 'shop', 'castle'];
 ALT.lukin = ['lukin', 'binoc', 'reading', 'eyes', 'seek', 'watchTv'];
 ALT.luka = ['luka', 'press', 'lightSwitch'];
 ALT.sitelen = ['sitelen', 'camera', 'monitor', 'paintings', 'photos', 'film', 'symbols', 'kidDraw'];
@@ -620,7 +629,8 @@ export const SENT_ALT: Record<string, string[]> = {
   tawa: ['tawa', 'walk'],
   sona: ['sona'],
   ala: ['ala', 'bigX'],
-  pana: ['pana', 'gift', 'mail'],
+  tomo: ['tomo', 'flats', 'hut', 'shop'],
+  nimi: ['abc'],
   nasin: ['nasin', 'signpost'],
   pali: ['pali', 'hammer'],
   toki: ['toki', 'chat'],
@@ -641,34 +651,39 @@ export const SENT_ALT: Record<string, string[]> = {
  * A new picture needs adding under every other word it shows.
  */
 const PEOPLE = [
-  'eating', 'drinking', 'shower', 'grownUp', 'young', 'lonThere', 'armsX', 'kidDraw', 'photos', 'paintings',
-  'aha', 'headBrain', 'sonaMix', 'twoTalk', 'phoneCall', 'hello', 'comeHome', 'realGhost', 'yesOffer', 'devil',
+  'eating', 'drinking', 'shower', 'grownUp', 'young', 'lonThere', 'lonYes', 'armsX', 'kidDraw', 'photos', 'paintings', 'friends', 'shout',
+  'aha', 'headBrain', 'sonaMix', 'twoTalk', 'phoneCall', 'hello', 'comeHome', 'kamaDoor', 'realGhost', 'yesOffer', 'devil', 'aStars',
 ];
 export const NOT_FOR: Record<string, string[]> = {
-  suno: ['window', 'desert', 'watchTv', 'monitor', 'kidDraw', 'paintings'],
-  telo: ['sunset', 'duck', 'paintings'],
+  suno: ['window', 'desert', 'watchTv', 'kidDraw', 'paintings', 'sona', 'aha', 'sonaMix'],
+  telo: ['sunset', 'duck', 'paintings', 'bit', 'nimi'],
   jan: PEOPLE,
   mi: PEOPLE,
   sina: PEOPLE,
-  moku: ['cook', 'soil', 'method', 'emptyPlate', 'rotten', 'enPlus', 'en'],
-  kili: ['rotten', 'emptyPlate', 'enPlus', 'en'],
-  soweli: ['suliEle', 'liliEle', 'photos', 'moving', 'realDino', 'enPets', 'en'],
+  ona: PEOPLE,
+  moku: ['cook', 'soil', 'method', 'emptyPlate', 'rotten', 'bit', 'enPlus', 'en', 'yesOffer', 'nimi'],
+  kili: ['rotten', 'emptyPlate', 'enPlus', 'en', 'nimi'],
+  soweli: ['suliEle', 'liliEle', 'photos', 'moving', 'realDino', 'lonBox', 'lonThere', 'enPets', 'en', 'nimi'],
   waso: ['moving'],
-  tomo: ['suliTomo', 'liliTomo', 'suliTall', 'photos', 'kidDraw', 'comeHome'],
-  kasi: ['suliTree', 'liliTree', 'sunHills', 'river', 'giveFlower', 'paintings'],
+  tomo: ['suliTomo', 'liliTomo', 'suliTall', 'photos', 'kidDraw', 'comeHome', 'nimi'],
+  kasi: ['suliTree', 'liliTree', 'sunHills', 'river', 'fieldRoad', 'giveFlower', 'paintings', 'photos', 'watchTv'],
   ma: ['sunHills', 'river', 'fieldRoad', 'window', 'photos', 'watchTv'],
-  ike: ['armsX'],
+  ike: ['armsX', 'bigX'],
   suli: ['elephant', 'giraffe'],
-  lili: ['janBaby', 'mouse'],
+  lili: ['mouse'],
   tawa: ['paperPlane', 'delivery', 'comeHome', 'trail'],
-  pana: ['yesOffer', 'delivery'],
-  pali: ['write', 'brush', 'field'],
-  toki: ['yesOffer', 'yesBubbles'],
-  luka: ['stopHand', 'coinHand', 'giveFlower', 'hello', 'youTwo', 'youNotMe'],
-  sitelen: ['watchTv', 'palette', 'crayons'],
+  pana: ['yesOffer'],
+  pali: ['write', 'brush', 'field', 'dirt'],
+  toki: ['yesOffer', 'yesBubbles', 'lonYes'],
+  luka: ['stopHand', 'coinHand', 'giveFlower', 'hello', 'youTwo', 'youNotMe', 'friends'],
+  sitelen: ['watchTv', 'palette', 'crayons', 'nimi', 'abc', 'languages'],
+  nimi: ['write', 'quill', 'languages'],
   ala: ['check', 'realGhost', 'realDino'],
-  open: ['leave', 'kamaDoor'],
+  open: ['leave', 'kamaDoor', 'replay', 'film'],
   sin: ['fixed'],
+  jo: ['eating', 'drinking'],
+  ni: ['miArrow', 'country', 'region'],
+  a: ['aha'],
 };
 
 /** The swap button's icon: a turning arrow with a small picture. */
