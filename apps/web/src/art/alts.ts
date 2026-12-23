@@ -737,6 +737,7 @@ export const NOT_FOR: Record<string, string[]> = {
   open: ['leave', 'kamaDoor', 'replay', 'film'],
   sin: ['fixed'],
   jo: ['eating', 'drinking'],
+  ijo: ['binoc', 'reading', 'seek', 'watchTv', 'magnify'],
   ni: ['miArrow', 'country', 'region'],
   a: ['aha'],
   tu: ['enPlus', 'enPets'],

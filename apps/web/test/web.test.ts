@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import tour from '../src/ui/Tour.tsx?raw';
 import { describe, expect, it } from 'vitest';
 import { IDBFactory } from 'fake-indexeddb';
-import { COLOURS, PICTURED, ALL_WORDS, LESSONS, UNITS, sceneOf, pickClash, seeded, type ProgressEvent } from '@toki/core';
+import { COLOURS, PICTURED, ALL_WORDS, LESSONS, UNITS, sceneOf, pickClash, NO_THING_SHOWN, seeded, type ProgressEvent } from '@toki/core';
 import { D, HP, VAR, IC } from '../src/art/pictures';
 import { ALT, NOT_FOR, SENT_ALT } from '../src/art/alts';
 import { PAINTED, inColour } from '../src/art/colours';
@@ -124,6 +124,11 @@ describe('artwork', () => {
     for (const k of ['lape', 'pona', 'ike', 'ma', 'tawa', 'sona', 'ala', 'pana', 'toki', 'nasin', 'sin', 'ijo', 'jo', 'seme', 'pali', 'tomo']) expect(VAR[k], k).toHaveLength(4);
     // One simple picture each in a sentence, never the grid.
     for (const k of Object.keys(VAR)) for (let v = 0; v < 12; v++) expect(['lights', 'waters', 'bigs', 'smalls', 'photos', 'paintings'], k).not.toContain(sentPic(k, v));
+  });
+  // Code review, 2026-12-23: a wrong choice for ijo (thing) must have no thing in it, on any of its pictures.
+  it('words offered beside ijo show no things', () => {
+    const things = new Set(['jo', 'pali', 'tawa', 'pona', 'sona', 'lape', 'pana'].flatMap((k) => VAR[k]));
+    for (const k of NO_THING_SHOWN) for (let v = 0; v < 60; v++) for (const x of shownAt(k, v)) expect(things.has(x), `${k}: ${x}`).toBe(false);
   });
   it('a grid never shows the same picture twice', () => {
     for (const k of Object.keys(VAR)) for (let v = 0; v < 60; v++) expect(new Set(shownAt(k, v)).size, `${k} ${v}`).toBe(VAR[k].length);
