@@ -68,23 +68,26 @@ export const LEARN_FILL = 10;
 export const LEARN_MIN_S = 2;
 
 /**
- * Up to n of the unit's sentences for its learn lesson, from lessons done and made of words met: one from each lesson
- * in turn, so every pattern comes up, and those with the weakest words first.
+ * Up to n of the unit's sentences for its learn lesson, from lessons done and made of words and particles met: one
+ * from each lesson in turn, so every pattern comes up, and those with the weakest words first.
  */
-function learnSentences(L: Lesson, p: Progress, n: number, known: string[], rng: Rng, now: number): string[] {
-  const met = new Set(known);
+export function learnSentences(L: Lesson, p: Progress, n: number, known: string[], rng: Rng, now: number): string[] {
+  // A particle counts once its card was shown, or a sentence with it built: a test passed to skip ahead may have asked
+  // none (pitfall 12).
+  const met = new Set([...known, ...PARTS.filter((w) => taughtWord(p, w) || [...p.built].some((k) => k.split(' ').includes(w)))]);
   const weak = (s: string) => Math.min(...s.split(' ').filter((w) => PICTURED.has(w)).map((w) => strength(p.words[w], now) ?? 0));
   const per = UNITS[L.unit!].ls
     .filter((id) => p.done.has(id))
     .map((id) =>
-      shuffle((LESSONS.get(id)?.s ?? []).filter((s) => s.split(' ').every((w) => !PICTURED.has(w) || met.has(w))), rng)
+      shuffle((LESSONS.get(id)?.s ?? []).filter((s) => s.split(' ').every((w) => met.has(w))), rng)
         .map((s) => ({ s, x: weak(s) }))
-        .sort((a, b) => a.x - b.x)
-        .map((o) => o.s),
+        .sort((a, b) => a.x - b.x),
     );
   const out: string[] = [];
-  for (let i = 0; per.some((l) => i < l.length); i++) for (const l of per) if (l[i] && !out.includes(l[i])) out.push(l[i]);
-  return out.slice(0, n);
+  // Weakest first across the lessons too: with room for only two, the last lesson's would never come up.
+  for (let i = 0; per.some((l) => i < l.length); i++)
+    out.push(...shuffle(per.flatMap((l) => l[i] ?? []), rng).sort((a, b) => a.x - b.x).map((o) => o.s));
+  return [...new Set(out)].slice(0, n);
 }
 
 /** Below this strength a word counts as very weak. */
@@ -97,13 +100,20 @@ export function veryWeak(o: WordStat | undefined, now: number): boolean {
   return (strength(o, now) ?? 0) < VERY_WEAK;
 }
 
+/**
+ * Needs its picture question before it's typed, in a lesson or a review on the path: very weak, or missed and not typed
+ * right twice since. (A missed word is asked again until it's right, so its last answer alone hides the miss.)
+ */
+export const needsPicture = (o: WordStat | undefined, now: number): boolean => veryWeak(o, now) || (o!.w > 0 && o!.ty < 2);
+
 /** place: for the placement quiz, whose tests build their sentences from blocks. */
 export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number, place = false): { lesson: Lesson; steps: Step[] } {
   let L = L0;
   const st: Step[] = [];
   const sh = <T>(a: readonly T[]) => shuffle(a, rng);
   const mast = (k: string) => mastered(p.words[k], now);
-  const shaky = (k: string) => veryWeak(p.words[k], now);
+  // The weakest-words round is all shaky words, so only the very weak get a picture there.
+  const shaky = (k: string) => (L0.mix === 2 ? veryWeak : needsPicture)(p.words[k], now);
   // Only words from this lesson or earlier on the path, in every kind of round (Joe, 2026-12-18).
   const upto = wordsUpTo(p, L.id);
   const ok = (w: string) => upto.has(w);

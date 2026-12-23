@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ALL_WORDS, DAY, LEARN_FILL, LEARN_MIN_S, PATH_UNITS, LESSONS, LessonRun, MIX_ID, NOUN, ORDER, PH, PICTURED, PRAC_ID, UNITS, WEAK_ID,
+  ALL_WORDS, DAY, LEARN_FILL, LEARN_MIN_S, learnSentences, PATH_UNITS, LESSONS, LessonRun, MIX_ID, NOUN, ORDER, PH, PICTURED, PRAC_ID, UNITS, WEAK_ID,
   applyEvent, barPercent, buildSteps, canReview, currentLesson, emptyProgress, fade, full, isLocked, isProgressEvent,
   knownWords, lesson, lessonWords, mastered, norm, ph, recordAnswer, replay, sceneOf, seeded, shuffle, starsFor,
   PLACE_PASS, PARTICLES, sentenceKind, sentenceSaid, sameSentences, alsoTrue, clash, labelLearned, isQuestion, practiceOf, veryWeak, PATH_REVIEWS_SINCE, reviewOpenable, isSimplePath, STARTER_UNIT, isBakedReview, PATH_LEARN_SINCE, PLACE_STOP, strength, testOf, typeStep, unitStars, weakestFirst, wordsUpTo, UNLOCK_STARS, REVIEW_MIN, DUE_ID, dueWords, reviewDue, type Progress, type ProgressEvent, type Step, type WordStat,
@@ -599,6 +599,19 @@ describe('path', () => {
     expect(long.filter((s) => s.t === 'pick')).toHaveLength(5);
     expect(long.filter((s) => s.t === 'build' || s.t === 'typeS')).toHaveLength(LEARN_MIN_S);
     expect(buildSteps(lesson('learn-1'), upTo('learn-1'), seeded(1), T0).steps.every((s) => s.t === 'type' || s.t === 'pick')).toBe(true);
+    // Those two are the ones with the weakest words, whichever lesson they're from.
+    const last = upTo(`learn-${K}`, 2);
+    for (const w of ['pona', 'ike', 'pona', 'ike'])
+      applyEvent(last, { type: 'answer', t: T0, lesson: 'pona-ike', step: 'type', word: w, ok: false, typed: true, expected: w, given: '' });
+    for (let seed = 1; seed < 6; seed++) {
+      const first = learnSentences(lesson(`learn-${K}`), last, 2, knownWords(last), seeded(seed), T0)[0];
+      expect(lesson('pona-ike').s).toContain(first);
+    }
+    // e not shown or used yet (skipped ahead by a test that asked no such sentence): none with e.
+    const noE = upTo(id);
+    noE.taught.delete('e');
+    noE.built = new Set([...noE.built].filter((k) => !k.includes('e')));
+    buildSteps(lesson(id), noE, seeded(1), T0).steps.forEach((s) => (s.t === 'build' || s.t === 'typeS') && expect(s.s.split(' ')).not.toContain('e'));
     // No sentence with a word never met.
     const gap = upTo(id);
     delete gap.words.kili;
@@ -867,6 +880,9 @@ describe('lesson run', () => {
     expect(asked([])).toEqual(['pick', 'type']);
     expect(asked([say(true)])).toEqual(['type']);
     expect(asked([say(true), say(false)])).toEqual(['pick', 'type']);
+    // A missed word is asked again until it's right: that alone doesn't make it known.
+    expect(asked([say(false), say(true)])).toEqual(['pick', 'type']);
+    expect(asked([say(false), say(true), say(true)])).toEqual(['type']);
     // Nearly forgotten.
     expect(asked([say(true)], T0 + 200 * DAY)).toEqual(['pick', 'type']);
     // A shaky word from an earlier lesson, mixed in as a review, too.
