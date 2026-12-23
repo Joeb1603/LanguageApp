@@ -86,7 +86,7 @@ describe('an app that does not start', () => {
     site = () => {
       throw new TypeError('offline');
     };
-    expect(await window.tpMend!()).toBe(false);
+    expect(await window.tpMend!(() => true)).toBe(false);
     expect(dropped).not.toHaveBeenCalled();
   });
   it('tries by itself once, then leaves it to the button', async () => {
@@ -95,6 +95,37 @@ describe('an app that does not start', () => {
     await settle();
     expect(dropped).not.toHaveBeenCalled();
     expect(document.querySelector('#mend button')).not.toBeNull();
+  });
+  // Review, PR 68.
+  it('takes the service worker away before its files', async () => {
+    unregister.mockRejectedValueOnce(new Error('no'));
+    expect(await window.tpMend!(() => true)).toBe(false);
+    expect(dropped).not.toHaveBeenCalled();
+  });
+  it('drops nothing once the app has started or the learner has moved on, or for the version already running', async () => {
+    expect(await window.tpMend!(() => false)).toBe(false);
+    const here = document.createElement('script');
+    here.type = 'text/plain';
+    here.setAttribute('src', '/assets/index-a.js');
+    document.head.append(here);
+    expect(await window.tpMend!(() => true, true)).toBe(false);
+    here.remove();
+    expect(dropped).not.toHaveBeenCalled();
+  });
+  it('also replaces the copy in the browser cache, under its plain name', async () => {
+    const asked: string[] = [];
+    site = (u) => (asked.push(u), good(u));
+    await window.tpMend!(() => true);
+    expect(asked).toContain('/assets/index-a.js');
+    expect(asked).toContain('/assets/index-a.css');
+  });
+  it('takes its message away if the app was only slow', async () => {
+    sessionStorage.setItem('toki-pona-mended', String(Date.now()));
+    breakScript();
+    expect(document.getElementById('mend')).not.toBeNull();
+    document.getElementById('root')!.append(document.createElement('div'));
+    await settle();
+    expect(document.getElementById('mend')).toBeNull();
   });
   it('leaves an app that has started alone', async () => {
     document.getElementById('root')!.append(document.createElement('div'));
@@ -123,6 +154,22 @@ describe('a tap on the update button with nothing downloaded', () => {
   it('gets the app afresh instead of opening the old copy again', async () => {
     const { reload, mend } = await tap(true);
     expect(mend).toHaveBeenCalledOnce();
+    expect(reload).not.toHaveBeenCalled();
+  });
+  it('never reloads a lesson started while it was downloading', async () => {
+    const reload = vi.fn();
+    const store = await ProgressStore.open(new MemoryStorage());
+    Object.defineProperty(store, 'notSaving', { value: false });
+    const app = { scr: 'path' as 'path' | 'les', notes: false, hasPaused: false, runSerial: 1, store };
+    const go = vi.fn();
+    const up = new Updater(reload, async () => null, async (ok) => {
+      app.scr = 'les';
+      go(await ok());
+      return false;
+    });
+    up.attach(app);
+    await up.load();
+    expect(go).toHaveBeenCalledWith(false);
     expect(reload).not.toHaveBeenCalled();
   });
   it('opens the old copy when the site cannot be reached', async () => {
