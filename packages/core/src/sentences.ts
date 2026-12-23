@@ -203,7 +203,7 @@ const IN_COLLAGE: Record<string, string[]> = {
   // Anywhere is somewhere, and lon's yes and no have a tick and a cross.
   lon: ['soweli', 'ala', 'pona', 'ma', ...PLACES], kama: ['tomo', 'pipi'], tan: ['kasi', 'kili', 'moku', 'tomo', 'telo'], weka: ['telo', 'suno', 'moku'],
   // The red ball and the block that show where something is, a pencil, a nose, a sock.
-  sike: ['tawa', 'suli', 'insa', 'poka', 'sewi', 'anpa', 'sinpin', 'monsi', 'tan', 'weka', 'lon', 'jo', 'suno', 'kili', 'moku', 'ma', 'awen', 'pona', 'ike', 'seme', 'open', 'sin', 'mute', 'pana', 'ala'], palisa: ['kule', 'moku', 'ilo', 'sitelen', 'pali', 'kasi', 'kepeken'], linja: ['ilo', 'pali', 'akesi'],
+  sike: ['tawa', 'suli', 'lili', 'insa', 'poka', 'sewi', 'anpa', 'sinpin', 'monsi', 'tan', 'weka', 'lon', 'jo', 'suno', 'kili', 'moku', 'ma', 'awen', 'pona', 'ike', 'seme', 'open', 'sin', 'mute', 'pana', 'ala'], palisa: ['kule', 'moku', 'ilo', 'sitelen', 'pali', 'kasi', 'kepeken'], linja: ['ilo', 'pali', 'akesi'],
   lipu: ['sona', 'toki', 'nasin', 'pana'], supa: ['tomo', 'awen', 'lon', 'weka', 'ken'], poki: ['lon', 'ala', 'open', 'jo', 'ni'],
   len: ['sin', 'lape', 'jan', 'mi', 'sina', 'ona'],
   lupa: ['open', 'len', 'noka', 'ma', 'tomo'], nena: ['suli', 'lawa', 'uta', 'sewi', 'soweli', 'nasin'], selo: ['kili', 'moku', 'kasi', 'akesi'],
