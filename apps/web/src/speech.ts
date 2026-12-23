@@ -8,7 +8,7 @@ const SS: SpeechSynthesis | undefined = typeof window !== 'undefined' ? window.s
 let voice: SpeechSynthesisVoice | null = null;
 
 /** Words with a recording in public/audio (a test checks each file exists and every word taught has one). */
-export const RECORDED: ReadonlySet<string> = new Set(['a', 'akesi', 'ala', 'ale', 'e', 'en', 'ijo', 'ike', 'jan', 'jelo', 'jo', 'kala', 'kalama', 'kasi', 'kili', 'kule', 'kute', 'la', 'lape', 'laso', 'lawa', 'len', 'li', 'lili', 'loje', 'luka', 'lukin', 'ma', 'mi', 'moku', 'mu', 'mute', 'nanpa', 'nasin', 'ni', 'nimi', 'noka', 'o', 'ona', 'open', 'pali', 'pana', 'pi', 'pimeja', 'pipi', 'pona', 'seme', 'sijelo', 'sin', 'sina', 'sitelen', 'sona', 'soweli', 'suli', 'suno', 'tawa', 'telo', 'toki', 'tomo', 'tu', 'uta', 'walo', 'wan', 'waso']);
+export const RECORDED: ReadonlySet<string> = new Set(['a', 'akesi', 'ala', 'ale', 'anpa', 'e', 'en', 'ijo', 'ike', 'insa', 'jan', 'jelo', 'jo', 'kala', 'kalama', 'kama', 'kasi', 'kili', 'kule', 'kute', 'la', 'lape', 'laso', 'lawa', 'len', 'li', 'lili', 'loje', 'lon', 'luka', 'lukin', 'ma', 'mi', 'moku', 'monsi', 'mu', 'mute', 'nanpa', 'nasin', 'ni', 'nimi', 'noka', 'o', 'ona', 'open', 'pali', 'pana', 'pi', 'pimeja', 'pipi', 'poka', 'pona', 'seme', 'sewi', 'sijelo', 'sin', 'sina', 'sinpin', 'sitelen', 'sona', 'soweli', 'suli', 'suno', 'tan', 'tawa', 'telo', 'toki', 'tomo', 'tu', 'uta', 'walo', 'wan', 'waso', 'weka']);
 
 /**
  * The chimes in public/audio: bell on a right answer, wood on learning a new word. Each plays as the first clip,

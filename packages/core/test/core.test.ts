@@ -1848,3 +1848,29 @@ describe('the animals and body unit', () => {
     expect(pickClash('kala', 'moku')).toBe(true);
   });
 });
+
+describe('the places unit', () => {
+  it('a place inside or beside a thing is still at that thing', () => {
+    expect(alsoTrue('soweli li lon tomo', 'soweli li lon insa tomo')).toBe(true);
+    expect(alsoTrue('waso li lon sewi', 'waso li lon sewi tomo')).toBe(true);
+    expect(alsoTrue('mi kama', 'mi kama tan tomo')).toBe(true);
+    expect(alsoTrue('soweli li lon insa tomo', 'soweli li lon sewi tomo')).toBe(false);
+    // Typed, the side has to be said: it's what's being learned.
+    expect(sentenceSaid('soweli li lon tomo', 'soweli li lon insa tomo')).toBeNull();
+  });
+  it('lon and tan make their own kinds of sentence, built before they are typed', () => {
+    expect(sentenceKind('soweli li lon tomo')).toBe('_ li lon _');
+    expect(sentenceKind('mi kama tan tomo')).toBe('_ _ tan _');
+  });
+  it('the six sides are wrong choices for each other, but not for lon', () => {
+    // Code review: building "soweli li lon insa tomo" never offered another side.
+    let sides = 0;
+    for (let n = 1; n < 30; n++)
+      for (const st of buildSteps(lesson('insa'), emptyProgress(), seeded(n), T0).steps) if (st.t === 'build' && st.s === 'soweli li lon insa tomo' && st.tiles.includes('poka')) sides++;
+    expect(sides).toBeGreaterThan(0);
+    for (const x of ['poka', 'sewi', 'anpa', 'sinpin', 'monsi']) {
+      expect(pickClash('insa', x), x).toBe(false);
+      expect(pickClash('lon', x), x).toBe(true);
+    }
+  });
+});
