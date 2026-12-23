@@ -41,7 +41,11 @@
                 files &&
                 each(files, function (f) {
                   return get(f + '?mend=' + Date.now()).then(function (r) {
-                    return r.ok && (r.headers.get('content-type') || '').indexOf(/js$/.test(f) ? 'javascript' : 'css') >= 0;
+                    var right = r.ok && (r.headers.get('content-type') || '').indexOf(/js$/.test(f) ? 'javascript' : 'css') >= 0;
+                    // To the end: the connection can drop after the headers (Codex, PR 68).
+                    return r.text().then(function () {
+                      return right;
+                    });
                   });
                 }).then(function (ok) {
                   return ok.every(Boolean) ? files : null;
@@ -84,7 +88,11 @@
                     .then(function () {
                       // The browser's own cache can hold the broken file too, under its plain name.
                       return each(files, function (f) {
-                        return get(f).catch(function () {});
+                        return get(f)
+                          .then(function (r) {
+                            return r.text();
+                          })
+                          .catch(function () {});
                       });
                     })
                     .then(function () {
@@ -157,9 +165,8 @@
           },
           true,
         );
-        addEventListener('load', function () {
-          setTimeout(failed, 10000);
-        });
+        // From now, not from the load event, which a download that never finishes holds up (Codex, PR 68).
+        setTimeout(failed, 15000);
       })();
     </script>
   </head>

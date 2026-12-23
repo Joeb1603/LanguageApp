@@ -89,6 +89,20 @@ describe('an app that does not start', () => {
     expect(await window.tpMend!(() => true)).toBe(false);
     expect(dropped).not.toHaveBeenCalled();
   });
+  it('keeps the saved copy when a download breaks off after its headers', async () => {
+    const cut = () => new ReadableStream({ start: (c) => c.error(new TypeError('gone')) });
+    site = (u) => (/\.js/.test(u) ? new Response(cut(), { headers: { 'content-type': 'text/javascript' } }) : good(u));
+    expect(await window.tpMend!(() => true)).toBe(false);
+    expect(dropped).not.toHaveBeenCalled();
+  });
+  it('mends a page whose files never finish loading, without waiting for the load event', async () => {
+    vi.useFakeTimers();
+    boot();
+    await vi.advanceTimersByTimeAsync(15_000);
+    vi.useRealTimers();
+    await settle();
+    expect(dropped).toHaveBeenCalled();
+  });
   it('tries by itself once, then leaves it to the button', async () => {
     sessionStorage.setItem('toki-pona-mended', String(Date.now()));
     breakScript();
