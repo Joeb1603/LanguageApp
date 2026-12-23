@@ -238,7 +238,6 @@ const waves = (x: number, y: number, k = 1, col = '#3aa0ff') => g(x, y, k, st('M
   D.compass = c(50, 50, 42, '#e3a417') + c(50, 50, 40, '#ffc93c') + c(50, 50, 33, '#fff') + f('M50 17a33 33 0 0 1 0 66a24 33 0 0 0 0-66z', '#e8eef6') + st('M50 21v5M50 74v5M21 50h5M74 50h5', INK, 4) + rot(35, 50, 50, fr('M50 24L58 50H42z', '#ff5a5f', 2) + fr('M50 76L58 50H42z', '#8f7fa3', 2)) + c(50, 50, 4.6, INK);
   D.maze = (() => { const w = INK; return box(6, 6, 88, 88, 6, '#fff') + st('M8 8H92V76M92 92H8V24M8 24H24M24 24V58M40 8V40H56M24 76H40V58M40 58H56V76M56 76V92M72 8V24M56 24H72M72 40V76M72 40H92', w, 5) + st('M9 16H32V49H64V84H84', '#ff5a5f', 5, 'stroke-dasharray="1 8"') + arr(80, 84, 95, 84, 5, '#ff5a5f', 8); })();
   D.method = [17, 50, 83].map((x, i) => c(x, 22, 11, ['#ff5a5f', '#ffab2e', '#22a45d'][i]) + txt(x, 28, 17, String(i + 1), '#fff')).join('') + arr(31, 22, 37, 22, 3.6, INK, 5) + arr(64, 22, 70, 22, 3.6, INK, 5) + g(-2, 42, 0.37, sh(50, 26) + oval(50, 56, 28, 36, '#fff3e0', '#ecd3b0')) + g(32.5, 43, 0.36, sh(50, 26) + f('M10 52H90a40 38 0 0 1-80 0z', B[0]) + f('M66 52H90a40 38 0 0 1-34 37Q70 72 66 52z', B[1]) + el(50, 52, 40, 9, '#ffe58a') + st('M54 50L80 6', GD, 7)) + g(65, 45, 0.35, D.egg);
-  D.tally = [[8, 12], [54, 12], [8, 56], [54, 56]].map(([x, y]) => st([0, 10, 20, 30].map((d) => `M${x + 4 + d} ${y}v32`).join('') + `M${x - 1} ${y + 26}L${x + 39} ${y + 6}`, INK, 5)).join('');
   D.stack = (() => { const cb = (x: number, y: number) => g(x - 12.5, y - 12.5, 0.25, CUBE); let s = ''; const rows = [[50, 22]]; [[50, 20], [39.5, 37], [60.5, 37], [29, 54], [50, 54], [71, 54], [18.5, 71], [39.5, 71], [60.5, 71], [81.5, 71]].forEach(([x, y]) => (s += cb(x, y))); void rows; return g(-4, -2, 1.08, s); })();
   /* kama */
   D.comeHome = sh(76, 20) + g(48, 38, 0.56, D.tomo.replace(/^<ellipse[^>]+>/, '')) + g(-14, 34, 0.63, D.walk.slice(D.walk.indexOf('<g fill="none"')).replace(/<path d="M77 25h17[^>]+>/, '')) + sh(20, 13) + st('M22 24Q48 2 72 22', INK, 5) + fr('M79 31L65 27L75 17z', INK);
@@ -335,7 +334,6 @@ const waves = (x: number, y: number, k = 1, col = '#3aa0ff') => g(x, y, k, st('M
     // A graduate's cap, and a sum on a blackboard.
     fr('M50 20L8 38 50 56 92 38z', '#5c6170') + fr('M50 20L92 38 50 56z', '#3f4350') + f('M26 49V68Q50 82 74 68V49L50 60z', INK) + st('M86 41V64', '#ffc93c', 4) + c(86, 69, 5, '#ffc93c'),
     box(6, 14, 88, 66, 4, W1) + box(12, 20, 76, 54, 2, '#2f7a57') + txt(50, 58, 27, '2+2=4', '#fff') + box(30, 78, 40, 6, 2, W2)]);
-  D.en = g(4, 6, 0.36, KILI) + st('M50 16V32M42 24H58', INK, 5.5) + g(61, 6, 0.36, D.banana) + st('M6 50H94', '#c9bdd6', 2.4) + g(2, 56, 0.4, noSh(D.soweli)) + st('M50 68V84M42 76H58', INK, 5.5) + g(60, 57, 0.38, noSh(D.dog));
   /* Kept inside the frame. */
   for (const [k, x, y, q] of [['janCurly', 1.5, 3, 0.96], ['coinHand', 1, 2, 0.96], ['realDino', 0, 2, 0.97], ['guitar', 0, 7, 0.94], ['trumpet', 1, 2, 0.96]] as [string, number, number, number][]) D[k] = g(x, y, q, D[k]);
   /* From Joe's answers, 2026-12-23. */

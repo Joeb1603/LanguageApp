@@ -61,6 +61,7 @@ Add to it whenever Joe says something about a picture.
 | toki | two people talking, phone, two languages, waving hello | |
 | ma | mountains, field, desert, soil, globe on a stand | a plain map |
 | mute | tally marks, stack of boxes, ball ×99+ | balloons, fish, jar, books, crowd, coins, sweets |
+| en | an apple + a banana, a cat + a dog | |
 | kama | coming home, caterpillar to butterfly, the next day | train, storm, seed, beckoning hand |
 | kule | palette, crayons | rainbow |
 | lon | pin on a map, a real animal beside a made-up one, question then ✓ | goldfish bowl, apple in a thought bubble, nodding |

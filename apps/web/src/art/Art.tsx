@@ -1,10 +1,11 @@
 import { Fragment, createContext, memo, useContext, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
-import type { SceneItem } from '@toki/core';
+import type { Count, SceneItem } from '@toki/core';
 import { ALT, SENT_ALT } from './alts';
 import './asking';
 import { inColour } from './colours';
 import './more';
+import { COUNT_W, counted } from './numbers';
 import { D, HP, VAR } from './pictures';
 
 const cache = new Map<string, { cls?: string; viewBox?: string; width?: string; inner: string }>();
@@ -34,9 +35,9 @@ export const RawSvg = memo(function RawSvg({ html, className }: { html: string; 
   );
 });
 
-/** An SVG with a 100×100 picture body. */
-export const Svg100 = memo(function Svg100({ body, className }: { body: string; className?: string }) {
-  return <svg className={className} viewBox="0 0 100 100" aria-hidden="true" dangerouslySetInnerHTML={{ __html: body }} />;
+/** An SVG with a 100×100 picture body (w: a wider one). */
+export const Svg100 = memo(function Svg100({ body, className, w = 100 }: { body: string; className?: string; w?: number }) {
+  return <svg className={className} viewBox={`0 0 ${w} 100`} aria-hidden="true" dangerouslySetInnerHTML={{ __html: body }} />;
 });
 
 /* Alternative pictures: see ALT in alts.ts. */
@@ -72,14 +73,17 @@ const useVer = (k: string): number => useContext(AltCtx)?.(k) ?? 0;
 
 /**
  * A word's picture, version v (by default, the version the question around it chose). sent: it's part of a sentence.
- * c: the colour the sentence gives it; then it's always the main picture, painted.
+ * c: the colour the sentence gives it; then it's always the main picture, painted. n: how many of it, side by side in
+ * one wider picture; on nanpa, which place.
  */
-export function Pic({ k, v, sent, c, className = 'pic' }: { k: string; v?: number; sent?: boolean; c?: string; className?: string }) {
+export function Pic({ k, v, sent, c, n, className = 'pic' }: { k: string; v?: number; sent?: boolean; c?: string; n?: Count; className?: string }) {
   const cv = useVer(k);
-  if (c) return <Svg100 className={className} body={inColour(k, c)} />;
+  if (k === 'nanpa' && n) return <Svg100 className={className} body={D[`nanpa-${n}`] || D.nanpa} />;
   const a = (sent ? sentPic : altPic)(k, v ?? cv);
   // A hint-only word (kama, lon...) has no D picture: its first alternative is its hint picture.
-  return <Svg100 className={className} body={D[a] || D[k] || (ALT[k] ? HP[a] : '') || ''} />;
+  const body = c ? inColour(k, c) : D[a] || D[k] || (ALT[k] ? HP[a] : '') || '';
+  if (n && n !== 'wan') return <Svg100 className={className} w={100 * COUNT_W[n]} body={counted(body, n)} />;
+  return <Svg100 className={className} body={body} />;
 }
 
 /** Picture grid showing several examples of a broad word (soweli: cat, dog, rabbit, pig). */
@@ -149,16 +153,16 @@ export function Hsvg({ k }: { k: string }) {
 export const Ppk = ({ k }: { k: string }) => (VAR[k] ? <Vg k={k} /> : <Pic k={k} />);
 
 /** How wide each sign is, next to a picture. */
-const SIGN_W = { li: 0.2, e: 0.32 };
+const SIGN_W = { li: 0.2, e: 0.32, en: 0.28 };
 
 /**
- * The sign for li (>) or e (>>), as sitelen pona, toki pona's own writing, draws them. Without them a sentence's
+ * The sign for li (>), e (>>) or en (+), as sitelen pona, toki pona's own writing, draws them. Without them a sentence's
  * pictures read as a list of things (Joe, 2026-12-23: "cat arrow food plus water or something?").
  */
-export function Sign({ w, style }: { w: 'li' | 'e'; style?: CSSProperties }) {
+export function Sign({ w, style }: { w: 'li' | 'e' | 'en'; style?: CSSProperties }) {
   return (
     <svg className="sgn" data-sign={w} viewBox={w === 'li' ? '0 0 20 32' : '0 0 32 32'} style={style} aria-hidden="true">
-      <path d={w === 'li' ? 'M5 5l10 11L5 27' : 'M5 5l10 11L5 27M17 5l10 11-10 11'} />
+      <path d={w === 'en' ? 'M16 5V27M5 16H27' : w === 'li' ? 'M5 5l10 11L5 27' : 'M5 5l10 11L5 27M17 5l10 11-10 11'} />
     </svg>
   );
 }
@@ -172,19 +176,20 @@ export function Scene({ items }: { items: SceneItem[] }) {
   // suli: an arrow pointing up between the big thing and its faded smaller copy (Joe, 2026-12-21).
   const up = (j: number) => !!items[j + 1]?.f && (items[j].s || 1) > 1;
   const UP = 0.3;
-  const n = items.reduce((a, i, j) => a + (i.s || 1) + (up(j) ? UP : 0) + (i.p ? SIGN_W[i.p] : 0), 0);
+  const wide = (i: SceneItem) => (i.s || 1) * (i.n && i.k !== 'nanpa' ? COUNT_W[i.n] : 1);
+  const n = items.reduce((a, i, j) => a + wide(i) + (up(j) ? UP : 0) + (i.p ? SIGN_W[i.p] : 0), 0);
   const u = Math.min(88 / n, items.length === 1 ? 56 : 38);
   // Widths are in --su units (1cqw by default). --mw, the widest item, lets a frame of fixed height
   // shrink the whole scene to fit (the sentence-picture choices: .opts.one).
-  const mw = Math.max(...items.map((i) => (i.s || 1) * u));
+  const mw = Math.max(...items.map((i) => wide(i) * u));
   return (
     <div className="scene" style={{ '--mw': mw.toFixed(1) } as CSSProperties}>
       {items.map((i, j) => (
         <Fragment key={j}>
           {i.p && <Sign w={i.p} style={{ width: `calc(${(SIGN_W[i.p] * u).toFixed(1)} * var(--su, 1cqw))` }} />}
-          <div className={`it${i.f ? ' ref' : ''}`} style={{ width: `calc(${((i.s || 1) * u).toFixed(1)} * var(--su, 1cqw))` }}>
+          <div className={`it${i.f ? ' ref' : ''}`} style={{ width: `calc(${(wide(i) * u).toFixed(1)} * var(--su, 1cqw))` }}>
             {/* The faded copy (for suli and lili) is the same thing, so it shows the same version. */}
-            <Pic k={i.k} c={i.c} sent={items.length > 1} />
+            <Pic k={i.k} c={i.c} n={i.n} sent={items.length > 1} />
           </div>
           {up(j) && (
             <svg className="sup" viewBox="0 0 24 40" style={{ width: `calc(${(UP * u).toFixed(1)} * var(--su, 1cqw))` }} aria-hidden="true">

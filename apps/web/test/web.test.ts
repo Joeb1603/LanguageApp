@@ -6,7 +6,7 @@ import { COLOURS, PICTURED, ALL_WORDS, LESSONS, UNITS, sceneOf, pickClash, seede
 import { D, HP, VAR, IC } from '../src/art/pictures';
 import { ALT, NOT_FOR, SENT_ALT } from '../src/art/alts';
 import { PAINTED, inColour } from '../src/art/colours';
-import { altCount, shownAt } from '../src/art/Art';
+import { altCount, sentPic, shownAt } from '../src/art/Art';
 import { SEN } from '../src/ui/common';
 import { Controller } from '../src/controller';
 import { IdbStorage } from '../src/storage/idb';
@@ -68,6 +68,15 @@ describe('artwork', () => {
     // And a ball ×99+ (Joe: not ×10, which reads as exactly ten).
     expect(ALT.mute).toContain('ball99');
     expect(D.ball99).toContain('×99+');
+  });
+  // Joe, 2026-12-23: "for any image which may be confusing or the meaning unclear, there should be a collage of a few similar images".
+  it('numbers are collages, and one plain picture in a sentence', () => {
+    for (const k of ['wan', 'tu', 'mute', 'ale', 'nanpa']) {
+      expect(VAR[k], k).toHaveLength(4);
+      for (let v = 0; v < 4; v++) expect(sentPic(k, v)).toBe(k);
+    }
+    // Two things joined would be tu, and two more things in a sentence.
+    for (let v = 0; v < 4; v++) expect(sentPic('en', v)).toBe('en');
   });
   // Joe, 2026-12-23: sina is a person pointing at another person; the loose pointing hand is gone, everywhere.
   it('sina always shows two people, never a loose hand', () => {

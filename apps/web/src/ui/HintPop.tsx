@@ -47,7 +47,7 @@ export function HintCard({ k, s, onMove, demoPin }: { k: string; s?: string; onM
       <PinB k={k} demo={demoPin} />
       {pat ? (
         <div className="hv pt">
-          {pat.map((x, i) => (x === k ? <span key={i} className="pk">{(x === 'li' || x === 'e') && <Sign w={x} />}<b>{x}</b></span> : <Hsvg key={i} k={x} />))}
+          {pat.map((x, i) => (x === k ? <span key={i} className="pk">{(x === 'li' || x === 'e' || x === 'en') && <Sign w={x} />}<b>{x}</b></span> : <Hsvg key={i} k={x} />))}
         </div>
       ) : (
         <div className="hv">

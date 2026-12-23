@@ -598,9 +598,8 @@ ALT.lonAt = ['lonAt', 'lonBox', 'lonTable', 'mapPin'];
 ALT.lonReal = ['lonReal', 'lonThere', 'realGhost', 'realDino'];
 ALT.lonYes = ['lonYes', 'lonForm', 'yesBubbles', 'yesOffer'];
 ALT.kalama = ['kalama', 'drum', 'shout', 'bell', 'alarm', 'notes', 'guitar', 'trumpet'];
-ALT.mute = ['mute', 'manydots', 'ball99', 'tally', 'stack'];
+ALT.mute = ['mute', 'manydots', 'ball99'];
 ALT.ijo = ['ijo', 'things'];
-ALT.en = ['en', 'enPlus', 'enPets'];
 // (kule's are in colours.ts.)
 
 
@@ -641,7 +640,6 @@ export const SENT_ALT: Record<string, string[]> = {
   kama: ['kama', 'kamaDoor'],
   lon: ['lon', 'lonBox', 'lonTable'],
   kalama: ['kalama', 'drum'],
-  mute: ['mute', 'manydots'],
 };
 
 /**
@@ -662,9 +660,9 @@ export const NOT_FOR: Record<string, string[]> = {
   mi: PEOPLE,
   sina: PEOPLE,
   ona: PEOPLE,
-  moku: ['cook', 'soil', 'method', 'emptyPlate', 'rotten', 'bit', 'enPlus', 'en', 'yesOffer', 'fixed', 'ijoShelf', 'nimi'],
-  kili: ['rotten', 'emptyPlate', 'semeWhich', 'ijoShelf', 'enPlus', 'en', 'nimi'],
-  soweli: ['suliEle', 'liliEle', 'photos', 'moving', 'realDino', 'lonBox', 'lonThere', 'enPets', 'en', 'ijoToys', 'nimi'],
+  moku: ['cook', 'soil', 'method', 'emptyPlate', 'rotten', 'bit', 'enPlus', 'yesOffer', 'fixed', 'ijoShelf', 'nimi'],
+  kili: ['rotten', 'emptyPlate', 'semeWhich', 'ijoShelf', 'enPlus', 'nimi'],
+  soweli: ['suliEle', 'liliEle', 'photos', 'moving', 'realDino', 'lonBox', 'lonThere', 'enPets', 'ijoToys', 'nimi'],
   waso: ['moving'],
   tomo: ['suliTomo', 'liliTomo', 'suliTall', 'photos', 'kidDraw', 'comeHome', 'nimi'],
   kasi: ['suliTree', 'liliTree', 'sunHills', 'river', 'fieldRoad', 'giveFlower', 'paintings', 'photos', 'watchTv'],
@@ -686,6 +684,7 @@ export const NOT_FOR: Record<string, string[]> = {
   jo: ['eating', 'drinking'],
   ni: ['miArrow', 'country', 'region'],
   a: ['aha'],
+  tu: ['enPlus', 'enPets'],
 };
 
 /** The swap button's icon: a turning arrow with a small picture. */

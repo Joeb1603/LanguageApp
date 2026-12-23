@@ -1,5 +1,5 @@
 /** Typing a whole sentence: which sentences are ready for it, and which answers count. */
-import { COLOURS, NOUN, PH, coloursIn } from './content';
+import { COLOURS, COUNTS, NOUN, NUMBERS, PH, coloursIn, countsIn } from './content';
 import { full, norm } from './text';
 
 /**
@@ -9,14 +9,14 @@ import { full, norm } from './text';
 export const sentenceKind = (s: string): string =>
   s
     .split(' ')
-    .map((w) => (['li', 'e', 'o', 'a'].includes(w) ? w : '_'))
+    .map((w) => (['li', 'e', 'en', 'o', 'a'].includes(w) ? w : '_'))
     .join(' ');
 
 /**
  * Words that are just as true of another word's picture: fruit is food, and "me" and "you" are people. Typing a
  * sentence with one of these is right too (Joe, 2026-12-23: "kili li pona" beside "moku li pona").
  */
-const ALSO_TRUE: Record<string, string[]> = { kili: ['moku'], mi: ['jan'], sina: ['jan'], ona: ['jan'] };
+const ALSO_TRUE: Record<string, string[]> = { kili: ['moku'], mi: ['jan'], sina: ['jan'], ona: ['jan'], ale: ['mute'] };
 
 /**
  * The colours each thing is drawn in when its sentence says none, whichever of its pictures shows (an apple or a pear).
@@ -27,18 +27,30 @@ const DRAWN: Record<string, string[]> = {
   soweli: ['loje', 'jelo', 'walo', 'pimeja'], tomo: ['loje', 'jelo', 'walo'],
 };
 
-/** Whether a colour could also be said of something in the sentence that it gives no colour. */
+/** Whether a colour, or wan, could also be said of something in the sentence that has none: one apple is drawn as "kili". */
 export const drawnToo = (colour: string, words: string[]): boolean => {
+  if (colour === 'wan') {
+    const n = countsIn(words);
+    return words.some((w, i) => NOUN.includes(w) && !n[i]);
+  }
   const said = coloursIn(words);
   return words.some((w, i) => !said[i] && !!DRAWN[w]?.includes(colour));
 };
 
-/** The sentence, and the same with the colours its things are drawn in. */
+/** The sentence, and the same with the colours its things are drawn in, or with wan said of a thing there's one of. */
 function withDrawn(s: string): string[] {
   const words = s.split(' ');
   const said = coloursIn(words);
+  const many = countsIn(words);
+  const one = (i: number) => NOUN.includes(words[i]) && !many[i];
+  // What can be added after a word: a thing's colour, wan, or both, and wan after the colour it's already given.
+  const more = (w: string, i: number): string[][] => {
+    if (COLOURS.includes(w)) return one(i - 1) ? [['wan']] : [];
+    const c = said[i] ? [] : (DRAWN[w] ?? []).map((x) => [x]);
+    return one(i) && !COLOURS.includes(words[i + 1]) ? [...c, ['wan'], ...c.map((x) => [...x, 'wan'])] : c;
+  };
   return words
-    .reduce<string[][]>((out, w, i) => out.flatMap((o) => [[...o, w], ...(said[i] ? [] : (DRAWN[w] ?? [])).map((c) => [...o, w, c])]), [[]])
+    .reduce<string[][]>((out, w, i) => out.flatMap((o) => [[...o, w], ...more(w, i).map((c) => [...o, w, ...c])]), [[]])
     .map((w) => w.join(' '));
 }
 
@@ -51,9 +63,18 @@ export function sameSentences(s: string): string[] {
   const swaps = s.split(' ').reduce<string[][]>((out, w) => out.flatMap((o) => [w, ...(ALSO_TRUE[w] ?? [])].map((x) => [...o, x])), [[]]);
   const out = swaps.map((w) => {
     // mi and sina take no li; the word in their place does.
-    const bare = /^(mi|sina) /.test(s) && w[0] === 'jan';
+    // ("mi en sina li moku" has its li already.)
+    const bare = /^(mi|sina) (?!en )/.test(s) && w[0] === 'jan';
     return (bare ? ['jan', 'li', ...w.slice(1)] : w).join(' ');
   });
+  // Two joined by en can be said either way round, and one of a thing needn't be counted.
+  for (const x of [...out]) {
+    const e = /^(\S+) en (\S+)( .*)$/.exec(x);
+    if (e) out.push(`${e[2]} en ${e[1]}${e[3]}`);
+    const w = x.split(' ');
+    const i = w.findIndex((k, j) => k === 'wan' && j > 0 && !['nanpa', 'li', 'e', 'en', 'o'].includes(w[j - 1]));
+    if (i > 0) out.push(w.filter((_, j) => j !== i).join(' '));
+  }
   for (const x of [...out]) {
     const w = x.split(' ');
     if (sentenceKind(x) === '_ li _' && w[0] !== 'ni' && w[0] !== 'ona') out.push(`ni li ${w[0]} ${w[2]}`);
@@ -73,6 +94,9 @@ export const gapAlso = (st: { q: string; a: string }): string[] =>
 export function alsoTrue(s: string, shown: string): boolean {
   const same = (a: string, b: string) => a === b || b.startsWith(`${a} e `) || sameSentences(b).includes(a);
   if (same(s, shown)) return true;
+  // Someone and someone else asleep: each of them is.
+  const both = /^(\S+) en (\S+) li (.*)$/.exec(shown);
+  if (both && [both[1], both[2]].some((x) => alsoTrue(s, /^(mi|sina)$/.test(x) ? `${x} ${both[3]}` : `${x} li ${both[3]}`))) return true;
   // "ni li waso" could be said of any picture with a bird in it.
   if (s.startsWith('ni li ') && shown.split(' ').includes(s.slice(6))) return true;
   const plain = uncoloured(shown);
@@ -90,11 +114,15 @@ export function alsoTrue(s: string, shown: string): boolean {
   });
 }
 
-/** A sentence without the colours that describe its things. The one said after li stays: it's the point. */
+/**
+ * A sentence without the colours, numbers and places that describe its things. One said after li stays, and so does
+ * the "nanpa wan" of "sina nanpa wan": it's the point.
+ */
 const uncoloured = (s: string): string =>
   s
+    .replace(new RegExp(`\\b(${NOUN.join('|')}) nanpa (${COUNTS.join('|')})\\b`, 'g'), '$1')
     .split(' ')
-    .filter((w, i, a) => !COLOURS.includes(w) || a[i - 1] === 'li')
+    .filter((w, i, a) => !(COLOURS.includes(w) || COUNTS.includes(w)) || ['li', 'nanpa'].includes(a[i - 1]))
     .join(' ');
 
 /**
@@ -110,6 +138,8 @@ const SHOWS: Record<string, string[]> = {
   ma: ['kasi', 'telo'], nasin: ['tawa'], kule: COLOURS,
   // A thing is an ijo, whatever it is, and a box is held, asked about and pointed at.
   ijo: [...NOUN, 'ni', 'jo', 'seme', 'pana'], jo: ['jan', 'pana', 'luka'], ona: ['jan', 'toki'], ni: ['jan', 'luka', 'sina'], seme: ['jan', 'kili', 'moku'], o: ['jan', 'toki'], a: ['pona'],
+  // All of them are many.
+  ale: ['mute'],
 };
 
 /** Whether two words could both be true of one picture, so one is never offered as a wrong answer for the other (Joe, 2026-12-23). */
@@ -117,10 +147,12 @@ export const clash = (a: string, b: string): boolean => a === b || !!SHOWS[a]?.i
 
 /**
  * The same for a picture question. A colour goes only beside other colours: an apple is as red as a splash of red, and
- * colours side by side show that the colour is what's asked.
+ * colours side by side show that the colour is what's asked. Numbers the same: four animals are many.
  */
 export const pickClash = (a: string, b: string): boolean =>
-  clash(a, b) || COLOURS.includes(a) !== COLOURS.includes(b) || (a === 'pali' && PERSON.includes(b)) || (b === 'pali' && PERSON.includes(a)) || (a === 'ijo' && !NOT_THINGS.includes(b)) || (b === 'ijo' && !NOT_THINGS.includes(a));
+  clash(a, b) || COLOURS.includes(a) !== COLOURS.includes(b) || NUMBERS.includes(a) !== NUMBERS.includes(b) ||
+  (a === 'pali' && PERSON.includes(b)) || (b === 'pali' && PERSON.includes(a)) ||
+  (a === 'ijo' && !NOT_THINGS.includes(b)) || (b === 'ijo' && !NOT_THINGS.includes(a));
 
 /** Words whose picture is a person; pali always shows someone at work. */
 const PERSON = ['mi', 'sina', 'ona'];
