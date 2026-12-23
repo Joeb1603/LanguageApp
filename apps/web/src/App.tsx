@@ -2,8 +2,9 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { full } from '@toki/core';
 import type { Controller } from './controller';
 import { hasAlts } from './art/Art';
-import { say, stopSpeaking, canSpeak, restAudio, wakeAudio } from './speech';
-import { AppContext } from './ui/context';
+import { say, stopSpeaking, canSpeak, holdAudio, readyAudio, restAudio, wakeAudio } from './speech';
+import type { Updater } from './update';
+import { AppContext, UpdaterContext } from './ui/context';
 import { HintPop, type Hint } from './ui/HintPop';
 import { Lesson } from './ui/Lesson';
 import { PathScreen } from './ui/Path';
@@ -53,7 +54,7 @@ function autoSayText(ctl: Controller): { key: unknown; t: string; bell?: boolean
   return t ? { key: st, t } : null;
 }
 
-export function App({ ctl }: { ctl: Controller }) {
+export function App({ ctl, updater = null }: { ctl: Controller; updater?: Updater | null }) {
   useSyncExternalStore(ctl.subscribe, ctl.getVersion);
   const app = useRef<HTMLDivElement>(null);
   const [hint, setHint] = useState<Hint | null>(null);
@@ -78,7 +79,7 @@ export function App({ ctl }: { ctl: Controller }) {
   useEffect(() => stopSpeaking(), [ctl.scr, ctl.runSerial, ctl.run?.i]);
 
   // Read new words and questions aloud.
-  useEffect(() => {
+  const announce = () => {
     const a = autoSayText(ctl);
     // Moving on from a new word's card (its sona! button) plays the soft wood chime (Joe, 2026-12-22), before
     // whatever the next step reads out. Example sentences and words already known don't.
@@ -92,7 +93,28 @@ export function App({ ctl }: { ctl: Controller }) {
     lastSaid.current = a?.key ?? null;
     // An answer sounds once: coming back to a lesson left on its answer panel mustn't ring again.
     if (a?.bell !== undefined) lastAnswer.current = a.key;
-  });
+  };
+  useEffect(announce);
+
+  // An answer sounds in the tap itself, before its panel is drawn: drawing it first (and, on typing questions,
+  // laying the screen out again as the keyboard goes) held the da-ding up (Joe, 2026-12-23).
+  const sound = useRef(announce);
+  sound.current = announce;
+  useEffect(() => {
+    const un = ctl.subscribe(() => {
+      if (ctl.scr === 'les' && ctl.run?.fb) sound.current();
+    });
+    return () => void un();
+  }, [ctl]);
+
+  // Sound stays ready through a lesson, however long a question takes.
+  // Not when muted: the tour's speaker demos still play then, and would keep other apps' music stopped (review).
+  const hold = (ctl.scr === 'les' || ctl.scr === 'tour') && !p.mute;
+  useEffect(() => holdAudio(hold), [hold]);
+  // Opening a lesson is a tap, so sound can start up here rather than at its first answer.
+  useEffect(() => {
+    if (ctl.scr === 'les' && !p.mute) readyAudio();
+  }, [ctl.scr, p.mute]);
 
   // Start each question at the top.
   useEffect(() => {
@@ -184,10 +206,12 @@ export function App({ ctl }: { ctl: Controller }) {
     document.addEventListener('visibilitychange', hide);
     addEventListener('pagehide', gone);
     addEventListener('pointerdown', press, true);
+    addEventListener('input', press, true);
     return () => {
       document.removeEventListener('visibilitychange', hide);
       removeEventListener('pagehide', gone);
       removeEventListener('pointerdown', press, true);
+      removeEventListener('input', press, true);
     };
   }, [ctl]);
 
@@ -303,7 +327,9 @@ export function App({ ctl }: { ctl: Controller }) {
     <AppContext.Provider value={ctl}>
       <div className="stage">
         <div id="app" ref={app} className={cls || undefined} data-scr={ctl.scr} aria-live="polite">
-          <Screen ctl={ctl} />
+          <UpdaterContext.Provider value={updater}>
+            <Screen ctl={ctl} />
+          </UpdaterContext.Provider>
           {hint && app.current && <HintPop hint={hint} app={app.current} onMove={() => setHintMoves((n) => n + 1)} />}
         </div>
         <Settings open={ctl.notes} />

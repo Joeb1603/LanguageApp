@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Icon, Lbl, Stars, Tp } from './common';
 import { REVEAL_KEY } from '../seen';
 import { useApp } from './context';
+import { VersionTag } from './VersionTag';
 
 /** Path node picture: up to four of the lesson's word pictures, or its icon. */
 export function Ricon({ L }: { L: Lesson }) {
@@ -342,6 +343,7 @@ export function PathScreen() {
     <>
       <div className="bar">
         {/* No page title: the unit banner below says where you are (Joe, 2026-12-18). */}
+        <VersionTag />
         <span className="bsp" />
         <button className={`tg${p.phon ? ' on' : ''}`} aria-pressed={p.phon} onClick={() => act({ type: 'phon' })}>
           TOH-kee
