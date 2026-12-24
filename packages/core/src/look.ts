@@ -46,6 +46,9 @@ export const CUTS = ['plain', 'stripes', 'hood', 'collar'];
 /** Who the creator opens with. */
 export const START_LOOK: Look = { skin: 3, style: 'curly', hair: 1, scarf: 4, eyes: 3, spec: 'round', face: 'none', top: 2, cut: 'plain' };
 
+/** Tops whose stripes, strings or collar are blue, not white: yellow and white ones. */
+export const TRIM_BLUE = [2, 7];
+
 export const wearsHat = (l: Look): boolean => HATS.includes(l.style);
 
 const COUNT: Partial<Record<keyof Look, number>> = { skin: SKINS, hair: HAIR_SAID.length, scarf: TOP_SAID.length, eyes: EYES_SAID.length, top: TOP_SAID.length };
@@ -74,8 +77,11 @@ export function randomLook(rng: Rng): Look {
 }
 
 /** What a choice is called in toki pona: "linja lawa mi li loje". */
-export function lookSays(k: keyof Look, l: Look): string {
+export function lookSays(k: keyof Look | 'beard', l: Look): string {
   switch (k) {
+    // A beard takes the hair's colour, and may be all the hair there is: "linja lawa" under a bald head was wrong.
+    case 'beard':
+      return `linja uta mi li ${HAIR_SAID[l.hair]}`;
     case 'skin':
       return 'ni li selo mi';
     case 'style':
@@ -103,16 +109,18 @@ export type LookPart = 'top' | 'head' | 'face' | 'eyes';
 /** Questions about how the learner looks: a sentence with a gap, and what could go in it. */
 export function lookQuestions(l: Look, rng: Rng): { t: 'me'; q: string; a: string; o: string[]; z: LookPart }[] {
   const ask = (z: LookPart, q: string, a: string, wrong: string[]) => ({ t: 'me' as const, q, a, o: shuffle([a, ...shuffle(wrong, rng).slice(0, 2)], rng), z });
-  // Never a wrong choice that's partly true: none of the words in the answer.
-  const colour = (z: LookPart, q: string, a: string) => ask(z, q, a, ['loje', 'jelo', 'laso', 'walo', 'pimeja'].filter((x) => !a.split(' ').includes(x)));
+  // Never a wrong choice that's partly true: none of the words in the answer, and no other colour drawn on that thing.
+  const colour = (z: LookPart, q: string, a: string, also: string[] = []) =>
+    ask(z, q, a, ['loje', 'jelo', 'laso', 'walo', 'pimeja'].filter((x) => !a.split(' ').includes(x) && !also.includes(x)));
   return [
-    colour('top', 'len mi li _', TOP_SAID[l.top]),
+    // Stripes, a hood's strings and a collar.
+    colour('top', 'len mi li _', TOP_SAID[l.top], l.cut === 'plain' ? [] : [TRIM_BLUE.includes(l.top) ? 'laso' : 'walo']),
     wearsHat(l)
-      ? colour('head', 'len lawa mi li _', TOP_SAID[l.scarf])
+      ? colour('head', 'len lawa mi li _', TOP_SAID[l.scarf], l.style === 'beanie' ? ['walo'] : [])
       : l.style === 'bald'
         ? ask('head', 'mi jo ala e _', 'linja lawa', ['uta', 'lawa'])
         : colour('head', 'linja lawa mi li _', HAIR_SAID[l.hair]),
-    // Dark glasses hide the eyes.
-    l.spec === 'sun' ? ask('face', 'mi jo e _', 'ilo lukin', ['moku', 'soweli']) : colour('eyes', 'lukin mi li _', EYES_SAID[l.eyes]),
+    // Dark glasses hide the eyes. (Every eye has some white and a black middle.)
+    l.spec === 'sun' ? ask('face', 'mi jo e _', 'ilo lukin', ['moku', 'soweli']) : colour('eyes', 'lukin mi li _', EYES_SAID[l.eyes], ['walo', 'pimeja']),
   ];
 }

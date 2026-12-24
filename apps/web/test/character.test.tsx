@@ -34,6 +34,11 @@ const open = (ev: ProgressEvent[]) => {
 };
 const LOOK: Look = { ...START_LOOK, style: 'manBun', top: 3, face: 'beard' };
 const RED = '#ff5a5f';
+/** Time passes, so a button that has just come up takes taps. */
+const settle = () => {
+  const t = Date.now() + 1000;
+  vi.spyOn(Date, 'now').mockReturnValue(t);
+};
 
 describe("the learner's character stands for mi", () => {
   const html = (el: React.ReactNode) => render(<>{el}</>).container.innerHTML;
@@ -118,6 +123,7 @@ describe('making a character', () => {
     expect(say).not.toHaveBeenCalled();
     tap('.mkt button:nth-child(2)');
     tap('.mko [aria-label=topKnot]');
+    settle();
     tap('.mk .act .btn');
     expect(ctl.p.look!.style).toBe('topKnot');
     expect(ctl.run!.step).toMatchObject({ t: 'learn', k: 'sina' });
@@ -133,6 +139,7 @@ describe('making a character', () => {
     expect(say).not.toHaveBeenCalled();
     tap('.mks .spk');
     expect(say.mock.calls.map((c) => c[0])).toEqual(['len mi li loje']);
+    settle();
     tap('.mk .act .btn');
     expect(ctl.run!.step).toMatchObject({ t: 'me', q: 'len mi li _', a: 'loje' });
     expect($('.card.mkq svg')!.innerHTML).toContain(RED);
@@ -154,11 +161,47 @@ describe('making a character', () => {
     expect(ctl.p.look).toBeNull();
     tap('.meb');
     expect($('.mks b')!.textContent).toBe(lookSays('top', START_LOOK));
+    settle();
     tap('.mk .act .btn');
     expect(ctl.scr).toBe('path');
     expect(ctl.p.look).toEqual(START_LOOK);
     expect($('.meb .add')).toBeNull();
     expect($('.meb svg')!.innerHTML).toContain(TOP[START_LOOK.top][0]);
+  });
+  // Code review, 2026-12-24.
+  it('a double tap on the button before or after it skips nothing', () => {
+    const { ctl, tap } = open(upTo(MI_ID));
+    ract(() => ctl.act({ type: 'les', id: MI_ID }));
+    while (ctl.run!.steps[ctl.run!.i + 1].t !== 'look') ract(() => ctl.act({ type: 'go' }));
+    tap('.act .btn');
+    expect(ctl.run!.step!.t).toBe('look');
+    tap('.act .btn');
+    expect(ctl.p.look).toBeNull();
+    settle();
+    tap('.act .btn');
+    expect(ctl.run!.step).toMatchObject({ t: 'learn', k: 'sina' });
+    tap('.act .btn');
+    expect(ctl.run!.step).toMatchObject({ t: 'learn', k: 'sina' });
+    settle();
+    tap('.act .btn');
+    expect(ctl.run!.step!.t).toBe('see');
+  });
+  it('changing the character while its lesson waits part way starts the questions again', () => {
+    const { ctl } = open(upTo(LOOK_ID));
+    ract(() => ctl.act({ type: 'les', id: LOOK_ID }));
+    ract(() => ctl.act({ type: 'look', look: { ...LOOK, top: 0 } }));
+    ract(() => ctl.act({ type: 'path' }));
+    ract(() => ctl.act({ type: 'me' }));
+    ract(() => ctl.act({ type: 'look', look: { ...LOOK, top: 3 } }));
+    ract(() => ctl.act({ type: 'les', id: LOOK_ID }));
+    expect(ctl.run!.step!.t).toBe('look');
+  });
+  it("a beard's colour is the beard's, not the hair of a bald head", () => {
+    const { $, tap } = open([...did(ORDER), { type: 'look', t: 1, look: { ...LOOK, style: 'bald' } }]);
+    tap('.meb');
+    tap('.mkt button:nth-child(4)');
+    tap('.mksw button:nth-child(1)');
+    expect($('.mks b')!.textContent).toBe('linja uta mi li pimeja');
   });
   it('is not offered before the mi lesson', () => {
     expect(open(upTo(MI_ID)).$('.meb')).toBeNull();

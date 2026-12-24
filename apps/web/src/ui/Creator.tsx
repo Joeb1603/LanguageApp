@@ -10,6 +10,7 @@ import { EYES, HAIR, SKIN, TOP, person } from '../art/me';
 import { INK, c as dot, f as fill } from '../art/pen';
 import { Bl, Icon, SysIcon, Spk, Tp } from './common';
 import { useApp } from './context';
+import { useSettled } from './Lesson';
 
 type Tab = 'skin' | 'hairs' | 'eye' | 'face' | 'top';
 const TABS: [Tab, string][] = [['skin', 'selo'], ['hairs', 'linja lawa'], ['eye', 'lukin'], ['face', 'linja uta'], ['top', 'len']];
@@ -44,7 +45,9 @@ export function Creator({ words }: { words: boolean }) {
   const [c, setC] = useState<Look>(() => p.look ?? START_LOOK);
   const [tab, setTab] = useState<Tab>('top');
   // What was picked last, which the words are about.
-  const [last, setLast] = useState<keyof Look>('top');
+  const [last, setLast] = useState<keyof Look | 'beard'>('top');
+  // ✓ comes up where the card's sona! was: a double tap there mustn't save a character nobody has seen.
+  const settled = useSettled();
   const opts = useRef<HTMLDivElement>(null);
   const hat = wearsHat(c);
   const set = <K extends keyof Look>(k: K, v: Look[K]) => {
@@ -56,10 +59,10 @@ export function Creator({ words }: { words: boolean }) {
     setLast(({ skin: 'skin', hairs: hat ? 'scarf' : c.style === 'bald' ? 'style' : 'hair', eye: 'eyes', face: 'face', top: 'top' } as const)[t]);
     opts.current?.scrollTo(0, 0);
   };
-  const colours = (k: 'hair' | 'scarf' | 'eyes' | 'top', list: string[], said: string[]) => (
+  const colours = (k: 'hair' | 'scarf' | 'eyes' | 'top', list: string[], said: string[], says: keyof Look | 'beard' = k) => (
     <div className="mksw">
       {list.map((x, i) => (
-        <button key={i} aria-pressed={c[k] === i} aria-label={said[i]} onClick={() => set(k, i)}>
+        <button key={i} aria-pressed={c[k] === i} aria-label={said[i]} onClick={() => (set(k, i), setLast(says))}>
           <i style={{ background: x }} />
         </button>
       ))}
@@ -133,7 +136,7 @@ export function Creator({ words }: { words: boolean }) {
         )}
         {tab === 'face' && (
           <>
-            {c.face !== 'none' && colours('hair', light(HAIR), HAIR_SAID)}
+            {c.face !== 'none' && colours('hair', light(HAIR), HAIR_SAID, 'beard')}
             {grid('face', FACES, '26 18 48 48', true)}
           </>
         )}
@@ -145,7 +148,7 @@ export function Creator({ words }: { words: boolean }) {
         )}
       </div>
       <div className="act">
-        <button className="btn" aria-label="pona" onClick={() => act({ type: 'look', look: c })}>
+        <button className="btn" aria-label="pona" onClick={() => settled() && act({ type: 'look', look: c })}>
           <Bl i="chk" t="pona" />
         </button>
       </div>

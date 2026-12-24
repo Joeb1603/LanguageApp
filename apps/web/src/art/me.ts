@@ -3,7 +3,7 @@
  * The learner's own character (Joe, 2026-12-24): how each choice is drawn, and putting it in the pictures where the red
  * person is mi. The body and head are the ones in kit.ts, so it matches everyone else.
  */
-import { HATS, type Look } from '@toki/core';
+import { HATS, TRIM_BLUE, type Look } from '@toki/core';
 import { bust } from './kit';
 import { INK, S1, SMILE, R } from './pen';
 
@@ -106,7 +106,7 @@ const HAIRS: Record<string, (H: string, h: string, K: string, k: string) => [str
 /** The character from the chest up, as `bust` in kit.ts draws anyone else. mouth: a smile, or sad. */
 export function person(c: Look, mouth: 's' | 'x' = 's'): string {
   const [S,s]=SKIN[c.skin],[H,h]=HAIR[c.hair],[T,t]=TOP[c.top],[K,k]=TOP[c.scarf],sc=c.style==='scarf',[back,front]=HAIRS[c.style](H,h,K,k),f=c.face,full=FULL.includes(f),[F1,F2,FE]=beardOf(c),lip=far(INK,F1)>far('#fbdcc4',F1)?INK:'#fbdcc4',rim=(d: string)=>ln(d,FE,1.3);
-  const white=c.top===7, edge=white?'stroke="#bdb4ca" stroke-width="1.6"':'', trim=white||c.top===2?'#3aa0ff':'#fff', eye=EYES[c.eyes];
+  const white=c.top===7, edge=white?'stroke="#bdb4ca" stroke-width="1.6"':'', trim=TRIM_BLUE.includes(c.top)?'#3aa0ff':'#fff', eye=EYES[c.eyes];
   const ears=!['bob','lob','curlBob','long','longFringe','longPart','wavy','curlLong','halfUp','curtains','bowl','pixie','locsLong'].includes(c.style)&&!sc;
   let o=back+p('M43 42h14v12a7 7 0 0 1-14 0z',s)+p('M24 88V77C24 63 32 56 43 54Q50 61 57 54C68 56 76 63 76 77V88a4 4 0 0 1-4 4H28a4 4 0 0 1-4-4z',T,edge)+p('M57 54C68 56 76 63 76 77V88a4 4 0 0 1-4 4H64C67 78 66 64 57 54z',t);
   if(c.cut==='stripes')o+=p('M25.7 69.5Q50 73 74.3 69.5L75.4 74.5Q50 78 24.6 74.5zM24 81Q50 84.5 76 81V86Q50 89.5 24 86z',trim,'opacity=".9"');

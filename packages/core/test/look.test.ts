@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  EYES_SAID, FACES, HATS, LESSONS, LOOK_ID, LessonRun, MI_ID, ORDER, PICTURED, START_LOOK, STYLES, TOP_SAID, UNITS, UNLOCK_STARS, canLook, currentLesson, isLocked,
+  EYES_SAID, FACES, HATS, LESSONS, LOOK_ID, LessonRun, MI_ID, ORDER, PICTURED, START_LOOK, STYLES, TOP_SAID, TRIM_BLUE, UNITS, UNLOCK_STARS, canLook, currentLesson, isLocked,
   isLook, isProgressEvent, lesson, lookQuestions, lookSays, looksInWords, randomLook, replay, reviewOpenable, seeded, testOf, unitOf, wordsUpTo,
   type Look, type ProgressEvent,
 } from '../src';
@@ -73,6 +73,17 @@ describe('the lesson about how you look', () => {
           for (const o of x.o) if (o !== x.a) expect(x.a.split(' ')).not.toContain(o);
       }
     }
+  });
+  // Code review, 2026-12-24: laso was a wrong choice for a yellow top with blue stripes.
+  it('never offers another colour that is drawn on the thing', () => {
+    for (let i = 0; i < 40; i++)
+      for (const l of many.slice(0, 60)) {
+        const [top, head, eyes] = lookQuestions(l, seeded(i + 1));
+        if (l.cut !== 'plain') expect(top.o.filter((x) => x !== top.a)).not.toContain(TRIM_BLUE.includes(l.top) ? 'laso' : 'walo');
+        if (l.style === 'beanie') expect(head.o.filter((x) => x !== head.a)).not.toContain('walo');
+        if (l.spec !== 'sun') for (const x of ['walo', 'pimeja']) expect(eyes.o.filter((o) => o !== eyes.a)).not.toContain(x);
+        for (const q of [top, head, eyes]) expect(q.o).toHaveLength(3);
+      }
   });
   it('never names or asks about skin', () => {
     for (let skin = 0; skin < 6; skin++) expect(lookSays('skin', { ...START_LOOK, skin })).toBe('ni li selo mi');
