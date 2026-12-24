@@ -136,4 +136,34 @@ describe('which unit the placement quiz is on', () => {
     expect(document.querySelector('.mgrid .cu')).toBeTruthy();
     expect(document.querySelector('.conf')).toBeNull();
   });
+
+  // Review, 2026-12-24: the badge squashed the unit's name over the counter.
+  it('has no ✨ sin! badge during the quiz', async () => {
+    const { ctl } = await start();
+    render(<App ctl={ctl} />);
+    for (let g = 0; ctl.scr !== 'res' && g < 60; g++) {
+      if (ctl.scr === 'mile') ract(() => ctl.act({ type: 'placeOn' }));
+      ract(() => right(ctl));
+      expect(document.querySelector('.nbdg')).toBeNull();
+    }
+  });
+});
+
+// Review, 2026-12-24: back on the screen between units ended the quiz, which couldn't be picked up again.
+it("Android's back button never ends the quiz", async () => {
+  vi.resetModules();
+  vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Android');
+  const { App: AndroidApp } = await import('../src/App');
+  const { ctl } = await start();
+  pass(ctl);
+  ctl.act({ type: 'placeOn' });
+  const push = vi.spyOn(history, 'pushState');
+  render(<AndroidApp ctl={ctl} />);
+  expect(push).toHaveBeenCalledOnce();
+  ract(() => void window.dispatchEvent(new PopStateEvent('popstate')));
+  expect(ctl.scr).toBe('mile');
+  // No entry of ours is left, so the next press leaves the app.
+  expect(push).toHaveBeenCalledOnce();
+  expect(ctl.p.placing).toBe(PLACED[1]);
+  vi.restoreAllMocks();
 });

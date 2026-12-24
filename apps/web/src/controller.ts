@@ -228,7 +228,7 @@ export class Controller {
           break;
         }
         // Closing the placement quiz with units passed shows how far it got, with the way on, so a stray ✕ (or
-        // Android's back button) doesn't end it. Closing that ends the quiz, and what was passed stays.
+        // Android's back button, which leaves the app from there) doesn't end it. Closing that ends the quiz, and what was passed stays.
         if (this.scr === 'les' && r && r.place >= 0 && this.p.placing !== null) {
           this.pickUpPlacement();
           this.run = null;

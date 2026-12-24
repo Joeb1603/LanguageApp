@@ -21,6 +21,12 @@ const ANDROID = typeof navigator !== 'undefined' && /Android/.test(navigator.use
 const KB_BAR = 60;
 const IOS = typeof navigator !== 'undefined' && (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
 
+/**
+ * Where Android's back button leaves the app. `mile` too: going back from it would end the placement quiz for good,
+ * and leaving picks up there again (review, 2026-12-24).
+ */
+const HOME = new Set<Controller['scr']>(['path', 'tour', 'mile']);
+
 function Screen({ ctl }: { ctl: Controller }) {
   switch (ctl.scr) {
     case 'res':
@@ -165,7 +171,7 @@ export function App({ ctl, updater = null }: { ctl: Controller; updater?: Update
 
   // Android's back button goes back to the path instead of leaving the app. (Not on iPhones: a history entry there
   // turns a swipe from the screen's edge, as when browsing pictures, into "back".)
-  const deep = ctl.notes || (ctl.scr !== 'path' && ctl.scr !== 'tour');
+  const deep = ctl.notes || !HOME.has(ctl.scr);
   // One history entry while there's somewhere to go back to (guard). Closing a screen with its own button takes the
   // entry away again (undoing: that step back is ours, not the learner's), so back on the path still leaves the app.
   const guard = useRef(false);
@@ -173,7 +179,7 @@ export function App({ ctl, updater = null }: { ctl: Controller; updater?: Update
   useEffect(() => {
     if (!ANDROID) return;
     const sync = () => {
-      const d = ctl.notes || (ctl.scr !== 'path' && ctl.scr !== 'tour');
+      const d = ctl.notes || !HOME.has(ctl.scr);
       if (undoing.current || d === guard.current) return;
       guard.current = d;
       if (d) history.pushState({ toki: 1 }, '');
@@ -188,7 +194,7 @@ export function App({ ctl, updater = null }: { ctl: Controller; updater?: Update
       else {
         guard.current = false;
         if (ctl.notes) ctl.act({ type: 'notes' });
-        else if (ctl.scr !== 'path' && ctl.scr !== 'tour') ctl.act({ type: 'path' });
+        else if (!HOME.has(ctl.scr)) ctl.act({ type: 'path' });
       }
       // Still somewhere to go back to (Settings was open over a lesson): keep an entry for the next press.
       sync();

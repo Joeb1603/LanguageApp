@@ -521,9 +521,8 @@ button.ver.up{flex-direction:row;align-items:center;gap:6px;text-align:left;bord
 .pair{display:flex;flex-direction:column;gap:12px}.pair .card{container-type:inline-size;margin:0;padding:8px;color:#2a1636}.pair .scene{--su:min(1cqw,calc(24vh / 49))}
 .pair .pl{display:flex;align-items:center;justify-content:center;gap:8px;margin:4px 0 0;font:600 22px/1.25 Fredoka,sans-serif}.pair mark{background:#ffc93c;color:#2a1636;border-radius:8px;padding:0 6px}
 /* The placement quiz: which unit it's on, one part of the bar per unit, and a screen between units (Joe, 2026-12-24). */
-.plu>span{white-space:nowrap}.plu>span:first-of-type{flex:none}
-@media (max-width:374px){.plu{gap:5px}.plu>.w{padding:1px 5px;font-size:13px}.plu>.w i{display:none}}
-@media (max-height:640px) and (orientation:portrait){.hero.mile .mring{width:84px;height:84px;padding:8px;margin-top:0}.hero.mile .mring .pic{padding:7px}.hero.mile .ok{width:32px;height:32px}.hero.mile .ok .ic{width:22px;height:22px}.hero.mile h2{font-size:30px;margin-top:10px}.hero.mile .mname{margin-top:4px;font-size:18px}.hero.mile .land{margin-top:0;height:34px}.mcount{font-size:24px}.mgrid{gap:8px}}
+.plu{gap:6px}.plu>span{white-space:nowrap}.plu>span:first-of-type{flex:none}
+@media (max-width:399px){.plu{gap:5px}.plu>.w{padding:1px 5px;font-size:13px}.plu>.w i{display:none}}
 .plu .pic{color:#2a1636;width:28px;height:28px;flex:none;background:var(--card);border-radius:8px;padding:2px}
 .segs{display:flex;gap:2px;height:12px}.segs span{flex:1 1 0;border-radius:4px;background:light-dark(#d9cde6,#4a3860);overflow:hidden}.segs .dn{color:#2a1636;background:var(--sun)}.segs .cu{flex-grow:7;border-radius:6px;box-shadow:inset 0 0 0 2px var(--coral)}.segs i{color:#2a1636;display:block;height:100%;background:var(--sun);border-radius:6px;transition:width .3s}
 .hero.mile{padding-top:14px;align-items:center}.hero.mile>.ib{position:absolute;top:14px;left:16px;z-index:2}.hero.mile .land{align-self:stretch;height:40px;margin-top:6px}
@@ -538,3 +537,5 @@ button.ver.up{flex-direction:row;align-items:center;gap:6px;text-align:left;bord
 .mgrid span{color:#2a1636;aspect-ratio:1;border-radius:50%;padding:5px;background:light-dark(#f3edf7,#d9cde6)}.mgrid .pic{height:100%;padding:3px;border-radius:50%}.mgrid span:not(.dn,.cu) .pic{opacity:.4}
 .mgrid .dn{color:#2a1636;background:var(--sun);box-shadow:0 3px 0 var(--sund)}.mgrid .dn .pic{color:#2a1636;background:#fff}.mgrid .cu{color:#2a1636;background:#fff;box-shadow:0 0 0 4px var(--coral);animation:bob 1.4s ease-in-out infinite}.mgrid .jp{animation:mpop .5s .5s cubic-bezier(.3,1.6,.5,1) both}
 @media (max-height:500px) and (orientation:landscape) and (max-width:999px){.hero.mile{padding:8px 70px}.hero.mile>.ib{top:8px}.mring{width:64px;height:64px;padding:6px;margin:0}.mring .pic{padding:5px}.mring .ok{width:26px;height:26px}.mring .ok .ic{width:18px;height:18px}.hero.mile h2,.mname{margin:0}.mgrid{grid-template-columns:repeat(9,44px)}}
+/* After the rules above, which it overrides. */
+@media (max-height:640px) and (orientation:portrait){.hero.mile .mring{width:84px;height:84px;padding:8px;margin-top:0}.hero.mile .mring .pic{padding:7px}.hero.mile .ok{width:32px;height:32px}.hero.mile .ok .ic{width:22px;height:22px}.hero.mile h2{font-size:30px;margin-top:10px}.hero.mile .mname{margin-top:4px;font-size:18px}.hero.mile .land{margin-top:0;height:34px}.mcount{font-size:24px}.mgrid{gap:8px}}
