@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { PLACED, SCENED, START_LOOK, SHOWN_AS, UNITS, coloursIn, countsIn, labelLearned, lesson, norm, ph, sceneOf, weakestFirst, type LookPart, type SceneItem, type Step } from '@toki/core';
 import { NOT_FOR } from '../art/alts';
 import { AltCtx, Pic, PicBrowser, Ppk, Scene, Sign, Vg, hasAlts, hasSentAlts, drawing, shownAt } from '../art/Art';
@@ -6,6 +6,7 @@ import { D, HP, VAR } from '../art/pictures';
 import { Bl, HideContext, Hw, Icon, Lbl, MuteBtn, PinB, Spk, SysIcon, Tp, phWord, type DemoPin } from './common';
 import { useApp } from './context';
 import { Creator, HEAD_BOX, Person } from './Creator';
+import { popPics } from './motion';
 import { UIP } from './Uip';
 
 type TypeStep = Extract<Step, { t: 'type' }>;
@@ -98,6 +99,14 @@ export function Sheet({
   const { p, run, act } = useApp();
   const f = demo ? demo.f : run!.fb!;
   const settled = useSettled(GO_SETTLE_MS);
+  // The focus Enter needs, without scrolling: the panel starts below the screen as it slides up, and bringing its → into
+  // view would move the whole frame (pitfall 24).
+  const go = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    if (!demo) go.current?.focus({ preventScroll: true });
+    // Once, as the panel comes up.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   // Three looks: green (right), coral (wrong), purple (helped by ?: Joe, 2026-12-18, red read as "you did
   // something wrong"). Purple has a ? badge, the answer, and ↻: it counts as a miss and the word comes back.
   const helped = f.ok === null;
@@ -187,7 +196,7 @@ export function Sheet({
         ))}
       {/* A demo panel never pins for real: without a demo 🎯 it shows none (the tour's ? step pinned for real). */}
       {(!demo || demo.pin) && <PinRow st={st} demo={demo?.pin} />}
-      <button className="btn" onClick={() => settled() && (demo ? demo.onGo?.() : act({ type: 'go' }))} autoFocus={!demo}>
+      <button className="btn" ref={go} onClick={() => settled() && (demo ? demo.onGo?.() : act({ type: 'go' }))}>
         <Bl i="arrow" t="tawa" />
       </button>
     </div>
@@ -293,6 +302,7 @@ export function BuildTiles({
         key={i}
         className={`tile${used ? ' u' : target ? ' tpulse' : ''}`}
         data-say={line ? undefined : tiles[i]}
+        data-fl={`t${i}`}
         disabled={tour && !target}
         onClick={() => (line ? onUntile(i) : !used && onTile(i))}
       >
@@ -461,6 +471,9 @@ export function Lesson() {
   // lesson it's new in; in later lessons each question picks one of its pictures. The swap button
   // moves every picture on, new words included. Learn and rule steps always show the main picture.
   const [sw, setSw] = useState(0);
+  useEffect(() => {
+    if (sw) popPics();
+  }, [sw]);
   const salt = `${ctl.runSerial}-${r.i}`;
   const ver = (k: string) => {
     let v = (ctl.metAtRun.has(k) ? hashOf(`${salt}-${k}`) : 0) + sw;

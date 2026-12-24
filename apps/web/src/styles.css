@@ -24,7 +24,7 @@ aside .x{display:none}
 .ib{width:44px;height:44px;flex:none;border-radius:14px;border:0;background:var(--soft);display:grid;place-items:center;font:600 20px Fredoka,sans-serif}
 .prog{flex:1;height:14px;border-radius:7px;background:var(--soft);overflow:hidden}
 .pgw{flex:1;display:flex;flex-direction:column;gap:4px}.pgw .prog{flex:none;width:100%}.plu{display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px}.plu>span{background:var(--soft);border-radius:8px;padding:1px 8px;font:600 14px Fredoka,sans-serif}
-.prog i{display:block;height:100%;background:var(--sun);border-radius:7px;transition:width .3s}
+.prog i{display:block;height:100%;background:var(--sun);border-radius:7px}
 .dots{flex:1;display:flex;gap:5px}.dots i{flex:1;height:10px;border-radius:5px;background:var(--soft)}.dots i.y{background:#22a45d}.dots i.n{background:var(--coral)}.dots i.c{background:var(--mut)}
 .body{flex:1;overflow-y:auto;padding:8px 20px 20px;display:flex;flex-direction:column;gap:14px}
 .act{padding:14px 16px max(16px,env(safe-area-inset-bottom));border-top:2px solid var(--line);display:flex;flex-direction:column;gap:10px}
@@ -187,7 +187,7 @@ button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .tg.on s{background:#1f78d6}.tg.on s::after{left:16px}
 .hint{font-size:22px;display:flex;align-items:center;justify-content:center;gap:10px;color:var(--mut);font-weight:700}
 .hint>b{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--soft);color:var(--ink);font:600 22px Fredoka,sans-serif}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .pcol{display:flex;flex-direction:column;gap:14px}.side{display:none}
 @media(min-width:1000px){
 .stage{padding:24px}#app{width:min(1180px,100%);height:100%;max-height:none}
@@ -356,8 +356,7 @@ aside,aside.open{display:none}aside.open .x{display:grid;position:sticky;top:0;m
 .tbrowse{display:flex;flex-direction:column;align-items:center;gap:8px}.tbrowse .card.tpb{width:220px;padding:10px}.tpb.tarr .pba.r{animation:tglow 1.4s ease-in-out infinite;border-radius:50%}
 .sheet.tsheet{position:static;border-radius:20px;margin:12px 0;animation:none}.tour:has(.tpinme)>.sheet .pin{animation:tglow 1.4s ease-in-out infinite}
 .tans{display:flex;flex-direction:column;gap:12px;margin:10px 0}.tans .btn{flex-direction:column;align-items:flex-start;text-align:left;gap:2px;padding:14px 18px}.tans .btn b{font:700 22px Fredoka,sans-serif}.tans .btn small{font:600 15px Nunito,sans-serif;opacity:.95}
-.tpopw{display:grid;grid-template-rows:0fr;width:100%;transition:grid-template-rows .45s cubic-bezier(.2,.9,.3,1)}.tpopw>div{overflow:hidden;min-height:0;display:flex;justify-content:center}.tpopw.on{grid-template-rows:1fr}.tpopw .pop.tpop{animation:none;margin:4px 0 14px}.tpopw:not(.on) .pop.tpop{visibility:hidden}
-@media (prefers-reduced-motion:reduce){.tpopw{transition:none}}
+.tpopw{display:grid;grid-template-rows:0fr;width:100%}.tpopw>div{overflow:hidden;min-height:0;display:flex;justify-content:center}.tpopw.on{grid-template-rows:1fr}.tpopw .pop.tpop{animation:none;margin:4px 0 14px}.tpopw:not(.on) .pop.tpop{visibility:hidden}
 /* Contrast (Joe, 2026-12-18): these light or coloured backgrounds inherited the near-white ink in dark mode. */
 .tag.rv,.go.rv,.tfb.ok,.tcell,.tkey{color:#2a1636}.tkey{background:#e9f3ff;border-color:#b9d3f0}
 
@@ -570,7 +569,7 @@ button.ver.up{flex-direction:row;align-items:center;gap:6px;text-align:left;bord
 .plu{gap:6px}.plu>span{white-space:nowrap}.plu>span:first-of-type{flex:none}
 @media (max-width:399px){.plu{gap:5px}.plu>.w{padding:1px 5px;font-size:13px}.plu>.w i{display:none}}
 .plu .pic{color:#2a1636;width:28px;height:28px;flex:none;background:var(--card);border-radius:8px;padding:2px}
-.segs{display:flex;gap:2px;height:12px}.segs span{flex:1 1 0;border-radius:4px;background:light-dark(#d9cde6,#4a3860);overflow:hidden}.segs .dn{color:#2a1636;background:var(--sun)}.segs .cu{flex-grow:7;border-radius:6px;box-shadow:inset 0 0 0 2px var(--coral)}.segs i{color:#2a1636;display:block;height:100%;background:var(--sun);border-radius:6px;transition:width .3s}
+.segs{display:flex;gap:2px;height:12px}.segs span{flex:1 1 0;border-radius:4px;background:light-dark(#d9cde6,#4a3860);overflow:hidden}.segs .dn{color:#2a1636;background:var(--sun)}.segs .cu{flex-grow:7;border-radius:6px;box-shadow:inset 0 0 0 2px var(--coral)}.segs i{color:#2a1636;display:block;height:100%;background:var(--sun);border-radius:6px}
 .hero.mile{padding-top:14px;align-items:center}.hero.mile .land{align-self:stretch;height:40px;margin-top:6px}
 .mring{color:#2a1636;position:relative;z-index:1;width:118px;height:118px;margin-top:10px;border-radius:50%;padding:12px;background:var(--sun);box-shadow:0 6px 0 var(--sund)}.mring .pic{color:#2a1636;height:100%;padding:12px;background:#fff;border-radius:50%}
 .mring.cu{color:#2a1636;background:#fff;box-shadow:0 6px 0 #c9393e,0 0 0 7px var(--coral)}.mring.cu{margin-bottom:12px}.mring.cu .pic{padding:4px}
@@ -632,3 +631,52 @@ button.ver.up{flex-direction:row;align-items:center;gap:6px;text-align:left;bord
 @media (display-mode:standalone){.edge{display:block;position:fixed;top:0;left:0;right:0;height:12px;z-index:2147483647;pointer-events:none;background-color:var(--sky);background-clip:text}}
 @media (display-mode:standalone) and (max-width:560px){body:has(#app):not(:has(#app .hero,aside.open)) .edge{background-color:var(--bg)}}
 @media (display-mode:standalone){body:has(>#mend) .edge{background-color:#33235a;color:#fff}}
+/* Movement (Joe, 2026-12-24: "make sure all movement is animated nicely and smooth"). How things come in; how they move
+   when the layout changes, and how they leave, is ui/motion.tsx. Only transform and opacity, which a phone animates
+   without laying the page out again, and nothing waits: a button works from its first frame. Reduce motion turns it all off. */
+:root{--ease:cubic-bezier(.22,1,.36,1);--spring:cubic-bezier(.3,1.5,.5,1)}
+@keyframes sheetup{from{transform:translateY(100%)}}
+@keyframes sheetin{from{transform:translateX(100%)}}
+@keyframes comein{from{opacity:0;transform:translateX(18px)}}
+@keyframes comeback{from{opacity:0;transform:translateX(-18px)}}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}}
+@keyframes fade{from{opacity:0}}
+@keyframes tipin{from{opacity:0;transform:translateY(6px)}}
+@keyframes popin{from{opacity:0;transform:scale(.7)}}
+@keyframes badge{from{transform:scale(.3)}}
+@keyframes right{40%{scale:1.05}}
+@keyframes wrong{20%,60%{translate:-5px 0}40%,80%{translate:5px 0}}
+/* The answer panel slides up over the buttons, its mark popping as it lands. */
+:is(#app,.tour)>.sheet{animation:sheetup .34s var(--ease)}
+:is(#app,.tour)>.sheet h3>:first-child,.tsheet h3>:first-child{animation:badge .42s .08s var(--spring) backwards}
+.sheet.tsheet{animation:rise .3s var(--ease)}
+.ghost{pointer-events:none}.ghost .gone{position:absolute;margin:0;z-index:6}
+.ghost .pop{transform-origin:50% 100%}
+.opt.r{animation:right .4s var(--ease)}.opt.x{animation:wrong .4s ease-in-out}
+/* Questions come in from the right. Not the typing box: it stays put, with the keyboard up. */
+#app[data-scr=les] .body>:not(.tf){animation:comein .28s var(--ease) backwards}
+/* Every other screen, and what's on it. */
+#app:not([data-scr=les])>.body,#app>.mk{animation:rise .3s var(--ease) backwards}
+.tbody{animation:comein .3s var(--ease) backwards}.tbody.bk{animation-name:comeback}
+.tcall{animation:tipin .28s var(--ease) backwards}
+.tpopw.on .pop.tpop{animation:popin .32s var(--spring) backwards;transform-origin:50% 100%}
+.pop:not(.tpop,.gone){animation:popin .24s var(--spring) backwards}
+.strs.big b.on{animation:mpop .45s var(--spring) backwards}.strs.big b.on:nth-child(2){animation-delay:.12s}.strs.big b.on:nth-child(3){animation-delay:.24s}
+.hero:not(.mile) .land .it,.res .bdg,.res .lk{animation:badge .45s var(--spring) backwards}
+.grp+.grp{animation:rise .35s .08s var(--ease) backwards}
+.sbar i{animation:fade .4s backwards}
+.set details[open]>:not(summary),.tmore[open]>:not(summary){animation:rise .28s var(--ease)}
+.ubar{transition:background-color .3s,color .3s}.ubar .uic,.ubar .unm{animation:fade .3s}.uprog i{transition:width .3s var(--ease)}
+.mkh{transition:height .32s var(--ease)}.mkh>.mkme{transform-origin:0 0;overflow:visible}.mko>*{animation:rise .26s var(--ease)}
+.mkt button,.mkg button,.opt{transition:border-color .18s,background-color .18s,transform .16s var(--ease)}
+.tdots i{transition:width .4s var(--ease)}.tg s{transition:background-color .2s}.pin{transition:background-color .18s,border-color .18s,color .18s}
+/* Buttons go down at once and come back softly. */
+.btn,.tile,.key,.swp,.node .ring{transition:transform .16s var(--ease),box-shadow .16s var(--ease)}
+.btn:active,.tile:active,.key:active,.swp:active,.opt:active,.node:active .ring{transition-duration:.03s}
+button.node:active .ring{transform:scale(.95)}
+/* Settings slides in and out. */
+aside.open{animation:asidein .32s var(--ease)}aside.open.bye{animation:asideout .22s ease-in forwards;pointer-events:none}
+@keyframes asideout{to{transform:translateX(calc(100% + 24px))}}
+@keyframes asidein{from{transform:translateX(calc(100% + 24px))}}
+/* The panel sits beside the question on a phone on its side, so it comes from there. */
+@media (max-height:500px) and (orientation:landscape) and (max-width:999px){:is(#app,.tour)>.sheet{animation-name:sheetin}.ghost .sheet{justify-content:center;padding-bottom:max(12px,env(safe-area-inset-bottom))}}

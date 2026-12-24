@@ -26,7 +26,10 @@ export function HintPop({ hint, app, onMove }: { hint: Hint; app: HTMLElement; o
     let x = r.left + r.width / 2 - a.left - 85;
     x = Math.max(8, Math.min(a.width - 178, x));
     let y = r.top - a.top - h - 10;
-    if (y < 8) y = r.bottom - a.top + 10;
+    const under = y < 8;
+    if (under) y = r.bottom - a.top + 10;
+    // It grows out of the word.
+    d.style.transformOrigin = `${r.left + r.width / 2 - a.left - x}px ${under ? 0 : h}px`;
     d.style.left = `${x}px`;
     d.style.top = `${y}px`;
   }, [hint, app, r]);

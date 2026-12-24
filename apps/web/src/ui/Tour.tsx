@@ -5,7 +5,7 @@
  * shows how to put the app on the Home Screen. Tips sit next to what they point at, with an
  * arrow. After it, the app is toki pona only; the settings panel can show it again.
  */
-import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { ALL_WORDS, LessonRun, PATH_UNITS, UNLOCK_STARS, isQuestion, lesson, ph, replay, sceneOf, seeded, type ProgressEvent, type Step as LessonStep } from '@toki/core';
 import { AltCtx, Pic, PicBrowser, Scene, Svg100, Vg } from '../art/Art';
@@ -19,6 +19,7 @@ import { HintCard } from './HintPop';
 import { AppContext, useApp } from './context';
 import { ReviewButtons, UnitBanner, UnitSection } from './Path';
 import { Done as LessonEnd } from './Screens';
+import { Glide, bottomOf, glideScroll, popPics, restBottom, settle } from './motion';
 
 type Done = () => void;
 
@@ -79,7 +80,7 @@ function WordStep({ done, ok }: { done: Done; ok: boolean }) {
       <p>In lessons, words with dots under them have a hint.</p>
       <div className="tdemo col">
         {/* The hint card as it looks in lessons, popping up above the word (Joe, 2026-12-18).
-            The word starts near the top and slides down as the card opens, so both fit on a phone. */}
+            The word starts near the top and glides down as the card pops up, so both fit on a phone. */}
         <div className={`tpopw${ok ? ' on' : ''}`} aria-hidden={!ok}>
           <div>
             <div className="pop tpop" data-testid={ok ? 'tour-hint' : undefined}>
@@ -263,6 +264,9 @@ function PickStep({ done, ok }: { done: Done; ok: boolean }) {
 export function SwapStep({ done, ok }: { done: Done; ok: boolean }) {
   const speak = useSpeak();
   const [v, setV] = useState(0);
+  useEffect(() => {
+    if (v) popPics();
+  }, [v]);
   const swapped = v > 0 || ok;
   // The real pick question with its purple swap button, as in a lesson (QA, 2026-12-18: a mock-up whose word and
   // button were cut off under the top bar, with the Next bubble over its tip).
@@ -439,7 +443,7 @@ export function LetterStep({ done, ok }: { done: Done; ok: boolean }) {
     else hint = 'Now tap the yellow check button';
   }
   return (
-    <>
+    <Glide on>
       <p>Stuck on a word you have to type? Tap ? and it fills in one letter at a time.</p>
       <TypeCard k="kili" />
       <form
@@ -475,7 +479,7 @@ export function LetterStep({ done, ok }: { done: Done; ok: boolean }) {
           <Callout>A hint means you didn't quite know it: the panel turns purple with ↻, which means kili comes back later for more practice.</Callout>
         </>
       )}
-    </>
+    </Glide>
   );
 }
 
@@ -583,7 +587,7 @@ export function TilesStep({ done, ok }: { done: Done; ok: boolean }) {
     done();
   };
   return (
-    <>
+    <Glide on>
       <p>
         Later you build sentences by tapping word blocks in order. This one should say <b>jan li moku</b>, but <b>moku</b> is in the wrong place.
       </p>
@@ -610,7 +614,7 @@ export function TilesStep({ done, ok }: { done: Done; ok: boolean }) {
         {ok && <Callout ok>Right! You can take back any block, even one in the middle, and the same check button is under every question.</Callout>}
       </div>
       {ok && <DockSheet st={{ t: 'build', s: 'jan li moku' }} f={{ ok: true, txt: 'jan li moku', v: '' }} pin={null} />}
-    </>
+    </Glide>
   );
 }
 
@@ -734,9 +738,14 @@ export function PathWalk({ i }: { i: number }) {
   // Read at tap time, so a reused instance never answers for an earlier step (review, PR 30).
   const now = useRef({ spot, next });
   now.current = { spot, next };
-  const [demo] = useState(() => demoCtl(ctl, spot.done, (a) => a.type === 'les' && i === TAP && a.id === now.current.spot.at && now.current.next()));
+  // The path's steps are one page, so the demo learner's progress moves on in place, circle by circle.
+  const demo = useMemo(
+    () => demoCtl(ctl, spot.done, (a) => a.type === 'les' && i === TAP && a.id === now.current.spot.at && now.current.next()),
+    [ctl, spot, i],
+  );
   const box = useRef<HTMLDivElement>(null);
   const tip = useRef<HTMLDivElement>(null);
+  const shown = useRef<string | null>(null);
   useLayoutEffect(() => {
     const b = box.current;
     const t = tip.current;
@@ -752,11 +761,23 @@ export function PathWalk({ i }: { i: number }) {
     // Placed again when the screen turns or resizes (Codex, PR 30).
     const place = () => {
       const ring = lit.querySelector<HTMLElement>('.ring') ?? lit;
+      // Tapping Next quickly gets here with the path still on its way to the last circle.
+      const left = settle(b);
       // Scroll the mini path (not the page: pitfall 24) so the circle sits low, with room for its tip above.
       const br = b.getBoundingClientRect();
       const r = ring.getBoundingClientRect();
-      b.scrollTop += r.top + r.height / 2 - (br.top + b.clientHeight * 0.66);
+      const by = r.top + r.height / 2 - (br.top + b.clientHeight * 0.66);
+      // On to the next circle: the path glides along to it (after the tip is placed, from where it will be).
+      const on = shown.current !== null && shown.current !== spot.at;
+      shown.current = spot.at;
+      const from = b.scrollTop;
+      b.scrollTop += by;
+      const moved = b.scrollTop - from;
       placeTip(b, t, ring);
+      if (on || left) {
+        b.scrollTop = from;
+        glideScroll(b, moved, t, left);
+      }
     };
     place();
     window.addEventListener('resize', place);
@@ -771,7 +792,7 @@ export function PathWalk({ i }: { i: number }) {
           <UnitBanner k={PATH_K} />
           <UnitSection k={PATH_K} divider={false} />
           <UnitSection k={PATH_K + 1} />
-          <div className="tcall down tside" role="note" ref={tip} data-spot={spot.at}>
+          <div className="tcall down tside" role="note" ref={tip} data-spot={spot.at} key={spot.at}>
             {spot.tip}
           </div>
         </div>
@@ -855,7 +876,7 @@ export function EndStep() {
       <AppContext.Provider value={demo}>
         <div className="tpath tscr" ref={box} data-testid="lesson-end">
           <LessonEnd />
-          <div className="tcall down tside" role="note" ref={tip}>
+          <div className="tcall down tside" role="note" ref={tip} key={n}>
             {spot.tip}
           </div>
         </div>
@@ -1209,6 +1230,11 @@ export function Tour() {
   const [done, setDone] = useState<Set<number>>(new Set());
   const last = i === steps.length - 1;
   const s = steps[i];
+  // Pages come in from the side you're heading to.
+  const way = useRef<{ i: number; page?: string | number; back: boolean }>({ i, page: undefined, back: false });
+  // The path's steps are one page: changing direction there mustn't bring it in again.
+  const page = s.h === 'The path' ? 'path' : i;
+  if (way.current.i !== i) way.current = { i, page, back: page === way.current.page ? way.current.back : i < way.current.i };
   const ok = done.has(i);
   const ready = !s.task || ok;
   // A lesson's own panel or button stands in for Back and Next (Dock).
@@ -1231,6 +1257,7 @@ export function Tour() {
   useEffect(() => {
     const b = body.current;
     if (!b) return;
+    b.scrollTop = 0;
     // Only a new bubble moves the page, so looking around (scrolling up, swiping a picture) isn't undone.
     let seen: Element | null = null;
     let seenText = '';
@@ -1243,10 +1270,9 @@ export function Tour() {
       // On its side the phone has it off to the right, over nothing.
       const nx = document.querySelector('.tour .tnext')?.getBoundingClientRect();
       const page = b.getBoundingClientRect();
-      const limit = Math.min(page.bottom, nx && nx.left < page.right ? nx.top : Infinity);
-      const over = tip.getBoundingClientRect().bottom + 12 - limit;
-      // Not smooth: a smooth scroll was cancelled by the step's own entrance animation.
-      if (over > 0) b.scrollTop += over;
+      const limit = Math.min(bottomOf(b), nx && nx.left < page.right ? nx.top : Infinity);
+      const over = restBottom(tip, b) + 12 - limit;
+      if (over > 0) glideScroll(b, over);
     };
     const check = () => {
       const tips = [...b.querySelectorAll<HTMLElement>('.tcall, .tfb')].filter((x) => x.offsetParent);
@@ -1255,6 +1281,8 @@ export function Tour() {
       if (tip === seen && text === seenText) return;
       seen = tip;
       seenText = text;
+      // At once, so the page and the answer panel move together (Joe, 2026-12-24: the panel came up, then the page jumped).
+      reveal();
       // Again once opening animations (like the hint card's) have settled.
       timers.push(window.setTimeout(reveal, 450), window.setTimeout(reveal, 1000));
     };
@@ -1267,6 +1295,7 @@ export function Tour() {
     };
   }, [i]);
   return (
+    <Glide on>
     <div className="tour" lang="en" ref={setRoot}>
       <div className="tbar">
         {/* The docked answer panel takes the buttons' place, so Back moves up here. */}
@@ -1285,8 +1314,8 @@ export function Tour() {
           </button>
         )}
       </div>
-      {/* Keyed by step so each page starts scrolled to the top. */}
-      <div className="tbody" key={i} ref={body}>
+      {/* Keyed by step, so each page comes in as a new one. The path's steps are one page, which glides from circle to circle. */}
+      <div className={`tbody${way.current.back ? ' bk' : ''}`} key={page} ref={body}>
         <h2>{s.h}</h2>
         <TourCtx.Provider value={{ next: () => !last && setI(i + 1), root, dock }}>
           {s.task ? s.task(() => setDone((d) => new Set(d).add(i)), ok) : s.body}
@@ -1317,5 +1346,6 @@ export function Tour() {
       </div>
       )}
     </div>
+    </Glide>
   );
 }
