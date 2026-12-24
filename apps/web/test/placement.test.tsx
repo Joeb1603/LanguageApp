@@ -171,6 +171,25 @@ describe('the placement quiz saves each unit passed', () => {
     expect(document.querySelector('.urow.rd')).toBeNull();
     expect(document.querySelectorAll('.urow.nx')).toHaveLength(1);
   });
+  it('starting again part way through starts from the first unit', async () => {
+    const { ctl } = await start();
+    pass(ctl);
+    pass(ctl);
+    ctl.act({ type: 'test' });
+    const run = ctl.run;
+    ctl.act({ type: 'path' });
+    expect(ctl.placeNext).toBe(PLACED[0]);
+    ctl.act({ type: 'placeOn' });
+    expect(ctl.run).toBe(run);
+  });
+  it("a unit with no test that's already done isn't shown as where you start", async () => {
+    const { store, ctl } = await start();
+    pass(ctl);
+    ctl.act({ type: 'placeEnd' });
+    store.append(ORDER.slice(0, 12).map((id) => ({ type: 'lessonDone', t: 1, lesson: id }) as const));
+    render(<App ctl={ctl} />);
+    expect(document.querySelector('.urow.nx')).toBeNull();
+  });
   it('taken again from Settings, it says the rest of the progress is safe', async () => {
     const { ctl } = await start();
     ctl.act({ type: 'path' });

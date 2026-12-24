@@ -270,6 +270,8 @@ export class Controller {
         this.notes = false;
         this.placeRes = {};
         this.held = this.store.progress.started ? null : { ev: [], p: replay(this.store.events) };
+        // From the start again, not from where one left part way had got to (Settings stays open beside it on a computer).
+        if (this.p.placing !== null) this.log([{ type: 'placing', t: now, unit: null }]);
         this.placeFrom(0);
         break;
       case 'placeOn':
