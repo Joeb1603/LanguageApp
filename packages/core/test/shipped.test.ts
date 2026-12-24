@@ -143,6 +143,11 @@ describe('a lesson added behind the learner', () => {
     // Reviews and its own unit's test still wait for its lesson.
     expect(knownWords(q)).not.toContain('lukin');
     expect(buildSteps(lesson('test-5'), q, seeded(2), T).steps.some((s) => s.t === 'type' && s.a === 'lukin')).toBe(false);
+    for (let n = 0; n < 30; n++)
+      for (const s of buildSteps(lesson('test-5'), q, seeded(n), T).steps) if (s.t === 'typeS') expect(lesson('lukin').s).not.toContain(s.s);
+    // Only missed, as in a test, isn't met.
+    const r = at([{ type: 'answer', t: T, lesson: 'test-5', step: 'type', word: 'lukin', ok: null, typed: true, expected: 'lukin', given: '' }]);
+    expect(buildSteps(lesson('waso-laso'), r, seeded(2), T).steps.some((s) => s.t === 'learn' && s.k === 'lukin')).toBe(true);
     // Still new, and its own lesson still shows the card.
     expect(newBehind(q)).toContain('lukin');
     expect(buildSteps(lesson('lukin'), q, seeded(2), T).steps.some((s) => s.t === 'learn' && s.k === 'lukin')).toBe(true);
@@ -152,5 +157,16 @@ describe('a lesson added behind the learner', () => {
     const p = replay([...past5.slice(0, 4), ...[5, 6, 7, 8, 9, 10, 11, 12, 13, 14].map((u) => pass(u, UNITS[u].ls.filter((id) => id !== 'wile')))]);
     const st = buildSteps(lesson('pan'), p, seeded(1), T).steps;
     expect(st.slice(0, 4).map((s) => `${s.t} ${'k' in s ? s.k : ''}`)).toEqual(['pair wile', 'pair wile', 'pair wile', 'learn wile']);
+    // The lesson's own examples still come (second code review).
+    expect(st.filter((s) => s.t === 'see').map((s) => ('s' in s ? s.s : ''))).toEqual(lesson('pan').s!.slice(0, 3));
+  });
+  it('has any other unmet word in those scenes taught too, first', () => {
+    // Second code review: moku and lape stand in for a word taught by another lesson added behind.
+    const p = replay([...past5.slice(0, 4), ...[5, 6, 7, 8, 9, 10, 11, 12, 13, 14].map((u) => pass(u, UNITS[u].ls.filter((id) => id !== 'wile')))]);
+    for (const id of ['li', 'nimi-open']) p.done.delete(id);
+    const st = buildSteps(lesson('pan'), p, seeded(1), T).steps;
+    const card = (k: string) => st.findIndex((s) => s.t === 'learn' && s.k === k);
+    expect(card('lape')).toBeGreaterThanOrEqual(0);
+    expect(card('lape')).toBeLessThan(st.findIndex((s) => s.t === 'pair'));
   });
 });

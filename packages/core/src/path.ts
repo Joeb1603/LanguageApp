@@ -121,7 +121,8 @@ export function heldWords(p: Progress, but: readonly string[] = []): Set<string>
     const L = LESSONS.get(id);
     if (L && !L.mix && !L.prac) lessonWords(L).forEach((w) => out.delete(w));
   }
-  for (const w of [...out]) if (p.words[w]) out.delete(w);
+  // Got right, that is: a word missed in a test was never shown (pitfall 12).
+  for (const w of [...out]) if (p.words[w]?.r) out.delete(w);
   return out;
 }
 
