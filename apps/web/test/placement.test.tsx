@@ -88,7 +88,7 @@ describe('the placement quiz saves each unit passed', () => {
     const at = ctl.run!.step;
     fireEvent.click(screen.getByLabelText('weka'));
     expect(ctl.scr).toBe('mile');
-    expect(document.querySelector('.msaved')!.textContent).toMatch(/haven't passed a unit yet.*first lesson/);
+    expect(document.querySelector('.msaved')!.textContent).toMatch(/Nothing is saved until you pass a unit.*first lesson/);
     expect(document.querySelector('.conf')).toBeNull();
     // A stray second tap where ✕ was does nothing: there's no ✕ here.
     expect(screen.queryByLabelText('weka')).toBeNull();
@@ -101,7 +101,7 @@ describe('the placement quiz saves each unit passed', () => {
     ract(() => right(ctl));
     const later = ctl.run!.step;
     fireEvent.click(screen.getByLabelText('weka'));
-    expect(document.querySelector('.msaved')!.textContent).toBe("The 2 units you've passed are saved.");
+    expect(document.querySelector('.msaved')!.textContent).toBe("The 2 units you've passed are saved. If you close the app, you'll start this unit again.");
     tap(ON);
     expect(ctl.run!.step).toBe(later);
   });
@@ -188,9 +188,11 @@ describe('the placement quiz saves each unit passed', () => {
     ctl.act({ type: 'placeEnd' });
     store.append(ORDER.slice(0, 12).map((id) => ({ type: 'lessonDone', t: 1, lesson: id }) as const));
     render(<App ctl={ctl} />);
-    expect(document.querySelector('.urow.nx')).toBeNull();
-    // Shown as done, so the numbers don't jump from 1 to 3.
-    expect([...document.querySelectorAll('.urow .un')].map((x) => x.textContent)).toEqual(['1', '2']);
+    // Shown as done, so the numbers don't jump from 1 to 3, and the first unit not done yet is where you start.
+    const rows = [...document.querySelectorAll('.urow')];
+    expect(rows.map((x) => x.querySelector('.un')!.textContent)).toEqual(rows.map((_, i) => String(i + 1)));
+    expect(rows.length).toBeGreaterThan(2);
+    expect(rows.map((x) => x.classList.contains('nx'))).toEqual(rows.map((_, i) => i === rows.length - 1));
   });
   it('taken again from Settings, it says the rest of the progress is safe', async () => {
     const { ctl } = await start();

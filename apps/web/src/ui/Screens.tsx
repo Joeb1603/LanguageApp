@@ -54,13 +54,15 @@ export function Milestone() {
   const n = PLACED.filter(got).length;
   // Passed: that unit. Picking the quiz up again: the one it goes on with.
   const j = won ?? next;
+  // Stopped part way through a unit: its answers last only while the app stays open.
+  const part = !!ctl.run && !ctl.run.finished && ctl.run.place === next;
   const saved = ctl.store.notSaving
     ? "Your progress isn't being saved right now, so keep the app open. Settings says more."
     : n > 0
-      ? `The ${n === 1 ? 'unit' : `${n} units`} you've passed ${n === 1 ? 'is' : 'are'} saved.`
+      ? `The ${n === 1 ? 'unit' : `${n} units`} you've passed ${n === 1 ? 'is' : 'are'} saved.${part ? " If you close the app, you'll start this unit again." : ''}`
       : ctl.store.progress.started
         ? "You haven't passed a unit in this quiz yet. The rest of your progress is safe."
-        : "You haven't passed a unit yet. If you finish here, you'll start with the first lesson.";
+        : "Nothing is saved until you pass a unit. If you finish here, you'll start with the first lesson.";
   return (
     <>
       <div className={`hero mile${won === null ? '' : ' won'}`}>
@@ -114,16 +116,18 @@ export function Milestone() {
 export function PlaceResults() {
   const { ctl, p, act } = useApp();
   const R = ctl.placeRes;
-  // A unit with no test (the one that shows the buttons) counts as passed once a later one is, and is where you
-  // start when the next one isn't: leaving it out made the numbers jump from 1 to 3 (user experience test, 2026-12-22).
-  // Finished early: the unit after the last one passed is where you start, unless it was passed some other time.
+  // Every unit up to where you start has a row, so the numbers never jump (user experience test, 2026-12-22): one with
+  // no test (the one that shows the buttons) counts as passed once a later one is, and one done some other time is too.
+  const done = (j: number) => (UNITS[j].nt ? UNITS[j].ls.every((id) => p.done.has(id)) : p.cleared.has(testOf(j)!));
   const last = Math.max(...PATH_UNITS.map((x, i) => (R[x] ? i : -1)));
+  // Where you start: the first unit after the last one passed that isn't done, or the one failed.
+  let start = last + 1;
+  while (start < PATH_UNITS.length && R[PATH_UNITS[start]] !== false && done(PATH_UNITS[start])) start++;
   const at = (j: number, k: number): 'g' | 'rd' | 'nx' | null => {
     if (j in R) return R[j] ? 'g' : 'rd';
-    if (last >= 0 && k === last + 1 && !UNITS[j].nt && !p.cleared.has(testOf(j)!)) return 'nx';
-    if (!UNITS[j].nt || !PATH_UNITS.slice(0, k).some((x) => R[x])) return null;
-    if (PATH_UNITS.slice(k + 1).some((x) => R[x])) return 'g';
-    return UNITS[j].ls.every((id) => p.done.has(id)) ? 'g' : 'nx';
+    if (last < 0 || k > start) return null;
+    if (k === start) return 'nx';
+    return k > last || UNITS[j].nt || done(j) ? 'g' : null;
   };
   return (
     <>
