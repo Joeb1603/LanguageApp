@@ -126,7 +126,7 @@ describe('the placement quiz saves each unit passed', () => {
     render(<App ctl={ctl} />);
     fireEvent.click(screen.getByLabelText('weka'));
     tap(FINISH);
-    expect(ctl.scr).toBe('res');
+    expect(ctl.scr).toBe('path');
     expect(currentLesson(replay(store.events))).toBe(ORDER[0]);
     expect(reopen(store).scr).toBe('path');
   });
@@ -138,6 +138,20 @@ describe('the placement quiz saves each unit passed', () => {
     ctl.act({ type: 'path' });
     render(<App ctl={ctl} />);
     expect(document.querySelector('.msaved')!.textContent).toMatch(/rest of your progress is safe/);
+  });
+  // Review, 2026-12-24: finishing a retake showed a unit passed long ago with a red cross and a lock.
+  it('finishing a quiz taken again never shows a unit passed before as failed', async () => {
+    const { ctl } = await start();
+    pass(ctl);
+    pass(ctl);
+    ctl.act({ type: 'placeEnd' });
+    expect(ctl.placeRes).toEqual({ [PLACED[0]]: true, [PLACED[1]]: true, [PLACED[2]]: false });
+    ctl.act({ type: 'path' });
+    ctl.act({ type: 'test' });
+    pass(ctl);
+    ctl.act({ type: 'placeEnd' });
+    expect(ctl.scr).toBe('res');
+    expect(ctl.placeRes).toEqual({ [PLACED[0]]: true });
   });
 
   it('failing a unit, or passing them all, ends it', async () => {

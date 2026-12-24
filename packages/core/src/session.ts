@@ -178,6 +178,8 @@ export class LessonRun {
     // The placement quiz too (Joe, 2026-12-18: be consistent). A hinted answer counts as not known there,
     // and toward the PLACE_STOP run, so hints can't place anyone too far ahead.
     if (!st || (st.t !== 'type' && st.t !== 'typeS') || this.fb) return null;
+    // Except on a whole sentence there: it's up to 20 letters, and one ? is enough to say it's not known (pitfall 10).
+    if (this.place >= 0 && st.t === 'typeS') return null;
     // Typing the whole sentence is fine too, so count letters from where the blank starts (review, 2026-12-22:
     // ? part way through a sentence threw the right letters away).
     let t = typed.toLowerCase().replace(/\s+/g, ' ').trimStart().replace(/\bali\b/g, 'ale');

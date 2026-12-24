@@ -1399,6 +1399,10 @@ describe('typing whole sentences', () => {
       expect(ok('soweli li lape', 'soweli lape')).toBe(false);
     }
   });
+  it("one ? is enough to say a sentence isn't known in the placement quiz; a test gives letters", () => {
+    expect(ask('jan li moku', 4).hintLetter()).toBeNull();
+    expect(ask('jan li moku').hintLetter()).toBe('j');
+  });
   it('a sentence typed right in a test lets lessons ask for that kind typed', () => {
     const p = emptyProgress();
     const run = ask('jan li moku', 4);

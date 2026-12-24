@@ -273,9 +273,13 @@ export class Controller {
         break;
       case 'placeEnd':
         if (this.scr !== 'mile') break;
-        this.placeRes[this.placeNext] = false;
+        // A unit passed before, by lessons or another quiz, stays passed: a red cross on it would look like lost
+        // progress (review, 2026-12-24).
+        if (!this.p.cleared.has(testOf(this.placeNext)!)) this.placeRes[this.placeNext] = false;
         this.run = null;
         this.endPlacement();
+        // Nothing passed: no results to show.
+        if (!Object.values(this.placeRes).includes(true)) this.scr = 'path';
         break;
       case 'new':
         this.held = null;
