@@ -114,7 +114,7 @@ export function Lbl({ t, beside }: { t: string; beside?: boolean }) {
     .map(clean)
     .some((w) => (p.words[w]?.r ?? 0) > 0 && !ctl.knownAtOpen.has(w));
   // Nor is a word the placement quiz shows you know (its badge also squashed the quiz's header).
-  const placing = ctl.scr === 'les' && (ctl.run?.place ?? -1) >= 0;
+  const placing = (ctl.scr === 'les' || ctl.scr === 'mile') && (ctl.run?.place ?? -1) >= 0;
   if (ok && fresh.current === null) fresh.current = learnedNow && !placing && !seenLabels().has(t);
   const isNew = !!fresh.current;
   useEffect(() => {

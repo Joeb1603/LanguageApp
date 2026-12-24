@@ -1328,7 +1328,7 @@ describe('getting started is all or nothing', () => {
     expect(ctl.scr).toBe('tour');
     expect(ctl.tourAtEnd).toBe(false);
   });
-  it('leaving the placement quiz before its first unit is passed keeps nothing', async () => {
+  it('closing the app before the first unit of the placement quiz is passed keeps nothing', async () => {
     const store = await ProgressStore.open(new MemoryStorage());
     const ctl = new Controller(store, seeded(1));
     ract(() => ctl.act({ type: 'tourDone', then: 'test' }));
@@ -1344,10 +1344,11 @@ describe('getting started is all or nothing', () => {
     ract(() => ctl.act({ type: 'pin', word: 'telo' }));
     expect(ctl.p.pins.has('telo')).toBe(true);
     expect(store.events).toHaveLength(0);
+    // Nor does ✕, which only stops the quiz.
     ract(() => ctl.act({ type: 'path' }));
+    expect(ctl.scr).toBe('mile');
     expect(store.events).toHaveLength(0);
-    expect(ctl.p.started).toBe(false);
-    expect(ctl.scr).toBe('tour');
+    expect(store.progress.started).toBe(false);
     // Opening again starts over.
     expect(new Controller(store, seeded(1)).scr).toBe('tour');
   });

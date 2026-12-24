@@ -131,7 +131,7 @@ export function veryWeak(o: WordStat | undefined, now: number): boolean {
  */
 export const needsPicture = (o: WordStat | undefined, now: number): boolean => veryWeak(o, now) || (o!.w > 0 && o!.ty < 2);
 
-/** place: for the placement quiz, whose tests build their sentences from blocks. */
+/** place: for the placement quiz, whose tests ask about their whole unit, words never met included. */
 export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number, place = false): { lesson: Lesson; steps: Step[] } {
   let L = L0;
   const st: Step[] = [];
@@ -210,12 +210,12 @@ export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number, place
     const lines = new Set(covers.flatMap((id) => lesson(id).s ?? []));
     const s2 = (L.s2 || []).filter((s) => (place || lines.has(s)) && !s.split(' ').some((w) => held.has(w)));
     sh(w2).forEach((k) => st.push(typeStep(k, s2)));
-    // A unit's own test types its sentences whole, as it does its words (Joe, 2026-12-23).
+    // A test types its sentences whole, as it does its words (Joe, 2026-12-23), in the placement quiz too (2026-12-24).
     if (s2.length)
       sh(s2)
         // At least five questions, so one miss can still pass in a unit with few new words.
         .slice(0, Math.max(2, 5 - w2.length))
-        .forEach((s) => st.push(place ? buildStep(s, [...PARTS.filter(ok), ...w2, ...NOUN.filter(ok), ...notThings(s).filter(ok)], rng) : { t: 'typeS', s }));
+        .forEach((s) => st.push({ t: 'typeS', s }));
     return { lesson: L, steps: st };
   }
 

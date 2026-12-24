@@ -145,6 +145,8 @@ it('a sentence missed in a test shows its picture and can be practised, replay i
       const st = ctl.run!.step!;
       if (st.t === 'pickS') ctl.act({ type: 'answer', kind: 'opt', value: st.s });
       else if (st.t === 'type') ctl.act({ type: 'answer', kind: 'chk', value: st.a });
+      // Typed whole at the end (the test's other sentences were typed right), until it's right.
+      else if (st.t === 'typeS' && st.re) ctl.act({ type: 'answer', kind: 'chk', value: st.s });
       else ctl.act({ type: 'answer', kind: 'idk' });
       ctl.act({ type: 'go' });
     });

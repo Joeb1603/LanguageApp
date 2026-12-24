@@ -22,8 +22,8 @@ const REVEAL_MS = 1500;
 const ANDROID = typeof navigator !== 'undefined' && /Android/.test(navigator.userAgent);
 
 /**
- * Where Android's back button leaves the app. `mile` too: going back from it would end the placement quiz for good,
- * and leaving picks up there again (review, 2026-12-24).
+ * Where Android's back button leaves the app. `mile` too: it's where back stops the placement quiz, and
+ * leaving picks up there again once a unit is passed (review, 2026-12-24).
  */
 const HOME = new Set<Controller['scr']>(['path', 'tour', 'mile']);
 

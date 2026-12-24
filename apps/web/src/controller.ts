@@ -4,7 +4,7 @@ import {
 import { forgetSeen, forgetTourAt } from './seen';
 import type { ProgressStore } from './store';
 
-/** mile: a unit of the placement quiz passed, and the way on to the next one. me: the learner's character, to change. */
+/** mile: between units of the placement quiz, or stopped part way with ✕: carry on, or finish there. me: the learner's character, to change. */
 export type Screen = 'res' | 'mile' | 'path' | 'les' | 'ov' | 'stats' | 'done' | 'tour' | 'me';
 
 export type Action =
@@ -18,6 +18,8 @@ export type Action =
   | { type: 'test' }
   /** Go on with the placement quiz, from the screen between its units. */
   | { type: 'placeOn' }
+  /** Finish the placement quiz at the unit it's on, from the same screen: units passed stay passed. */
+  | { type: 'placeEnd' }
   /** "I'm new": start from the first lesson of the starter unit. */
   | { type: 'new' }
   | { type: 'les'; id: string }
@@ -73,7 +75,7 @@ export class Controller {
   justPassed: number | null = null;
   /**
    * Events of a placement quiz taken while getting started. They're saved once its first unit is passed (Joe,
-   * 2026-12-24) or the quiz ends; leaving before that forgets them, so getting started begins again.
+   * 2026-12-24) or the quiz is finished; closing the app before that forgets them, so getting started begins again.
    */
   private held: { ev: ProgressEvent[]; p: Progress } | null = null;
 
@@ -198,6 +200,11 @@ export class Controller {
     if (this.runSerial === n) this.endPlacement();
   }
 
+  /** The unit the placement quiz is on. (Nothing is logged about it until the first one is passed.) */
+  get placeNext(): number {
+    return this.p.placing ?? PLACED[0];
+  }
+
   /** A placement quiz left part way carries on from the unit it had reached (Joe, 2026-12-24). */
   private pickUpPlacement() {
     const at = this.p.placing;
@@ -226,28 +233,20 @@ export class Controller {
     switch (a.type) {
       case 'path':
       case 'stats':
-        if (!this.store.progress.started) {
-          // Left before getting started was finished: back to the tour's question, nothing kept.
-          this.held = null;
-          this.run = null;
-          this.placeRes = {};
-          this.tourBack = 'path';
-          this.tourAtEnd = true;
-          this.scr = 'tour';
+        // Closing the placement quiz never ends it or loses anything (Joe, 2026-12-24: "I was just worried clicking it
+        // would make me lose my progress"): a screen says what's saved, and it's finished or carried on from there.
+        if (this.scr === 'les' && r && r.place >= 0) {
+          // On the unit's last answer, passed: that's saved first, or finishing here would lose it (review, 2026-12-24).
+          if (r.passedAlready) {
+            this.act({ type: 'go' });
+            return;
+          }
+          this.justPassed = null;
+          this.scr = 'mile';
           break;
         }
-        // Closing the placement quiz with units passed shows how far it got, with the way on, so a stray ✕ (or
-        // Android's back button, which leaves the app from there) doesn't end it. Closing that ends the quiz, and what was passed stays.
-        if (this.scr === 'les' && r && r.place >= 0 && this.p.placing !== null) {
-          this.pickUpPlacement();
-          this.run = null;
-          break;
-        }
-        if (this.scr === 'mile') {
-          this.log([{ type: 'placing', t: now, unit: null }]);
-          this.snapshotKnown();
-        }
-        if (this.scr === 'les' && r && !r.finished && r.place < 0 && ORDER.includes(r.id)) this.paused = { run: r, met: this.metAtRun };
+        if (this.scr === 'mile') break;
+        if (this.scr === 'les' && r && !r.finished && ORDER.includes(r.id)) this.paused = { run: r, met: this.metAtRun };
         this.scr = a.type;
         break;
       case 'notes':
@@ -271,11 +270,24 @@ export class Controller {
         this.notes = false;
         this.placeRes = {};
         this.held = this.store.progress.started ? null : { ev: [], p: replay(this.store.events) };
+        // From the start again, not from where one left part way had got to (Settings stays open beside it on a computer).
+        if (this.p.placing !== null) this.log([{ type: 'placing', t: now, unit: null }]);
         this.placeFrom(0);
         break;
       case 'placeOn':
         // Ignore a second tap: the quiz has already gone on.
-        if (this.scr === 'mile' && this.p.placing !== null) this.placeFrom(PATH_UNITS.indexOf(this.p.placing));
+        if (this.scr !== 'mile') break;
+        // Stopped with ✕: back to the same question.
+        if (r && r.place === this.placeNext && !r.finished) this.scr = 'les';
+        else this.placeFrom(PATH_UNITS.indexOf(this.placeNext));
+        break;
+      case 'placeEnd':
+        if (this.scr !== 'mile') break;
+        // The unit it stops at isn't a failed one: the results show it as where you start (review, 2026-12-24).
+        this.run = null;
+        this.endPlacement();
+        // Nothing passed: no results to show.
+        if (!Object.values(this.placeRes).includes(true)) this.scr = 'path';
         break;
       case 'new':
         this.held = null;
