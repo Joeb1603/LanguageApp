@@ -203,6 +203,10 @@ describe('lesson screens keep their parts apart', () => {
     // And it stays put when Back joins it after the first page (code review: a second tap there went back).
     expect(side).toMatch(/\.tour>\.tfoot>\.btn:not\(\.gh\):only-of-type\{margin-bottom:54px\}/);
   });
+  // Joe, 2026-12-24: the tip "Tap moku to take it back" pushed moku away from the other blocks on the line.
+  it('a tip under a block takes no width from the line', () => {
+    expect(css).toMatch(/\.tgw>\.tcall\.tgt\{margin:12px -\d{3}px 0;/);
+  });
 });
 
 describe("the top bar isn't blurred on an iPhone (Joe, 2026-12-24)", () => {
@@ -230,5 +234,9 @@ describe("the top bar isn't blurred on an iPhone (Joe, 2026-12-24)", () => {
   it("can't be seen or get in the way of a tap", () => {
     expect(strip['background-clip']).toBe('text');
     expect(strip['pointer-events']).toBe('none');
+  });
+  // Playing it through, 2026-12-24: on the page that opens with its panel up, the panel sat at the top of the screen.
+  it("a lesson's panel in the tour is always at the bottom", () => {
+    expect(css).toMatch(/\.tour>\.sheet,\.tour>\.act:not\(\.tfoot\)\{order:1\}/);
   });
 });

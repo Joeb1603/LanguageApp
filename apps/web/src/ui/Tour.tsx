@@ -5,17 +5,20 @@
  * shows how to put the app on the Home Screen. Tips sit next to what they point at, with an
  * arrow. After it, the app is toki pona only; the settings panel can show it again.
  */
-import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { ALL_WORDS, PATH_UNITS, UNLOCK_STARS, ph, replay, sceneOf, type ProgressEvent, type Step as LessonStep } from '@toki/core';
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { createPortal } from 'react-dom';
+import { ALL_WORDS, LessonRun, PATH_UNITS, UNLOCK_STARS, isQuestion, lesson, ph, replay, sceneOf, seeded, type ProgressEvent, type Step as LessonStep } from '@toki/core';
 import { AltCtx, Pic, PicBrowser, Scene, Svg100, Vg } from '../art/Art';
 import { D } from '../art/pictures';
+import type { Controller } from '../controller';
 import { noteTourAt, tourReached } from '../seen';
 import { canSpeak, say, stopSpeaking } from '../speech';
-import { Icon, SysIcon } from './common';
-import { AnswerRow, BuildTiles, PickCard, Sheet, TypeCard } from './Lesson';
+import { Bl, Icon, SysIcon } from './common';
+import { AnswerRow, BuildTiles, GO_SETTLE_MS, PickCard, Sheet, TypeCard } from './Lesson';
 import { HintCard } from './HintPop';
 import { AppContext, useApp } from './context';
-import { UnitBanner, UnitSection } from './Path';
+import { ReviewButtons, UnitBanner, UnitSection } from './Path';
+import { Done as LessonEnd } from './Screens';
 import { Glide, bottomOf, glideScroll, popPics, restBottom, settle } from './motion';
 
 type Done = () => void;
@@ -178,8 +181,42 @@ function SayLineStep({ done, ok }: { done: Done; ok: boolean }) {
   );
 }
 
-/** The tour's Next, for demo answer panels whose → should move on like in a lesson. */
-const TourNext = createContext<() => void>(() => undefined);
+/** What a step can use of the tour around it. `root` is where a docked panel goes; null outside the tour (tests). */
+const TourCtx = createContext<{ next: () => void; root: HTMLElement | null; dock: (on: boolean) => void }>({
+  next: () => undefined,
+  root: null,
+  dock: () => undefined,
+});
+/** Moves the tour on, for steps whose own button does it, as in the app. */
+const useNext = () => useContext(TourCtx).next;
+
+/**
+ * Puts a lesson's own bottom part where the tour's Back and Next are, as in a lesson, so there's one way on: its own
+ * button (Joe, 2026-12-24: the panel's → and the yellow Next both turned the page, which was confusing).
+ */
+function Dock({ children }: { children: ReactNode }) {
+  const { root, dock } = useContext(TourCtx);
+  useLayoutEffect(() => {
+    dock(true);
+    // Typing is over: the phone's keyboard would cover it.
+    if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur();
+    return () => dock(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return root ? createPortal(children, root) : <>{children}</>;
+}
+
+type DemoAnswer = { ok: boolean | null; txt: string; v: string };
+/** The real answer panel, docked. Its → moves the tour on unless `onGo` says otherwise. Its 🎯 is a demo: nothing is saved. pin={null}: none. */
+function DockSheet({ st, f, pin, onGo }: { st: object; f: DemoAnswer; pin?: { on: boolean; toggle: () => void } | null; onGo?: () => void }) {
+  const next = useNext();
+  const [on, setOn] = useState(false);
+  return (
+    <Dock>
+      <Sheet st={st as LessonStep} demo={{ f, pin: pin === null ? undefined : (pin ?? { on, toggle: () => setOn((x) => !x) }), onGo: onGo ?? next, dock: true }} />
+    </Dock>
+  );
+}
 
 /** Reads an answer out as a lesson does, after the da-ding if it's right: from the tap (iPhones need that), and only if the app isn't muted. */
 function useSpeak() {
@@ -195,7 +232,7 @@ function PickStep({ done, ok }: { done: Done; ok: boolean }) {
       <p>
         Many questions show a word and some pictures: tap the one that fits. You're not being tested yet, so tap the glowing one, with the <b>sun</b>.
       </p>
-      {/* The real pick question; its answer panel docks at the bottom (STEPS' foot), as in a lesson. */}
+      {/* The real pick question; its answer panel docks at the bottom (DockSheet), as in a lesson. */}
       <div className="tpick">
         <PickCard
           target="suno"
@@ -213,30 +250,24 @@ function PickStep({ done, ok }: { done: Done; ok: boolean }) {
         />
       </div>
       {!ok && sel && sel !== 'suno' && <Callout ok={false}>That's not the sun. Tap the glowing picture.</Callout>}
-      {ok && <Callout ok>Right! This green panel shows in lessons too. Tap → in it to go on.</Callout>}
+      {ok && (
+        <>
+          <DockSheet st={{ t: 'pick', k: 'suno', o: [] }} f={{ ok: true, txt: 'suno', v: 'suno' }} />
+          <Callout ok>Right! This green panel comes up after each answer. Tap → in it for the next question.</Callout>
+        </>
+      )}
     </>
-  );
-}
-
-/** The real answer panel for the picture step, docked where the tour's buttons are, as in a lesson. */
-function PickSheet() {
-  const next = useContext(TourNext);
-  // Its 🎯 is a demo: nothing is saved during the tour.
-  const [pinned, setPinned] = useState(false);
-  return (
-    <Sheet
-      st={{ t: 'pick', k: 'suno', o: [] } as unknown as LessonStep}
-      demo={{ f: { ok: true, txt: 'suno', v: 'suno' }, pin: { on: pinned, toggle: () => setPinned((x) => !x) }, onGo: next, dock: true }}
-    />
   );
 }
 
 /** The purple swap button: tapping it gives every picture in a question another version. */
 export function SwapStep({ done, ok }: { done: Done; ok: boolean }) {
+  const speak = useSpeak();
   const [v, setV] = useState(0);
   useEffect(() => {
     if (v) popPics();
   }, [v]);
+  const swapped = v > 0 || ok;
   // The real pick question with its purple swap button, as in a lesson (QA, 2026-12-18: a mock-up whose word and
   // button were cut off under the top bar, with the Next bubble over its tip).
   return (
@@ -244,40 +275,51 @@ export function SwapStep({ done, ok }: { done: Done; ok: boolean }) {
       <p>
         Not sure what a picture shows? Tap the <b>purple button</b> next to the word for different ones.
       </p>
-      <Callout dir="down" ok={ok || undefined}>
-        {ok ? 'Same words, new pictures.' : 'Tap the purple button'}
-      </Callout>
+      {!ok && (
+        <Callout dir="down" ok={swapped || undefined}>
+          {swapped ? 'Same words, new pictures. Now tap the birds' : 'Tap the purple button'}
+        </Callout>
+      )}
       <AltCtx.Provider value={() => v}>
-        <div className={`tpick tsm${ok ? '' : ' tswp'}`}>
+        <div className={`tpick tsm${swapped ? '' : ' tswp'}`}>
           <PickCard
             target="waso"
             opts={['waso', 'tomo', 'suno', 'telo']}
-            fb={null}
+            fb={ok ? { v: 'waso' } : null}
+            mark={swapped && !ok ? 'waso' : undefined}
             swap={
-              <button
-                className="swp"
-                aria-label="swap pictures"
-                onClick={() => {
-                  setV((n) => n + 1);
-                  done();
-                }}
-              >
-                <Icon n="swap" />
-              </button>
+              ok ? undefined : (
+                <button className="swp" aria-label="swap pictures" onClick={() => setV((n) => n + 1)}>
+                  <Icon n="swap" />
+                </button>
+              )
             }
-            onPick={() => undefined}
+            onPick={(k) => {
+              if (k !== 'waso' || !swapped) return;
+              speak('waso', true);
+              done();
+            }}
           />
         </div>
       </AltCtx.Provider>
+      {ok && (
+        <>
+          <DockSheet st={{ t: 'pick', k: 'waso', o: [] }} f={{ ok: true, txt: 'waso', v: 'waso' }} />
+          <Callout ok>Right! The new pictures still mean waso.</Callout>
+        </>
+      )}
     </>
   );
 }
 
-/** The real picture browser from a new word's card: swipe, or tap the arrow, to see its other pictures. */
+/** The first card of the lesson just tapped: the real picture browser, and the card's own button to move on. */
 export function BrowseStep({ done, ok }: { done: Done; ok: boolean }) {
+  const next = useNext();
   return (
     <>
-      <p>When you meet a new word, its card lets you look through all its pictures. Try it with <b>waso</b>.</p>
+      <p>
+        This is a lesson. It starts with a new word, <b>waso</b>, and you can look through its pictures.
+      </p>
       <div className="tbox tbrowse">
         <div className={`card tpb${ok ? '' : ' tarr'}`}>
           <PicBrowser k="waso" onMove={done} />
@@ -286,16 +328,30 @@ export function BrowseStep({ done, ok }: { done: Done; ok: boolean }) {
           <Word w="waso" dots={false} />
         </span>
       </div>
-      <Callout ok={ok || undefined}>{ok ? 'The dots show how many sets of pictures there are.' : 'Swipe the pictures, or tap the arrow'}</Callout>
+      <Callout ok={ok || undefined}>
+        {ok ? 'The dots show how many sets there are. Now tap the yellow button.' : 'Swipe the pictures, or tap the arrow'}
+      </Callout>
+      {ok && (
+        <Dock>
+          <div className="act">
+            <button className="btn" aria-label="sona!" onClick={next}>
+              <Bl i="sona" t="sona!" />
+            </button>
+          </div>
+        </Dock>
+      )}
     </>
   );
 }
 
 function TypeStep({ done, ok }: { done: Done; ok: boolean }) {
   const speak = useSpeak();
-  const next = useContext(TourNext);
   const [v, setV] = useState('');
   const [fb, setFb] = useState<null | boolean | 'idk'>(null);
+  const again = () => {
+    setV('');
+    setFb(null);
+  };
   const check = () => {
     const good = v.trim().toLowerCase() === 'suno';
     setFb(good);
@@ -341,13 +397,13 @@ function TypeStep({ done, ok }: { done: Done; ok: boolean }) {
       {/* The real answer panels (QA, 2026-12-18: a red box described the coral panel instead of showing it). */}
       {fb === false && (
         <>
-          <Sheet st={{ t: 'type', k: 'suno' } as unknown as LessonStep} demo={{ f: { ok: false, txt: 'suno', v }, onGo: () => setFb(null) }} />
-          <Callout ok={false}>This is what a wrong answer looks like: the right word, and yours crossed out. Now type suno.</Callout>
+          <DockSheet key="no" st={{ t: 'type', k: 'suno' }} f={{ ok: false, txt: 'suno', v }} onGo={again} />
+          <Callout ok={false}>This is what a wrong answer looks like: the right word, and yours crossed out. Tap → and type suno.</Callout>
         </>
       )}
-      {fb === true && (
+      {(fb === true || (ok && fb === null)) && (
         <>
-          <Sheet st={{ t: 'type', k: 'suno' } as unknown as LessonStep} demo={{ f: { ok: true, txt: 'suno', v: 'suno' }, onGo: next }} />
+          <DockSheet key="yes" st={{ t: 'type', k: 'suno' }} f={{ ok: true, txt: 'suno', v: 'suno' }} />
           <Callout ok>Right! You'll hear a da-ding, then the word.</Callout>
         </>
       )}
@@ -358,7 +414,6 @@ function TypeStep({ done, ok }: { done: Done; ok: boolean }) {
 /** Letter hints: in a typing question, each ? fills in one more letter (the real lesson box and buttons). */
 export function LetterStep({ done, ok }: { done: Done; ok: boolean }) {
   const speak = useSpeak();
-  const next = useContext(TourNext);
   const A = 'kili';
   const [v, setV] = useState('');
   const [n, setN] = useState(0);
@@ -388,7 +443,7 @@ export function LetterStep({ done, ok }: { done: Done; ok: boolean }) {
     else hint = 'Now tap the yellow check button';
   }
   return (
-    <>
+    <Glide on>
       <p>Stuck on a word you have to type? Tap ? and it fills in one letter at a time.</p>
       <TypeCard k="kili" />
       <form
@@ -417,22 +472,20 @@ export function LetterStep({ done, ok }: { done: Done; ok: boolean }) {
       </form>
       {hint && <Callout aim={hint === 'Now tap the yellow check button' ? '.tact .btn:not(.q)' : '.tact .btn.q'}>{hint}</Callout>}
       {/* A hinted answer is a miss, so it gets the purple helped panel, as in a lesson (QA, 2026-12-18: it was green here). */}
-      {(ok || fb !== null) && (
-        <Sheet
-          st={{ t: 'type', k: A } as unknown as LessonStep}
-          demo={{ f: { ok: fb === false ? false : null, txt: A, v: fb === false ? v : '' }, onGo: fb === false ? () => setFb(null) : next }}
-        />
+      {fb === false && <DockSheet key="no" st={{ t: 'type', k: A }} f={{ ok: false, txt: A, v }} onGo={() => setFb(null)} />}
+      {(fb === true || (ok && fb === null)) && (
+        <>
+          <DockSheet key="yes" st={{ t: 'type', k: A }} f={{ ok: null, txt: A, v: '' }} />
+          <Callout>A hint means you didn't quite know it: the panel turns purple with ↻, which means kili comes back later for more practice.</Callout>
+        </>
       )}
-      {(ok || fb === true) && (
-        <Callout>A hint means you didn't quite know it: the panel turns purple with ↻, which means kili comes back later for more practice.</Callout>
-      )}
-    </>
+    </Glide>
   );
 }
 
 /** Marking a hard word: the real answer panel's 🎯 button, on a demo answer. */
 export function PinStep({ done, ok }: { done: Done; ok: boolean }) {
-  const next = useContext(TourNext);
+  const next = useNext();
   const [on, setOn] = useState(false);
   const pin = {
     on,
@@ -445,31 +498,29 @@ export function PinStep({ done, ok }: { done: Done; ok: boolean }) {
     <>
       {/* QA, 2026-12-18: the text said 🎯 but the button draws a target ring; show the real icon inline. */}
       <p>
-        After each answer, a panel shows the word's picture with a target button{' '}
+        Struggling with a word? Tap the target{' '}
         <span className="tinl" aria-hidden="true">
           <Icon n="tgt" />
         </span>{' '}
-        beside it. Struggling with a word? Tap the target to mark it.
+        after any answer to mark it.
       </p>
-      <div className={!ok ? 'tglowpin' : undefined}>
-        <Sheet st={{ t: 'pick', k: 'kili' } as LessonStep} demo={{ f: { ok: true, txt: 'kili', v: 'kili' }, pin, onGo: next }} />
+      <div className={`tpick tsm tpin${ok ? '' : ' tpinme'}`}>
+        <PickCard target="kili" opts={['kili', 'telo', 'waso', 'tomo']} fb={{ v: 'kili' }} onPick={() => undefined} />
       </div>
-      <Callout ok={ok || undefined}>
+      <Callout dir="down" ok={ok || undefined}>
         {ok
           ? on
             ? 'Marked! Marked words always come up in your purple practice rounds until you unmark them.'
             : 'Unmarked. Tap the target again to mark it.'
-          : 'Tap the target button next to the picture'}
+          : 'Tap the target in the green panel'}
       </Callout>
+      <DockSheet st={{ t: 'pick', k: 'kili' }} f={{ ok: true, txt: 'kili', v: 'kili' }} pin={pin} onGo={() => ok && next()} />
     </>
   );
 }
 
 function IdkStep({ done, ok }: { done: Done; ok: boolean }) {
   const speak = useSpeak();
-  const next = useContext(TourNext);
-  // Its 🎯 is a demo: nothing is saved during the tour.
-  const [pinned, setPinned] = useState(false);
   // The real pick question with its wide ? button, and the real panel it brings up (QA, 2026-12-18: a bare ?).
   return (
     <>
@@ -481,10 +532,7 @@ function IdkStep({ done, ok }: { done: Done; ok: boolean }) {
       </div>
       {ok ? (
         <>
-          <Sheet
-            st={{ t: 'pick', k: 'moku' } as unknown as LessonStep}
-            demo={{ f: { ok: null, txt: 'moku', v: '' }, pin: { on: pinned, toggle: () => setPinned((x) => !x) }, onGo: next }}
-          />
+          <DockSheet st={{ t: 'pick', k: 'moku' }} f={{ ok: null, txt: 'moku', v: '' }} />
           <Callout>The purple panel shows the answer. ↻ means moku comes back a bit later for more practice.</Callout>
         </>
       ) : (
@@ -525,25 +573,23 @@ export function TilesStep({ done, ok }: { done: Done; ok: boolean }) {
   const tiles = ['moku', 'jan', 'li'];
   const MOKU = tiles.indexOf('moku');
   // Coming back to a finished step shows the built sentence (Codex, PR 27: it showed an empty line, every block locked).
-  const [arr, setArr] = useState<number[]>(() => (ok ? words.map((w) => tiles.indexOf(w)) : []));
-  // Once all three are placed, it has you take moku back and put it back, then check.
+  // Otherwise it starts with moku in the wrong place: our mistake, for the learner to fix, which shows that any
+  // block can be taken back, not just the last (Joe, 2026-12-24).
+  const [arr, setArr] = useState<number[]>(() => (ok ? words : ['jan', 'moku', 'li']).map((w) => tiles.indexOf(w)));
   const [tookBack, setTookBack] = useState(ok);
   const full = arr.length === words.length;
-  // One block at a time, in order, each with its tip right under it (Joe, 2026-12-18).
+  // One block at a time, with its tip right under it (Joe, 2026-12-18).
   let guide: { i: number; line?: boolean; tip: string } | null = null;
-  if (!ok) {
-    if (!full && !(tookBack && arr.length === 2)) guide = { i: tiles.indexOf(words[arr.length]), tip: arr.length ? `Now ${words[arr.length]}` : 'Tap jan' };
-    else if (full && !tookBack) guide = { i: MOKU, line: true, tip: 'Tap moku to take it back' };
-    else if (!full) guide = { i: MOKU, tip: 'Put moku back' };
-  }
+  if (!ok && full && !tookBack) guide = { i: MOKU, line: true, tip: 'Tap moku to take it back' };
+  else if (!ok && !full) guide = { i: MOKU, tip: 'Tap moku again' };
   const check = () => {
     speak(words.join(' '), true);
     done();
   };
   return (
-    <>
+    <Glide on>
       <p>
-        Later you build sentences: tap the word blocks in order. Build <b>jan li moku</b>.
+        Later you build sentences by tapping word blocks in order. This one should say <b>jan li moku</b>, but <b>moku</b> is in the wrong place.
       </p>
       {/* The real sentence question from a lesson: its picture, answer line and blocks. */}
       <div className="card swc tbuild">
@@ -565,9 +611,10 @@ export function TilesStep({ done, ok }: { done: Done; ok: boolean }) {
       </div>
       <div className="tdemo col">
         {!ok && full && tookBack && <Callout aim=".tact .btn:not(.q)">Now tap the yellow check button</Callout>}
-        {ok && <Callout ok>Right! Tapping a placed block takes it back, and the same check button is under every question.</Callout>}
+        {ok && <Callout ok>Right! You can take back any block, even one in the middle, and the same check button is under every question.</Callout>}
       </div>
-    </>
+      {ok && <DockSheet st={{ t: 'build', s: 'jan li moku' }} f={{ ok: true, txt: 'jan li moku', v: '' }} pin={null} />}
+    </Glide>
   );
 }
 
@@ -605,46 +652,96 @@ function OpenExample() {
 }
 
 /**
- * The path, explained one circle at a time on a real piece of it (Joe, 2026-12-18, from the approved mockup):
- * the unit "o tawa" from the real path components, with demo progress. Each step dims every circle but one,
- * with its tip beside it.
+ * The path, explained one part at a time on a real piece of it (Joe, 2026-12-18, from the approved mockup): the unit
+ * "o tawa" from the real path components, with demo progress. Each step dims everything but one part, with its tip
+ * beside it. The demo learner moves on from step to step, so each circle is in the state its tip talks about (Joe,
+ * 2026-12-24: the recap was already done, and the brain circle still locked).
  */
 const PATH_K = PATH_UNITS.indexOf(1);
-const PATH_DEMO: ProgressEvent[] = [
-  ...['nimi-open', 'moku', 'ma', 'test-3', 'o-open'].map((lesson): ProgressEvent => ({ type: 'lessonDone', t: 1, lesson, stars: 3 })),
-  { type: 'lessonDone', t: 2, lesson: 'o-tawa', stars: UNLOCK_STARS },
-  { type: 'lessonDone', t: 3, lesson: 'review-1', stars: 3 },
-  // Its labels show as words, as they would for someone this far along.
-  ...ALL_WORDS.map((w): ProgressEvent => ({ type: 'answer', t: 1, lesson: 'x', step: 'type', word: w, ok: true, typed: true, expected: w, given: w })),
-];
-type Spot = { at: string; tip: ReactNode };
+type Spot = { at: string; tip: ReactNode; done: string[] };
 const SPOTS: Spot[] = [
-  { at: 'pona-ala', tip: 'This coral circle is your next lesson. Tap it.' },
+  { at: 'unit', done: [], tip: 'The path is split into units, like this one. Each has a few lessons, then a test.' },
+  { at: 'o-tawa', done: [], tip: 'The coral circle is your next lesson. Tap it.' },
   {
     at: 'o-tawa',
+    done: ['o-tawa'],
     tip: `Finished lessons turn gold with a tick. Stars show how well you did: ${UNLOCK_STARS} stars open the next lesson. Redo one any time for more.`,
   },
-  { at: 'review-1', tip: '↻ circles are quick recaps of older words. One also turns up when words start to fade.' },
-  { at: 'learn-1', tip: '🧠🎯 circles practise the words you find hardest, just before the test.' },
-  { at: 'test-1', tip: '🏁 is the unit test. Pass it to finish the unit and open the next one. You can try it early to skip ahead.' },
-  { at: 'o-luka', tip: 'Grey circles are locked until you get there. Your first unit is just easy picture words.' },
+  { at: 'review-1', done: ['o-tawa'], tip: '↻ circles are quick recaps of older words. One also turns up when words start to fade.' },
+  { at: 'learn-1', done: ['o-tawa', 'review-1', 'pona-ala'], tip: '🧠🎯 circles practise the words you find hardest, just before the test.' },
+  {
+    at: 'test-1',
+    done: ['o-tawa', 'review-1', 'pona-ala', 'learn-1'],
+    tip: '🏁 is the unit test. Pass it to finish the unit and open the next one. You can try it early to skip ahead.',
+  },
+  {
+    at: 'o-luka',
+    done: ['o-tawa', 'review-1', 'pona-ala', 'learn-1'],
+    tip: 'Grey circles are locked until you get there. Your first unit is just easy picture words.',
+  },
 ];
+/** The step that has you tap a circle. As on the path, that opens a lesson: the tour's next page (Joe, 2026-12-24: "not much happens"). */
+const TAP = SPOTS.findIndex((s) => s.at === 'o-tawa');
 
-export function PathWalk({ i, done }: { i: number; done?: Done }) {
+/** Demo progress: everything before the unit "o tawa", then these lessons of it. */
+const demoPath = (done: string[]): ProgressEvent[] =>
+  ['nimi-open', 'moku', 'ma', 'test-3', 'o-open', ...done].map((lesson): ProgressEvent => ({
+    type: 'lessonDone',
+    t: Date.now(),
+    lesson,
+    stars: lesson === 'o-tawa' ? UNLOCK_STARS : 3,
+  }));
+/** Labels show as words, as they would for someone this far along. */
+const ALL_KNOWN = ALL_WORDS.map((w): ProgressEvent => ({ type: 'answer', t: 1, lesson: 'x', step: 'type', word: w, ok: true, typed: true, expected: w, given: w }));
+
+type DemoAct = { type: string; id?: string };
+/** The real controller, seeing demo progress: taps do nothing here except what `act` picks out. */
+const demoCtl = (ctl: Controller, done: string[], act: (a: DemoAct) => void, more: PropertyDescriptorMap = {}): Controller =>
+  Object.create(ctl, {
+    p: { value: replay([...demoPath(done), ...ALL_KNOWN]) },
+    knownAtOpen: { value: new Set(ALL_WORDS) },
+    demo: { value: true },
+    needsReview: { value: () => false },
+    act: { value: act },
+    ...more,
+  });
+
+/** Words in a demo screen open no hint card, by a tap or by holding a button: its 🎯 would mark a word for real (code review). */
+function useNoHints(box: RefObject<HTMLElement | null>) {
+  useLayoutEffect(() => {
+    const b = box.current;
+    if (!b) return;
+    b.querySelectorAll('[data-h]').forEach((x) => x.toggleAttribute('inert', true));
+    const stop = (e: Event) => e.stopPropagation();
+    b.addEventListener('pointerdown', stop);
+    return () => b.removeEventListener('pointerdown', stop);
+  });
+}
+
+/** Puts a tip above the part it's about, as wide as fits, its arrow pointing down at that part's middle. */
+function placeTip(box: HTMLElement, tip: HTMLElement, el: Element) {
+  const br = box.getBoundingClientRect();
+  const r = el.getBoundingClientRect();
+  const w = Math.min(300, box.clientWidth - 16);
+  const cx = r.left + r.width / 2 - br.left;
+  const left = Math.max(8, Math.min(box.clientWidth - w - 8, cx - w / 2));
+  tip.style.width = `${w}px`;
+  tip.style.left = `${left}px`;
+  tip.style.setProperty('--ax', `${cx - left}px`);
+  tip.style.top = `${Math.max(box.scrollTop + 8, r.top - br.top + box.scrollTop - tip.offsetHeight - 14)}px`;
+}
+
+export function PathWalk({ i }: { i: number }) {
   const { ctl } = useApp();
+  const next = useNext();
   const spot = SPOTS[i];
   // Read at tap time, so a reused instance never answers for an earlier step (review, PR 30).
-  const now = useRef({ spot, done });
-  now.current = { spot, done };
-  // The real controller, seeing demo progress: taps do nothing here except the step's own task.
-  const [demo] = useState(() =>
-    Object.create(ctl, {
-      p: { value: replay(PATH_DEMO) },
-      knownAtOpen: { value: new Set(ALL_WORDS) },
-      demo: { value: true },
-      needsReview: { value: () => false },
-      act: { value: (a: { type: string; id?: string }) => a.type === 'les' && a.id === now.current.spot.at && now.current.done?.() },
-    }),
+  const now = useRef({ spot, next });
+  now.current = { spot, next };
+  // The path's steps are one page, so the demo learner's progress moves on in place, circle by circle.
+  const demo = useMemo(
+    () => demoCtl(ctl, spot.done, (a) => a.type === 'les' && i === TAP && a.id === now.current.spot.at && now.current.next()),
+    [ctl, spot, i],
   );
   const box = useRef<HTMLDivElement>(null);
   const tip = useRef<HTMLDivElement>(null);
@@ -652,40 +749,31 @@ export function PathWalk({ i, done }: { i: number; done?: Done }) {
   useLayoutEffect(() => {
     const b = box.current;
     const t = tip.current;
-    const nw = b?.querySelector<HTMLElement>(`.nw[data-id="${spot.at}"]`);
-    if (!b || !t || !nw) return;
-    // Only the lit circle can be reached; the rest is dimmed scenery.
-    b.querySelectorAll<HTMLElement>('.nw').forEach((x) => {
-      const on = x === nw;
+    const lit = b?.querySelector<HTMLElement>(spot.at === 'unit' ? '.ubar' : `.nw[data-id="${spot.at}"]`);
+    if (!b || !t || !lit) return;
+    // Only the lit part can be reached; the rest is dimmed scenery.
+    b.querySelectorAll<HTMLElement>('.nw, .ubar').forEach((x) => {
+      const on = x === lit;
       x.classList.toggle('spot', on);
       x.toggleAttribute('inert', !on);
       x.setAttribute('aria-hidden', on ? 'false' : 'true');
     });
     // Placed again when the screen turns or resizes (Codex, PR 30).
     const place = () => {
-      const ring = nw.querySelector<HTMLElement>('.ring') ?? nw;
+      const ring = lit.querySelector<HTMLElement>('.ring') ?? lit;
       // Tapping Next quickly gets here with the path still on its way to the last circle.
       const left = settle(b);
       // Scroll the mini path (not the page: pitfall 24) so the circle sits low, with room for its tip above.
-      const br0 = b.getBoundingClientRect();
-      const r0 = ring.getBoundingClientRect();
-      const by = r0.top + r0.height / 2 - (br0.top + b.clientHeight * 0.66);
+      const br = b.getBoundingClientRect();
+      const r = ring.getBoundingClientRect();
+      const by = r.top + r.height / 2 - (br.top + b.clientHeight * 0.66);
       // On to the next circle: the path glides along to it (after the tip is placed, from where it will be).
       const on = shown.current !== null && shown.current !== spot.at;
       shown.current = spot.at;
       const from = b.scrollTop;
       b.scrollTop += by;
       const moved = b.scrollTop - from;
-      const br = b.getBoundingClientRect();
-      const r = ring.getBoundingClientRect();
-      // The tip sits above the circle, as wide as fits, its arrow pointing down at the circle's middle.
-      const w = Math.min(300, b.clientWidth - 16);
-      const cx = r.left + r.width / 2 - br.left;
-      const tx = Math.max(8, Math.min(b.clientWidth - w - 8, cx - w / 2));
-      t.style.width = `${w}px`;
-      t.style.left = `${tx}px`;
-      t.style.setProperty('--ax', `${cx - tx}px`);
-      t.style.top = `${Math.max(b.scrollTop + 8, r.top - br.top + b.scrollTop - t.offsetHeight - 14)}px`;
+      placeTip(b, t, ring);
       if (on || left) {
         b.scrollTop = from;
         glideScroll(b, moved, t, left);
@@ -695,15 +783,100 @@ export function PathWalk({ i, done }: { i: number; done?: Done }) {
     window.addEventListener('resize', place);
     return () => window.removeEventListener('resize', place);
   });
+  useNoHints(box);
   return (
     <>
-      <p>This is your map of lessons. Follow it from top to bottom.</p>
+      <p>{i <= TAP ? 'This is your path. You move down it as you finish lessons.' : i === TAP + 1 ? 'Back on the path, your lesson is done.' : 'Further down the path:'}</p>
       <AppContext.Provider value={demo}>
         <div className="tpath tspot" ref={box} data-testid="path-walk">
           <UnitBanner k={PATH_K} />
           <UnitSection k={PATH_K} divider={false} />
           <UnitSection k={PATH_K + 1} />
           <div className="tcall down tside" role="note" ref={tip} data-spot={spot.at} key={spot.at}>
+            {spot.tip}
+          </div>
+        </div>
+      </AppContext.Provider>
+    </>
+  );
+}
+
+/** What each button on a lesson's end screen does, in the order the tour has you tap them. */
+const END: { act: string; at: string; tip: string }[] = [
+  { act: 'prac', at: '.btn.prac', tip: "Practise only the words you missed. This doesn't change the lesson's stars. Tap it." },
+  { act: 'retake', at: '.act .retk', tip: 'Do the whole lesson again to earn more stars. Your best result is kept. Tap it.' },
+  { act: 'path', at: '.act .btn:not(.retk)', tip: 'Go back to the path. Tap it.' },
+];
+
+/** The real end screen of a lesson with one word missed, one button at a time (Joe, 2026-12-24). */
+export function EndStep() {
+  const { ctl } = useApp();
+  const next = useNext();
+  const [n, setN] = useState(0);
+  const now = useRef({ n, next });
+  now.current = { n, next };
+  const [demo] = useState(() => {
+    const run = new LessonRun(lesson('o-tawa'), replay(demoPath([])), seeded(1), Date.now());
+    let missed = false;
+    while (!run.finished) {
+      const st = run.step!;
+      if (isQuestion(st)) {
+        const right = st.t === 'pick' ? st.k : st.t === 'type' ? st.a : null;
+        const miss: boolean = !missed && st.t === 'pick' && st.k === 'lukin';
+        missed ||= miss;
+        if (miss || right === null) run.answer('idk', '', Date.now());
+        else run.answer(st.t === 'pick' ? 'opt' : 'chk', right, Date.now());
+      }
+      run.next();
+    }
+    run.complete(Date.now());
+    return demoCtl(
+      ctl,
+      ['o-tawa'],
+      (a) => {
+        const at = now.current.n;
+        if (a.type !== END[at]?.act) return;
+        // The last one goes back to the path: the tour's next page.
+        if (at + 1 === END.length) return now.current.next();
+        now.current.n = at + 1;
+        setN(at + 1);
+      },
+      { run: { value: run } },
+    );
+  });
+  const box = useRef<HTMLDivElement>(null);
+  const tip = useRef<HTMLDivElement>(null);
+  const spot = END[n];
+  useLayoutEffect(() => {
+    const b = box.current;
+    if (!b) return;
+    const lit = b.querySelector<HTMLElement>(spot.at);
+    // Only the button being explained can be tapped.
+    b.querySelectorAll<HTMLElement>('button').forEach((x) => {
+      const on = x === lit;
+      x.toggleAttribute('inert', !on);
+      x.classList.toggle('tpulse', on);
+    });
+    const t = tip.current;
+    if (!lit || !t) return;
+    const place = () => {
+      const sc = lit.closest<HTMLElement>('.body');
+      // Scroll the demo's own list, so the button sits low with room for its tip above.
+      if (sc) sc.scrollTop += lit.getBoundingClientRect().bottom - sc.getBoundingClientRect().bottom + 8;
+      placeTip(b, t, lit);
+    };
+    place();
+    window.addEventListener('resize', place);
+    return () => window.removeEventListener('resize', place);
+  }, [spot]);
+  useNoHints(box);
+  return (
+    <>
+      <p>Every lesson ends like this. Here, one word was missed.</p>
+      <AppContext.Provider value={demo}>
+        <div className="tpath tscr" ref={box} data-testid="lesson-end">
+          <LessonEnd />
+          <div className="tcall down tside" role="note" ref={tip} key={n}>
             {spot.tip}
           </div>
         </div>
@@ -813,12 +986,33 @@ interface Step {
   /** Steps with a task: Next waits until it's done. */
   task?: (done: Done, ok: boolean) => ReactNode;
   body?: ReactNode;
-  /** Once the task is done, shown in place of the tour's buttons (a lesson's answer panel). */
-  foot?: () => ReactNode;
   /** Leave the step out (the Home Screen guide when already installed). */
   skip?: () => boolean;
   /** The Next button's label, when it isn't "Next". */
   next?: string;
+}
+
+/** One page per part of the path (Joe, 2026-12-18). */
+const pathStep = (_: Spot, i: number): Step => (i === TAP ? { h: 'The path', task: () => <PathWalk i={i} /> } : { h: 'The path', body: <PathWalk i={i} /> });
+
+/** The two practice buttons at the top of the path, and how they differ from its lessons (Joe, 2026-12-24). */
+function PracticeStep() {
+  const { ctl } = useApp();
+  const [demo] = useState(() => demoCtl(ctl, ['o-tawa'], () => undefined));
+  return (
+    <>
+      <p>Once you've finished the first unit, two buttons sit at the top of the path. Use them whenever you like.</p>
+      <AppContext.Provider value={demo}>
+        <div className="mixrow tmix" inert>
+          <ReviewButtons />
+        </div>
+      </AppContext.Provider>
+      <p>
+        The blue one mixes the words you know. The purple one is for your weakest words, and any you marked.
+      </p>
+      <p>These rounds are extra: they earn no stars and don't move you down the path. The recap and brain circles do both.</p>
+    </>
+  );
 }
 
 export const STEPS: Step[] = [
@@ -888,19 +1082,13 @@ export const STEPS: Step[] = [
           </div>
         </div>
         <p>The pictures show the idea. Under them is the word, and under that, grey, is how to say it.</p>
-        <p className="tsub">This tour is the only English in the app. The next steps show you how lessons work.</p>
+        <p className="tsub">This tour is the only English in the app. Next, how words work.</p>
       </>
     ),
   },
   { h: 'Getting a hint', task: (d, ok) => <WordStep done={d} ok={ok} /> },
   { h: 'Hearing a word', task: (d, ok) => <SoundStep done={d} ok={ok} /> },
   { h: 'How to say it', task: (d, ok) => <SayLineStep done={d} ok={ok} /> },
-  { h: 'Choosing a picture', task: (d, ok) => <PickStep done={d} ok={ok} />, foot: () => <PickSheet /> },
-  { h: 'Typing an answer', task: (d, ok) => <TypeStep done={d} ok={ok} /> },
-  { h: "When you don't know", task: (d, ok) => <IdkStep done={d} ok={ok} /> },
-  { h: 'One letter at a time', task: (d, ok) => <LetterStep done={d} ok={ok} /> },
-  { h: 'Marking a hard word', task: (d, ok) => <PinStep done={d} ok={ok} /> },
-  { h: 'Building a sentence', task: (d, ok) => <TilesStep done={d} ok={ok} /> },
   // One page, not two (Joe, 2026-12-24): it used to explain what one picture or several means, with waso as a word
   // with one picture. Nearly every word is a collage now, so there's one thing to say.
   {
@@ -930,8 +1118,6 @@ export const STEPS: Step[] = [
       </>
     ),
   },
-  { h: 'Seeing the other pictures', task: (d, ok) => <BrowseStep done={d} ok={ok} /> },
-  { h: 'Different pictures', task: (d, ok) => <SwapStep done={d} ok={ok} /> },
   {
     h: 'One word, several meanings',
     body: (
@@ -945,27 +1131,24 @@ export const STEPS: Step[] = [
       </>
     ),
   },
-  // One step per kind of circle (Joe, 2026-12-18): the first has you tap the next lesson.
-  { h: 'The path', task: (d) => <PathWalk i={0} done={d} /> },
-  ...SPOTS.slice(1).map((_, j): Step => ({ h: 'The path', body: <PathWalk i={j + 1} /> })),
+  // Then someone's first lesson, start to finish (Joe, 2026-12-24): the path, a lesson's questions, its end screen, and
+  // back on the path for the rest. On these pages the lesson's own buttons move the tour on, not the tour's Next.
+  ...SPOTS.slice(0, TAP + 1).map(pathStep),
+  { h: 'A new word', task: (d, ok) => <BrowseStep done={d} ok={ok} /> },
+  { h: 'Choosing a picture', task: (d, ok) => <PickStep done={d} ok={ok} /> },
+  { h: 'Different pictures', task: (d, ok) => <SwapStep done={d} ok={ok} /> },
+  { h: "When you don't know", task: (d, ok) => <IdkStep done={d} ok={ok} /> },
+  { h: 'Typing an answer', task: (d, ok) => <TypeStep done={d} ok={ok} /> },
+  { h: 'One letter at a time', task: (d, ok) => <LetterStep done={d} ok={ok} /> },
+  { h: 'Marking a hard word', task: (d, ok) => <PinStep done={d} ok={ok} /> },
+  { h: 'Building a sentence', task: (d, ok) => <TilesStep done={d} ok={ok} /> },
+  { h: 'The end of a lesson', task: () => <EndStep /> },
+  ...SPOTS.slice(TAP + 1).map((sp, j) => pathStep(sp, j + TAP + 1)),
+  { h: 'Practice any time', body: <PracticeStep /> },
   {
-    h: 'Buttons at the top',
+    h: 'The other buttons',
     body: (
       <ul className="tlist">
-        <li>
-          <span className="tico mix">
-            <Icon n="redo" />
-            <Icon n="mix" />
-          </span>
-          Practise a mix of the words you know.
-        </li>
-        <li>
-          <span className="tico wk">
-            <Icon n="sona" />
-            <Icon n="tgt" />
-          </span>
-          Practise your weakest words.
-        </li>
         <li>
           <span className="tico dk">
             <Icon n="stats" />
@@ -1034,7 +1217,7 @@ function FirstQuestion() {
   );
 }
 
-/** A step's heading, numbered where several share one (the path's six). */
+/** A step's heading, numbered where several share one (the path's). */
 const stepId = (s: Step) => `${s.h} ${STEPS.filter((x) => x.h === s.h).indexOf(s) + 1}`;
 
 export function Tour() {
@@ -1054,6 +1237,15 @@ export function Tour() {
   if (way.current.i !== i) way.current = { i, page, back: page === way.current.page ? way.current.back : i < way.current.i };
   const ok = done.has(i);
   const ready = !s.task || ok;
+  // A lesson's own panel or button stands in for Back and Next (Dock).
+  const [root, setRoot] = useState<HTMLElement | null>(null);
+  const [docked, setDocked] = useState(false);
+  // Back comes up right where the panel's → was, so a double tap on → went back a page (code review; pitfall 75).
+  const footAt = useRef(0);
+  const dock = (on: boolean) => {
+    if (!on) footAt.current = Date.now();
+    setDocked(on);
+  };
   useEffect(() => {
     if (ctl.tourFirstRun) noteTourAt(stepId(s));
   }, [ctl, s]);
@@ -1104,10 +1296,10 @@ export function Tour() {
   }, [i]);
   return (
     <Glide on>
-    <div className="tour" lang="en">
+    <div className="tour" lang="en" ref={setRoot}>
       <div className="tbar">
         {/* The docked answer panel takes the buttons' place, so Back moves up here. */}
-        {s.foot && ok && (
+        {docked && (
           <button className="tskip tback" onClick={() => setI(i - 1)}>
             Back
           </button>
@@ -1125,13 +1317,11 @@ export function Tour() {
       {/* Keyed by step, so each page comes in as a new one. The path's steps are one page, which glides from circle to circle. */}
       <div className={`tbody${way.current.back ? ' bk' : ''}`} key={page} ref={body}>
         <h2>{s.h}</h2>
-        <TourNext.Provider value={() => ready && !last && setI(i + 1)}>
+        <TourCtx.Provider value={{ next: () => !last && setI(i + 1), root, dock }}>
           {s.task ? s.task(() => setDone((d) => new Set(d).add(i)), ok) : s.body}
-        </TourNext.Provider>
+        </TourCtx.Provider>
       </div>
-      {s.foot && ok ? (
-        <TourNext.Provider value={() => ready && !last && setI(i + 1)}>{s.foot()}</TourNext.Provider>
-      ) : (
+      {!docked && (
       <div className="act two tfoot">
         {/* Points at the button to press next, on the first page and once a task is done. */}
         {ready && (s.h === 'Welcome!' || (s.task && ok)) && (
@@ -1140,7 +1330,7 @@ export function Tour() {
           </div>
         )}
         {i > 0 && (
-          <button className="btn gh" onClick={() => setI(i - 1)}>
+          <button className="btn gh" onClick={() => Date.now() - footAt.current >= GO_SETTLE_MS && setI(i - 1)}>
             Back
           </button>
         )}

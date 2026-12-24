@@ -156,4 +156,53 @@ describe('movement', () => {
     send('pointermove', 140);
     expect(capture).toHaveBeenCalled();
   });
+
+  // Found when the tour's lesson pages were reworked (#92).
+  it('the answer line glides, and the blocks on it only go the rest of their own way', async () => {
+    let y = 200;
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      // The line and what's on it rise by 100 once the question is answered.
+      if (this.closest('.line')) y = document.querySelector('.sheet') ? 100 : 200;
+      return { left: 0, top: y, right: 50, bottom: y + 40, width: 50, height: 40, x: 0, y } as DOMRect;
+    });
+    const ctl = await question([{ t: 'build', s: 'jan li moku', tiles: ['jan', 'li', 'moku'] } as Step]);
+    for (const i of [0, 1, 2]) ract(() => ctl.act({ type: 'tile', i }));
+    anims = [];
+    ract(() => $('.act .btn:not(.q)')!.click());
+    expect($('#app>.sheet')).toBeTruthy();
+    expect(anims.find((a) => a.el.matches('.line'))?.frames[0].transform).toContain('translate(0px,100px)');
+    expect(anims.some((a) => a.el.matches('.line .tile'))).toBe(false);
+  });
+
+  it("the word above the tour's pictures glides with them", async () => {
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(() => {
+      const y = document.querySelector('.tour>.sheet') ? 100 : 200;
+      return { left: 0, top: y, right: 50, bottom: y + 40, width: 50, height: 40, x: 0, y } as DOMRect;
+    });
+    const ctl = new Controller(await ProgressStore.open(new MemoryStorage()), seeded(3));
+    sessionStorage.setItem('toki-pona-tour-at', 'Choosing a picture 1');
+    render(<App ctl={ctl} />);
+    sessionStorage.clear();
+    anims = [];
+    ract(() => $('.tpick .opt[aria-label=suno]')!.click());
+    expect(anims.some((a) => a.el.matches('.tpick>.big'))).toBe(true);
+  });
+
+  it("the tour's own blocks fly to the line and back", async () => {
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      const y = this.closest('.line') ? 100 : 200;
+      return { left: 0, top: y, right: 50, bottom: y + 40, width: 50, height: 40, x: 0, y } as DOMRect;
+    });
+    const ctl = new Controller(await ProgressStore.open(new MemoryStorage()), seeded(3));
+    sessionStorage.setItem('toki-pona-tour-at', 'Building a sentence 1');
+    render(<App ctl={ctl} />);
+    sessionStorage.clear();
+    anims = [];
+    ract(() => $('.line .tile:not(:disabled)')!.click());
+    const back = $('.tiles .tile:not(.u)')!;
+    expect(anims.some((a) => a.el === back)).toBe(true);
+    anims = [];
+    ract(() => back.click());
+    expect(anims.some((a) => a.el.matches('.line .tile'))).toBe(true);
+  });
 });

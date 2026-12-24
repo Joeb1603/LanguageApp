@@ -46,7 +46,7 @@ export function restBottom(el: HTMLElement, page: HTMLElement): number {
 }
 
 /** What glides when the layout around it changes. Not the rows that hold choices and blocks: those move one by one. */
-const GLIDES = ':is(.body,.tbody)>*:not(.opts,.line,.tiles,.tpick), .opt, .tile:not(.u), .tpopw~*';
+const GLIDES = ':is(.body,.tbody)>*:not(.opts,.tiles,.tpick), .opt, .tile:not(.u), .tpick>*:not(.opts), .tpopw~*';
 /** These change size too, and what's in them is scaled evenly, so a picture never looks stretched. */
 const SIZED = '.opt, .card';
 /** The answer panel (not the little ones a word card shows as examples), and what slides or fades away instead of vanishing. */
@@ -139,7 +139,8 @@ function leave({ el, at, app }: Was['leaving'][number]) {
   a.oncancel = done;
 }
 
-/** Whatever it holds glides to its new place when a change moves it, and panels slide away when they go. */
+/** Whatever it holds glides to its new place when a change moves it, and panels slide away when they go.
+ * It only sees changes that redraw it, so a tour step that keeps its own state has one of its own inside the tour's. */
 export class Glide extends Component<{ on: boolean; children: ReactNode }> {
   getSnapshotBeforeUpdate(): Was | null {
     const root = canMove() && document.getElementById('app');
@@ -184,7 +185,15 @@ export class Glide extends Component<{ on: boolean; children: ReactNode }> {
     // Measured where they'll end up, not part way through an earlier move.
     for (const { el } of els) for (const x of [el, ...partsOf(el)]) moving.get(x)?.cancel();
     const to = els.map(({ el }) => boxOf(el));
-    els.forEach(({ el, w0 }, i) => to[i].w > 0 && w0.box.w > 0 && glide(el, w0.box, to[i], w0.parts, el.matches('.tile') && w0.line !== inLine(el)));
+    // The answer line glides with the blocks on it, so a block on it only has the rest of its own way to go.
+    const l = els.findIndex(({ el }) => el.matches('.line'));
+    const by = l < 0 ? { x: 0, y: 0 } : { x: els[l].w0.box.x - to[l].x, y: els[l].w0.box.y - els[l].w0.box.h / 2 - (to[l].y - to[l].h / 2) };
+    els.forEach(({ el, w0 }, i) => {
+      if (!to[i].w || !w0.box.w) return;
+      const tile = el.matches('.tile');
+      const from = tile && inLine(el) ? { ...w0.box, x: w0.box.x - by.x, y: w0.box.y - by.y } : w0.box;
+      glide(el, from, to[i], w0.parts, tile && w0.line !== inLine(el));
+    });
     // The panel takes its room from the page at once. The page goes on under it while it slides up, laid out as if it
     // didn't, so what's still there shows until it's covered.
     if (root.querySelector(PANEL)) {
@@ -193,7 +202,8 @@ export class Glide extends Component<{ on: boolean; children: ReactNode }> {
       const lost = { Bottom: was.bottom - bottomOf(page), Right: was.right - page.getBoundingClientRect().right };
       for (const side of ['Bottom', 'Right'] as const) {
         if (lost[side] <= 1) continue;
-        const pad = parseFloat(now[`padding${side}`]);
+        // Less what an earlier change, or a Glide inside this one, has just added.
+        const pad = parseFloat(now[`padding${side}`]) + Math.min(0, parseFloat(page.style[`margin${side}`]) || 0);
         // The tour's page has a set width and is centred, so a margin alone would move it, not widen it.
         if (side === 'Right') Object.assign(page.style, { width: `${page.offsetWidth + lost.Right}px`, maxWidth: 'none', marginLeft: '0' });
         page.style[`margin${side}`] = `${-lost[side]}px`;
