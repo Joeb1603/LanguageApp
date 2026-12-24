@@ -4,7 +4,7 @@
  */
 import { NOUN, PICTURED, UNITS, lesson as getLesson, type Lesson } from './content';
 import { buildSteps, everyday, isQuestion, sentencesFrom, type Step } from './lessons';
-import { wordsUpTo } from './path';
+import { testCovers, wordsUpTo } from './path';
 import { lookQuestions, type Look } from './look';
 import type { Progress, ProgressEvent } from './progress';
 import { shuffle, type Rng } from './rng';
@@ -101,16 +101,19 @@ export class LessonRun {
   private rng: Rng;
 
   constructor(lesson: Lesson, p: Progress, rng: Rng, now: number, place = -1) {
-    const b = buildSteps(lesson, p, rng, now);
+    const b = buildSteps(lesson, p, rng, now, place >= 0);
     this.id = lesson.id;
     this.lesson = b.lesson;
     this.steps = b.steps;
     this.place = place;
     this.rng = rng;
     this.allowed = wordsUpTo(p, lesson.id);
+    if (lesson.chk) this.covers = place >= 0 ? [...UNITS[lesson.unit!].ls] : testCovers(p, lesson.unit!);
   }
   /** Words this lesson may show (`wordsUpTo`): fillers added later stay inside it too. */
   private allowed: Set<string>;
+  /** A test: the lessons passing it covers. */
+  private covers: string[] = [];
 
   get step(): Step | undefined {
     return this.steps[this.i];
@@ -408,7 +411,7 @@ export class LessonRun {
     this.pass = !L.chk || (!this.stoppedEarly && this.ratio >= this.passMark);
     // A partial score isn't a test score: keep it out of the record.
     if (L.chk && !this.stoppedEarly) ev.push({ type: 'testScore', t: now, lesson: this.id, sc: this.sc, tot: this.tot });
-    if (L.chk && this.pass) ev.push({ type: 'unitPassed', t: now, unit: L.unit!, stars: unitStars(L.unit!, this.okw, this.mw) });
+    if (L.chk && this.pass) ev.push({ type: 'unitPassed', t: now, unit: L.unit!, stars: unitStars(L.unit!, this.okw, this.mw), ls: this.covers });
     if (this.pass && !L.chk && !L.prac) {
       this.stars = this.asked ? starsFor(this.nmiss) : 0;
       ev.push({ type: 'lessonDone', t: now, lesson: this.id, ...(this.stars ? { stars: this.stars } : {}) });

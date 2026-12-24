@@ -209,7 +209,10 @@ export class Controller {
   private pickUpPlacement() {
     const at = this.p.placing;
     if (at === null) return;
-    this.placeRes = Object.fromEntries(PLACED.slice(0, PLACED.indexOf(at)).map((j) => [j, true]));
+    this.placeRes = Object.fromEntries(
+      // Not a unit added to the course since: the quiz never asked it.
+      PLACED.slice(0, PLACED.indexOf(at)).filter((j) => this.p.done.has(testOf(j)!)).map((j) => [j, true]),
+    );
     this.justPassed = null;
     this.scr = 'mile';
   }
