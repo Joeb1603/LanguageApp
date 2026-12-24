@@ -1,12 +1,13 @@
 # Drawing pictures for the app
 
 Read this before drawing, changing or choosing a picture. The first two parts are what Joe has said, from 17 to
-23 December 2026. The third is what we've worked out from it, and Joe hasn't said those things in so many words.
+24 December 2026. The third is what we've worked out from it, and Joe hasn't said those things in so many words.
 Add to it whenever Joe says something about a picture.
 
 ## What Joe wants
 
 **Say the word, and only that word**
+- **A word card is a collage by default.** One picture is the exception, only when nobody could take it to mean something narrower, like mi or sina. Joe, 24 December, of one blue bird beside soweli's four animals: "this just seems really inconsistent", and then "yeah let's go with that for now" to this rule. It replaces judging each picture by whether it's unclear. Sentences still keep one simple picture per word. See "Collage or one picture" below.
 - **If a picture may be confusing or its meaning unclear, use a collage of a few similar pictures** (Joe's rule for every picture, 23 December). A small picture inside a sentence is the exception: there, one simple picture reads better.
 - A broad word shows several examples, with lines between them "to be clear that it's not talking about a group".
 - When one picture is too specific, use a collage. Joe asked for one for sitelen (paintings, photos), pali, tawa, sona and en.
@@ -33,10 +34,34 @@ Add to it whenever Joe says something about a picture.
 - A solid line against a dashed one means nothing to a learner: "the first thing you did in that with the solid line vs the dashed line made no sense" (the guessing game for wile and ken). Show the difference itself, such as a gate open or shut.
 - A sandwich is two slices of bread shaped like bread, not a triangle.
 
+## Collage or one picture
+
+Every word was checked on 24 December. A word gets a collage of three or four pictures that share only its meaning. A
+new word does too, or it goes in `SINGLE` (`art/alts.ts`) with a reason; a test fails otherwise.
+
+| Now a collage | It could have been taken for |
+|---|---|
+| waso, kala, pipi, akesi | a bluebird, a goldfish, a ladybird, a lizard |
+| suno | the sun only (it's any light) |
+| telo | a drop, or rain |
+| suli, lili | a big apple, a small apple |
+| kute, noka | an ear on its own (it's hearing too), a person's bare leg |
+| uta | lips, or a smile |
+
+| Still one picture | Why |
+|---|---|
+| mi, sina, ona | they point at someone; four people would say jan |
+| loje, jelo, walo, pimeja | the same splash each time, so only the colour changes (laso has two, blue and green) |
+| a | one feeling; four faces are pilin |
+| nimi | its one picture already has four named things in it |
+
+A word whose collage always shows another word's thing can't be a wrong choice for it (see step 6 at the end).
+
 ## Picture by picture
 
 | Word | Joe likes | Joe turned down |
 |---|---|---|
+| waso | a collage of different birds | one blue bird on its own |
 | suno | sun with cloud, sun over hills, lamp, torch | |
 | telo | tap, bucket, river, someone in swimming trunks in the shower, bath | |
 | jan | many kinds of people, from babies to grandparents | someone doing an action |
@@ -55,7 +80,7 @@ Add to it whenever Joe says something about a picture.
 | sin | play again, repeat; new shoes and "one more" only just | sprout, new phone (reads as fixed) |
 | open | window, key in a lock, power button | curtains, rocket, start line, queue |
 | pali | sawing, cooking, painting, laptop | gears, toolbox |
-| nimi | a collage of things with their real toki pona names under them, name tag on a person | dog tag, name on a jar, signature, "abc" in a bubble (reads as talking) |
+| nimi | a collage of things with their real toki pona names under them, the things faded and an arrow to each name ("maybe need arrows to the words?", 24 December), name tag on a person | dog tag, name on a jar, signature, "abc" in a bubble (reads as talking) |
 | luka | light switch, tap, press | handprint, high five, holding hands, flexed arm (reads as strong) |
 | nasin | road through a field, compass, steps 1 2 3, maze | stepping stones, fork in the road |
 | pana | coin into a hand, giving a flower, paper plane, delivery | |
@@ -73,10 +98,10 @@ Add to it whenever Joe says something about a picture.
 
 | Word | Shown as |
 |---|---|
-| kala, pipi, akesi | one animal each, clear alone; fish, insects and spiders, reptiles and frogs to browse |
-| mu, kalama, kute | animals with sound coming out; speaker, drum, bell, notes; an ear |
+| kala, pipi, akesi | fish; insects and a spider; reptiles and a frog |
+| mu, kalama, kute | animals with sound coming out; speaker, drum, bell, notes; an ear, a hand behind an ear, headphones |
 | lawa | a person's head and a cat's (bodies faded), a king, a captain |
-| uta, noka | a mouth; a leg down to its foot |
+| uta, noka | four mouths; a leg down to its foot, a person's legs, a flamingo's |
 | sijelo | whole bodies with one line round them, an X-ray |
 | insa, poka, sewi, anpa, sinpin, monsi | the same red ball inside, beside, above, under, in front of and behind a block, then two examples each |
 | wile, ken | whole scenes in pairs, worked out with the guessing game |
@@ -141,7 +166,7 @@ It stands for mi in every picture of mi. Joe asked for the idea ("create your ow
 2. Look at it large and at 48 px, on white and on the pale blue card.
 3. Keep it inside the 100 × 100 frame (check its bounding box).
 4. Add it to `ALT` under its meaning. If the word is used in sentences, decide whether it goes in `SENT_ALT`: only if it can't read as another thing or person.
-5. Clear alone? If not, make it part of a collage: a grid (`VAR`, four pictures that share only the meaning), or one picture of four (`four` in `more.ts`) when the word's main picture is clear.
+5. Make it part of the word's collage (`VAR`, four pictures that share only the meaning). A word shown as one picture has to be in `SINGLE`.
 6. Add it to `NOT_FOR` under every other word it also shows, so it's never a wrong choice that's right. If the collage always shows the other word, add the pair to `IN_COLLAGE` or `SOMEONE` in the core's `sentences.ts`.
 7. If it's a thing a sentence can colour, check `DRAWN` in the core's `sentences.ts` has the colours it's drawn in.
 8. Keep the word's main picture in the colours `PAINT` (`art/colours.ts`) knows.

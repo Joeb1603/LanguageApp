@@ -131,17 +131,19 @@ Object.assign(VAR, {
   // A person's head, an animal's, and the one in charge, which is lawa too.
   lawa: ['lawa', 'lawaCat', 'lawaKing', 'lawaCaptain'],
   sijelo: ['sijelo', 'sijeloXray', 'sijeloHer', 'sijeloCat'],
-});
-Object.assign(ALT, {
+  // Different kinds of each, so it isn't "a ladybird" (Joe, 2026-12-24).
   kala: ['kala', 'kalaBlue', 'shark', 'puffer'],
   pipi: ['pipi', 'bee', 'ant', 'spider'],
   akesi: ['akesi', 'turtle', 'frog', 'snake'],
-  mu: ['mu'],
   kute: ['kute', 'kuteHand', 'headphones'],
   uta: ['uta', 'utaOpen', 'utaLips', 'utaTongue'],
-  lawa: ['lawa'],
   noka: ['noka', 'nokaJan', 'nokaBird'],
+});
+Object.assign(ALT, {
+  mu: ['mu'],
+  lawa: ['lawa'],
   sijelo: ['sijelo'],
+  ...own(...['kala', 'pipi', 'akesi', 'kute', 'uta', 'noka'].flatMap((k) => VAR[k])),
   ...own('muDog', 'muCow', 'muBird', 'muFrog', 'lawaCat', 'lawaKing', 'lawaCaptain', 'sijeloXray', 'sijeloHer', 'sijeloCat'),
 });
 Object.assign(SENT_ALT, {
