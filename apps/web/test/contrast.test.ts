@@ -200,5 +200,7 @@ describe('lesson screens keep their parts apart', () => {
     expect(side).toMatch(/\.tour \.tbody\{[^}]*grid-template-columns:minmax\(0,2fr\) minmax\(0,3fr\)/);
     // Code review: "Now tap Next" sits over the first button, which has to be Next.
     expect(side).toMatch(/\.tour>\.tfoot\{[^}]*flex-direction:column-reverse/);
+    // And it stays put when Back joins it after the first page (code review: a second tap there went back).
+    expect(side).toMatch(/\.tour>\.tfoot>\.btn:not\(\.gh\):only-of-type\{margin-bottom:54px\}/);
   });
 });

@@ -523,7 +523,10 @@ aside,aside.open{display:none}aside.open .x{display:grid;position:sticky;top:0;m
    pushed the pictures it talks about off the screen (check, 2026-12-23). */
 @media (max-height:500px) and (orientation:landscape) and (max-width:999px){
 .tour{display:grid;grid-template-columns:minmax(0,1fr) 152px;grid-template-rows:auto minmax(0,1fr)}.tour>.tbar{grid-column:1/-1;padding:8px 16px 2px}
-.tour>.tfoot{grid-column:2;grid-row:2;align-self:end;flex-direction:column-reverse;border-top:0;padding:8px 16px max(10px,env(safe-area-inset-bottom)) 0}.tour>.tfoot .btn{flex:none;width:100%}.tour .tnext,.tour .tnext.solo{left:-24px;right:12px;width:auto}
+.tour>.tfoot{grid-column:2;grid-row:2;align-self:end;flex-direction:column-reverse;border-top:0;padding:8px 16px max(10px,env(safe-area-inset-bottom)) 0}.tour>.tfoot .btn{flex:none;width:100%}
+/* The first page has no Back: Next keeps its place, or a second tap there landed on the next page's Back (code review). */
+.tour>.tfoot>.btn:not(.gh):only-of-type{margin-bottom:54px}
+.tour .tnext,.tour .tnext.solo{left:-24px;right:12px;width:auto}
 .tour .tbody{grid-column:1;grid-row:2;max-width:none;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);grid-auto-flow:row dense;grid-auto-rows:min-content;column-gap:22px;padding:4px 14px 10px 20px;font-size:17px}
 .tour .tbody>*{grid-column:2;grid-row:auto/span 20;min-width:0;align-self:start}.tour .tbody>:is(h2,p:not(.prompt,.tarrow),details){grid-column:1;grid-row:auto}.tour .tbody:not(:has(>:not(h2,p,details))){grid-template-columns:minmax(0,1fr)}
 .tour .tbody h2{font-size:26px;margin:4px 0 8px}.tour .tdemo{margin:6px 0}.tour .tcall{margin-top:10px;font-size:15px;padding:8px 12px}.tour .tpath{height:calc(100vh - 70px);margin:0}
