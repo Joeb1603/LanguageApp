@@ -234,6 +234,38 @@ describe('the room a keyboard leaves', () => {
     expect(kbh()).toBe('469px'); // a guess
   });
 
+  // Code review, 2026-12-24: each question opened small, for a keyboard that never came, then grew a second later.
+  it('is not expected on a short page either, after two questions in a row without one', () => {
+    size(375, 553);
+    room.opening();
+    slide(293);
+    vi.advanceTimersByTime(NONE_MS);
+    slide(498); // a real keyboard is connected, which leaves only its bar
+    for (let i = 0; i < 2; i++) {
+      room.opening();
+      vi.advanceTimersByTime(NONE_MS);
+    }
+    room.opening();
+    expect([laid, kbh()]).toEqual([true, '498px']);
+  });
+
+  // Code review, 2026-12-24: jo's ? and ✓ were off the bottom.
+  it('needs enough for the tallest question before the usual layout, in the app and not just the page', () => {
+    touch(0);
+    size(420, 610);
+    room.opening();
+    expect([laid, kbh()]).toEqual([true, '610px']);
+    size(800, 700); // a computer: the app stops short of the window's edge
+    top = still = 24;
+    Object.defineProperty(app, 'offsetHeight', { configurable: true, value: 652 });
+    room.opening();
+    expect([laid, kbh()]).toEqual([true, '652px']);
+    size(800, 800);
+    Object.defineProperty(app, 'offsetHeight', { configurable: true, value: 752 });
+    room.opening();
+    expect(laid).toBe(false);
+  });
+
   it('is measured where the browser makes the page itself shorter for its keyboard', () => {
     room.opening();
     size(420, 475);

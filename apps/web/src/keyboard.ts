@@ -12,8 +12,8 @@
 export const KB_KEY = 'toki-pona-keyboard';
 /** Anything smaller that covers the page isn't a keyboard: a browser's toolbar, or an iPad's bar with a real keyboard. */
 const LEAST = 100;
-/** With this much in view, a question's usual layout fits. */
-const PLENTY = 600;
+/** With this much in view, a question's usual layout fits: the tallest, jo's four pictures on a wide phone, takes 641. */
+const PLENTY = 660;
 /** What a keyboard usually leaves of the page, until it has been seen once: less with the phone on its side. */
 const guess = ({ w, h }: { w: number; h: number }) => Math.round(h * (w > h ? 0.42 : 0.55));
 /** The keyboard slides in: its size counts once it has stopped changing for this long. */
@@ -61,6 +61,8 @@ export function keyboardRoom(app: HTMLElement, { typing, unscroll, lay }: { typi
   let missed = 0;
   /** What was in view when a question was last fitted. */
   let fitted: string | null = null;
+  /** What was in view when a keyboard was last up. */
+  let over: string | null = null;
   let last: number | null = null;
   let still: ReturnType<typeof setTimeout> | undefined;
   let none: ReturnType<typeof setTimeout> | undefined;
@@ -80,23 +82,24 @@ export function keyboardRoom(app: HTMLElement, { typing, unscroll, lay }: { typi
   const fit = () => {
     unscroll();
     const { now, keyboard, own, key, view } = seen();
-    const px = Math.round(now - Math.max(0, app.getBoundingClientRect().top));
+    // In a big window the app ends before the page does.
+    const px = Math.min(Math.round(now - Math.max(0, app.getBoundingClientRect().top)), app.offsetHeight || Infinity);
     // A page that gets shorter later in a question is split screen, not the size of a keyboard.
     if (keyboard && !(own && measured)) remember(key, px);
+    if (keyboard) over = view;
     const on = keyboard || px < PLENTY;
     if (on) show(px);
     fitted = on ? view : null;
     lay(on);
-    return on;
   };
   const measure = (late: boolean) => {
     if (!typing() || !window.visualViewport) return;
-    const { keyboard } = seen();
+    const { keyboard, view } = seen();
     if (!keyboard && !late && !measured) return; // still on its way up
-    const on = fit();
+    fit();
     if (keyboard) missed = 0;
-    // Only with the whole page in view: a short one may have a keyboard on it.
-    else if (!measured && !on) missed++;
+    // Not when the page looks just as it did with one up, which a browser that shortens the page for it can't tell us.
+    else if (!measured && view !== over) missed++;
     measured = true;
   };
 
