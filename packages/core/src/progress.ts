@@ -4,10 +4,11 @@
  * exported, imported, merged or synced later without losing history.
  */
 import { DUE_ID, lesson, lessonWords, LESSONS, PLACED, UNITS } from './content';
+import { isLook, safeLook, type Look } from './look';
 import { sentenceKind } from './sentences';
 import { recordAnswer, type WordStat } from './strength';
 
-export type StepKind = 'pick' | 'pickS' | 'type' | 'build' | 'typeS';
+export type StepKind = 'pick' | 'pickS' | 'type' | 'build' | 'typeS' | 'me';
 
 export type ProgressEvent =
   | {
@@ -28,11 +29,13 @@ export type ProgressEvent =
   | { type: 'unitPassed'; t: number; unit: number; stars: Record<string, number> }
   | { type: 'pin'; t: number; word: string; on: boolean }
   | { type: 'setting'; t: number; key: 'phon' | 'mute'; value: boolean }
+  /** The learner's character, made or changed. */
+  | { type: 'look'; t: number; look: Look }
   /** The learner finished getting started (the tour's question, and placement if they took it). */
   | { type: 'onboarded'; t: number }
   /** The placement quiz goes on at this unit next time (null: it's over), so closing the app doesn't lose it. */
   | { type: 'placing'; t: number; unit: number | null }
-  /** progress: forget learning progress; all: also pins and settings. */
+  /** progress: forget learning progress; all: also pins, settings and the character. */
   | { type: 'reset'; t: number; scope: 'progress' | 'all' };
 
 /** Stars a lesson needs before the next one opens. */
@@ -70,6 +73,8 @@ export interface Progress {
   started: boolean;
   /** The unit an unfinished placement quiz goes on at: every tested unit before it was passed. */
   placing: number | null;
+  /** The learner's character, or null until they've made one. */
+  look: Look | null;
 }
 
 export function emptyProgress(): Progress {
@@ -87,6 +92,7 @@ export function emptyProgress(): Progress {
     mute: false,
     started: false,
     placing: null,
+    look: null,
   };
 }
 
@@ -127,6 +133,9 @@ export function applyEvent(p: Progress, e: ProgressEvent): Progress {
       if (lesson(e.lesson).intro) p.intro = true;
       break;
     }
+    case 'look':
+      p.look = safeLook(e.look);
+      break;
     case 'onboarded':
       p.started = true;
       break;
@@ -166,7 +175,7 @@ export function applyEvent(p: Progress, e: ProgressEvent): Progress {
       p[e.key] = e.value;
       break;
     case 'reset': {
-      const keep = e.scope === 'progress' ? { pins: p.pins, phon: p.phon, mute: p.mute } : {};
+      const keep = e.scope === 'progress' ? { pins: p.pins, phon: p.phon, mute: p.mute, look: p.look } : {};
       Object.assign(p, emptyProgress(), keep);
       break;
     }
@@ -180,7 +189,7 @@ export function replay(events: readonly ProgressEvent[]): Progress {
   return p;
 }
 
-const STEP_KINDS: StepKind[] = ['pick', 'pickS', 'type', 'build', 'typeS'];
+const STEP_KINDS: StepKind[] = ['pick', 'pickS', 'type', 'build', 'typeS', 'me'];
 const isCount = (x: unknown) => typeof x === 'number' && Number.isInteger(x) && x >= 0;
 const isStar = (x: unknown) => x === 1 || x === 2 || x === 3;
 
@@ -201,6 +210,8 @@ export function isProgressEvent(x: unknown): x is ProgressEvent {
     case 'unitPassed':
       return isCount(e.unit) && !!e.stars && typeof e.stars === 'object' && !Array.isArray(e.stars) &&
         Object.values(e.stars).every(isStar);
+    case 'look':
+      return isLook(e.look);
     case 'placing':
       return e.unit === null || isCount(e.unit);
     case 'pin':

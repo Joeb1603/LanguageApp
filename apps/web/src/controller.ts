@@ -1,11 +1,11 @@
 import {
-  DUE_ID, LessonRun, applyEvent, replay, knownWords, MIX_ID, ORDER, PATH_UNITS, PLACED, isSimplePath, currentLesson, reviewDue, PRAC_ID, practiceOf, UNITS, WEAK_ID, isQuestion, lesson, testOf, type Lesson, type Progress, type ProgressEvent, type Rng,
+  DUE_ID, LessonRun, applyEvent, replay, knownWords, MIX_ID, ORDER, PATH_UNITS, PLACED, isSimplePath, currentLesson, reviewDue, PRAC_ID, practiceOf, UNITS, WEAK_ID, isQuestion, lesson, testOf, type Lesson, type Look, type Progress, type ProgressEvent, type Rng,
 } from '@toki/core';
 import { forgetSeen } from './seen';
 import type { ProgressStore } from './store';
 
-/** mile: a unit of the placement quiz passed, and the way on to the next one. */
-export type Screen = 'res' | 'mile' | 'path' | 'les' | 'ov' | 'stats' | 'done' | 'tour';
+/** mile: a unit of the placement quiz passed, and the way on to the next one. me: the learner's character, to change. */
+export type Screen = 'res' | 'mile' | 'path' | 'les' | 'ov' | 'stats' | 'done' | 'tour' | 'me';
 
 export type Action =
   | { type: 'path' | 'stats' | 'notes' }
@@ -35,6 +35,10 @@ export type Action =
   | { type: 'letter'; typed?: string }
   | { type: 'mute' | 'phon' }
   | { type: 'pin'; word: string }
+  /** Open the learner's character, from the path. */
+  | { type: 'me' }
+  /** The character is made or changed. */
+  | { type: 'look'; look: Look }
   | { type: 'reset' };
 
 /** App navigation and the lesson in progress. Views read from it and call act(). */
@@ -284,6 +288,21 @@ export class Controller {
       case 'ov':
         this.ov = a.id;
         this.scr = 'ov';
+        break;
+      case 'me':
+        this.scr = 'me';
+        break;
+      case 'look':
+        // Ignore a second tap on ✓: the first one has already moved on.
+        if (this.scr === 'me') {
+          this.log([{ type: 'look', t: now, look: a.look }]);
+          this.scr = 'path';
+        } else if (this.scr === 'les' && r?.step?.t === 'look') {
+          this.log([{ type: 'look', t: now, look: a.look }]);
+          r.wear(a.look);
+          this.act({ type: 'go' });
+          return;
+        }
         break;
       case 'mix':
         this.startLesson(lesson(MIX_ID));

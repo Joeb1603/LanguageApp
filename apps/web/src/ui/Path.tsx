@@ -1,9 +1,9 @@
 import {
-  DUE_ID, LOCKED_UNIT, PASS_MARK, PLACE_PASS, PATH_UNITS, UNITS, isSimplePath, barPercent, currentLesson, isBakedReview, reviewOpenable, isLocked, knownWords, lesson, mastered, testOf,
+  canLook, DUE_ID, LOCKED_UNIT, PASS_MARK, PLACE_PASS, PATH_UNITS, UNITS, isSimplePath, barPercent, currentLesson, isBakedReview, reviewOpenable, isLocked, knownWords, lesson, mastered, testOf,
   weakestFirst,
   type Lesson,
 } from '@toki/core';
-import { Hsvg, Pic } from '../art/Art';
+import { Hsvg, Pic, drawing } from '../art/Art';
 import { D, I } from '../art/pictures';
 import { useEffect, useRef, useState } from 'react';
 import { Icon, Lbl, Stars, Tp } from './common';
@@ -345,6 +345,13 @@ export function PathScreen() {
         {/* No page title: the unit banner below says where you are (Joe, 2026-12-18). */}
         <VersionTag />
         <span className="bsp" />
+        {/* The learner's character, to change, or to make for anyone past the mi lesson who hasn't (+). */}
+        {canLook(p) && (
+          <button className="ib meb" aria-label="mi" onClick={() => act({ type: 'me' })}>
+            <svg viewBox="23 0 54 54" aria-hidden="true" dangerouslySetInnerHTML={{ __html: drawing('mi') }} />
+            {!p.look && <span className="ibw add">+</span>}
+          </button>
+        )}
         <button className={`tg${p.phon ? ' on' : ''}`} aria-pressed={p.phon} onClick={() => act({ type: 'phon' })}>
           TOH-kee
           <s />

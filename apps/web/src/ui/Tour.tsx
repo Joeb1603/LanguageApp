@@ -991,6 +991,12 @@ export const STEPS: Step[] = [
           See how well you know each word.
         </li>
         <li>
+          <span className="tico">
+            <Pic k="mi" />
+          </span>
+          Your character.
+        </li>
+        <li>
           <span className="tico dk big">i</span>
           Settings, backups, and this tour again.
         </li>

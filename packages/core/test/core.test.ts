@@ -405,7 +405,7 @@ describe('path', () => {
           else if (st.t === 'type') r2.answer('chk', st.a, T0);
           else if (st.t === 'pickS') r2.answer('opt', st.s, T0);
           else if (st.t === 'typeS') r2.answer('chk', st.s, T0);
-          else {
+          else if (st.t === 'build') {
             st.s.split(' ').forEach((w) => r2.placeTile(st.tiles.findIndex((t, j) => t === w && !r2.arr.includes(j))));
             r2.answer('chk', '', T0);
           }

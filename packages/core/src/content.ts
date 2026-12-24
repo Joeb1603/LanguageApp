@@ -64,6 +64,9 @@ export const PICTURED = new Set([
   'pi', 'pu',
 ]);
 
+/** The lesson about how the learner's character looks. */
+export const LOOK_ID = 'sitelen-mi';
+
 export interface Lesson {
   id: string;
   /** Title, in toki pona. */
@@ -95,6 +98,11 @@ export interface Lesson {
   s2?: string[];
   /** Review mode: 1 = shuffle review, 2 = weakest words, 3 = faded words due on the path, 4 = review baked into the path, 5 = learn lesson baked in before a unit's checkpoint. */
   mix?: 1 | 2 | 3 | 4 | 5;
+  /**
+   * Making the learner's character: 'pics' after the card for mi, with pictures only, and 'words' as a lesson of its
+   * own, once every word for it has been taught (Joe, 2026-12-24).
+   */
+  look?: 'pics' | 'words';
   /** Practice lesson: no stars, no "new word" steps. */
   prac?: boolean;
 }
@@ -117,7 +125,7 @@ const BASE: Lesson[] = [
   { id: 'pona-ike', t: 'pona ike', ic: 'pona', n: ['pona', 'ike'], s: ['kili li pona', 'telo li ike', 'jan li pona', 'soweli li ike'] },
   { id: 'e', t: 'e', ic: 'moku', p: 'e', s: ['jan li moku e kili', 'soweli li moku e telo', 'waso li moku e kasi'] },
   { id: 'lukin', t: 'lukin', ic: 'lukin', n: ['lukin'], s: ['jan li lukin e waso', 'soweli li lukin e waso', 'waso li lukin e kili'] },
-  { id: 'mi-sina', t: 'mi sina', ic: 'mi', n: ['mi', 'sina'], s: ['mi moku', 'sina lape', 'mi lukin e sina'] },
+  { id: 'mi-sina', t: 'mi sina', ic: 'mi', n: ['mi', 'sina'], s: ['mi moku', 'sina lape', 'mi lukin e sina'], look: 'pics' },
   // Colours, few at a time and straight into sentences (Joe, 2026-12-23: don't overwhelm, but no pointless words). laso is
   // blue and green, so its lesson shows a thing of each. The last lesson puts the colour after its thing: soweli pimeja.
   { id: 'loje', t: 'loje jelo laso', ic: 'loje', n: ['loje', 'jelo', 'laso'], s: ['kili li loje', 'waso li laso', 'kasi li laso', 'kili li jelo'] },
@@ -161,6 +169,8 @@ const BASE: Lesson[] = [
   { id: 'poki', t: 'poki supa', ic: 'poki', n: ['poki', 'supa'], s: ['o open e poki', 'kili li lon insa poki', 'soweli li lon supa', 'moku li lon supa'] },
   { id: 'sike', t: 'sike palisa linja', ic: 'sike', n: ['sike', 'palisa', 'linja'], s: ['soweli li lukin e sike', 'sike li jelo', 'o pana e palisa', 'soweli li wile e linja'] },
   { id: 'lupa', t: 'lupa nena selo', ic: 'nena', n: ['lupa', 'nena', 'selo'], s: ['pipi li lon insa lupa', 'soweli li lon sewi nena', 'kili li jo e selo', 'o weka e selo'] },
+  // Your character again, now in words. No new ones.
+  { id: LOOK_ID, t: 'sitelen mi', ic: 'mi', look: 'words' },
   // Hot and cold, the sky, and what things are made of.
   { id: 'seli', t: 'seli lete', ic: 'seli', n: ['seli', 'lete'], s: ['moku li seli', 'telo li lete', 'mi wile e telo lete', 'telo seli li pona'] },
   { id: 'mun', t: 'mun kon', ic: 'mun', n: ['mun', 'kon'], s: ['mun li lon sewi', 'mi lukin e mun', 'kon li lete', 'waso li lon kon'] },
@@ -222,7 +232,7 @@ const BASE_UNITS: Unit[] = [
   { t: 'kala en sijelo', ls: ['kala', 'mu', 'noka', 'sijelo'] },
   { t: 'lon tomo', ls: ['lon', 'insa', 'sewi', 'sinpin', 'tan'] },
   { t: 'mi wile', ls: ['wile', 'ken', 'awen', 'ilo'] },
-  { t: 'poki', ls: ['len', 'poki', 'sike', 'lupa'] },
+  { t: 'poki', ls: ['len', 'poki', 'sike', 'lupa', LOOK_ID] },
   { t: 'seli', ls: ['seli', 'mun', 'kiwen'] },
   { t: 'pilin', ls: ['pilin', 'wawa', 'nasa'] },
   { t: 'mama mi', ls: ['mama', 'pan', 'esun'] },
@@ -266,7 +276,10 @@ export const UNITS: Unit[] = BASE_UNITS.map((u, j) => {
   byId.set(rv.id, rv);
   byId.set(ln.id, ln);
   if (u.simple) return { ...u, ls: [...ls2, test.id] };
-  if (ls2.length >= 2) ls2.splice(Math.ceil(ls2.length / 2), 0, rv.id);
+  // Not counting the character's lesson, added later: a recap that moved past a lesson not done yet would skip it for
+  // someone who had already done the recap.
+  const n = ls.filter((l) => l.look !== 'words').length;
+  if (n >= 2) ls2.splice(Math.ceil(n / 2), 0, rv.id);
   ls2.push(ln.id);
   return { ...u, ls: [...ls2, test.id] };
 });

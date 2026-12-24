@@ -114,6 +114,16 @@ Joe ticked every new kind of food, fruit, animal, bird and plant.
 
 **Left out on purpose:** "important" for suli and "complicated" for ike are hard to draw, so sentences will teach them (Joe agreed).
 
+## The learner's character (2026-12-24)
+
+It stands for mi in every picture of mi. Joe asked for the idea ("create your own avatar") and shaped it in a mock-up:
+
+- "needs many more hair and facial hair options": there are 55 hair choices and 15 for the face.
+- "longer men's hair that is obviously men's" and "long hair with a shaved undercut": these have a high, square hairline, ears showing and heavier eyebrows, so they read as men's without a beard. A straight fringe or hairline reads as a woman's.
+- "does the beard and hair blend": facial hair is a shade lighter or darker than the hair, never the same, with a thin edge where a full beard meets it (`beardOf`).
+- "Haha what is this", of a top knot with shaved sides: the shaved part ran across the forehead like a headband. Shaving stays at the temples.
+- Hair has to stay on the head's circle, or the background shows at the temples.
+
 ## What we've worked out from it
 
 - Say what a picture shows in one word before drawing it. If someone would say another word the app teaches, change the picture.

@@ -156,6 +156,12 @@ export function Overview() {
         </h1>
       </div>
       <div className="body ovw">
+        {/* The character's lesson has no new words: who it's about. */}
+        {L.look === 'words' && (
+          <div className="card mkq">
+            <Pic k="mi" />
+          </div>
+        )}
         {ws.map((k) => (
           <div className="srow" key={k}>
             {VAR[k] ? (

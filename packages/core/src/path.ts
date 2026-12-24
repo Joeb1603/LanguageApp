@@ -1,4 +1,4 @@
-import { LESSONS, ORDER, PICTURED, STARTER_UNIT, UNITS, lessonWords, unitOf, type Lesson } from './content';
+import { LESSONS, LOOK_ID, ORDER, PICTURED, STARTER_UNIT, UNITS, lessonWords, unitOf, type Lesson } from './content';
 import type { Progress } from './progress';
 import { fade, weakestFirst } from './strength';
 import { clean } from './text';
@@ -126,6 +126,21 @@ export function isLocked(id: string, p: Progress): boolean {
   }
   return false;
 }
+
+/** The path has reached the end of lesson `id`, by finishing it or by being placed past it. */
+const beyond = (p: Progress, id: string): boolean => {
+  const c = currentLesson(p);
+  return p.done.has(id) || c === null || ORDER.indexOf(c) > ORDER.indexOf(id);
+};
+/** The lesson that makes the learner's character: the one for mi. */
+export const MI_ID = ORDER.find((id) => LESSONS.get(id)!.look === 'pics')!;
+/**
+ * The path has a button for the learner's character. It's how anyone who was past the mi lesson before the app had
+ * characters, or was placed past it, makes theirs (Joe, 2026-12-24: new things earlier than where you are).
+ */
+export const canLook = (p: Progress): boolean => !!p.look || beyond(p, MI_ID);
+/** The creator says each choice in toki pona once every word for it has been taught. */
+export const looksInWords = (p: Progress): boolean => beyond(p, LOOK_ID);
 
 /** Grammar particles: they don't hold a label back, since they're never taught on their own. */
 export const PARTICLES = new Set(['o', 'e', 'li', 'la', 'pi', 'en']);
