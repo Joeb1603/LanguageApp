@@ -1,6 +1,6 @@
 /** Builds the list of steps (questions and teaching screens) for a lesson. */
-import { COLOURS, LESSONS, NOUN, NUMBERS, ORDER, PICTURED, PRAC_ID, UNITS, lesson, sceneOf, type Lesson, type SceneItem } from './content';
-import { PATH_REVIEW_MIN, dueWords, knownWords, reviewPool, taughtWord, wordsUpTo } from './path';
+import { COLOURS, LESSONS, NOUN, NUMBERS, ORDER, PICTURED, PRAC_ID, UNITS, lesson, lessonWords, sceneOf, type Lesson, type SceneItem } from './content';
+import { PATH_REVIEW_MIN, dueWords, heldWords, knownWords, newBehind, reviewPool, taughtWord, testCovers, wordsUpTo } from './path';
 import type { LookPart } from './look';
 import type { Progress } from './progress';
 import { shuffle, type Rng } from './rng';
@@ -201,8 +201,14 @@ export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number, place
   }
 
   if (L.chk) {
-    const w2 = L.w2 || [];
-    const s2 = L.s2 || [];
+    // The placement quiz asks about all of it. A unit's own test leaves out a lesson added behind the learner, and any
+    // sentence with a word they haven't met (Joe, 2026-12-24).
+    const covers = testCovers(p, L.unit!);
+    const held = place ? new Set<string>() : heldWords(p, covers);
+    const asks = new Set(covers.flatMap((id) => lessonWords(lesson(id))));
+    const w2 = (L.w2 || []).filter((w) => place || asks.has(w));
+    const lines = new Set(covers.flatMap((id) => lesson(id).s ?? []));
+    const s2 = (L.s2 || []).filter((s) => (place || lines.has(s)) && !s.split(' ').some((w) => held.has(w)));
     sh(w2).forEach((k) => st.push(typeStep(k, s2)));
     // A unit's own test types its sentences whole, as it does its words (Joe, 2026-12-23).
     if (s2.length)
@@ -246,6 +252,24 @@ export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number, place
   // a new word again units after the intro). Being asked it in a test isn't seeing its card (pitfall 12), so a word
   // only placed past still gets one. The intro asks nothing, so doing it again shows its cards again.
   const met = (k: string) => (p.words[k]?.r ?? 0) > 0 || taughtWord(p, k);
+  // A word from a lesson added behind the learner, used here before they've done that lesson: its card, then a picture
+  // question and typing it, like a new word (Joe, 2026-12-24).
+  const held = L.prac || !L.s ? [] : [...heldWords(p, [L.id])].filter((k) => PICTURED.has(k));
+  const own = [...(L.s ?? []), ...Object.values(L.pr ?? {}).flat(2)];
+  // Its scenes too, if a single picture can't show it. Those may hold another word that hasn't been met: that comes too.
+  const scenes = (k: string): [string, string][] => newBehind(p).map((id) => lesson(id).pr?.[k]).find(Boolean) ?? [];
+  const need = new Set<string>();
+  const find = (S: string[]) => S.flatMap((x) => x.split(' ')).filter((k) => held.includes(k) && !need.has(k)).forEach((k) => {
+    need.add(k);
+    find(scenes(k).flat());
+  });
+  if (held.length) find(own);
+  // In path order, so each is met before the one that builds on it.
+  const late = held.filter((k) => need.has(k));
+  late.forEach((k) => {
+    for (const a of scenes(k)) st.push({ t: 'pair', k, a, kn: false });
+    st.push({ t: 'learn', k, kn: false });
+  });
   if (!L.prac) W.filter((k) => L.intro || !taughtWord(p, k)).forEach((k) => {
     // A word no single picture shows: its pairs first, then its card.
     for (const a of L.pr?.[k] ?? []) st.push({ t: 'pair', k, a, kn: met(k) });
@@ -256,13 +280,13 @@ export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number, place
   if (L.intro) return { lesson: L, steps: st };
   if (L.p) st.push({ t: 'rule', p: L.p, ex: (L.s || []).slice(0, 2), kn: met(L.p) });
   // (The pairs have just shown these sentences.)
-  if (L.s && !st.some((x) => x.t === 'pair')) L.s.slice(0, L.story ? 4 : 3).forEach((s) => st.push({ t: 'see', s }));
+  if (L.s && !st.some((x) => x.t === 'pair' && !late.includes(x.k))) L.s.slice(0, L.story ? 4 : 3).forEach((s) => st.push({ t: 'see', s }));
   // Words already known go straight to typing (Joe, 2026-12-23: lukin, learned units before, started from its picture
   // again). New and shaky ones start with the picture, and practice of missed words always does.
   // Up to two words missed earlier and not yet mastered come back as reviews, by the same rule.
   const back = L.ui || L.prac ? [] : sh(Object.keys(p.words).filter((k) => !W.includes(k) && p.words[k].w > 0 && !mast(k) && PICTURED.has(k) && ok(k))).slice(0, 2);
-  sh([...W.filter((k) => L.prac || shaky(k)), ...back.filter(shaky)]).forEach((k) => st.push(pk(k)));
-  sh(W).forEach((k) => st.push(typeStep(k, L.s)));
+  sh([...late, ...W.filter((k) => L.prac || shaky(k)), ...back.filter(shaky)]).forEach((k) => st.push(pk(k)));
+  sh([...late, ...W]).forEach((k) => st.push(typeStep(k, L.s)));
   // A story has no new words: a word from each of its sentences instead.
   if (L.story) sh(L.s ?? []).forEach((s) => {
     const k = sh([...new Set(s.split(' '))].filter((x) => PICTURED.has(x)))[0];

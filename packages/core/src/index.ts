@@ -3,6 +3,7 @@ export * from './text';
 export * from './sentences';
 export * from './rng';
 export * from './look';
+export * from './shipped';
 export * from './strength';
 export * from './progress';
 export * from './path';

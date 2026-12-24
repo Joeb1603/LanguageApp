@@ -1887,6 +1887,8 @@ describe('the places unit', () => {
 describe('the wile and ken unit', () => {
   it('shows a word in pairs of scenes first, then its card, and skips both once taught', () => {
     const p = emptyProgress();
+    for (let j = 1; j < 11; j++) applyEvent(p, { type: 'unitPassed', t: T0, unit: j, stars: {} });
+    applyEvent(p, { type: 'lessonDone', t: T0, lesson: 'wile', stars: 3 });
     const t = buildSteps(lesson('ken'), p, seeded(1), T0).steps.map((s) => s.t);
     expect(t.slice(0, 5)).toEqual(['pair', 'pair', 'pair', 'learn', 'pick']);
     play(new LessonRun(lesson('ken'), p, seeded(1), T0), p, () => true);
