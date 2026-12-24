@@ -41,17 +41,25 @@ export function audit(): string[] {
   for (const el of document.querySelectorAll('#app *')) {
     const own = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim()) || el.matches('svg.ic');
     if (!own || !visible(el) || el.closest('.sr,[aria-hidden=true]')) continue;
-    const fg = rgb(getComputedStyle(el).color);
+    const st = getComputedStyle(el);
+    const fg = rgb(st.color);
     const bg = bgOf(el);
     if (!fg || !bg) continue;
-    const [a, b] = [lum(fg), lum(bg)].sort((x, y) => y - x);
-    const ratio = (a + 0.05) / (b + 0.05);
+    const against = (c: Rgb) => {
+      const [a, b] = [lum(c), lum(bg)].sort((x, y) => y - x);
+      return (a + 0.05) / (b + 0.05);
+    };
+    // An outlined letter or star (the gold stars) is read by its outline.
+    const line = parseFloat(st.webkitTextStrokeWidth) >= 1 ? rgb(st.webkitTextStrokeColor) : null;
+    const ratio = Math.max(against(fg), line ? against(line) : 0);
     if (ratio < 3) out.push(`contrast ${ratio.toFixed(1)}: ${name(el)}`);
   }
   // Tour: hint bubbles and demo content must sit above the bottom buttons, inside the screen.
   const foot = document.querySelector('.tour .tfoot');
   if (foot) {
-    const top = foot.getBoundingClientRect().top;
+    // With the phone on its side they're down the right, beside the page: its own bottom edge is what counts.
+    const beside = foot.getBoundingClientRect().left >= (document.querySelector('.tour .tbody')?.getBoundingClientRect().right ?? Infinity) - 1;
+    const top = beside ? innerHeight : foot.getBoundingClientRect().top;
     for (const el of document.querySelectorAll('.tour .tbody .tcall, .tour .tfb, .tour .tbody > *')) {
       if (!visible(el)) continue;
       const r = el.getBoundingClientRect();
@@ -61,6 +69,9 @@ export function audit(): string[] {
         out.push(`under the "Now tap Next" bubble: ${name(el)}`);
       if (r.right > innerWidth + 1 || r.left < -1) out.push(`off the side of the screen: ${name(el)}`);
     }
+    // "Now tap Next" points at Next (code review, 2026-12-23: with the phone on its side it pointed at Back).
+    const tip = document.querySelector('.tour .tnext .tcall')?.getBoundingClientRect();
+    if (tip && !document.elementFromPoint(tip.left + tip.width / 2, tip.bottom + 34)?.closest('.tfoot .btn:not(.gh)')) out.push('the "Now tap Next" bubble is not over Next');
     // The thing a step asks you to tap must be in view without scrolling (QA, 2026-12-18: the ? step's
     // glowing ? sat under the tour's buttons).
     for (const el of document.querySelectorAll('.tour .tbody .tglow.on, .tour .tbody .tmark, .tour .tbody .tpulse, .tour .tswp .swp')) {

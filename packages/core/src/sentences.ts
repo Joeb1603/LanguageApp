@@ -81,8 +81,13 @@ export function sameSentences(s: string): readonly string[] {
 /** In the story of two people, ona is them: "jan tu li pali e tomo lili" is right too. */
 const theyAre = (s: string): boolean => /\bona\b/.test(s) && !!LESSONS.get('toki-jan')?.s?.includes(s);
 
-/** Story sentences that are also true of another scene in the same story: a cat that wants a fish wants food. */
+/**
+ * Sentences that are also true of a story's scene: a cat that wants a fish wants food, and one looking at a tank of
+ * fish is looking at fish.
+ */
 const STORY_ALSO: Record<string, string> = {
+  'soweli li lukin e kala': 'soweli li lukin e poki pi kala lili',
+  'kasi li lon ma': 'jan tu li lon ma pi kasi mute',
   'tenpo suno la soweli li wile moku': 'soweli li wile e kala taso poki li suli',
   'soweli li lukin e poki pi kala lili': 'soweli li wile e kala taso poki li suli',
   'tenpo suno la ona li pilin pona': 'jan tu li lon ma pi kasi mute',
@@ -124,6 +129,9 @@ function allSame(s: string): string[] {
     // This or that is that or this, with an e each or one between them.
     const or = /^(.*) (e) (\S+) anu (\S+)$/.exec(x);
     if (or) for (const [a, b] of [[or[3], or[4]], [or[4], or[3]]]) out.push(`${or[1]} e ${a} anu ${b}`, `${or[1]} e ${a} anu e ${b}`);
+    // Beside goes both ways: I'm beside you, so you're beside me.
+    const by = /^(\S+?)(?: li)? lon poka (\S+)$/.exec(x);
+    if (by) out.push(`${by[2]}${/^(mi|sina)$/.test(by[2]) ? '' : ' li'} lon poka ${by[1]}`);
     // Two alike: each is like the other.
     const like = /^(\S+) en (\S+) li sama$/.exec(x) ?? /^(\S+)(?: li)? sama (\S+)$/.exec(x);
     if (like) for (const [a, b] of [[like[1], like[2]], [like[2], like[1]]]) out.push(`${a} en ${b} li sama`, `${a}${/^(mi|sina)$/.test(a) ? '' : ' li'} sama ${b}`);
@@ -175,6 +183,11 @@ export function alsoTrue(s: string, shown: string): boolean {
   // What's said after la, and either side of taso, is true too, and so is the sentence without its "only".
   const parts = / la /.test(shown) ? [shown.split(' la ')[1]] : shown.split(/ taso\b ?/).filter(Boolean);
   if ((parts.length > 1 || parts[0] !== shown) && parts.some((x) => alsoTrue(s, x))) return true;
+  // Staying somewhere is being there.
+  if (/ awen lon /.test(shown) && alsoTrue(s, shown.replace(' awen lon ', ' lon '))) return true;
+  // What describes a thing is true of it: "telo li lete" of anything with "telo lete" in it.
+  const is = /^(\S+) li (\S+)$/.exec(s);
+  if (is && NOUN.includes(is[1]) && ` ${shown} `.includes(` ${is[1]} ${is[2]} `)) return true;
   // Someone and someone else asleep: each of them is.
   const both = /^(\S+) en (\S+) li (.*)$/.exec(shown);
   if (both && [both[1], both[2]].some((x) => alsoTrue(s, /^(mi|sina)$/.test(x) ? `${x} ${both[3]}` : `${x} li ${both[3]}`))) return true;
@@ -295,7 +308,7 @@ const IN_COLLAGE: Record<string, string[]> = {
 
 /** For ijo, which every thing is: words that aren't things, for the spare blocks beside it. */
 export const NOT_THINGS = ['lukin', 'lape', 'pona', 'tawa', 'sona'];
-/** And words with a picture that has no thing in it (the others' collages do: lape's bed, tawa's ball). */
+/** And words with a picture that has no thing in it (the others' collages do: lape's bed, tawa's bird). */
 export const NO_THING_SHOWN = ['lukin', 'mi', 'sina', 'ona', 'a'];
 
 /** toki pona words the course doesn't use: typing one is a different word, not a typo (tawa / lawa, suli / suwi). */

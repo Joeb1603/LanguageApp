@@ -4,9 +4,9 @@ import appSrc from '../src/App.tsx?raw';
 import tourSrc from '../src/ui/Tour.tsx?raw';
 import { act as ract, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { LESSONS, MIX_ID, PATH_UNITS, LOCKED_UNIT, STARTER_UNIT, UNITS, currentLesson, emptyProgress, sceneOf, seeded, type Step } from '@toki/core';
+import { LESSONS, MIX_ID, PATH_UNITS, LOCKED_UNIT, ORDER, SCENED, SHOWN_AS, STARTER_UNIT, UNITS, coloursIn, countsIn, currentLesson, emptyProgress, sceneOf, seeded, type Step } from '@toki/core';
 import { App } from '../src/App';
-import { IDK_SETTLE_MS } from '../src/ui/Lesson';
+import { Gl, IDK_SETTLE_MS, canSwap } from '../src/ui/Lesson';
 import { UCOL, uink } from '../src/ui/Path';
 import { STEPS, wrongHint, BrowseStep, LetterStep, PinStep, SwapStep, TilesStep } from '../src/ui/Tour';
 import { ALT } from '../src/art/alts';
@@ -1648,6 +1648,55 @@ describe('stories', () => {
     expect(document.querySelector('.scene svg.whole')).toBeTruthy();
     const css = readFileSync('src/styles.css', 'utf8');
     expect(css).toMatch(/\.gl\.two\{flex-wrap:wrap/);
+  });
+  // Check, 2026-12-23: under a scene with an orange cat, soweli was a cow, a fox or a panda.
+  it('the words under a scene show what is in it, whatever pictures the lesson is on', () => {
+    const art = (k: string) => render(<Svg100 body={D[k]} />).container.querySelector('svg')!.innerHTML;
+    for (const s of new Set(ORDER.flatMap((id) => LESSONS.get(id)!.s ?? []).filter((x) => SCENED.has(x)))) {
+      const { container, unmount } = render(
+        <AppContext.Provider value={{ p: emptyProgress() } as never}>
+          <AltCtx.Provider value={() => 3}>
+            <Gl s={s} />
+          </AltCtx.Provider>
+        </AppContext.Provider>,
+      );
+      // Not the ones drawn in a colour or as many of a thing: those are painted and counted as the sentence says.
+      const plain = (i: number) => !coloursIn(s.split(' '))[i] && !countsIn(s.split(' '))[i];
+      for (const [i, g] of [...container.querySelectorAll('.gw')].entries()) {
+        const w = g.getAttribute('data-say')!;
+        const pic = g.querySelector('svg.pic')?.innerHTML;
+        if (pic && D[w] && plain(i)) expect(pic, `${w} in ${s}`).toBe(art(SHOWN_AS[s]?.[w] ?? sentPic(w, 0)));
+      }
+      unmount();
+    }
+  });
+  // Code review, 2026-12-23: "kili li jo e selo" always has its orange, so its purple button changed nothing.
+  it('the swap button only shows where it changes a picture', () => {
+    const drawn = (s: string, v: number) => {
+      const { container, unmount } = render(
+        <AltCtx.Provider value={() => v}>
+          <Scene items={sceneOf(s)} />
+        </AltCtx.Provider>,
+      );
+      const h = container.innerHTML;
+      unmount();
+      return h;
+    };
+    for (const s of new Set(ORDER.flatMap((id) => LESSONS.get(id)!.s ?? [])))
+      if (canSwap({ t: 'typeS', s })) expect([1, 2, 3].some((v) => drawn(s, v) !== drawn(s, 0)), s).toBe(true);
+    expect(canSwap({ t: 'typeS', s: 'kili li jo e selo' })).toBe(false);
+  });
+  it('an orange has orange peel, in its scene and in its words', () => {
+    for (const v of [0, 1, 2, 3]) {
+      const { container, unmount } = render(
+        <AltCtx.Provider value={() => v}>
+          <Scene items={sceneOf('kili li jo e selo')} />
+        </AltCtx.Provider>,
+      );
+      const orange = render(<Svg100 body={D.orange} />).container.querySelector('svg')!.innerHTML;
+      expect(container.querySelector('.it svg')!.innerHTML, String(v)).toBe(orange);
+      unmount();
+    }
   });
   it('its overview shows its scenes', async () => {
     const ctl = new Controller(await ProgressStore.open(new MemoryStorage()), seeded(1));

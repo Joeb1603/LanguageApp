@@ -83,14 +83,14 @@ const useVer = (k: string): number => useContext(AltCtx)?.(k) ?? 0;
 /**
  * A word's picture, version v (by default, the version the question around it chose). sent: it's part of a sentence.
  * c: the colour the sentence gives it; then it's always the main picture, painted. n: how many of it, side by side in
- * one wider picture; on nanpa, which place.
+ * one wider picture; on nanpa, which place. d: the one drawing it takes here, whatever the version (SHOWN_AS).
  */
-export function Pic({ k, v, sent, c, n, className = 'pic' }: { k: string; v?: number; sent?: boolean; c?: string; n?: Count; className?: string }) {
+export function Pic({ k, v, sent, c, n, d, className = 'pic' }: { k: string; v?: number; sent?: boolean; c?: string; n?: Count; d?: string; className?: string }) {
   const cv = useVer(k);
   if (k === 'nanpa' && n) return <Svg100 className={className} body={D[`nanpa-${n}`] || D.nanpa} />;
   const a = (sent ? sentPic : altPic)(k, v ?? cv);
   // A hint-only word (kama, lon...) has no D picture: its first alternative is its hint picture.
-  const body = c ? inColour(k, c) : D[a] || D[k] || (ALT[k] ? HP[a] : '') || '';
+  const body = c ? inColour(k, c) : D[d ?? a] || D[k] || (ALT[k] ? HP[a] : '') || '';
   if (n && n !== 'wan') return <Svg100 className={className} w={100 * COUNT_W[n]} body={counted(body, n)} />;
   return <Svg100 className={className} body={body} />;
 }
@@ -206,7 +206,7 @@ export function Scene({ items }: { items: SceneItem[] }) {
           {i.p && <Sign w={i.p} style={{ width: `calc(${(SIGN_W[i.p] * u).toFixed(1)} * var(--su, 1cqw))` }} />}
           <div className={`it${i.f ? ' ref' : ''}`} style={{ width: `calc(${(wide(i) * u).toFixed(1)} * var(--su, 1cqw))` }}>
             {/* The faded copy (for suli and lili) is the same thing, so it shows the same version. */}
-            <Pic k={i.k} c={i.c} n={i.n} sent={items.length > 1} />
+            <Pic k={i.k} c={i.c} n={i.n} d={i.d} sent={items.length > 1} />
           </div>
           {up(j) && (
             <svg className="sup" viewBox="0 0 24 40" style={{ width: `calc(${(UP * u).toFixed(1)} * var(--su, 1cqw))` }} aria-hidden="true">

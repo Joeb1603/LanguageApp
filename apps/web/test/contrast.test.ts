@@ -174,11 +174,33 @@ describe('lesson screens keep their parts apart', () => {
   });
   // Joe, 2026-12-22: on his iPhone ? and ✓ sat behind the bar over the keyboard on moku.
   it('pictures fit the room the keyboard leaves', () => {
-    expect(css).toMatch(/#app\.kb \.pbr>\.vg:not\(\.two,\.three\)\{width:clamp\([^}]*--kbh/);
+    // Check, 2026-12-23: and on the 48 words with one set of pictures, whose grid is on the card itself, not in .pbr.
+    for (const at of css.match(/#app(\[data-scr=les\])?\.kb [^{}]*\.pbr[^{}]*\{/g)!) expect(at).toMatch(/:is\(\.pbr,\.tc\)>/);
+    expect(css).toMatch(/#app\.kb :is\(\.pbr,\.tc\)>\.vg:not\(\.two,\.three\)\{width:clamp\([^}]*--kbh/);
     expect(css).toMatch(/#app\.kb \.swc \.scene\{--su:[^}]*--kbh/);
   });
   // Playing the places lessons, 2026-12-23: two rows of chips hid the last picture choice.
   it("a long sentence's chips stay on one row", () => {
     expect(css).toMatch(/\.sheet \.pinr:has\(>:nth-child\(4\)\)\{flex-wrap:nowrap/);
+  });
+  // Check, 2026-12-23: the red panel covered half of mu's and utala's pictures, and a story's blocks slid under it.
+  it('an answered question makes room for its panel', () => {
+    expect(css).toMatch(/\.body\.fb>\.tag\{display:none\}/);
+    expect(css).toMatch(/\.body\.fb>\.tc>\.vg:not\(\.two,\.three\)[^{]*\{width:clamp\(96px,calc\(100vh - \d+px\)/);
+    expect(css).toMatch(/\.body\.fb>\.line:has\(>:nth-child\(5\)\)\{display:none\}/);
+  });
+  it('earned stars have an outline that shows on a light page', () => {
+    const line = css.match(/\.strs b\.on\{[^}]*-webkit-text-stroke:3px (#[0-9a-f]{6});paint-order:stroke fill/)![1];
+    expect(ratio(line, '#ffffff')).toBeGreaterThan(3);
+  });
+  // Check, 2026-12-23: with the phone on its side, a story's choices were 58px high and the tour's pictures off screen.
+  it('stories and the tour use the width of a phone on its side', () => {
+    const side = css.split('@media (max-height:500px) and (orientation:landscape)').slice(1).join('');
+    expect(side).toMatch(/\.opts\.one:has\(\.whole\)\{[^}]*repeat\(3,1fr\)/);
+    expect(side).toMatch(/\.tour \.tbody\{[^}]*grid-template-columns:minmax\(0,2fr\) minmax\(0,3fr\)/);
+    // Code review: "Now tap Next" sits over the first button, which has to be Next.
+    expect(side).toMatch(/\.tour>\.tfoot\{[^}]*flex-direction:column-reverse/);
+    // And it stays put when Back joins it after the first page (code review: a second tap there went back).
+    expect(side).toMatch(/\.tour>\.tfoot>\.btn:not\(\.gh\):only-of-type\{margin-bottom:54px\}/);
   });
 });

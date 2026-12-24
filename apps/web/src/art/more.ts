@@ -283,9 +283,8 @@ const waves = (x: number, y: number, k = 1, col = '#3aa0ff') => g(x, y, k, st('M
   /* tawa */
   D.steps = f('M6 91V80H30V64H54V48H78V32H94V86a5 5 0 0 1-5 5z', W1) + st('M6 80H30V64H54V48H78V32H94', DW, 5) +
     g(6, -1, 0.72, st('M40 66L40 84L32 95', B[1], 9) + st('M31 97h8', INK, 7) + st('M42 64L58 68L57 81', B[0], 10) + st('M57 83.5h8', INK, 7) + rot(8, 46, 50, f('M44 34C52 32 57 36 57 43L54 64a3 3 0 0 1-3 3H39a3 3 0 0 1-3-3.5L38 42C38.5 38 40 35 44 34z', O[0]) + f('M50 33.2C55 34 57.5 38 57 43L54 64a3 3 0 0 1-3 3H46C51 56 53 44 50 33.2z', O[1])) + sleeve('M46 41L45 53L56 56', O[0], O[1], 6.5) + hand(59, 56, 4, S2) + g(-3, 3, 1, side(S2, INK))) + arr(66, 26, 84, 10, 6, '#3aa0ff', 10);
-  // tawa's other movers: a bird in flight and a ball rolling.
+  // tawa's other mover: a bird in flight.
   D.tawaBird = `<g transform="translate(102 6) scale(-.86 .86)">${D.flyer}</g>` + st('M2 30h15M0 72h18M4 86h15', '#8f7fa3', 5);
-  D.tawaBall = sh(66, 20) + st('M6 48h20M2 62h20M8 76h18', '#8f7fa3', 6) + ball(62, 58, 30, '#ff5a5f', '#d63f48') + st('M38 52Q62 76 86 52', '#fff', 7);
   /* lukin */
   D.watchTv = sh(24, 22) + sh(74, 20) +
     // A big screen on its stand, and someone in an armchair looking at it.

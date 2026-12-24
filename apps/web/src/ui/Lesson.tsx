@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { PATH_UNITS, UNITS, coloursIn, countsIn, labelLearned, norm, ph, sceneOf, weakestFirst, type SceneItem, type Step } from '@toki/core';
+import { PATH_UNITS, SCENED, SHOWN_AS, UNITS, coloursIn, countsIn, labelLearned, norm, ph, sceneOf, weakestFirst, type SceneItem, type Step } from '@toki/core';
 import { NOT_FOR } from '../art/alts';
 import { AltCtx, Pic, PicBrowser, Ppk, Scene, Sign, Vg, hasAlts, hasSentAlts, shownAt } from '../art/Art';
 import { D, HP, VAR } from '../art/pictures';
@@ -13,17 +13,20 @@ type TypeStep = Extract<Step, { t: 'type' }>;
  * A sentence word by word, on one line: each word under one small picture, tap to hear it. One picture, not the
  * word's grid (li and e: their sign): grids broke the sentence over several lines (user experience test, 2026-12-22).
  */
-function Gl({ s }: { s: string }) {
+export function Gl({ s }: { s: string }) {
   const { p } = useApp();
   const ws = s.split(' ');
   // Colours as in the scene: "waso li laso" had a yellow duck here, and laso on a leaf is green.
   const hue = coloursIn(ws);
   const many = countsIn(ws);
+  // A sentence drawn as one scene always has the same cat in it, so the words under it take their main pictures:
+  // other ones put a cow under an orange cat (check, 2026-12-23).
+  const v = SCENED.has(s) ? 0 : undefined;
   return (
     <div className={`gl${ws.length > 6 ? ' two' : ''}`}>
       {ws.map((w, i) => (
         <button key={i} className={`gw${D[w] ? '' : ' pt'}`} data-say={w}>
-          {D[w] ? <Pic k={w} c={hue[i]} n={many[i]} sent /> : <span className="sp">{(w === 'li' || w === 'e') && <Sign w={w} />}</span>}
+          {D[w] ? <Pic k={w} v={v} c={hue[i]} n={many[i]} d={SHOWN_AS[s]?.[w]} sent /> : <span className="sp">{(w === 'li' || w === 'e') && <Sign w={w} />}</span>}
           <b>{w}</b>
           {p.phon && <i>{phWord(w)}</i>}
         </button>
@@ -418,11 +421,11 @@ const SwapBtn = ({ onSwap }: { onSwap: () => void }) => (
 );
 
 /** Whether the swap button has another picture to show. */
-function canSwap(st: Step): boolean {
+export function canSwap(st: Step): boolean {
   if (st.t === 'pick') return st.o.some(hasAlts);
   const it = pictured(st);
-  // A painted picture has no other versions.
-  return it.filter((i) => !i.c).some((i) => (it.length > 1 ? hasSentAlts : hasAlts)(i.k));
+  // A painted picture has no other versions, nor has one its sentence needs (SHOWN_AS).
+  return it.filter((i) => !i.c && !i.d).some((i) => (it.length > 1 ? hasSentAlts : hasAlts)(i.k));
 }
 
 /** The pictures a sentence question shows. */
