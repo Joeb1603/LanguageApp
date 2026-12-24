@@ -1,5 +1,6 @@
-import { Fragment, createContext, memo, useContext, useRef, useState } from 'react';
+import { Fragment, createContext, memo, useContext, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
+import { canMove, move } from '../ui/motion';
 import type { Count, SceneItem } from '@toki/core';
 import { ALT, SENT_ALT } from './alts';
 import './asking';
@@ -139,20 +140,45 @@ export function PicBrowser({ k, small, onMove, start = 0 }: { k: string; small?:
   const n = altCount(k);
   const [i, setI] = useState(() => ((start % n) + n) % n);
   const x0 = useRef<number | null>(null);
+  const box = useRef<HTMLDivElement>(null);
+  // The picture follows the finger; the next one comes in from the side it was called from.
+  const pull = (d: number) => {
+    const el = box.current?.firstElementChild as SVGElement | HTMLElement | null | undefined;
+    if (el && canMove()) el.style.transform = d ? `translateX(${d}px)` : '';
+  };
+  const came = useRef(0);
+  useLayoutEffect(() => {
+    const el = box.current?.firstElementChild;
+    if (came.current && el) move(el, [{ transform: `translateX(${came.current * 44}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], 280);
+    came.current = 0;
+  }, [i]);
   const go = (d: number) => {
+    came.current = d;
     setI((j) => (j + d + n) % n);
     onMove?.();
   };
+  const drop = (x: number | null) => {
+    const d = x0.current === null || x === null ? 0 : x - x0.current;
+    if (x0.current === null) return;
+    x0.current = null;
+    pull(0);
+    if (Math.abs(d) > 30) go(d < 0 ? 1 : -1);
+    else if (d && box.current?.firstElementChild) move(box.current.firstElementChild, [{ transform: `translateX(${d}px)` }, { transform: 'none' }], 200);
+  };
   return (
     <div
+      ref={box}
       className={`pbr${small ? ' sm' : ''}`}
       data-v={i}
       onPointerDown={(e) => (x0.current = e.clientX)}
-      onPointerUp={(e) => {
-        if (x0.current !== null && Math.abs(e.clientX - x0.current) > 30) go(e.clientX < x0.current ? 1 : -1);
-        x0.current = null;
+      onPointerMove={(e) => {
+        if (x0.current === null) return;
+        // The mouse was let go somewhere else.
+        if (e.pointerType === 'mouse' && !e.buttons) drop(null);
+        else pull(e.clientX - x0.current);
       }}
-      onPointerCancel={() => (x0.current = null)}
+      onPointerUp={(e) => drop(e.clientX)}
+      onPointerCancel={() => drop(null)}
     >
       {VAR[k] ? <Vg k={k} v={i} /> : <Pic k={k} v={i} />}
       <button className="pba l" aria-label="sitelen pini" onClick={() => go(-1)}>

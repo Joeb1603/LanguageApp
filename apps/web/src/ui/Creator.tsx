@@ -3,7 +3,7 @@
  * pictures alone, since mi is the only word for it so far. After the words for hair, clothes and glasses, each choice is
  * also said in toki pona. Picking is silent: only the speaker reads it out (Joe: "speaks too much").
  */
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { CUTS, EYES_SAID, FACES, HAIR_SAID, SPECS, START_LOOK, STYLES, TOP_SAID, lookSays, looksInWords, randomLook, wearsHat, type Look } from '@toki/core';
 import { Svg100 } from '../art/Art';
 import { EYES, HAIR, SKIN, TOP, person } from '../art/me';
@@ -11,6 +11,7 @@ import { INK, c as dot, f as fill } from '../art/pen';
 import { Bl, Icon, SysIcon, Spk, Tp } from './common';
 import { useApp } from './context';
 import { useSettled } from './Lesson';
+import { move } from './motion';
 
 type Tab = 'skin' | 'hairs' | 'eye' | 'face' | 'top';
 const TABS: [Tab, string][] = [['skin', 'selo'], ['hairs', 'linja lawa'], ['eye', 'lukin'], ['face', 'linja uta'], ['top', 'len']];
@@ -79,11 +80,19 @@ export function Creator({ words }: { words: boolean }) {
   );
   // With this many to choose from, the character shrinks to head and shoulders so more of them fit (Joe).
   const many = tab === 'hairs' || tab === 'face';
+  // The character grows or shrinks along with its box (.mkh's height, styles.css), instead of jumping.
+  const me = useRef<HTMLDivElement>(null);
+  const was = useRef(many);
+  useLayoutEffect(() => {
+    const el = me.current?.querySelector('.mkme');
+    if (el && was.current !== many) move(el, [{ scale: `${many ? 66 / 92 : 92 / 66}` }, { scale: '1' }], 320);
+    was.current = many;
+  }, [many]);
   const light = (a: string[][]) => a.map((x) => x[0]);
   const says = words ? lookSays(last, c) : 'mi';
   return (
     <div className={`mk${many ? ' many' : ''}${words ? '' : ' pics'}`}>
-      <div className="mkh">
+      <div className="mkh" ref={me}>
         <svg className="hill" viewBox="0 0 400 80" preserveAspectRatio="none" aria-hidden="true">
           <path d="M0 40Q110 0 230 34T400 22V80H0z" fill="#7fd08a" />
           <path d="M0 62Q150 34 400 58V80H0z" fill="#5cc46d" />

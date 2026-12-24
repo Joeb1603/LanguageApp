@@ -203,10 +203,11 @@ export function UnitBanner({ k }: { k: number }) {
   return (
     <div className="ubar" style={{ background: ucol(k), color: uink(k) }} data-testid="unit-banner">
       <span className="unum">{k + 1}</span>
-      <span className="uic">
+      {/* Keyed, so another unit's picture and name fade in as the path scrolls. */}
+      <span className="uic" key={`p${k}`}>
         <Pic k={uicon(k)} />
       </span>
-      <span className="unm">
+      <span className="unm" key={`n${k}`}>
         <Lbl t={u?.t ?? LOCKED_UNIT?.t ?? ''} />
       </span>
       {u && ls.length > 0 && (
