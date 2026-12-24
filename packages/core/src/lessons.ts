@@ -1,6 +1,6 @@
 /** Builds the list of steps (questions and teaching screens) for a lesson. */
-import { COLOURS, LESSONS, NOUN, NUMBERS, ORDER, PICTURED, PRAC_ID, UNITS, lesson, sceneOf, type Lesson, type SceneItem } from './content';
-import { PATH_REVIEW_MIN, dueWords, heldWords, knownWords, reviewPool, taughtWord, testCovers, wordsUpTo } from './path';
+import { COLOURS, LESSONS, NOUN, NUMBERS, ORDER, PICTURED, PRAC_ID, UNITS, lesson, lessonWords, sceneOf, type Lesson, type SceneItem } from './content';
+import { PATH_REVIEW_MIN, dueWords, heldWords, knownWords, newBehind, reviewPool, taughtWord, testCovers, wordsUpTo } from './path';
 import type { LookPart } from './look';
 import type { Progress } from './progress';
 import { shuffle, type Rng } from './rng';
@@ -203,8 +203,10 @@ export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number, place
   if (L.chk) {
     // The placement quiz asks about all of it. A unit's own test leaves out a lesson added behind the learner, and any
     // sentence with a word they haven't met (Joe, 2026-12-24).
-    const held = place ? new Set<string>() : heldWords(p, testCovers(p, L.unit!));
-    const w2 = (L.w2 || []).filter((w) => !held.has(w));
+    const covers = testCovers(p, L.unit!);
+    const held = place ? new Set<string>() : heldWords(p, covers);
+    const asks = new Set(covers.flatMap((id) => lessonWords(lesson(id))));
+    const w2 = (L.w2 || []).filter((w) => place || asks.has(w));
     const s2 = (L.s2 || []).filter((s) => !s.split(' ').some((w) => held.has(w)));
     sh(w2).forEach((k) => st.push(typeStep(k, s2)));
     // A unit's own test types its sentences whole, as it does its words (Joe, 2026-12-23).
@@ -252,7 +254,12 @@ export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number, place
   // A word from a lesson added behind the learner, used here before they've done that lesson: its card, then a picture
   // question and typing it, like a new word (Joe, 2026-12-24).
   const late = L.prac || !L.s ? [] : [...heldWords(p, [L.id])].filter((k) => PICTURED.has(k) && [...L.s!, ...Object.values(L.pr ?? {}).flat(2)].some((s) => s.split(' ').includes(k)));
-  late.forEach((k) => st.push({ t: 'learn', k, kn: false }));
+  late.forEach((k) => {
+    // Its scenes too, if a single picture can't show it.
+    const pr = newBehind(p).map((id) => lesson(id).pr?.[k]).find(Boolean);
+    for (const a of pr ?? []) st.push({ t: 'pair', k, a, kn: false });
+    st.push({ t: 'learn', k, kn: false });
+  });
   if (!L.prac) W.filter((k) => L.intro || !taughtWord(p, k)).forEach((k) => {
     // A word no single picture shows: its pairs first, then its card.
     for (const a of L.pr?.[k] ?? []) st.push({ t: 'pair', k, a, kn: met(k) });

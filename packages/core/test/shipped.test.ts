@@ -103,7 +103,7 @@ describe('a lesson added behind the learner', () => {
       for (const id of [MIX_ID, WEAK_ID, 'loje', 'review-6', 'test-5', 'test-6'])
         for (const s of buildSteps(lesson(id), p, seeded(n), T).steps) expect(shows(s), id).not.toContain('lukin');
   });
-  it("isn't covered by its unit's test, unless none of the unit has been done", () => {
+  it("isn't covered by its unit's test, unless the whole unit was added behind them", () => {
     const p = at();
     expect(testCovers(p, 5)).not.toContain('lukin');
     expect(testCovers(p, 5)).toContain('mi-sina');
@@ -121,6 +121,9 @@ describe('a lesson added behind the learner', () => {
     const q = replay([...past5.slice(0, 4), pass(6)]);
     expect(newBehind(q)).toEqual(['e', 'lukin', 'mi-sina']);
     expect(testCovers(q, 5)).toEqual(UNITS[5].ls);
+    // Still so after doing one of its lessons (code review).
+    const q1 = replay([...past5.slice(0, 4), pass(6), { type: 'lessonDone', t: T, lesson: 'e', stars: 3 }]);
+    expect(testCovers(q1, 5)).toEqual(UNITS[5].ls);
     expect(buildSteps(lesson('test-5'), q, seeded(1), T).steps.some((s) => says(s).includes('sina'))).toBe(true);
     // The placement quiz asks about, and covers, everything.
     expect(new LessonRun(lesson('test-5'), p, seeded(1), T, 5).steps.some((s) => says(s).includes('lukin'))).toBe(true);
@@ -137,8 +140,17 @@ describe('a lesson added behind the learner', () => {
     expect(st.some((s) => s.t === 'type' && s.a === 'lukin')).toBe(true);
     const q = at([{ type: 'answer', t: T, lesson: 'waso-laso', step: 'pick', word: 'lukin', ok: true, typed: false, expected: 'lukin', given: 'lukin' }]);
     expect(buildSteps(lesson('waso-laso'), q, seeded(2), T).steps.some((s) => s.t === 'learn' && s.k === 'lukin')).toBe(false);
+    // Reviews and its own unit's test still wait for its lesson.
+    expect(knownWords(q)).not.toContain('lukin');
+    expect(buildSteps(lesson('test-5'), q, seeded(2), T).steps.some((s) => s.t === 'type' && s.a === 'lukin')).toBe(false);
     // Still new, and its own lesson still shows the card.
     expect(newBehind(q)).toContain('lukin');
     expect(buildSteps(lesson('lukin'), q, seeded(2), T).steps.some((s) => s.t === 'learn' && s.k === 'lukin')).toBe(true);
+  });
+  it('has its pairs of scenes shown by a later lesson, if one picture cannot show it', () => {
+    // Code review: "mi wile e pan", for someone whose wile lesson was added behind them.
+    const p = replay([...past5.slice(0, 4), ...[5, 6, 7, 8, 9, 10, 11, 12, 13, 14].map((u) => pass(u, UNITS[u].ls.filter((id) => id !== 'wile')))]);
+    const st = buildSteps(lesson('pan'), p, seeded(1), T).steps;
+    expect(st.slice(0, 4).map((s) => `${s.t} ${'k' in s ? s.k : ''}`)).toEqual(['pair wile', 'pair wile', 'pair wile', 'learn wile']);
   });
 });

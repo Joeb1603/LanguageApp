@@ -111,7 +111,8 @@ export function newBehind(p: Progress): string[] {
 
 /**
  * Words only taught in those lessons (`newBehind`) and not met since. They stay out of reviews, tests and wrong
- * choices; a later lesson that uses one shows its card first, and then it counts as met. Lessons in `but` don't count.
+ * choices; a later lesson that uses one shows its card first, and then lessons can use it freely. Reviews and its own
+ * unit's test still wait for its lesson (`knownWords`, `testCovers`). Lessons in `but` don't count.
  */
 export function heldWords(p: Progress, but: readonly string[] = []): Set<string> {
   const out = new Set(newBehind(p).filter((id) => !but.includes(id)).flatMap((id) => lessonWords(LESSONS.get(id)!)));
@@ -126,13 +127,17 @@ export function heldWords(p: Progress, but: readonly string[] = []): Set<string>
 
 /**
  * The lessons a unit's test asks about, and covers when it's passed: all of them, but not one added behind the learner
- * that they haven't done. If none of the unit has been done, the whole unit is new, and its test is a way to skip it.
+ * that they haven't done. If the test itself is behind them and not done, the whole unit was added there, and its test
+ * is a way to skip it, however many of its lessons they've done.
  */
 export function testCovers(p: Progress, unit: number): string[] {
-  const behind = new Set(newBehind(p));
   const ls = UNITS[unit].ls;
-  const done = ls.some((id) => p.done.has(id) && !LESSONS.get(id)!.mix);
-  return done ? ls.filter((id) => !behind.has(id)) : [...ls];
+  const behind = new Set(newBehind(p));
+  if (!behind.size) return [...ls];
+  const test = ls.find((id) => LESSONS.get(id)!.chk)!;
+  const c = currentLesson(p);
+  const whole = !p.done.has(test) && (c === null || ORDER.indexOf(test) < ORDER.indexOf(c));
+  return whole ? [...ls] : ls.filter((id) => !behind.has(id));
 }
 
 /**
