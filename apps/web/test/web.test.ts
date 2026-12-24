@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { IDBFactory } from 'fake-indexeddb';
 import { COLOURS, PICTURED, ALL_WORDS, LESSONS, UNITS, SCENED, SHOWN_AS, sceneOf, pickClash, NO_THING_SHOWN, seeded, type ProgressEvent } from '@toki/core';
 import { D, HP, VAR, IC } from '../src/art/pictures';
-import { ALT, NOT_FOR, SENT_ALT } from '../src/art/alts';
+import { ALT, NOT_FOR, SENT_ALT, SINGLE } from '../src/art/alts';
 import { PAINTED, inColour } from '../src/art/colours';
 import { altCount, sentPic, shownAt } from '../src/art/Art';
 import { SCENES } from '../src/art/scenes';
@@ -110,13 +110,16 @@ describe('artwork', () => {
       // Joe left tawa's rolling ball to us, 2026-12-24: they had turned one down before.
       'tawaBall'];
     for (const k of no) expect(all.has(k), k).toBe(false);
-    for (const k of ['lights', 'waters', 'janGran', 'pizza', 'panda', 'penguin', 'clover', 'hammock', 'fixed', 'grownUp', 'watchTv', 'prints', 'photos', 'fieldRoad', 'crayons', 'trumpet'])
+    for (const k of ['sunLamp', 'shower', 'heavy', 'janGran', 'pizza', 'panda', 'penguin', 'clover', 'hammock', 'fixed', 'grownUp', 'watchTv', 'prints', 'photos', 'fieldRoad', 'crayons', 'trumpet'])
       expect(all.has(k), k).toBe(true);
     // "Maybe we need collages for this to make sure it's not too specific?"
     expect(VAR.pali).toHaveLength(4);
     expect(VAR.tomo).toHaveLength(4);
     // nimi: real toki pona words, all from the first unit, so none shows before its lesson.
     for (const w of D.nimi.match(/(?<=>)[a-z]+(?=<\/text>)/g)!) expect(UNITS.find((u) => u.simple)!.ls.flatMap((l) => LESSONS.get(l)!.w ?? [])).toContain(w);
+    // Joe, 2026-12-24: "maybe need arrows to the words?" One for each name, and the things faded.
+    expect(D.nimi.match(/stroke="#2a1636" stroke-width="4"/g)).toHaveLength(4);
+    expect(D.nimi.match(/opacity="0?\.45"/g)).toHaveLength(4);
     // Twice: flats without balconies look like an office.
     expect(D.flats.match(/#c65a4b/g)!.length).toBeGreaterThan(4);
   });
@@ -133,10 +136,27 @@ describe('artwork', () => {
   // Joe, 2026-12-23: anything unclear should be a collage of a few similar pictures.
   it('pictures that are unclear alone only show in a collage', () => {
     // Objects that say their own name rather than the word, and a smile, which says "happy".
-    for (const x of ['candle', 'sunLamp', 'sunTorch', 'faucet', 'bucket', 'bathtub', 'heavy', 'bit']) expect(Object.values(ALT).flat(), x).not.toContain(x);
+    // In a sentence they'd be alone.
+    for (const x of ['candle', 'sunLamp', 'sunTorch', 'faucet', 'bucket', 'bathtub', 'heavy', 'bit']) for (const k of PICTURED) for (let v = 0; v < 12; v++) expect(sentPic(k, v), k).not.toBe(x);
     for (const k of ['lape', 'pona', 'ike', 'ma', 'tawa', 'sona', 'ala', 'pana', 'toki', 'nasin', 'sin', 'ijo', 'jo', 'seme', 'pali', 'tomo']) expect(VAR[k], k).toHaveLength(4);
     // One simple picture each in a sentence, never the grid.
-    for (const k of Object.keys(VAR)) for (let v = 0; v < 12; v++) expect(['lights', 'waters', 'bigs', 'smalls', 'photos', 'paintings'], k).not.toContain(sentPic(k, v));
+    for (const k of Object.keys(VAR)) for (let v = 0; v < 12; v++) expect(['photos', 'paintings'], k).not.toContain(sentPic(k, v));
+  });
+  // Joe, 2026-12-24: one bird beside soweli's four animals "seems really inconsistent". A collage is the rule for every
+  // word, and one picture the exception. A new word needs a collage, or a reason in SINGLE.
+  it('every word is a collage, except the few listed', () => {
+    for (const k of PICTURED) expect(!!VAR[k], k).toBe(!SINGLE.includes(k));
+    for (const k of ['waso', 'kala', 'pipi', 'akesi', 'suno', 'telo', 'suli', 'lili', 'uta']) expect(VAR[k], k).toHaveLength(4);
+    // In a sentence, still one simple picture.
+    expect(sentPic('waso', 0)).toBe('waso');
+  });
+  it('the swap button always has another version, whatever word is asked', () => {
+    for (const x of ['waso', 'suno', 'telo', 'suli', 'lili'])
+      for (const k of PICTURED) {
+        if (pickClash(k, x)) continue;
+        const ok = Array.from({ length: 12 }, (_, v) => shownAt(x, v)).filter((l) => !l.some((y) => NOT_FOR[k]?.includes(y)));
+        expect.soft(new Set(ok.map(String)).size, `${x} for ${k}`).toBeGreaterThan(1);
+      }
   });
   // Code review, 2026-12-23: a wrong choice for ijo (thing) must have no thing in it, on any of its pictures.
   it('words offered beside ijo show no things', () => {

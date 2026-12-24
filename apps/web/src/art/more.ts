@@ -338,16 +338,11 @@ const waves = (x: number, y: number, k = 1, col = '#3aa0ff') => g(x, y, k, st('M
   // Things with their names under them, the names picked out: real words Joe asked for, all from the first unit.
   D.nimi = LAB.map(([b, w], i) => {
     const x = i % 2 ? 52 : 2, y = i > 1 ? 52 : 1;
-    return fade(g(x + 9, y, 0.28, noSh(b)), 0.75) + `<rect x="${x + 1.5}" y="${y + 29}" width="43" height="16.5" rx="5" fill="#ffd95a" stroke="${INK}" stroke-width="2.2"/>` + txt(x + 23, y + 41.4, 12.5, w);
+    // The thing is faded, with an arrow to its name, so it's the word that's meant (Joe, 2026-12-24).
+    return fade(g(x + 1.5, y, 0.27, noSh(b)), 0.45) + arr(x + 37, y + 6, x + 37, y + 23.5, 4, INK, 6.5) + `<rect x="${x + 1.5}" y="${y + 29}" width="43" height="16.5" rx="5" fill="#ffd95a" stroke="${INK}" stroke-width="2.2"/>` + txt(x + 23, y + 41.4, 12.5, w);
   }).join('') + st('M50 3V97M3 49.3H97', '#c9bdd6', 1.6);
   D.friends = sh(50, 43, 93) + g(-9, 20, 0.79, who(G, S1, INK)) + g(31, 20, 0.79, who(Y, S3, INK, 1)) +
     // One has an arm round the other (only the hand shows, on the far shoulder), and both give a thumbs up.
     st('M79 61l6 0.5M80 66l6 1M81 71l5.5 1', S1[1], 6.4) + st('M79 61l6 0.5M80 66l6 1M81 71l5.5 1', S1[0], 4.8) +
     g(5, 58, 0.37, D.thumbup.split('#3aa0ff').join(G[0]).split('#1f78d6').join(G[1])) + g(43, 58, 0.37, `<g transform="matrix(-1 0 0 1 100 0)">${D.thumbup.split('#f2b38a').join(S3[0]).split('#dd9468').join(S3[1]).split('#3aa0ff').join(Y[0]).split('#1f78d6').join(Y[1])}</g>`);
-  /* Collages inside one picture, with lines between so they don't read as a group (Joe, 2026-12-17). */
-  const four = (a: string[]) => a.map((b, i) => g(i % 2 ? 52.5 : 2.5, i > 1 ? 52.5 : 2.5, 0.45, noSh(b))).join('') + st('M50 4V96M4 50H96', '#c9bdd6', 2.4);
-  D.lights = four([D.suno, D.sunLamp, D.candle, D.sunTorch]);
-  D.bigs = four([D.suli, D.heavy, D.suliTall, D.grownUp]);
-  D.smalls = four([D.lili, D.bit, D.liliEle, D.young]);
-  D.waters = four([D.faucet, D.bucket, D.shower, D.bathtub]);
 }
