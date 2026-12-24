@@ -20,9 +20,6 @@ describe('the room a keyboard leaves', () => {
     Object.defineProperty(document.documentElement, 'clientHeight', { configurable: true, value: h });
     inView = h;
   };
-  /** Another question, with a box of its own. */
-  const open = () => room.opening((box = new EventTarget()));
-  let box: EventTarget;
   const kbh = () => app.style.getPropertyValue('--kbh');
   /** The keyboard slides to where it leaves this much, a step at a time. */
   const slide = (to: number) => {
@@ -61,7 +58,7 @@ describe('the room a keyboard leaves', () => {
   });
 
   it("is all that's in view, with nothing more taken off for the iPhone's bar", () => {
-    open();
+    room.opening();
     slide(475);
     vi.advanceTimersByTime(STILL_MS);
     expect(kbh()).toBe('475px');
@@ -70,7 +67,7 @@ describe('the room a keyboard leaves', () => {
   it('is measured from the top of the app', () => {
     top = still = 160; // an iPad: the app is in the middle of the page
     size(820, 1180);
-    open();
+    room.opening();
     top = 100; // iOS pans the page to show the box (code review, 2026-12-24)
     slide(780);
     vi.advanceTimersByTime(STILL_MS);
@@ -78,13 +75,13 @@ describe('the room a keyboard leaves', () => {
   });
 
   it("doesn't move the picture as the keyboard slides up, once it has been seen", () => {
-    open();
+    room.opening();
     slide(475);
     vi.advanceTimersByTime(NONE_MS);
     slide(853); // answered: the keyboard goes
     vi.advanceTimersByTime(STILL_MS);
     const set = vi.spyOn(app.style, 'setProperty');
-    open();
+    room.opening();
     expect(kbh()).toBe('475px'); // right from the start
     expect(laid).toBe(true);
     slide(475);
@@ -94,30 +91,46 @@ describe('the room a keyboard leaves', () => {
   });
 
   it('is remembered the next time the app opens, for that size of page only', () => {
-    open();
+    room.opening();
     slide(475);
     vi.advanceTimersByTime(STILL_MS);
     const again = keyboardRoom(app, { typing: () => true, unscroll: () => {}, lay });
-    again.opening(new EventTarget());
+    again.opening();
     expect(kbh()).toBe('475px');
     size(420, 707); // the same phone, in a browser page
-    again.opening(new EventTarget());
+    again.opening();
     expect(kbh()).not.toBe('475px');
     again.stop();
   });
 
   it('starts from a guess on the first question ever, never the whole page', () => {
-    open();
+    room.opening();
     expect(parseInt(kbh(), 10)).toBeGreaterThan(853 * 0.4);
     expect(parseInt(kbh(), 10)).toBeLessThan(853 * 0.65);
     expect(laid).toBe(true);
     touch(0); // a computer: no keyboard to come
-    open();
+    room.opening();
     expect(laid).toBe(false);
   });
 
+  it("doesn't move anything when the next question opens before the keyboard has gone", () => {
+    room.opening();
+    slide(475);
+    vi.advanceTimersByTime(NONE_MS);
+    room.opening(); // a quick →
+    const out: boolean[] = [];
+    slide(853); // it goes, stays away a moment and comes back
+    vi.advanceTimersByTime(STILL_MS);
+    out.push(laid);
+    slide(475);
+    vi.advanceTimersByTime(STILL_MS);
+    out.push(laid);
+    expect(out).toEqual([true, true]);
+    expect(kbh()).toBe('475px');
+  });
+
   it('follows a keyboard that changes size, like the emoji one', () => {
-    open();
+    room.opening();
     slide(475);
     vi.advanceTimersByTime(STILL_MS);
     slide(435);
@@ -127,10 +140,10 @@ describe('the room a keyboard leaves', () => {
 
   // Code review, 2026-12-24: filling the whole page put the box at the very bottom of it, far below the picture.
   it('goes back to the usual layout with no keyboard on screen, or one put away with the box still in use', () => {
-    open();
+    room.opening();
     vi.advanceTimersByTime(NONE_MS); // a real keyboard is connected
     expect(laid).toBe(false);
-    open();
+    room.opening();
     slide(475);
     vi.advanceTimersByTime(STILL_MS);
     expect([laid, kbh()]).toEqual([true, '475px']);
@@ -145,52 +158,58 @@ describe('the room a keyboard leaves', () => {
 
   // Code review, 2026-12-24: one slow keyboard made the next question open as if there was none.
   it('is still expected after a question it was slow for, but not after two in a row without one', () => {
-    open();
+    room.opening();
     slide(475);
     vi.advanceTimersByTime(NONE_MS);
     slide(853);
-    open();
+    room.opening();
     vi.advanceTimersByTime(NONE_MS); // nothing came
     expect(laid).toBe(false);
-    open();
+    room.opening();
     expect([laid, kbh()]).toEqual([true, '475px']);
     vi.advanceTimersByTime(NONE_MS);
-    open();
+    room.opening();
     expect(laid).toBe(false); // a real keyboard is connected
     slide(475); // and taken away again
     vi.advanceTimersByTime(NONE_MS);
     slide(853);
-    open();
+    room.opening();
     expect([laid, kbh()]).toEqual([true, '475px']);
   });
 
   // Code review, 2026-12-24: a page made shorter was taken for one with a keyboard up, until the app was reloaded.
   it("isn't mistaken for a page made shorter, like split screen", () => {
-    open();
+    room.opening();
     slide(475);
     vi.advanceTimersByTime(NONE_MS);
+    typing = false;
     slide(853);
+    vi.advanceTimersByTime(STILL_MS);
     localStorage.clear();
     size(420, 420);
-    open();
+    room.changed();
+    vi.advanceTimersByTime(STILL_MS);
+    typing = true;
+    room.opening();
     vi.advanceTimersByTime(NONE_MS);
     expect(laid).toBe(false);
     expect(localStorage.getItem(KB_KEY)).toBe(null);
   });
 
   it('is measured where the browser makes the page itself shorter for its keyboard', () => {
-    open();
+    room.opening();
     size(420, 475);
     room.changed();
     vi.advanceTimersByTime(STILL_MS);
     expect([laid, kbh()]).toEqual([true, '475px']);
-    // Code review, 2026-12-24: ? gives the box the focus again, and the short page was taken for the whole one.
-    room.opening(box);
+    // Code review, 2026-12-24: ? gives the box the focus again, and a quick → opens the next question before the
+    // keyboard has gone. The short page was taken for the whole one.
+    room.opening();
     expect([laid, kbh()]).toEqual([true, '475px']);
     vi.advanceTimersByTime(NONE_MS);
     expect([laid, kbh()]).toEqual([true, '475px']);
     size(420, 853);
-    open();
+    room.opening();
     expect(kbh()).toBe('475px');
   });
 
@@ -208,7 +227,7 @@ describe('the room a keyboard leaves', () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new Error('blocked');
     });
-    open();
+    room.opening();
     slide(475);
     vi.advanceTimersByTime(STILL_MS);
     expect(kbh()).toBe('475px');

@@ -304,12 +304,14 @@ export function App({ ctl, updater = null }: { ctl: Controller; updater?: Update
     };
     const room = keyboardRoom(el, { typing: inUse, unscroll, lay: setKb });
     const resized = () => {
+      // An iPad turned on its side is laid out like a computer (code review, 2026-12-24).
+      if (WIDE()) return setKb(false);
       unscroll();
       room.changed();
     };
     const fin = (e: FocusEvent) => {
       if ((e.target as HTMLElement).id === 'ans' && !WIDE()) {
-        room.opening(e.target!);
+        room.opening();
         [0, 80, 300, 650].forEach((t) => setTimeout(unscroll, t));
       }
     };

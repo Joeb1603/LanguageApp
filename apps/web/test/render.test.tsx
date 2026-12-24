@@ -2004,6 +2004,28 @@ describe('typing questions', () => {
     localStorage.removeItem(KB_KEY);
     notAPhone();
   });
+  // Code review, 2026-12-24: turned on its side with the keyboard up, an iPad kept the upright layout.
+  it('drop the keyboard layout on a page as wide as a computer', async () => {
+    aPhone();
+    const view = Object.assign(new EventTarget(), { height: 1180, scale: 1 });
+    vi.stubGlobal('visualViewport', view);
+    const ctl = new Controller(await ProgressStore.open(new MemoryStorage()), seeded(1));
+    render(<App ctl={ctl} />);
+    const app = document.getElementById('app')!;
+    ract(() => ctl.act({ type: 'les', id: 'nimi-open' }));
+    while (ctl.run!.step!.t !== 'type') {
+      const st = ctl.run!.step!;
+      if (st.t === 'pick') ract(() => ctl.act({ type: 'answer', kind: 'opt', value: st.k }));
+      ract(() => ctl.act({ type: 'go' }));
+    }
+    expect(app.classList.contains('kb')).toBe(true);
+    const wide = vi.spyOn(window, 'matchMedia').mockImplementation((q) => ({ matches: q.includes('min-width:1000px'), addEventListener() {}, removeEventListener() {} }) as never);
+    ract(() => void view.dispatchEvent(new Event('resize')));
+    expect(app.classList.contains('kb')).toBe(false);
+    wide.mockRestore();
+    vi.unstubAllGlobals();
+    notAPhone();
+  });
   // Code review, 2026-12-24: with the taller picture above it, a word's hint opened half behind the keyboard.
   it('a hint card opened while typing stays over the keyboard', async () => {
     aPhone();

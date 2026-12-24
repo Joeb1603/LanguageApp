@@ -44,11 +44,12 @@ function remember(key: string, px: number) {
  * there's none on screen (then the box belongs under the picture, not at the bottom of the page: code review).
  */
 export function keyboardRoom(app: HTMLElement, { typing, unscroll, lay }: { typing: () => boolean; unscroll: () => void; lay: (keyboard: boolean) => void }) {
-  /** The page as it was when the box took the focus: some browsers make the page itself shorter for their keyboard. */
+  /** The page with no keyboard up. Some browsers make the page itself shorter for theirs. */
   let at = page();
-  let box: EventTarget | null = null;
-  let last: number | null = null;
+  /** A keyboard has been up since `at` was taken, and in this question. */
+  let short = false;
   let wasUp = false;
+  let last: number | null = null;
   /** Questions in a row that no keyboard came for. One may just be slow; after two, there isn't one. */
   let missed = 0;
   let still: ReturnType<typeof setTimeout> | undefined;
@@ -66,8 +67,18 @@ export function keyboardRoom(app: HTMLElement, { typing, unscroll, lay }: { typi
   const show = (px: number) => {
     if (px !== last) app.style.setProperty('--kbh', `${(last = px)}px`);
   };
+  /**
+   * With no keyboard up, what's there is the whole page, however short (split screen). One can still be up as a question
+   * opens: ? gives the box the focus back, and → can be quicker than the keyboard is to go.
+   */
+  const whole = () => {
+    if (short && seen().up) return;
+    short = false;
+    at = page();
+  };
   const measure = (late: boolean) => {
-    if (!typing() || !window.visualViewport) return;
+    if (!window.visualViewport) return;
+    if (!typing()) return whole();
     const { now, up, key } = seen();
     if (up) {
       unscroll();
@@ -75,7 +86,7 @@ export function keyboardRoom(app: HTMLElement, { typing, unscroll, lay }: { typi
       remember(key, px);
       show(px);
       lay(true);
-      wasUp = true;
+      short = wasUp = true;
       missed = 0;
     } else if (late || wasUp) {
       // None came, or it was put away with the box still in use (Android's back button). Otherwise it's on its way.
@@ -86,13 +97,9 @@ export function keyboardRoom(app: HTMLElement, { typing, unscroll, lay }: { typi
 
   return {
     /** The answer box has just been given the focus: lay the question out for the keyboard that's about to open. */
-    opening(to: EventTarget) {
-      // The same box again with the keyboard still up (? gives the focus back): the page is still the one it opened on.
-      if (to !== box || !wasUp || !seen().up) {
-        wasUp = false;
-        at = page();
-      }
-      box = to;
+    opening() {
+      whole();
+      wasUp = false;
       show(remembered(seen().key) ?? guess(at));
       lay(touch() && missed < 2);
       clearTimeout(none);
