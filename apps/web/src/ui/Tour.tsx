@@ -5,7 +5,7 @@
  * shows how to put the app on the Home Screen. Tips sit next to what they point at, with an
  * arrow. After it, the app is toki pona only; the settings panel can show it again.
  */
-import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { ALL_WORDS, LessonRun, PATH_UNITS, UNLOCK_STARS, isQuestion, lesson, ph, replay, sceneOf, seeded, type ProgressEvent, type Step as LessonStep } from '@toki/core';
 import { AltCtx, Pic, PicBrowser, Scene, Svg100, Vg } from '../art/Art';
@@ -481,6 +481,7 @@ export function LetterStep({ done, ok }: { done: Done; ok: boolean }) {
 
 /** Marking a hard word: the real answer panel's 🎯 button, on a demo answer. */
 export function PinStep({ done, ok }: { done: Done; ok: boolean }) {
+  const next = useNext();
   const [on, setOn] = useState(false);
   const pin = {
     on,
@@ -509,7 +510,7 @@ export function PinStep({ done, ok }: { done: Done; ok: boolean }) {
             : 'Unmarked. Tap the target again to mark it.'
           : 'Tap the target in the green panel'}
       </Callout>
-      <DockSheet st={{ t: 'pick', k: 'kili' }} f={{ ok: true, txt: 'kili', v: 'kili' }} pin={pin} />
+      <DockSheet st={{ t: 'pick', k: 'kili' }} f={{ ok: true, txt: 'kili', v: 'kili' }} pin={pin} onGo={() => ok && next()} />
     </>
   );
 }
@@ -701,6 +702,18 @@ const demoCtl = (ctl: Controller, done: string[], act: (a: DemoAct) => void, mor
     ...more,
   });
 
+/** Words in a demo screen open no hint card, by a tap or by holding a button: its 🎯 would mark a word for real (code review). */
+function useNoHints(box: RefObject<HTMLElement | null>) {
+  useLayoutEffect(() => {
+    const b = box.current;
+    if (!b) return;
+    b.querySelectorAll('[data-h]').forEach((x) => x.toggleAttribute('inert', true));
+    const stop = (e: Event) => e.stopPropagation();
+    b.addEventListener('pointerdown', stop);
+    return () => b.removeEventListener('pointerdown', stop);
+  });
+}
+
 /** Puts a tip above the part it's about, as wide as fits, its arrow pointing down at that part's middle. */
 function placeTip(box: HTMLElement, tip: HTMLElement, el: Element) {
   const br = box.getBoundingClientRect();
@@ -749,6 +762,7 @@ export function PathWalk({ i }: { i: number }) {
     window.addEventListener('resize', place);
     return () => window.removeEventListener('resize', place);
   });
+  useNoHints(box);
   return (
     <>
       <p>{i <= TAP ? 'This is your path. You move down it as you finish lessons.' : i === TAP + 1 ? 'Back on the path, your lesson is done.' : 'Further down the path:'}</p>
@@ -817,10 +831,10 @@ export function EndStep() {
     if (!b) return;
     const lit = b.querySelector<HTMLElement>(spot.at);
     // Only the button being explained can be tapped.
-    b.querySelectorAll<HTMLElement>('button, [data-h]').forEach((x) => {
-      const on = !!lit && (x === lit || lit.contains(x));
+    b.querySelectorAll<HTMLElement>('button').forEach((x) => {
+      const on = x === lit;
       x.toggleAttribute('inert', !on);
-      x.classList.toggle('tpulse', x === lit);
+      x.classList.toggle('tpulse', on);
     });
     const t = tip.current;
     if (!lit || !t) return;
@@ -834,13 +848,7 @@ export function EndStep() {
     window.addEventListener('resize', place);
     return () => window.removeEventListener('resize', place);
   }, [spot]);
-  // Holding a button here opens no hint card: its 🎯 would mark a word for real.
-  useEffect(() => {
-    const b = box.current;
-    const stop = (e: Event) => e.stopPropagation();
-    b?.addEventListener('pointerdown', stop);
-    return () => b?.removeEventListener('pointerdown', stop);
-  }, []);
+  useNoHints(box);
   return (
     <>
       <p>Every lesson ends like this. Here, one word was missed.</p>

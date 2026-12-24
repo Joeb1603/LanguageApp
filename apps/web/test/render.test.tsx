@@ -938,6 +938,27 @@ describe('the tour goes through a lesson with its own buttons', () => {
     expect(q('.tcall').dataset.spot).toBe('o-tawa');
     expect(q('.nw.spot .node.dn')).toBeTruthy();
   });
+  // Code review: this page opens with its panel up, and its → skipped the task.
+  it('the target page waits for the target', async () => {
+    sessionStorage.setItem(TOUR_AT_KEY, 'Marking a hard word 1');
+    await setup();
+    on();
+    expect(h()).toBe('Marking a hard word');
+    tap('.sheet .pin');
+    on();
+    expect(h()).not.toBe('Marking a hard word');
+  });
+  // Code review: the lit unit banner's name opened the real hint card, whose 🎯 saved a pin before getting started.
+  it('words in the demo path and end screen open no hint card', async () => {
+    for (const at of ['The path 1', 'The path 2', 'The end of a lesson 1']) {
+      sessionStorage.setItem(TOUR_AT_KEY, at);
+      await setup();
+      const words = [...document.querySelectorAll('.tpath [data-h]')];
+      expect(words.length).toBeGreaterThan(0);
+      expect(words.filter((x) => !x.closest('[inert]'))).toEqual([]);
+      cleanup();
+    }
+  });
   it('a wrong answer has its → too, to try again', async () => {
     sessionStorage.setItem(TOUR_AT_KEY, 'Typing an answer 1');
     await setup();
