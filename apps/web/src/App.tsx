@@ -309,7 +309,7 @@ export function App({ ctl, updater = null }: { ctl: Controller; updater?: Update
     };
     const fin = (e: FocusEvent) => {
       if ((e.target as HTMLElement).id === 'ans' && !WIDE()) {
-        room.opening();
+        room.opening(e.target!);
         [0, 80, 300, 650].forEach((t) => setTimeout(unscroll, t));
       }
     };

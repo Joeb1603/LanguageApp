@@ -46,6 +46,7 @@ function remember(key: string, px: number) {
 export function keyboardRoom(app: HTMLElement, { typing, unscroll, lay }: { typing: () => boolean; unscroll: () => void; lay: (keyboard: boolean) => void }) {
   /** The page as it was when the box took the focus: some browsers make the page itself shorter for their keyboard. */
   let at = page();
+  let box: EventTarget | null = null;
   let last: number | null = null;
   let wasUp = false;
   /** Questions in a row that no keyboard came for. One may just be slow; after two, there isn't one. */
@@ -85,9 +86,13 @@ export function keyboardRoom(app: HTMLElement, { typing, unscroll, lay }: { typi
 
   return {
     /** The answer box has just been given the focus: lay the question out for the keyboard that's about to open. */
-    opening() {
-      wasUp = false;
-      at = page();
+    opening(to: EventTarget) {
+      // The same box again with the keyboard still up (? gives the focus back): the page is still the one it opened on.
+      if (to !== box || !wasUp || !seen().up) {
+        wasUp = false;
+        at = page();
+      }
+      box = to;
       show(remembered(seen().key) ?? guess(at));
       lay(touch() && missed < 2);
       clearTimeout(none);
