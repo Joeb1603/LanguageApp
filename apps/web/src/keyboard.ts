@@ -84,10 +84,11 @@ export function keyboardRoom(app: HTMLElement, { typing, unscroll, lay }: { typi
     const { now, keyboard, own, key, view } = seen();
     // In a big window the app ends before the page does.
     const px = Math.min(Math.round(now - Math.max(0, app.getBoundingClientRect().top)), app.offsetHeight || Infinity);
+    // A window made shorter still has its usual layout while that fits.
+    const on = px < PLENTY || (keyboard && !own);
     // A page that gets shorter later in a question is split screen, not the size of a keyboard.
-    if (keyboard && !(own && measured)) remember(key, px);
+    if (on && keyboard && !(own && measured)) remember(key, px);
     if (keyboard) over = view;
-    const on = keyboard || px < PLENTY;
     if (on) show(px);
     fitted = on ? view : null;
     lay(on);

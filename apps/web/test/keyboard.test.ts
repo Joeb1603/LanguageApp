@@ -249,6 +249,17 @@ describe('the room a keyboard leaves', () => {
     expect([laid, kbh()]).toEqual([true, '498px']);
   });
 
+  // Code review, 2026-12-24: the box went to the bottom of the window, far below the picture.
+  it("isn't a window made shorter with plenty of room left", () => {
+    size(900, 1100);
+    room.opening();
+    size(900, 900);
+    room.changed();
+    vi.advanceTimersByTime(NONE_MS);
+    expect(laid).toBe(false);
+    expect(saved()).toEqual([]);
+  });
+
   // Code review, 2026-12-24: jo's ? and ✓ were off the bottom.
   it('needs enough for the tallest question before the usual layout, in the app and not just the page', () => {
     touch(0);
