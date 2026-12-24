@@ -19,6 +19,7 @@ import { Pic, Ppk, Scene, Svg100, Vg } from '../art/Art';
 import { D, VAR } from '../art/pictures';
 import { Bl, Icon, Lbl, PinB, Spk, Stars, SysIcon, Tp } from './common';
 import { useApp } from './context';
+import { MemoryStorage } from '../storage/memory';
 import { GO_SETTLE_MS, useSettled } from './Lesson';
 
 const Sun = () => (
@@ -56,8 +57,16 @@ export function Milestone() {
   const j = won ?? next;
   // Stopped part way through a unit: its answers last only while the app stays open.
   const part = !!ctl.run && !ctl.run.finished && ctl.run.place === next;
-  const saved = ctl.store.notSaving
-    ? "Your progress isn't being saved right now. Settings says what to do."
+  const { store } = ctl;
+  // Said here, as there's no way to Settings from this screen.
+  const saved = store.notSaving
+    ? `Your progress isn't being saved. ${
+        store.saveError !== null
+          ? 'The app keeps trying, so keep it open.'
+          : store.storage instanceof MemoryStorage && store.storage.behind
+            ? "Your saved progress couldn't be opened. Close the app fully and reopen it to try again."
+            : 'What you do now is gone when you close the app.'
+      }`
     : n > 0
       ? `The ${n === 1 ? 'unit' : `${n} units`} you've passed ${n === 1 ? 'is' : 'are'} saved.${part ? " If you close the app, you'll start this unit again." : ''}`
       : ctl.store.progress.started
@@ -115,6 +124,8 @@ export function Milestone() {
 /** Placement results: which units were passed. */
 export function PlaceResults() {
   const { ctl, p, act } = useApp();
+  // Finish was just tapped near the →: a second tap mustn't skip the results (pitfall 75).
+  const settled = useSettled(GO_SETTLE_MS);
   const R = ctl.placeRes;
   // Every unit up to where you start has a row, so the numbers never jump (user experience test, 2026-12-22): one with
   // no test (the one that shows the buttons) counts as passed once a later one is, and one done some other time is too.
@@ -155,7 +166,7 @@ export function PlaceResults() {
         )}
       </div>
       <div className="act">
-        <button className="btn" onClick={() => act({ type: 'path' })}>
+        <button className="btn" onClick={() => settled() && act({ type: 'path' })}>
           <Bl i="arrow" t="tawa" />
         </button>
       </div>

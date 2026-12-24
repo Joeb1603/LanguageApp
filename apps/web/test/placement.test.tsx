@@ -152,6 +152,19 @@ describe('the placement quiz saves each unit passed', () => {
     render(<App ctl={ctl} />);
     expect(document.querySelector('.msaved')!.textContent).toMatch(/isn't being saved/);
   });
+  it('a second tap on Finish never skips the results', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const { ctl } = await start();
+    pass(ctl);
+    render(<App ctl={ctl} />);
+    tap(FINISH);
+    const go = document.querySelector('.act .btn')!;
+    fireEvent.click(go);
+    expect(ctl.scr).toBe('res');
+    vi.setSystemTime(Date.now() + 1000);
+    fireEvent.click(go);
+    expect(ctl.scr).toBe('path');
+  });
   it('✕ and carrying on keeps what was typed', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     const { ctl } = await start();
