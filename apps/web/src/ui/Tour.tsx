@@ -14,7 +14,7 @@ import type { Controller } from '../controller';
 import { noteTourAt, tourReached } from '../seen';
 import { canSpeak, say, stopSpeaking } from '../speech';
 import { Bl, Icon, SysIcon } from './common';
-import { AnswerRow, BuildTiles, PickCard, Sheet, TypeCard } from './Lesson';
+import { AnswerRow, BuildTiles, GO_SETTLE_MS, PickCard, Sheet, TypeCard } from './Lesson';
 import { HintCard } from './HintPop';
 import { AppContext, useApp } from './context';
 import { ReviewButtons, UnitBanner, UnitSection } from './Path';
@@ -206,13 +206,13 @@ function Dock({ children }: { children: ReactNode }) {
 }
 
 type DemoAnswer = { ok: boolean | null; txt: string; v: string };
-/** The real answer panel, docked. Its → moves the tour on unless `onGo` says otherwise. Its 🎯 is a demo: nothing is saved. */
-function DockSheet({ st, f, pin, onGo }: { st: object; f: DemoAnswer; pin?: { on: boolean; toggle: () => void }; onGo?: () => void }) {
+/** The real answer panel, docked. Its → moves the tour on unless `onGo` says otherwise. Its 🎯 is a demo: nothing is saved. pin={null}: none. */
+function DockSheet({ st, f, pin, onGo }: { st: object; f: DemoAnswer; pin?: { on: boolean; toggle: () => void } | null; onGo?: () => void }) {
   const next = useNext();
   const [on, setOn] = useState(false);
   return (
     <Dock>
-      <Sheet st={st as LessonStep} demo={{ f, pin: pin ?? { on, toggle: () => setOn((x) => !x) }, onGo: onGo ?? next, dock: true }} />
+      <Sheet st={st as LessonStep} demo={{ f, pin: pin === null ? undefined : (pin ?? { on, toggle: () => setOn((x) => !x) }), onGo: onGo ?? next, dock: true }} />
     </Dock>
   );
 }
@@ -609,7 +609,7 @@ export function TilesStep({ done, ok }: { done: Done; ok: boolean }) {
         {!ok && full && tookBack && <Callout aim=".tact .btn:not(.q)">Now tap the yellow check button</Callout>}
         {ok && <Callout ok>Right! You can take back any block, even one in the middle, and the same check button is under every question.</Callout>}
       </div>
-      {ok && <DockSheet st={{ t: 'build', s: 'jan li moku' }} f={{ ok: true, txt: 'jan li moku', v: '' }} />}
+      {ok && <DockSheet st={{ t: 'build', s: 'jan li moku' }} f={{ ok: true, txt: 'jan li moku', v: '' }} pin={null} />}
     </>
   );
 }
@@ -1214,6 +1214,12 @@ export function Tour() {
   // A lesson's own panel or button stands in for Back and Next (Dock).
   const [root, setRoot] = useState<HTMLElement | null>(null);
   const [docked, setDocked] = useState(false);
+  // Back comes up right where the panel's → was, so a double tap on → went back a page (code review; pitfall 75).
+  const footAt = useRef(0);
+  const dock = (on: boolean) => {
+    if (!on) footAt.current = Date.now();
+    setDocked(on);
+  };
   useEffect(() => {
     if (ctl.tourFirstRun) noteTourAt(stepId(s));
   }, [ctl, s]);
@@ -1282,7 +1288,7 @@ export function Tour() {
       {/* Keyed by step so each page starts scrolled to the top. */}
       <div className="tbody" key={i} ref={body}>
         <h2>{s.h}</h2>
-        <TourCtx.Provider value={{ next: () => !last && setI(i + 1), root, dock: setDocked }}>
+        <TourCtx.Provider value={{ next: () => !last && setI(i + 1), root, dock }}>
           {s.task ? s.task(() => setDone((d) => new Set(d).add(i)), ok) : s.body}
         </TourCtx.Provider>
       </div>
@@ -1295,7 +1301,7 @@ export function Tour() {
           </div>
         )}
         {i > 0 && (
-          <button className="btn gh" onClick={() => setI(i - 1)}>
+          <button className="btn gh" onClick={() => Date.now() - footAt.current >= GO_SETTLE_MS && setI(i - 1)}>
             Back
           </button>
         )}

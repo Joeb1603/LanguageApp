@@ -979,7 +979,13 @@ describe('the tour goes through a lesson with its own buttons', () => {
     await setup();
     type('suno');
     on();
+    // The second tap of a double tap on → lands on Back, and is ignored.
+    const page = h();
     tap('.tfoot .btn.gh');
+    expect(h()).toBe(page);
+    const now = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + (later += 5000));
+    tap('.tfoot .btn.gh');
+    now.mockRestore();
     expect(h()).toBe('Typing an answer');
     expect(q('.tour > .sheet.ok')).toBeTruthy();
     on();
