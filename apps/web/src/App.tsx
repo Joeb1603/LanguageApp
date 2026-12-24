@@ -293,15 +293,16 @@ export function App({ ctl, updater = null }: { ctl: Controller; updater?: Update
   // On phones, a typing question fits the room above the keyboard (keyboard.ts).
   useEffect(() => {
     const el = app.current!;
+    const inUse = () => el.dataset.scr === 'les' && document.activeElement?.id === 'ans' && !WIDE();
     const unscroll = () => {
-      if (!el.classList.contains('kb')) return;
+      if (!el.classList.contains('kb') && !inUse()) return;
       window.scrollTo(0, 0);
       if (document.scrollingElement) document.scrollingElement.scrollTop = 0;
       el.scrollTop = 0;
       const b = el.querySelector('.body');
       if (b) b.scrollTop = 0;
     };
-    const room = keyboardRoom(el, () => el.classList.contains('kb') && document.activeElement?.id === 'ans', unscroll);
+    const room = keyboardRoom(el, { typing: inUse, unscroll, lay: setKb });
     const resized = () => {
       unscroll();
       room.changed();
@@ -309,7 +310,6 @@ export function App({ ctl, updater = null }: { ctl: Controller; updater?: Update
     const fin = (e: FocusEvent) => {
       if ((e.target as HTMLElement).id === 'ans' && !WIDE()) {
         room.opening();
-        setKb(true);
         [0, 80, 300, 650].forEach((t) => setTimeout(unscroll, t));
       }
     };

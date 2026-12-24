@@ -23,6 +23,10 @@ import { AppContext } from '../src/ui/context';
 import { HideContext, Lbl } from '../src/ui/common';
 import { TOUR_AT_KEY } from '../src/seen';
 
+/** With a touch screen, so typing brings up a keyboard on it. */
+const aPhone = () => Object.defineProperty(navigator, 'maxTouchPoints', { configurable: true, value: 5 });
+const notAPhone = () => Reflect.deleteProperty(navigator, 'maxTouchPoints');
+
 beforeAll(() => {
   window.matchMedia ||= ((q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} })) as never;
   Element.prototype.scrollIntoView ||= function () {};
@@ -707,6 +711,7 @@ describe('app screens render', () => {
   });
 
   it('leaves keyboard layout as soon as the answer is checked, so the sheet does not jump', async () => {
+    aPhone();
     const ctl = await setup();
     ract(() => ctl.act({ type: 'les', id: 'nimi-open' }));
     while (ctl.run!.step!.t !== 'type') {
@@ -722,6 +727,7 @@ describe('app screens render', () => {
     // Same render as the sheet: no waiting for the keyboard's focusout timer.
     expect(document.querySelector('.sheet.ok')).toBeTruthy();
     expect(document.getElementById('app')!.classList.contains('kb')).toBe(false);
+    notAPhone();
   });
 
   // Joe, 2026-12-18: the path should stay simple until the first, simple unit is done.
@@ -1978,6 +1984,7 @@ describe('typing questions', () => {
   });
   // Joe, 2026-12-24: the picture fills the room over the keyboard, and doesn't jump about as the keyboard opens.
   it('are laid out for the keyboard as they open', async () => {
+    aPhone();
     const ctl = new Controller(await ProgressStore.open(new MemoryStorage()), seeded(1));
     render(<App ctl={ctl} />);
     const app = document.getElementById('app')!;
@@ -1994,9 +2001,11 @@ describe('typing questions', () => {
     ract(() => ctl.act({ type: 'answer', kind: 'chk', value: (ctl.run!.step as { a: string }).a }));
     expect(app.classList.contains('kb')).toBe(false);
     localStorage.removeItem(KB_KEY);
+    notAPhone();
   });
   // Code review, 2026-12-24: with the taller picture above it, a word's hint opened half behind the keyboard.
   it('a hint card opened while typing stays over the keyboard', async () => {
+    aPhone();
     const ctl = new Controller(await ProgressStore.open(new MemoryStorage()), seeded(1));
     render(<App ctl={ctl} />);
     const app = document.getElementById('app')!;
@@ -2014,6 +2023,7 @@ describe('typing questions', () => {
     expect(at + 307).toBeLessThanOrEqual(475);
     tall.mockRestore();
     localStorage.removeItem(KB_KEY);
+    notAPhone();
   });
 });
 

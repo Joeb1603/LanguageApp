@@ -12,6 +12,9 @@ describe('the room a keyboard leaves', () => {
   let still = 0;
   let room: ReturnType<typeof keyboardRoom>;
   let typing = true;
+  /** Whether the question is laid out for a keyboard. */
+  let laid = false;
+  const lay = (on: boolean) => (laid = on);
   const size = (w: number, h: number) => {
     Object.defineProperty(document.documentElement, 'clientWidth', { configurable: true, value: w });
     Object.defineProperty(document.documentElement, 'clientHeight', { configurable: true, value: h });
@@ -45,7 +48,8 @@ describe('the room a keyboard leaves', () => {
       },
       scale: 1,
     });
-    room = keyboardRoom(app, () => typing, () => (top = Math.max(top, still)));
+    laid = false;
+    room = keyboardRoom(app, { typing: () => typing, unscroll: () => (top = Math.max(top, still)), lay });
   });
   afterEach(() => {
     room.stop();
@@ -79,16 +83,18 @@ describe('the room a keyboard leaves', () => {
     const set = vi.spyOn(app.style, 'setProperty');
     room.opening();
     expect(kbh()).toBe('475px'); // right from the start
+    expect(laid).toBe(true);
     slide(475);
     vi.advanceTimersByTime(NONE_MS);
-    expect(set).toHaveBeenCalledTimes(1);
+    expect(set).not.toHaveBeenCalled();
+    expect(laid).toBe(true);
   });
 
   it('is remembered the next time the app opens, for that size of page only', () => {
     room.opening();
     slide(475);
     vi.advanceTimersByTime(STILL_MS);
-    const again = keyboardRoom(app, () => true, () => {});
+    const again = keyboardRoom(app, { typing: () => true, unscroll: () => {}, lay });
     again.opening();
     expect(kbh()).toBe('475px');
     size(420, 707); // the same phone, in a browser page
@@ -101,9 +107,10 @@ describe('the room a keyboard leaves', () => {
     room.opening();
     expect(parseInt(kbh(), 10)).toBeGreaterThan(853 * 0.4);
     expect(parseInt(kbh(), 10)).toBeLessThan(853 * 0.65);
+    expect(laid).toBe(true);
     touch(0); // a computer: no keyboard to come
     room.opening();
-    expect(kbh()).toBe('853px');
+    expect(laid).toBe(false);
   });
 
   it('follows a keyboard that changes size, like the emoji one', () => {
@@ -115,18 +122,22 @@ describe('the room a keyboard leaves', () => {
     expect(kbh()).toBe('435px');
   });
 
-  it('is the whole page with a real keyboard connected, or one put away with the box still in use', () => {
+  // Code review, 2026-12-24: filling the whole page put the box at the very bottom of it, far below the picture.
+  it('goes back to the usual layout with no keyboard on screen, or one put away with the box still in use', () => {
     room.opening();
-    vi.advanceTimersByTime(NONE_MS);
-    expect(kbh()).toBe('853px');
+    vi.advanceTimersByTime(NONE_MS); // a real keyboard is connected
+    expect(laid).toBe(false);
     room.opening();
     slide(475);
     vi.advanceTimersByTime(STILL_MS);
-    expect(kbh()).toBe('475px');
-    slide(853);
+    expect([laid, kbh()]).toEqual([true, '475px']);
+    slide(853); // Android's back button
     vi.advanceTimersByTime(STILL_MS);
-    expect(kbh()).toBe('853px');
-    expect(localStorage.getItem(KB_KEY)).toBe('420x853:475'); // the next question expects the keyboard again
+    expect(laid).toBe(false);
+    slide(475); // the box is tapped again
+    vi.advanceTimersByTime(STILL_MS);
+    expect([laid, kbh()]).toEqual([true, '475px']);
+    expect(localStorage.getItem(KB_KEY)).toBe('420x853:475');
   });
 
   // Code review, 2026-12-24: one slow keyboard made the next question open as if there was none.
@@ -137,36 +148,24 @@ describe('the room a keyboard leaves', () => {
     slide(853);
     room.opening();
     vi.advanceTimersByTime(NONE_MS); // nothing came
-    expect(kbh()).toBe('853px');
+    expect(laid).toBe(false);
     room.opening();
-    expect(kbh()).toBe('475px');
+    expect([laid, kbh()]).toEqual([true, '475px']);
     vi.advanceTimersByTime(NONE_MS);
     room.opening();
-    expect(kbh()).toBe('853px'); // a real keyboard is connected
+    expect(laid).toBe(false); // a real keyboard is connected
     slide(475); // and taken away again
     vi.advanceTimersByTime(NONE_MS);
     slide(853);
     room.opening();
-    expect(kbh()).toBe('475px');
-  });
-
-  // Code review, 2026-12-24: it kept the height of the page as it was a second after the question opened.
-  it('follows the page when it changes with no keyboard on screen', () => {
-    size(812, 375);
-    room.opening();
-    vi.advanceTimersByTime(NONE_MS);
-    expect(kbh()).toBe('375px');
-    size(375, 753); // the phone is turned upright
-    room.changed();
-    vi.advanceTimersByTime(STILL_MS);
-    expect(kbh()).toBe('753px');
+    expect([laid, kbh()]).toEqual([true, '475px']);
   });
 
   it('is left alone when nothing is being typed', () => {
     typing = false;
     slide(475);
     vi.advanceTimersByTime(NONE_MS);
-    expect(kbh()).toBe('');
+    expect([laid, kbh()]).toEqual([false, '']);
   });
 
   it('works with storage blocked', () => {

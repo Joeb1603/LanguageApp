@@ -12,11 +12,8 @@
 export const KB_KEY = 'toki-pona-keyboard';
 /** Anything smaller that covers the page isn't a keyboard: a browser's toolbar, or an iPad's bar with a real keyboard. */
 const LEAST = 100;
-/**
- * What a keyboard usually leaves of the page, until it has been seen once: less with the phone on its side, and all of
- * it where there's no touch screen, so no keyboard to come.
- */
-const guess = ({ w, h }: { w: number; h: number }) => Math.round(h * (!navigator.maxTouchPoints ? 1 : w > h ? 0.42 : 0.55));
+/** What a keyboard usually leaves of the page, until it has been seen once: less with the phone on its side. */
+const guess = ({ w, h }: { w: number; h: number }) => Math.round(h * (w > h ? 0.42 : 0.55));
 /** The keyboard slides in: its size counts once it has stopped changing for this long. */
 export const STILL_MS = 120;
 /** With nothing up by now, there's no keyboard on screen (a real one is connected). */
@@ -44,52 +41,57 @@ function remember(px: number) {
 
 /**
  * Keeps --kbh on the app right. `typing`: the answer box is in use. `unscroll`: puts the page back at its top, so any
- * pan iOS made to show the box doesn't count as room.
+ * pan iOS made to show the box doesn't count as room. `lay`: lays the question out for a keyboard, or as usual when
+ * there's none on screen (then the box belongs under the picture, not at the bottom of the page: code review).
  */
-export function keyboardRoom(app: HTMLElement, typing: () => boolean, unscroll: () => void) {
+export function keyboardRoom(app: HTMLElement, { typing, unscroll, lay }: { typing: () => boolean; unscroll: () => void; lay: (keyboard: boolean) => void }) {
   // The tallest the page has been in view at each width, so a keyboard can be told from a page that's just short.
   const tallest = new Map<number, number>();
   let last: number | null = null;
   let wasUp = false;
-  /** The question has been laid out with no keyboard, since none came. */
-  let without = false;
   /** Questions in a row that no keyboard came for. One may just be slow; after two, there isn't one. */
   let missed = 0;
   let still: ReturnType<typeof setTimeout> | undefined;
   let none: ReturnType<typeof setTimeout> | undefined;
 
+  const touch = () => navigator.maxTouchPoints > 0;
+  /** How much of the page is in view, and whether a keyboard is why it isn't all. */
   const seen = () => {
     const vv = window.visualViewport;
     const { w, h } = page();
     const now = vv ? vv.height * (vv.scale || 1) : h;
     const most = Math.max(tallest.get(w) ?? 0, now, h);
     tallest.set(w, most);
-    return { now, up: most - now > LEAST };
+    return { now, up: touch() && most - now > LEAST };
   };
-  const room = (now: number) => Math.round(now - Math.max(0, app.getBoundingClientRect().top));
-  const show = (px: number) => app.style.setProperty('--kbh', `${(last = px)}px`);
+  const show = (px: number) => {
+    if (px !== last) app.style.setProperty('--kbh', `${(last = px)}px`);
+  };
   const measure = (late: boolean) => {
     if (!typing() || !window.visualViewport) return;
     const { now, up } = seen();
-    // Still on its way up. (Once it has been up, down again means put away, with the box still in use: Android's back button.)
-    if (!up && !late && !wasUp && !without) return;
-    unscroll();
-    const px = room(now);
-    // Only a keyboard's size is worth remembering, not that one was missing or put away.
-    if (up) remember(px);
-    if (up) missed = 0;
-    else if (late && !wasUp) missed++;
-    wasUp ||= up;
-    without = !wasUp;
-    if (px !== last) show(px);
+    if (up) {
+      unscroll();
+      const px = Math.round(now - Math.max(0, app.getBoundingClientRect().top));
+      remember(px);
+      show(px);
+      lay(true);
+      wasUp = true;
+      missed = 0;
+    } else if (late || wasUp) {
+      // None came, or it was put away with the box still in use (Android's back button). Otherwise it's on its way.
+      if (!wasUp) missed++;
+      lay(false);
+    }
   };
 
   return {
     /** The answer box has just been given the focus: lay the question out for the keyboard that's about to open. */
     opening() {
-      wasUp = without = false;
-      const { now } = seen();
-      show(missed > 1 ? room(now) : (remembered() ?? guess(page())));
+      wasUp = false;
+      seen();
+      show(remembered() ?? guess(page()));
+      lay(touch() && missed < 2);
       clearTimeout(none);
       none = setTimeout(() => measure(true), NONE_MS);
     },
