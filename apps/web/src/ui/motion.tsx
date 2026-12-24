@@ -40,6 +40,8 @@ export const bottomOf = (page: HTMLElement) => page.getBoundingClientRect().bott
 export function restBottom(el: HTMLElement, page: HTMLElement): number {
   let y = el.offsetHeight - page.scrollTop;
   for (let x: HTMLElement | null = el; x; x = x.offsetParent as HTMLElement | null) y += x.offsetTop;
+  // The tour's piece of the path is scrolled itself, inside the page.
+  for (let x = el.parentElement; x && x !== page; x = x.parentElement) y -= x.scrollTop;
   return y;
 }
 
@@ -47,8 +49,9 @@ export function restBottom(el: HTMLElement, page: HTMLElement): number {
 const GLIDES = ':is(.body,.tbody)>*:not(.opts,.line,.tiles,.tpick), .opt, .tile:not(.u), .tpopw~*';
 /** These change size too, and what's in them is scaled evenly, so a picture never looks stretched. */
 const SIZED = '.opt, .card';
-/** These slide or fade away instead of vanishing. */
-const LEAVES = '.sheet:not(.tsheet), #pop';
+/** The answer panel (not the little ones a word card shows as examples), and what slides or fades away instead of vanishing. */
+const PANEL = ':is(#app,.tour)>.sheet';
+const LEAVES = `${PANEL}, #pop`;
 const BARS = '.prog i, .segs i';
 
 const partsOf = (el: Element) => (el.matches(SIZED) ? [...(el.querySelector(':scope>.pbr') ?? el).children] : []);
@@ -58,13 +61,15 @@ interface Was {
   bottom: number;
   right: number;
   kb: boolean;
-  boxes: Map<unknown, { box: Box; parts: Map<Element, Box> }>;
+  boxes: Map<unknown, { box: Box; parts: Map<Element, Box>; line: boolean }>;
   leaving: { el: HTMLElement; at: Box; app: Box }[];
   bar: number | null;
 }
 
 /** A block is another element once it's placed, so it's known by its number. */
 const idOf = (el: Element) => (el instanceof HTMLElement && el.dataset.fl) || el;
+
+const inLine = (el: Element) => !!el.closest('.line');
 
 const moving = new WeakMap<Element, Animation>();
 const gone = new WeakSet<Element>();
@@ -76,12 +81,12 @@ function run(el: Element, frames: Keyframe[]) {
 }
 
 /** From where it was to where it is, size included, with its parts kept in proportion all the way. */
-function glide(el: Element, a: Box, b: Box, was: Map<Element, Box>) {
+function glide(el: Element, a: Box, b: Box, was: Map<Element, Box>, flies: boolean) {
   const sized = b.w > 0 && b.h > 0 && el.matches(SIZED) && (Math.abs(a.w - b.w) > 1 || Math.abs(a.h - b.h) > 1);
   // Something that only grew keeps its top where it was.
   if (!sized) a = { ...a, y: a.y - a.h / 2 + b.h / 2 };
   if (!sized && Math.abs(a.x - b.x) < 1 && Math.abs(a.y - b.y) < 1) return;
-  const parts = sized ? partsOf(el).map((p) => ({ p, to: boxOf(p), f: [] as Keyframe[] })).filter((x) => x.to.w > 0) : [];
+  const parts = sized ? partsOf(el).map((p) => ({ p, to: boxOf(p), base: getComputedStyle(p).transform.replace('none', ''), f: [] as Keyframe[] })).filter((x) => x.to.w > 0) : [];
   const own: Keyframe[] = [];
   const N = 14;
   for (let i = 0; i <= N; i++) {
@@ -90,18 +95,20 @@ function glide(el: Element, a: Box, b: Box, was: Map<Element, Box>) {
     const [x, y] = [mix(a.x, b.x), mix(a.y, b.y)];
     const [sx, sy] = sized ? [mix(a.w / b.w, 1), mix(a.h / b.h, 1)] : [1, 1];
     own.push({ transform: `translate(${x - b.x}px,${y - b.y}px) scale(${sx},${sy})` });
-    for (const { p, to, f } of parts) {
+    for (const { p, to, base, f } of parts) {
       const from = was.get(p) ?? to;
       const s = mix(from.w / to.w, 1);
       const tx = (mix(from.x, to.x) - x) / sx - (to.x - b.x);
       const ty = (mix(from.y, to.y) - y) / sy - (to.y - b.y);
-      f.push({ transform: `translate(${tx}px,${ty}px) scale(${s / sx},${s / sy})` });
+      // On top of a transform of its own (the browse arrows centre themselves with one).
+      f.push({ transform: `${base} translate(${tx}px,${ty}px) scale(${s / sx},${s / sy})` });
     }
   }
   run(el, own);
   for (const { p, f } of parts) run(p, f);
-  // A block flying to the line mustn't take the tap meant for the block it passes over.
-  if (el.matches('.tile') && el instanceof HTMLElement && Math.hypot(a.x - b.x, a.y - b.y) > 20) {
+  // A block flying to the line or back mustn't take the tap meant for the block it passes over. Only that one: the rest
+  // can be tapped as they shift (pitfall 60).
+  if (flies && el instanceof HTMLElement) {
     el.style.pointerEvents = 'none';
     setTimeout(() => (el.style.pointerEvents = ''), FLY_MS);
   }
@@ -138,7 +145,7 @@ export class Glide extends Component<{ on: boolean; children: ReactNode }> {
     if (!root) return null;
     const boxes: Was['boxes'] = new Map();
     if (this.props.on)
-      for (const el of root.querySelectorAll(GLIDES)) boxes.set(idOf(el), { box: boxOf(el), parts: new Map(partsOf(el).map((p) => [p, boxOf(p)])) });
+      for (const el of root.querySelectorAll(GLIDES)) boxes.set(idOf(el), { box: boxOf(el), parts: new Map(partsOf(el).map((p) => [p, boxOf(p)])), line: inLine(el) });
     const bar = root.querySelector(BARS);
     const app = boxOf(root);
     const page = root.querySelector<HTMLElement>('.body, .tbody');
@@ -148,7 +155,7 @@ export class Glide extends Component<{ on: boolean; children: ReactNode }> {
       right: page ? page.getBoundingClientRect().right : 0,
       kb: root.classList.contains('kb'),
       boxes,
-      leaving: [...root.querySelectorAll<HTMLElement>(LEAVES)].filter((el) => !el.closest('.ghost')).map((el) => ({ el, at: boxOf(el), app })),
+      leaving: [...root.querySelectorAll<HTMLElement>(LEAVES)].map((el) => ({ el, at: boxOf(el), app })),
       bar: bar && bar.getBoundingClientRect().width,
     };
   }
@@ -175,10 +182,10 @@ export class Glide extends Component<{ on: boolean; children: ReactNode }> {
     // Measured where they'll end up, not part way through an earlier move.
     for (const { el } of els) for (const x of [el, ...partsOf(el)]) moving.get(x)?.cancel();
     const to = els.map(({ el }) => boxOf(el));
-    els.forEach(({ el, w0 }, i) => to[i].w > 0 && w0.box.w > 0 && glide(el, w0.box, to[i], w0.parts));
+    els.forEach(({ el, w0 }, i) => to[i].w > 0 && w0.box.w > 0 && glide(el, w0.box, to[i], w0.parts, el.matches('.tile') && w0.line !== inLine(el)));
     // The panel takes its room from the page at once. The page goes on under it while it slides up, laid out as if it
     // didn't, so what's still there shows until it's covered.
-    if (root.querySelector('.sheet:not(.tsheet, .gone)')) {
+    if (root.querySelector(PANEL)) {
       const now = getComputedStyle(page);
       // To the right instead with a phone on its side, where the panel comes in beside it.
       const lost = { Bottom: was.bottom - bottomOf(page), Right: was.right - page.getBoundingClientRect().right };
@@ -197,13 +204,32 @@ export class Glide extends Component<{ on: boolean; children: ReactNode }> {
   }
 }
 
-/** Scrolls a page by `by` px: it's there at once, and what's on it glides up. */
-export function glideScroll(page: HTMLElement, by: number, but?: Element | null) {
+const scrolling = new WeakMap<Element, Animation>();
+
+/** Ends a scroll still gliding, so places can be measured, and says how far it still had to go. */
+export function settle(page: HTMLElement): number {
+  let left = 0;
+  for (const el of page.children) {
+    const a = scrolling.get(el);
+    if (!a) continue;
+    if (a.playState === 'running') left = parseFloat(getComputedStyle(el).translate.split(' ')[1] ?? '0') || 0;
+    a.cancel();
+    scrolling.delete(el);
+  }
+  return left;
+}
+
+/** Scrolls a page by `by` px: it's there at once, and what's on it glides up. `left`: what an earlier glide still had to go. */
+export function glideScroll(page: HTMLElement, by: number, but?: Element | null, left = settle(page)) {
   const from = page.scrollTop;
   page.scrollTop += by;
-  const d = page.scrollTop - from;
-  // `translate`, not transform, so it adds to a glide already under way.
-  if (Math.abs(d) >= 1) for (const el of page.children) if (el !== but) move(el, [{ translate: `0 ${d}px` }, { translate: '0 0' }], 450);
+  const d = page.scrollTop - from + left;
+  if (Math.abs(d) < 1) return;
+  for (const el of page.children) {
+    // `translate`, not transform, so it adds to a glide already under way.
+    const a = el === but ? undefined : move(el, [{ translate: `0 ${d}px` }, { translate: '0 0' }], 450);
+    if (a) scrolling.set(el, a);
+  }
 }
 
 /** The swap button gave a question other pictures: they pop in, and its arrows turn. */

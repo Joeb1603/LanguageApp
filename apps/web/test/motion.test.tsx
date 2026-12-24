@@ -8,6 +8,7 @@ import { App } from '../src/App';
 import { Controller } from '../src/controller';
 import { MemoryStorage } from '../src/storage/memory';
 import { ProgressStore } from '../src/store';
+import { restBottom } from '../src/ui/motion';
 
 vi.mock('../src/speech', async (orig) => ({ ...(await orig<typeof import('../src/speech')>()), say: vi.fn(), stopSpeaking: vi.fn(), holdAudio: vi.fn() }));
 
@@ -49,7 +50,7 @@ async function question(steps: Step[]) {
 
 describe('movement', () => {
   it('the answer panel slides up, in lessons and docked in the tour', () => {
-    expect(css).toMatch(/\.sheet:not\(\.tsheet,\.gone\)\{animation:sheetup /);
+    expect(css).toMatch(/:is\(#app,\.tour\)>\.sheet\{animation:sheetup /);
     expect(css).toMatch(/@keyframes sheetup\{from\{transform:translateY\(100%\)\}\}/);
   });
 
@@ -103,5 +104,35 @@ describe('movement', () => {
     expect($('#notes')!.getAttribute('aria-hidden')).toBe('true');
     await ract(() => new Promise((r) => setTimeout(r, 260)));
     expect($('#notes')!.className).toBe('');
+  });
+
+  // Code review, 2026-12-24, down to the end.
+  it("a word card's example panels aren't answer panels", async () => {
+    const ctl = await question([{ t: 'learn', k: 'pona' } as Step, NEXT]);
+    document.querySelector('.body')!.insertAdjacentHTML('beforeend', '<div class="uip"><div class="sheet ok"></div></div>');
+    ract(() => ctl.act({ type: 'go' }));
+    expect($('.ghost')).toBeNull();
+  });
+
+  it('only the block that flies lets taps through', async () => {
+    const at = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      // Everything under the line shifts by 66px once a block is on it.
+      const y = this.closest('.line') ? 100 : document.querySelector('.line .tile') ? 266 : 200;
+      return { left: 0, top: y, right: 50, bottom: y + 40, width: 50, height: 40, x: 0, y } as DOMRect;
+    });
+    const ctl = await question([{ t: 'build', s: 'jan li moku', tiles: ['moku', 'jan', 'li'] } as Step]);
+    ract(() => ctl.act({ type: 'tile', i: 1 }));
+    expect($('.line .tile')!.style.pointerEvents).toBe('none');
+    for (const t of document.querySelectorAll<HTMLElement>('.tiles .tile:not(.u)')) expect(t.style.pointerEvents).toBe('');
+    at.mockRestore();
+  });
+
+  it('where something rests counts the scroll of what it sits in', () => {
+    document.body.innerHTML = '<div id="pg"><div id="in"><p id="el"></p></div></div>';
+    Object.defineProperties($('#el')!, { offsetTop: { value: 700 }, offsetHeight: { value: 40 } });
+    $('#in')!.scrollTop = 500;
+    $('#pg')!.scrollTop = 30;
+    expect(restBottom($('#el')!, $('#pg')!)).toBe(700 + 40 - 500 - 30);
+    document.body.innerHTML = '';
   });
 });

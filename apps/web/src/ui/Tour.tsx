@@ -16,7 +16,7 @@ import { AnswerRow, BuildTiles, PickCard, Sheet, TypeCard } from './Lesson';
 import { HintCard } from './HintPop';
 import { AppContext, useApp } from './context';
 import { UnitBanner, UnitSection } from './Path';
-import { Glide, bottomOf, glideScroll, popPics, restBottom } from './motion';
+import { Glide, bottomOf, glideScroll, popPics, restBottom, settle } from './motion';
 
 type Done = () => void;
 
@@ -664,6 +664,8 @@ export function PathWalk({ i, done }: { i: number; done?: Done }) {
     // Placed again when the screen turns or resizes (Codex, PR 30).
     const place = () => {
       const ring = nw.querySelector<HTMLElement>('.ring') ?? nw;
+      // Tapping Next quickly gets here with the path still on its way to the last circle.
+      const left = settle(b);
       // Scroll the mini path (not the page: pitfall 24) so the circle sits low, with room for its tip above.
       const br0 = b.getBoundingClientRect();
       const r0 = ring.getBoundingClientRect();
@@ -679,14 +681,14 @@ export function PathWalk({ i, done }: { i: number; done?: Done }) {
       // The tip sits above the circle, as wide as fits, its arrow pointing down at the circle's middle.
       const w = Math.min(300, b.clientWidth - 16);
       const cx = r.left + r.width / 2 - br.left;
-      const left = Math.max(8, Math.min(b.clientWidth - w - 8, cx - w / 2));
+      const tx = Math.max(8, Math.min(b.clientWidth - w - 8, cx - w / 2));
       t.style.width = `${w}px`;
-      t.style.left = `${left}px`;
-      t.style.setProperty('--ax', `${cx - left}px`);
+      t.style.left = `${tx}px`;
+      t.style.setProperty('--ax', `${cx - tx}px`);
       t.style.top = `${Math.max(b.scrollTop + 8, r.top - br.top + b.scrollTop - t.offsetHeight - 14)}px`;
-      if (on) {
+      if (on || left) {
         b.scrollTop = from;
-        glideScroll(b, moved, t);
+        glideScroll(b, moved, t, left);
       }
     };
     place();
@@ -1082,8 +1084,10 @@ export function Tour() {
   const last = i === steps.length - 1;
   const s = steps[i];
   // Pages come in from the side you're heading to.
-  const way = useRef({ i, back: false });
-  if (way.current.i !== i) way.current = { i, back: i < way.current.i };
+  const way = useRef<{ i: number; page?: string | number; back: boolean }>({ i, page: undefined, back: false });
+  // The path's steps are one page: changing direction there mustn't bring it in again.
+  const page = s.h === 'The path' ? 'path' : i;
+  if (way.current.i !== i) way.current = { i, page, back: page === way.current.page ? way.current.back : i < way.current.i };
   const ok = done.has(i);
   const ready = !s.task || ok;
   useEffect(() => {
@@ -1155,7 +1159,7 @@ export function Tour() {
         )}
       </div>
       {/* Keyed by step, so each page comes in as a new one. The path's steps are one page, which glides from circle to circle. */}
-      <div className={`tbody${way.current.back ? ' bk' : ''}`} key={s.h === 'The path' ? 'path' : i} ref={body}>
+      <div className={`tbody${way.current.back ? ' bk' : ''}`} key={page} ref={body}>
         <h2>{s.h}</h2>
         <TourNext.Provider value={() => ready && !last && setI(i + 1)}>
           {s.task ? s.task(() => setDone((d) => new Set(d).add(i)), ok) : s.body}

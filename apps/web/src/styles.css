@@ -638,8 +638,8 @@ button.ver.up{flex-direction:row;align-items:center;gap:6px;text-align:left;bord
 @keyframes right{40%{scale:1.05}}
 @keyframes wrong{20%,60%{translate:-5px 0}40%,80%{translate:5px 0}}
 /* The answer panel slides up over the buttons, its mark popping as it lands. */
-.sheet:not(.tsheet,.gone){animation:sheetup .34s var(--ease)}
-.sheet:not(.gone) h3>:first-child{animation:badge .42s .08s var(--spring) backwards}
+:is(#app,.tour)>.sheet{animation:sheetup .34s var(--ease)}
+:is(#app,.tour)>.sheet h3>:first-child,.tsheet h3>:first-child{animation:badge .42s .08s var(--spring) backwards}
 .sheet.tsheet{animation:rise .3s var(--ease)}
 .ghost{pointer-events:none}.ghost .gone{position:absolute;margin:0;z-index:6}
 .ghost .pop{transform-origin:50% 100%}
@@ -670,4 +670,4 @@ aside.open{animation:asidein .32s var(--ease)}aside.open.bye{animation:asideout 
 @keyframes asideout{to{transform:translateX(calc(100% + 24px))}}
 @keyframes asidein{from{transform:translateX(calc(100% + 24px))}}
 /* The panel sits beside the question on a phone on its side, so it comes from there. */
-@media (max-height:500px) and (orientation:landscape) and (max-width:999px){.sheet:not(.tsheet,.gone){animation-name:sheetin}}
+@media (max-height:500px) and (orientation:landscape) and (max-width:999px){:is(#app,.tour)>.sheet{animation-name:sheetin}}

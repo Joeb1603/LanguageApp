@@ -175,7 +175,12 @@ export function PicBrowser({ k, small, onMove, start = 0 }: { k: string; small?:
         if (x0.current === null) return;
         // The mouse was let go somewhere else.
         if (e.pointerType === 'mouse' && !e.buttons) drop(null);
-        else pull(e.clientX - x0.current);
+        else {
+          const d = e.clientX - x0.current;
+          pull(d);
+          // A real drag, not a tap on an arrow: let go outside the box, it still ends here.
+          if (Math.abs(d) > 6) box.current?.setPointerCapture?.(e.pointerId);
+        }
       }}
       onPointerUp={(e) => drop(e.clientX)}
       onPointerCancel={() => drop(null)}
