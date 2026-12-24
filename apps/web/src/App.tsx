@@ -7,6 +7,7 @@ import { say, stopSpeaking, canSpeak, holdAudio, readyAudio, restAudio, wakeAudi
 import type { Updater } from './update';
 import { AppContext, UpdaterContext } from './ui/context';
 import { HintPop, type Hint } from './ui/HintPop';
+import { keyboardRoom } from './keyboard';
 import { Lesson } from './ui/Lesson';
 import { PathScreen } from './ui/Path';
 import { Character } from './ui/Creator';
@@ -16,13 +17,9 @@ import { Tour } from './ui/Tour';
 import { Glide } from './ui/motion';
 
 const WIDE = () => matchMedia('(min-width:1000px)').matches;
-/** iPhone and iPad: their keyboard has a bar of its own (^ v ✓) that floats over the page above it. */
 /** How long the path's opening reveal runs before it moves down to the next lesson. */
 const REVEAL_MS = 1500;
 const ANDROID = typeof navigator !== 'undefined' && /Android/.test(navigator.userAgent);
-/** The bar (^ v ✓) iPhones float over the page above the keyboard, in px. */
-const KB_BAR = 60;
-const IOS = typeof navigator !== 'undefined' && (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
 
 /**
  * Where Android's back button leaves the app. `mile` too: it's where back stops the placement quiz, and
@@ -293,24 +290,28 @@ export function App({ ctl, updater = null }: { ctl: Controller; updater?: Update
     };
   }, [ctl]);
 
-  // On phones, shrink the picture while the keyboard is open so the question stays visible.
+  // On phones, a typing question fits the room above the keyboard (keyboard.ts).
   useEffect(() => {
     const el = app.current!;
+    const inUse = () => el.dataset.scr === 'les' && document.activeElement?.id === 'ans' && !WIDE();
     const unscroll = () => {
-      if (!el.classList.contains('kb')) return;
+      if (!el.classList.contains('kb') && !inUse()) return;
       window.scrollTo(0, 0);
       if (document.scrollingElement) document.scrollingElement.scrollTop = 0;
       el.scrollTop = 0;
       const b = el.querySelector('.body');
       if (b) b.scrollTop = 0;
-      // How much of the app the keyboard leaves in view, less the bar iPhones float above it: the picture fits to it.
-      // The page is back at its top by now, so any pan iOS made to show the box doesn't count as room.
-      const vv = window.visualViewport;
-      if (vv) el.style.setProperty('--kbh', `${Math.round(vv.height - Math.max(0, el.getBoundingClientRect().top) - (IOS ? KB_BAR : 0))}px`);
+    };
+    const room = keyboardRoom(el, { typing: inUse, unscroll, lay: setKb });
+    const resized = () => {
+      // An iPad turned on its side is laid out like a computer (code review, 2026-12-24).
+      if (WIDE()) return setKb(false);
+      unscroll();
+      room.changed();
     };
     const fin = (e: FocusEvent) => {
       if ((e.target as HTMLElement).id === 'ans' && !WIDE()) {
-        setKb(true);
+        room.opening();
         [0, 80, 300, 650].forEach((t) => setTimeout(unscroll, t));
       }
     };
@@ -322,11 +323,12 @@ export function App({ ctl, updater = null }: { ctl: Controller; updater?: Update
     };
     el.addEventListener('focusin', fin);
     el.addEventListener('focusout', fout);
-    window.visualViewport?.addEventListener('resize', unscroll);
+    window.visualViewport?.addEventListener('resize', resized);
     return () => {
       el.removeEventListener('focusin', fin);
       el.removeEventListener('focusout', fout);
-      window.visualViewport?.removeEventListener('resize', unscroll);
+      window.visualViewport?.removeEventListener('resize', resized);
+      room.stop();
     };
   }, []);
 
@@ -338,7 +340,7 @@ export function App({ ctl, updater = null }: { ctl: Controller; updater?: Update
   useEffect(() => {
     if (!typing) setKb(false);
   }, [typing]);
-  const cls = [p.mute && 'mu', kb && typing && 'kb', kb && typing && IOS && 'kbbar', !canSpeak && 'nosay'].filter(Boolean).join(' ');
+  const cls = [p.mute && 'mu', kb && typing && 'kb', !canSpeak && 'nosay'].filter(Boolean).join(' ');
   return (
     <AppContext.Provider value={ctl}>
       <div className="stage">
