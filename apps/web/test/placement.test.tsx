@@ -118,7 +118,7 @@ describe('the placement quiz saves each unit passed', () => {
     fireEvent.click(screen.getByLabelText('weka'));
     tap(FINISH);
     expect(ctl.scr).toBe('res');
-    expect(ctl.placeRes).toEqual({ [PLACED[0]]: true, [PLACED[1]]: false });
+    expect(ctl.placeRes).toEqual({ [PLACED[0]]: true });
     ract(() => ctl.act({ type: 'path' }));
     expect(ctl.scr).toBe('path');
     expect(currentLesson(replay(store.events))).toBe('o-open');
@@ -152,6 +152,25 @@ describe('the placement quiz saves each unit passed', () => {
     render(<App ctl={ctl} />);
     expect(document.querySelector('.msaved')!.textContent).toMatch(/isn't being saved/);
   });
+  it('✕ and carrying on keeps what was typed', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const { ctl } = await start();
+    render(<App ctl={ctl} />);
+    fireEvent.change(document.querySelector('input')!, { target: { value: 'so' } });
+    fireEvent.click(screen.getByLabelText('weka'));
+    tap(ON);
+    expect(document.querySelector('input')!.value).toBe('so');
+    ract(() => right(ctl));
+    expect(document.querySelector('input')!.value).toBe('');
+  });
+  it('the unit you stop at is where you start, not a failed one', async () => {
+    const { ctl } = await start();
+    pass(ctl);
+    ctl.act({ type: 'placeEnd' });
+    render(<App ctl={ctl} />);
+    expect(document.querySelector('.urow.rd')).toBeNull();
+    expect(document.querySelectorAll('.urow.nx')).toHaveLength(1);
+  });
   it('taken again from Settings, it says the rest of the progress is safe', async () => {
     const { ctl } = await start();
     ctl.act({ type: 'path' });
@@ -167,7 +186,7 @@ describe('the placement quiz saves each unit passed', () => {
     pass(ctl);
     pass(ctl);
     ctl.act({ type: 'placeEnd' });
-    expect(ctl.placeRes).toEqual({ [PLACED[0]]: true, [PLACED[1]]: true, [PLACED[2]]: false });
+    expect(ctl.placeRes).toEqual({ [PLACED[0]]: true, [PLACED[1]]: true });
     ctl.act({ type: 'path' });
     ctl.act({ type: 'test' });
     pass(ctl);

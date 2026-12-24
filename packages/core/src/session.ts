@@ -68,6 +68,8 @@ export class LessonRun {
   arr: number[] = [];
   /** Letters of the answer revealed with ? in this typing question (letter hints). */
   hinted = 0;
+  /** What's in the answer box, kept so that leaving a question and coming back to it loses nothing. */
+  draft = '';
   /** What the answer box shows after a hint. */
   hintText = '';
   /** Words answered wrong at least once. */
@@ -373,6 +375,7 @@ export class LessonRun {
     this.fb = null;
     this.arr = [];
     this.hinted = 0;
+    this.draft = '';
     if (!this.finished) this.filled += (1 - this.filled) / (this.steps.length - this.i);
     this.i++;
     if (this.place >= 0 && !this.finished && this.placementOver()) {

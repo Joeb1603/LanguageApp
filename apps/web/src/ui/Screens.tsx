@@ -13,6 +13,7 @@ import {
   lesson,
   mastered,
   sceneOf,
+  testOf,
 } from '@toki/core';
 import { Pic, Ppk, Scene, Svg100, Vg } from '../art/Art';
 import { D, VAR } from '../art/pictures';
@@ -111,12 +112,15 @@ export function Milestone() {
 
 /** Placement results: which units were passed. */
 export function PlaceResults() {
-  const { ctl, act } = useApp();
+  const { ctl, p, act } = useApp();
   const R = ctl.placeRes;
   // A unit with no test (the one that shows the buttons) counts as passed once a later one is, and is where you
   // start when the next one isn't: leaving it out made the numbers jump from 1 to 3 (user experience test, 2026-12-22).
+  // Finished early: the unit after the last one passed is where you start, unless it was passed some other time.
+  const last = Math.max(...PATH_UNITS.map((x, i) => (R[x] ? i : -1)));
   const at = (j: number, k: number): 'g' | 'rd' | 'nx' | null => {
     if (j in R) return R[j] ? 'g' : 'rd';
+    if (last >= 0 && k === last + 1 && !UNITS[j].nt && !p.cleared.has(testOf(j)!)) return 'nx';
     if (!UNITS[j].nt || !PATH_UNITS.slice(0, k).some((x) => R[x])) return null;
     return PATH_UNITS.slice(k + 1).some((x) => R[x]) ? 'g' : 'nx';
   };

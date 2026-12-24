@@ -474,8 +474,9 @@ export function Lesson() {
   const FB = r.fb;
   const settled = useSettled();
   const idk = () => settled() && act({ type: 'answer', kind: 'idk' });
-  // The typed text is per question; the key on <Lesson> resets it.
-  const [typed, setTyped] = useState('');
+  // The typed text is per question (the key on <Lesson> resets it), and still there after ✕ and carrying on.
+  const [typed, show] = useState(r.draft);
+  const setTyped = (v: string) => show((r.draft = v));
   // A whole sentence hides its words too, but not li and e: every instruction has an e in it.
   const hide = FB
     ? null
