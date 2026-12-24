@@ -123,7 +123,7 @@ export function PlaceResults() {
     if (last >= 0 && k === last + 1 && !UNITS[j].nt && !p.cleared.has(testOf(j)!)) return 'nx';
     if (!UNITS[j].nt || !PATH_UNITS.slice(0, k).some((x) => R[x])) return null;
     if (PATH_UNITS.slice(k + 1).some((x) => R[x])) return 'g';
-    return UNITS[j].ls.every((id) => p.done.has(id)) ? null : 'nx';
+    return UNITS[j].ls.every((id) => p.done.has(id)) ? 'g' : 'nx';
   };
   return (
     <>

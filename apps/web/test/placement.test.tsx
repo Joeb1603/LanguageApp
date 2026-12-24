@@ -189,6 +189,8 @@ describe('the placement quiz saves each unit passed', () => {
     store.append(ORDER.slice(0, 12).map((id) => ({ type: 'lessonDone', t: 1, lesson: id }) as const));
     render(<App ctl={ctl} />);
     expect(document.querySelector('.urow.nx')).toBeNull();
+    // Shown as done, so the numbers don't jump from 1 to 3.
+    expect([...document.querySelectorAll('.urow .un')].map((x) => x.textContent)).toEqual(['1', '2']);
   });
   it('taken again from Settings, it says the rest of the progress is safe', async () => {
     const { ctl } = await start();
