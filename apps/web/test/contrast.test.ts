@@ -204,3 +204,31 @@ describe('lesson screens keep their parts apart', () => {
     expect(side).toMatch(/\.tour>\.tfoot>\.btn:not\(\.gh\):only-of-type\{margin-bottom:54px\}/);
   });
 });
+
+describe("the top bar isn't blurred on an iPhone (Joe, 2026-12-24)", () => {
+  // From iOS 26 the phone blurs the top of a Home Screen app unless a fixed box with a plain colour is there. Only a real phone shows it.
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const edge = rules().filter(([sel]) => /(^|\s)\.edge$/.test(sel));
+  const strip = edge.map(([, d]) => d).find((d) => d.position === 'fixed')!;
+
+  it('has the strip in the page itself, so it is there from the start', () => {
+    expect(html).toMatch(/<body>[\s\S]*<div class="edge" aria-hidden="true"><\/div>[\s\S]*<div id="root">/);
+  });
+
+  it('is what the phone looks for: fixed, full width, over 10px tall, on top, in a plain colour', () => {
+    expect(strip).toMatchObject({ top: '0', left: '0', right: '0', 'z-index': '2147483647' });
+    expect(parseFloat(strip.height)).toBeGreaterThan(10);
+    for (const [, d] of edge) if (d['background-color']) expect(hex(d['background-color'], 0), d['background-color']).toBeTruthy();
+    expect(css).toContain('@media (display-mode:standalone){.edge{display:block');
+  });
+
+  it('keeps the sky colour until the app is there, so the status bar matches the page while it starts', () => {
+    expect(strip['background-color']).toBe('var(--sky)');
+    expect(edge.find(([, d]) => d['background-color'] === 'var(--bg)')![0]).toMatch(/^body:has\(#app\)/);
+  });
+
+  it("can't be seen or get in the way of a tap", () => {
+    expect(strip['background-clip']).toBe('text');
+    expect(strip['pointer-events']).toBe('none');
+  });
+});
