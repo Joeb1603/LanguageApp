@@ -10,7 +10,7 @@ import { Gl, IDK_SETTLE_MS, canSwap } from '../src/ui/Lesson';
 import { UCOL, uink } from '../src/ui/Path';
 import { STEPS, wrongHint, BrowseStep, LetterStep, PinStep, SwapStep, TilesStep } from '../src/ui/Tour';
 import { ALT } from '../src/art/alts';
-import { AltCtx, Scene, Svg100, altPic, hasAlts, sentPic } from '../src/art/Art';
+import { AltCtx, Scene, Svg100, altCount, altPic, hasAlts, sentPic, shownAt } from '../src/art/Art';
 import { D, HP } from '../src/art/pictures';
 import { holdAudio, say, stopSpeaking } from '../src/speech';
 
@@ -287,18 +287,21 @@ describe('app screens render', () => {
       return e.innerHTML;
     };
 
-    it('the intro card starts on the main picture and browses the others', async () => {
+    /** Each picture of a word's collage, version v, as the DOM has it. */
+    const grid = (k: string, v: number) => shownAt(k, v).map(body);
+
+    it('the intro card starts on the main pictures and browses the others', async () => {
       const ctl = await setup();
       ract(() => ctl.act({ type: 'les', id: 'ma' }));
       expect(until(ctl, (st) => st?.t === 'learn' && st.k === 'waso')).toBe(true);
-      const pic = () => document.querySelector('.pbr > .pic')!.innerHTML;
-      expect(pic()).toBe(body('waso'));
-      expect(document.querySelectorAll('.pbd i')).toHaveLength(ALT.waso.length);
+      const pics = () => [...document.querySelectorAll('.pbr > .vg .pic')].map((e) => e.innerHTML);
+      expect(pics()).toEqual(grid('waso', 0));
+      expect(document.querySelectorAll('.pbd i')).toHaveLength(altCount('waso'));
       fireEvent.click(screen.getByLabelText('sitelen kama'));
-      expect(pic()).toBe(body(ALT.waso[1]));
+      expect(pics()).toEqual(grid('waso', 1));
       fireEvent.click(screen.getByLabelText('sitelen pini'));
       fireEvent.click(screen.getByLabelText('sitelen pini'));
-      expect(pic()).toBe(body(ALT.waso[ALT.waso.length - 1]));
+      expect(pics()).toEqual(grid('waso', altCount('waso') - 1));
     });
 
     it('a word new in this lesson keeps its main picture; the swap button still changes it', async () => {
@@ -379,7 +382,7 @@ describe('app screens render', () => {
       el.textContent = 'open';
       document.querySelector('#app')!.appendChild(el);
       fireEvent.click(el);
-      const pic = () => document.querySelector('#pop .pbr > .pic')!.innerHTML;
+      const pic = () => document.querySelector('#pop .pbr .pic')!.innerHTML;
       expect(pic()).toBe(body('start'));
       expect(document.querySelectorAll('#pop .pbd i')).toHaveLength(ALT.start.length);
       fireEvent.click(screen.getByLabelText('sitelen kama'));
@@ -1349,6 +1352,12 @@ describe('every hands-on tour step uses the real lesson parts', () => {
     'Seeing the other pictures': '.pbr',
     'Different pictures': '.prompt + .big .swp',
   };
+  // Joe, 2026-12-24: the page gave waso as a word with one picture, beside soweli's four.
+  it('the page on what a word covers shows both words as their real collages', () => {
+    render(<>{STEPS.find((s) => s.h === 'One word, many things')!.body}</>);
+    expect([...document.querySelectorAll('.tcell > .vg')].map((e) => e.children.length)).toEqual([4, 4]);
+    expect(STEPS.some((s) => /one thing/.test(s.h))).toBe(false);
+  });
   const tasks = STEPS.filter((s) => s.task);
   it('every task step is listed here, so a new one gets checked', () => {
     for (const s of tasks) if (s.h !== 'The path') expect(Object.keys(REAL)).toContain(s.h);
@@ -1693,7 +1702,7 @@ describe('sentence pictures', () => {
   });
 
   it('a word on its own still shows all its pictures', () => {
-    expect([0, 1].map((v) => altPic('waso', v))).toEqual(['waso', 'owl']);
+    expect([0, 1].map((v) => altPic('moku', v))).toEqual(['moku', 'fish']);
   });
 });
 

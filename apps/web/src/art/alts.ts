@@ -529,6 +529,22 @@ Object.assign(VAR, {
   kama: ['kama', 'comeHome', 'butterfly', 'nextDay'],
   kalama: ['kalama', 'drum', 'bell', 'notes'],
 });
+// A word for a kind of thing is a collage of different ones, even when one alone would be clear (Joe, 2026-12-24: one
+// bird beside soweli's four animals "seems really inconsistent"). The words still on one picture are in SINGLE.
+Object.assign(VAR, {
+  waso: ['waso', 'owl', 'duck', 'chicken'],
+  suno: ['suno', 'sunLamp', 'candle', 'sunTorch'],
+  telo: ['telo', 'wave', 'rain', 'faucet'],
+  suli: ['suli', 'suliTree', 'suliTomo', 'suliBall'],
+  lili: ['lili', 'liliTree', 'liliTomo', 'liliBall'],
+});
+
+/**
+ * The only words shown as one picture, because four would say no more: mi, sina and ona point at someone, a colour is
+ * the same splash each time so only the colour changes, a is one feeling (four faces are pilin), and nimi's picture
+ * already has four things in it. Every other word with a picture is a collage (a test checks).
+ */
+export const SINGLE = ['mi', 'sina', 'ona', 'a', 'nimi', 'loje', 'jelo', 'walo', 'pimeja'];
 
 /**
  * Alternative pictures, keyed by picture: the first entry is the picture itself (the one a word
@@ -538,10 +554,20 @@ Object.assign(VAR, {
  * only ever shows that meaning's set.
  */
 export const ALT: Record<string, string[]> = {
-  // The sun is clear alone; a lamp, a candle or a torch isn't, so those come together.
-  suno: ['suno', 'sunset', 'sunCloud', 'sunHills', 'lights'],
-  telo: ['telo', 'wave', 'rain', 'river', 'waters'],
-  waso: ['waso', 'owl', 'duck', 'flyer', 'chicken', 'penguin', 'parrot', 'flamingo'],
+  // In a collage one list is three long where it can be, so a picture that can't show beside another word (NOT_FOR)
+  // still leaves two versions to swap between.
+  suno: ['suno', 'sunCloud', 'sunset'],
+  sunLamp: ['sunLamp'],
+  candle: ['candle', 'sunHills'],
+  sunTorch: ['sunTorch'],
+  telo: ['telo', 'bathtub', 'bucket'],
+  wave: ['wave', 'river'],
+  rain: ['rain'],
+  faucet: ['faucet', 'shower'],
+  waso: ['waso', 'parrot', 'flamingo'],
+  owl: ['owl'],
+  duck: ['duck', 'flyer'],
+  chicken: ['chicken', 'penguin'],
   lape: ['lape'],
   bed: ['bed'],
   sleepFace: ['sleepFace'],
@@ -554,9 +580,15 @@ export const ALT: Record<string, string[]> = {
   thumbdown: ['thumbdown'],
   rotten: ['rotten', 'poison'],
   broken: ['broken'],
-  // Two sizes of a thing are clear alone; a weight or a nearly empty glass isn't, so those come in a collage.
-  suli: ['suli', 'suliTree', 'suliTomo', 'suliEle', 'suliBall', 'suliTall', 'grownUp', 'bigs'],
-  lili: ['lili', 'liliTree', 'liliTomo', 'liliEle', 'liliBall', 'young', 'smalls'],
+  // Four things in two sizes, so it isn't "a big apple".
+  suli: ['suli', 'heavy', 'suliEle'],
+  suliTree: ['suliTree'],
+  suliTomo: ['suliTomo', 'suliTall'],
+  suliBall: ['suliBall', 'grownUp'],
+  lili: ['lili', 'bit', 'liliEle'],
+  liliTree: ['liliTree'],
+  liliTomo: ['liliTomo'],
+  liliBall: ['liliBall', 'young'],
   mi: ['mi', 'mi2', 'miArrow', 'weTwo'],
   sina: ['sina', 'sina2', 'youNotMe', 'youTwo'],
   ma: ['ma', 'mountains', 'island'],
@@ -671,6 +703,8 @@ export const SENT_ALT: Record<string, string[]> = {
   lape: ['lape'],
   ike: ['ike', 'thumbdown'],
   telo: ['telo', 'wave'],
+  // The same birds as in the collage: any of them is just a bird.
+  waso: ['waso', 'owl', 'duck', 'flyer', 'chicken', 'penguin', 'parrot', 'flamingo'],
   // Of the 2026-12-23 pictures, only other examples of the same thing go in sentences (people, animals, birds, fruit,
   // plants). The rest add a person or a thing, or show another of the word's meanings.
   suno: ['suno', 'sunset'],
@@ -705,14 +739,14 @@ export const SENT_ALT: Record<string, string[]> = {
  * A new picture needs adding under every other word it shows.
  */
 const PEOPLE = [
-  'eating', 'drinking', 'waters', 'grownUp', 'young', 'bigs', 'smalls', 'lonThere', 'lonYes', 'armsX', 'kidDraw', 'photos', 'paintings', 'friends', 'shout',
+  'eating', 'drinking', 'shower', 'grownUp', 'young', 'lonThere', 'lonYes', 'armsX', 'kidDraw', 'photos', 'paintings', 'friends', 'shout',
   'aha', 'headBrain', 'twoTalk', 'phoneCall', 'hello', 'comeHome', 'kamaDoor', 'realGhost', 'yesOffer', 'devil', 'aStars',
   'laptop', 'cook', 'pali', 'watchTv', 'reading', 'bed', 'hammock', 'walk', 'run', 'steps', 'leave', 'pana', 'giveFlower', 'delivery', 'nametag', 'joJan',
   'semePuzzled', 'semeWho', 'oJan', 'niPoint',
 ];
 export const NOT_FOR: Record<string, string[]> = {
   suno: ['window', 'desert', 'watchTv', 'kidDraw', 'paintings', 'sona', 'aha'],
-  telo: ['sunset', 'duck', 'paintings', 'smalls', 'nimi'],
+  telo: ['sunset', 'duck', 'paintings', 'bit', 'nimi'],
   jan: PEOPLE,
   mi: PEOPLE,
   sina: PEOPLE,
@@ -720,9 +754,9 @@ export const NOT_FOR: Record<string, string[]> = {
   mama: PEOPLE,
   meli: PEOPLE,
   mije: PEOPLE,
-  moku: ['cook', 'soil', 'method', 'emptyPlate', 'rotten', 'smalls', 'enPlus', 'yesOffer', 'ijoShelf', 'nimi'],
+  moku: ['cook', 'soil', 'method', 'emptyPlate', 'rotten', 'bit', 'enPlus', 'yesOffer', 'ijoShelf', 'nimi'],
   kili: ['rotten', 'emptyPlate', 'semeWhich', 'ijoShelf', 'enPlus', 'nimi'],
-  soweli: ['suliEle', 'liliEle', 'smalls', 'photos', 'realDino', 'lonBox', 'lonThere', 'enPets', 'ijoToys', 'nimi'],
+  soweli: ['suliEle', 'liliEle', 'photos', 'realDino', 'lonBox', 'lonThere', 'enPets', 'ijoToys', 'nimi'],
   waso: ['tawaBird'],
   tomo: ['suliTomo', 'liliTomo', 'suliTall', 'photos', 'kidDraw', 'comeHome', 'nimi'],
   kasi: ['suliTree', 'liliTree', 'sunHills', 'river', 'fieldRoad', 'giveFlower', 'paintings', 'photos', 'watchTv'],
@@ -746,7 +780,7 @@ export const NOT_FOR: Record<string, string[]> = {
   ni: ['miArrow', 'country', 'region'],
   a: ['aha'],
   lipu: ['reading', 'write', 'quill', 'paintings', 'photos', 'languages', 'kidDraw', 'method'],
-  seli: ['cook'],
+  seli: ['cook', 'candle'],
   olin: ['friends', 'weTwo'],
   tenpo: ['alarm', 'nextDay'],
   anu: ['semeWhich', 'signpost', 'maze', 'seek'],
@@ -762,7 +796,7 @@ export const NOT_FOR: Record<string, string[]> = {
   kiwen: ['mountains'],
   ko: ['soil', 'dirt', 'desert'],
   jaki: ['rotten', 'dirt', 'soil'],
-  poki: ['openbox', 'lonBox', 'gift', 'delivery', 'smalls', 'ijoShelf'],
+  poki: ['openbox', 'lonBox', 'gift', 'delivery', 'bucket', 'bathtub', 'ijoShelf'],
   supa: ['lonTable'],
   sike: ['globe', 'joBall', 'ijoBall', 'suliBall', 'liliBall'],
   palisa: ['pencil', 'write', 'brush', 'crayons'],

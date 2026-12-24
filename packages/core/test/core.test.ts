@@ -1643,6 +1643,10 @@ describe('the colour unit', () => {
     expect(sceneOf('kasi li laso')[1]).toEqual({ k: 'laso', p: 'li', c: 'green' });
     expect(sceneOf('soweli pimeja li suli').map((i) => i.c)).toEqual(['pimeja', 'pimeja']);
   });
+  // Code review, 2026-12-24: a hand cups an ear in kute's collage, headphones play music, and noka's has a flamingo.
+  it('a collage is never a wrong choice for something it always shows', () => {
+    for (const [a, b] of [['kute', 'luka'], ['kute', 'musi'], ['kute', 'jan'], ['noka', 'waso'], ['noka', 'jan'], ['suno', 'ilo']]) expect(pickClash(a, b), `${a} ${b}`).toBe(true);
+  });
   it('the word-by-word line has the same colours as the scene (it had a yellow duck for waso li laso)', () => {
     expect(coloursIn('waso li laso'.split(' '))).toEqual(['laso', undefined, 'laso']);
     expect(coloursIn('mi lukin e waso laso'.split(' '))).toEqual([undefined, undefined, undefined, 'laso', 'laso']);
