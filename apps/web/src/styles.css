@@ -615,6 +615,13 @@ button.ver.up{flex-direction:row;align-items:center;gap:6px;text-align:left;bord
 @media (max-width:350px){.bar:has(>.meb){gap:4px;padding-left:8px;padding-right:8px}.bar:has(>.meb)>.ib{width:38px}.bar:has(>.meb)>.meb svg{width:36px}.bar:has(>.meb) .tg{font-size:13px;padding:6px;gap:4px}}
 @media (max-height:640px){.mch{gap:6px}.mch button{min-height:48px;padding:4px 14px}}
 .tlist:has(>:nth-child(6)){gap:8px}.tlist:has(>:nth-child(6)) .tico{height:50px}
+/* From iOS 26, an iPhone blurs the top of a Home Screen app, over the top bar's buttons (Joe, 2026-12-24), unless something fixed there,
+   as wide as the screen and over 10px tall, has a plain colour. This has one but paints nothing (background-clip:text), and takes no taps.
+   The phone colours its status bar to match, so it follows what's at the top of the screen. */
+.edge{display:none}
+@media (display-mode:standalone){.edge{display:block;position:fixed;top:0;left:0;right:0;height:12px;z-index:2147483647;pointer-events:none;background-color:var(--sky);background-clip:text}}
+@media (display-mode:standalone) and (max-width:560px){body:has(#app):not(:has(#app .hero,aside.open)) .edge{background-color:var(--bg)}}
+@media (display-mode:standalone){body:has(>#mend) .edge{background-color:#33235a;color:#fff}}
 /* Movement (Joe, 2026-12-24: "make sure all movement is animated nicely and smooth"). How things come in; how they move
    when the layout changes, and how they leave, is ui/motion.tsx. Only transform and opacity, which a phone animates
    without laying the page out again, and nothing waits: a button works from its first frame. Reduce motion turns it all off. */
@@ -630,7 +637,6 @@ button.ver.up{flex-direction:row;align-items:center;gap:6px;text-align:left;bord
 @keyframes badge{from{transform:scale(.3)}}
 @keyframes right{40%{scale:1.05}}
 @keyframes wrong{20%,60%{translate:-5px 0}40%,80%{translate:5px 0}}
-@keyframes fillup{from{transform:translateX(-100%)}}
 /* The answer panel slides up over the buttons, its mark popping as it lands. */
 .sheet:not(.tsheet,.gone){animation:sheetup .34s var(--ease)}
 .sheet:not(.gone) h3>:first-child{animation:badge .42s .08s var(--spring) backwards}
@@ -649,7 +655,7 @@ button.ver.up{flex-direction:row;align-items:center;gap:6px;text-align:left;bord
 .strs.big b.on{animation:mpop .45s var(--spring) backwards}.strs.big b.on:nth-child(2){animation-delay:.12s}.strs.big b.on:nth-child(3){animation-delay:.24s}
 .hero:not(.mile) .land .it,.res .bdg,.res .lk{animation:badge .45s var(--spring) backwards}
 .grp+.grp{animation:rise .35s .08s var(--ease) backwards}
-.sbar{overflow:visible}.sbar i{animation:fade .4s backwards}
+.sbar i{animation:fade .4s backwards}
 .set details[open]>:not(summary),.tmore[open]>:not(summary){animation:rise .28s var(--ease)}
 .ubar{transition:background-color .3s,color .3s}.ubar .uic,.ubar .unm{animation:fade .3s}.uprog i{transition:width .3s var(--ease)}
 .mkh{transition:height .32s var(--ease)}.mkh>.mkme{transform-origin:0 0;overflow:visible}.mko>*{animation:rise .26s var(--ease)}

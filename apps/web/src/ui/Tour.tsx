@@ -9,6 +9,7 @@ import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState
 import { ALL_WORDS, PATH_UNITS, UNLOCK_STARS, ph, replay, sceneOf, type ProgressEvent, type Step as LessonStep } from '@toki/core';
 import { AltCtx, Pic, PicBrowser, Scene, Svg100, Vg } from '../art/Art';
 import { D } from '../art/pictures';
+import { noteTourAt, tourReached } from '../seen';
 import { canSpeak, say, stopSpeaking } from '../speech';
 import { Icon, SysIcon } from './common';
 import { AnswerRow, BuildTiles, PickCard, Sheet, TypeCard } from './Lesson';
@@ -1067,10 +1068,16 @@ function FirstQuestion() {
   );
 }
 
+/** A step's heading, numbered where several share one (the path's six). */
+const stepId = (s: Step) => `${s.h} ${STEPS.filter((x) => x.h === s.h).indexOf(s) + 1}`;
+
 export function Tour() {
   const { act, ctl } = useApp();
   const [steps] = useState(() => STEPS.filter((s) => !s.skip?.()));
-  const [i, setI] = useState(() => (ctl.tourAtEnd ? steps.length - 1 : 0));
+  // A first run picks up where it was if the page was refreshed (Joe, 2026-12-24: it went back to the Home Screen step).
+  const [i, setI] = useState(() =>
+    ctl.tourAtEnd ? steps.length - 1 : ctl.tourFirstRun ? Math.max(0, steps.findIndex((s) => stepId(s) === tourReached())) : 0,
+  );
   const [done, setDone] = useState<Set<number>>(new Set());
   const last = i === steps.length - 1;
   const s = steps[i];
@@ -1079,6 +1086,9 @@ export function Tour() {
   if (way.current.i !== i) way.current = { i, back: i < way.current.i };
   const ok = done.has(i);
   const ready = !s.task || ok;
+  useEffect(() => {
+    if (ctl.tourFirstRun) noteTourAt(stepId(s));
+  }, [ctl, s]);
   // A word read out on one step stops when you move to another (Joe, 2026-12-21).
   useEffect(() => stopSpeaking(), [i]);
   // Keep the newest hint bubble or feedback on screen: on a small phone a step's demo can push it

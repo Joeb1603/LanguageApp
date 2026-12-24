@@ -1,7 +1,7 @@
 import {
   DUE_ID, LOOK_ID, LessonRun, applyEvent, replay, knownWords, MIX_ID, ORDER, PATH_UNITS, PLACED, isSimplePath, currentLesson, reviewDue, PRAC_ID, practiceOf, UNITS, WEAK_ID, isQuestion, lesson, testOf, type Lesson, type Look, type Progress, type ProgressEvent, type Rng,
 } from '@toki/core';
-import { forgetSeen } from './seen';
+import { forgetSeen, forgetTourAt } from './seen';
 import type { ProgressStore } from './store';
 
 /** mile: a unit of the placement quiz passed, and the way on to the next one. me: the learner's character, to change. */
@@ -89,6 +89,7 @@ export class Controller {
     if (!this.held) return;
     this.store.append([...this.held.ev, { type: 'onboarded', t: this.now() }]);
     this.held = null;
+    forgetTourAt();
   }
   version = 0;
   private subs = new Set<() => void>();
@@ -132,6 +133,7 @@ export class Controller {
       this.run = null;
       this.paused = null;
       this.held = null;
+      forgetTourAt();
       this.placeRes = {};
       this.scr = this.p.started ? 'path' : 'tour';
       this.pickUpPlacement();
@@ -275,6 +277,7 @@ export class Controller {
       case 'new':
         this.held = null;
         this.store.append([{ type: 'onboarded', t: now }]);
+        forgetTourAt();
         // The starter unit's first lesson: easy picture words, nothing about the interface yet.
         this.startLesson(lesson(ORDER[0]));
         break;
