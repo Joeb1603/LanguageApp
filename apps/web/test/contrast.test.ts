@@ -174,10 +174,18 @@ describe('lesson screens keep their parts apart', () => {
   });
   // Joe, 2026-12-22: on his iPhone ? and ✓ sat behind the bar over the keyboard on moku.
   it('pictures fit the room the keyboard leaves', () => {
+    // The rest of the app, behind the keyboard, is kept empty, and the picture's card takes what's left over the box.
+    expect(css).toMatch(/#app\.kb::after\{[^}]*height:calc\(100% - var\(--kbh/);
+    expect(css).toMatch(/#app\.kb \.body>\.card\{flex:1 1 0;[^}]*container-type:size/);
     // Check, 2026-12-23: and on the 48 words with one set of pictures, whose grid is on the card itself, not in .pbr.
-    for (const at of css.match(/#app(\[data-scr=les\])?\.kb [^{}]*\.pbr[^{}]*\{/g)!) expect(at).toMatch(/:is\(\.pbr,\.tc\)>/);
-    expect(css).toMatch(/#app\.kb :is\(\.pbr,\.tc\)>\.vg:not\(\.two,\.three\)\{width:clamp\([^}]*--kbh/);
-    expect(css).toMatch(/#app\.kb \.swc \.scene\{--su:[^}]*--kbh/);
+    for (const at of css.match(/#app(\[data-scr=les\])?\.kb [^{}]*\.pbr[^{}]*>\.vg[^{}]*\{/g)!) expect(at).toMatch(/:is\(\.pbr,\.tc\)>/);
+    expect(css).toMatch(/#app\.kb :is\(\.pbr,\.tc\)>\.vg:not\(\.two,\.three\)\{width:min\([^}]*var\(--room\)/);
+    expect(css).toMatch(/#app\.kb \.swc \.scene\{--su:[^}]*cqh/);
+  });
+  // Joe, 2026-12-24: "Images a bit small?" iOS already leaves its keyboard's bar out of what's in view.
+  it("the iPhone keyboard's bar is only taken off once", () => {
+    expect(css).not.toContain('kbbar');
+    expect(css).not.toMatch(/--kbh[^;}]*- 2\d\dpx/);
   });
   // Playing the places lessons, 2026-12-23: two rows of chips hid the last picture choice.
   it("a long sentence's chips stay on one row", () => {

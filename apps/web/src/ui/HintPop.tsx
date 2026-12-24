@@ -27,9 +27,13 @@ export function HintPop({ hint, app, onMove }: { hint: Hint; app: HTMLElement; o
     x = Math.max(8, Math.min(a.width - 178, x));
     let y = r.top - a.top - h - 10;
     const under = y < 8;
-    if (under) y = r.bottom - a.top + 10;
+    // Under it instead, but never behind the keyboard while typing (code review, 2026-12-24).
+    if (under) {
+      const seen = app.classList.contains('kb') ? parseFloat(app.style.getPropertyValue('--kbh')) || a.height : a.height;
+      y = Math.max(8, Math.min(r.bottom - a.top + 10, seen - h - 8));
+    }
     // It grows out of the word.
-    d.style.transformOrigin = `${r.left + r.width / 2 - a.left - x}px ${under ? 0 : h}px`;
+    d.style.transformOrigin = `${r.left + r.width / 2 - a.left - x}px ${under ? Math.max(0, r.bottom - a.top - y) : h}px`;
     d.style.left = `${x}px`;
     d.style.top = `${y}px`;
   }, [hint, app, r]);

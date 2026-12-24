@@ -6,6 +6,7 @@ import { act as ract, cleanup, fireEvent, render, screen } from '@testing-librar
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { LESSONS, MIX_ID, PATH_UNITS, LOCKED_UNIT, ORDER, SCENED, SHOWN_AS, STARTER_UNIT, UNITS, coloursIn, countsIn, currentLesson, emptyProgress, sceneOf, seeded, type Step } from '@toki/core';
 import { App } from '../src/App';
+import { KB_KEY } from '../src/keyboard';
 import { Gl, IDK_SETTLE_MS, canSwap } from '../src/ui/Lesson';
 import { UCOL, uink } from '../src/ui/Path';
 import { STEPS, wrongHint, BrowseStep, LetterStep, PinStep, SwapStep, TilesStep } from '../src/ui/Tour';
@@ -1974,6 +1975,45 @@ describe('typing questions', () => {
       ract(() => ctl.act({ type: 'go' }));
     }
     expect(document.activeElement?.id).toBe('ans');
+  });
+  // Joe, 2026-12-24: the picture fills the room over the keyboard, and doesn't jump about as the keyboard opens.
+  it('are laid out for the keyboard as they open', async () => {
+    const ctl = new Controller(await ProgressStore.open(new MemoryStorage()), seeded(1));
+    render(<App ctl={ctl} />);
+    const app = document.getElementById('app')!;
+    localStorage.setItem(KB_KEY, `${document.documentElement.clientWidth}x${document.documentElement.clientHeight}:475`);
+    ract(() => ctl.act({ type: 'les', id: 'nimi-open' }));
+    while (ctl.run!.step!.t !== 'type') {
+      const st = ctl.run!.step!;
+      if (st.t === 'pick') ract(() => ctl.act({ type: 'answer', kind: 'opt', value: st.k }));
+      expect(app.classList.contains('kb')).toBe(false);
+      ract(() => ctl.act({ type: 'go' }));
+    }
+    expect(app.classList.contains('kb')).toBe(true);
+    expect(app.style.getPropertyValue('--kbh')).toBe('475px');
+    ract(() => ctl.act({ type: 'answer', kind: 'chk', value: (ctl.run!.step as { a: string }).a }));
+    expect(app.classList.contains('kb')).toBe(false);
+    localStorage.removeItem(KB_KEY);
+  });
+  // Code review, 2026-12-24: with the taller picture above it, a word's hint opened half behind the keyboard.
+  it('a hint card opened while typing stays over the keyboard', async () => {
+    const ctl = new Controller(await ProgressStore.open(new MemoryStorage()), seeded(1));
+    render(<App ctl={ctl} />);
+    const app = document.getElementById('app')!;
+    localStorage.setItem(KB_KEY, `${document.documentElement.clientWidth}x${document.documentElement.clientHeight}:475`);
+    ract(() => ctl.act({ type: 'les', id: 'nimi-open' }));
+    ctl.run!.steps[ctl.run!.i] = { t: 'type', sc: sceneOf('jan li moku'), q: 'jan li _', a: 'moku' };
+    ract(() => ctl.refresh());
+    const word = document.querySelector<HTMLElement>('.sent [data-h=jan]')!;
+    word.getBoundingClientRect = () => ({ left: 150, width: 40, top: 270, bottom: 304 }) as DOMRect;
+    const tall = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(307);
+    fireEvent.click(word);
+    expect(app.classList.contains('kb')).toBe(true);
+    const at = parseFloat(document.getElementById('pop')!.style.top);
+    expect(at).toBeGreaterThanOrEqual(8);
+    expect(at + 307).toBeLessThanOrEqual(475);
+    tall.mockRestore();
+    localStorage.removeItem(KB_KEY);
   });
 });
 
