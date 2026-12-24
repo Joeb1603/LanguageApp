@@ -1989,7 +1989,7 @@ describe('typing questions', () => {
     const ctl = new Controller(await ProgressStore.open(new MemoryStorage()), seeded(1));
     render(<App ctl={ctl} />);
     const app = document.getElementById('app')!;
-    localStorage.setItem(KB_KEY, `${document.documentElement.clientWidth}x${document.documentElement.clientHeight}:475`);
+    localStorage.setItem(KB_KEY, JSON.stringify([[`${document.documentElement.clientWidth}x${document.documentElement.clientHeight}`, 475]]));
     ract(() => ctl.act({ type: 'les', id: 'nimi-open' }));
     while (ctl.run!.step!.t !== 'type') {
       const st = ctl.run!.step!;
@@ -2032,7 +2032,7 @@ describe('typing questions', () => {
     const ctl = new Controller(await ProgressStore.open(new MemoryStorage()), seeded(1));
     render(<App ctl={ctl} />);
     const app = document.getElementById('app')!;
-    localStorage.setItem(KB_KEY, `${document.documentElement.clientWidth}x${document.documentElement.clientHeight}:475`);
+    localStorage.setItem(KB_KEY, JSON.stringify([[`${document.documentElement.clientWidth}x${document.documentElement.clientHeight}`, 475]]));
     ract(() => ctl.act({ type: 'les', id: 'nimi-open' }));
     ctl.run!.steps[ctl.run!.i] = { t: 'type', sc: sceneOf('jan li moku'), q: 'jan li _', a: 'moku' };
     ract(() => ctl.refresh());

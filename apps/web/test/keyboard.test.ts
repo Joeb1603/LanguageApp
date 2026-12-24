@@ -20,6 +20,7 @@ describe('the room a keyboard leaves', () => {
     Object.defineProperty(document.documentElement, 'clientHeight', { configurable: true, value: h });
     inView = h;
   };
+  const saved = () => JSON.parse(localStorage.getItem(KB_KEY) ?? '[]');
   const kbh = () => app.style.getPropertyValue('--kbh');
   /** The keyboard slides to where it leaves this much, a step at a time. */
   const slide = (to: number) => {
@@ -153,7 +154,7 @@ describe('the room a keyboard leaves', () => {
     slide(475); // the box is tapped again
     vi.advanceTimersByTime(STILL_MS);
     expect([laid, kbh()]).toEqual([true, '475px']);
-    expect(localStorage.getItem(KB_KEY)).toBe('420x853:475');
+    expect(saved()).toEqual([['420x853', 475]]);
   });
 
   // Code review, 2026-12-24: one slow keyboard made the next question open as if there was none.
@@ -188,7 +189,7 @@ describe('the room a keyboard leaves', () => {
     room.changed();
     vi.advanceTimersByTime(STILL_MS);
     expect([laid, kbh()]).toEqual([true, '420px']);
-    expect(localStorage.getItem(KB_KEY)).toBe('420x853:475'); // not the keyboard's size (code review, 2026-12-24)
+    expect(saved()).toEqual([['420x853', 475]]); // not the keyboard's size (code review, 2026-12-24)
     room.opening();
     vi.advanceTimersByTime(NONE_MS);
     expect([laid, kbh()]).toEqual([true, '420px']);
@@ -211,6 +212,28 @@ describe('the room a keyboard leaves', () => {
     expect([laid, kbh()]).toEqual([true, '300px']);
   });
 
+  // Code review, 2026-12-24: only the last page's was kept, so turning the phone and back made the next question jump.
+  it('is remembered for the phone upright and on its side', () => {
+    const type = (w: number, h: number, left: number) => {
+      size(w, h);
+      room.opening();
+      slide(left);
+      vi.advanceTimersByTime(NONE_MS);
+    };
+    type(420, 853, 475);
+    type(853, 420, 175);
+    size(420, 853);
+    room.opening();
+    expect(kbh()).toBe('475px');
+    size(853, 420);
+    room.opening();
+    expect(kbh()).toBe('175px');
+    localStorage.setItem(KB_KEY, '{"not":"ours"}');
+    size(420, 853);
+    room.opening();
+    expect(kbh()).toBe('469px'); // a guess
+  });
+
   it('is measured where the browser makes the page itself shorter for its keyboard', () => {
     room.opening();
     size(420, 475);
@@ -223,9 +246,12 @@ describe('the room a keyboard leaves', () => {
     expect([laid, kbh()]).toEqual([true, '475px']);
     vi.advanceTimersByTime(NONE_MS);
     expect([laid, kbh()]).toEqual([true, '475px']);
+    // Nor did those two count as questions no keyboard came for (code review, 2026-12-24).
+    room.opening();
+    vi.advanceTimersByTime(NONE_MS);
     size(420, 853);
     room.opening();
-    expect(kbh()).toBe('475px');
+    expect([laid, kbh()]).toEqual([true, '475px']);
   });
 
   it('is left alone when nothing is being typed', () => {

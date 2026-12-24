@@ -23,18 +23,22 @@ export const NONE_MS = 1000;
 
 const page = () => ({ w: document.documentElement.clientWidth, h: document.documentElement.clientHeight });
 
-function remembered(key: string): number | null {
+/** The sizes kept: px by page, the latest last. */
+function kept(): [string, number][] {
   try {
-    const [k, px] = (localStorage.getItem(KB_KEY) ?? '').split(':');
-    return k === key && +px > 0 ? +px : null;
+    const all: unknown = JSON.parse(localStorage.getItem(KB_KEY) ?? '[]');
+    return Array.isArray(all) ? all.filter((x) => Array.isArray(x) && typeof x[0] === 'string' && x[1] > 0) : [];
   } catch {
-    return null; // storage blocked: a guess, then the real size
+    return []; // storage blocked, or not ours: a guess, then the real size
   }
 }
+const remembered = (key: string) => kept().find(([k]) => k === key)?.[1] ?? null;
 
 function remember(key: string, px: number) {
+  if (remembered(key) === px) return;
   try {
-    localStorage.setItem(KB_KEY, `${key}:${px}`);
+    // Upright, on its side, split screen: a few is plenty.
+    localStorage.setItem(KB_KEY, JSON.stringify([...kept().filter(([k]) => k !== key), [key, px]].slice(-6)));
   } catch {
     /* storage blocked: guessed again next time */
   }
@@ -83,14 +87,16 @@ export function keyboardRoom(app: HTMLElement, { typing, unscroll, lay }: { typi
     if (on) show(px);
     fitted = on ? view : null;
     lay(on);
+    return on;
   };
   const measure = (late: boolean) => {
     if (!typing() || !window.visualViewport) return;
     const { keyboard } = seen();
     if (!keyboard && !late && !measured) return; // still on its way up
+    const on = fit();
     if (keyboard) missed = 0;
-    else if (!measured) missed++;
-    fit();
+    // Only with the whole page in view: a short one may have a keyboard on it.
+    else if (!measured && !on) missed++;
     measured = true;
   };
 
