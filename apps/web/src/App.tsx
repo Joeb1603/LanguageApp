@@ -142,7 +142,7 @@ export function App({ ctl, updater = null }: { ctl: Controller; updater?: Update
   useEffect(() => {
     const toNext = (smooth = false) => {
       const sc = app.current?.querySelector<HTMLElement>('.body');
-      const el = sc?.querySelector<HTMLElement>('.node.rv, .node.cu, [data-testid=path-end]');
+      const el = sc?.querySelector<HTMLElement>('.nuup, .node.rv, .node.cu, [data-testid=path-end]');
       if (sc && el) {
         // Scroll only the path's own scroller. Scrolling the element into view also moved the whole frame,
         // pushing the top bar out of sight (Joe, 2026-12-18).

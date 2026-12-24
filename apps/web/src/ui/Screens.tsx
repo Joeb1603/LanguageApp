@@ -45,8 +45,10 @@ export function Milestone() {
   const { ctl, p, act } = useApp();
   const settled = useSettled(GO_SETTLE_MS);
   const next = p.placing!;
-  const n = PLACED.indexOf(next);
   const won = ctl.justPassed;
+  // Counted by what was passed: a unit added to the course part way through the quiz wasn't.
+  const got = (u: number) => u !== next && !!ctl.placeRes[u];
+  const n = PLACED.filter(got).length;
   // Passed: that unit. Picking the quiz up again: the one it goes on with.
   const j = won ?? next;
   return (
@@ -78,8 +80,8 @@ export function Milestone() {
       <div className="body cen">
         <div className="mcount">{`${n} / ${PLACED.length}`}</div>
         <div className="mgrid">
-          {PLACED.map((u, i) => (
-            <span key={u} className={i < n ? `dn${u === won ? ' jp' : ''}` : i === n ? 'cu' : ''}>
+          {PLACED.map((u) => (
+            <span key={u} className={got(u) ? `dn${u === won ? ' jp' : ''}` : u === next ? 'cu' : ''}>
               <Pic k={unitPic(u)} />
             </span>
           ))}

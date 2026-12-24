@@ -1,5 +1,5 @@
 import {
-  canLook, DUE_ID, LOCKED_UNIT, PASS_MARK, PLACE_PASS, PATH_UNITS, UNITS, isSimplePath, barPercent, currentLesson, isBakedReview, reviewOpenable, isLocked, knownWords, lesson, mastered, testOf,
+  canLook, DUE_ID, LOCKED_UNIT, PASS_MARK, PLACE_PASS, PATH_UNITS, UNITS, isSimplePath, barPercent, currentLesson, isBakedReview, reviewOpenable, isLocked, knownWords, lesson, mastered, newBehind, testOf,
   weakestFirst,
   type Lesson,
 } from '@toki/core';
@@ -59,13 +59,16 @@ function Node({ id, skip }: { id: string; skip?: boolean }) {
     );
   // A lesson finished with one star stays current (coral, "o open!") until it earns two.
   const dn = p.done.has(id);
-  const cl = id === c ? 'cu' : dn ? 'dn' : 'lt';
+  // Added to the course behind the learner, who hasn't done it (Joe, 2026-12-24).
+  const nu = !dn && newBehind(p).includes(id);
+  const cl = id === c ? 'cu' : dn ? 'dn' : nu ? 'lt nu' : 'lt';
   const ts = p.tests[id];
   return (
     <button className={`node ${cl}${L.mix === 5 ? ' lnp' : L.mix ? ' rvp' : ''}`} onClick={() => act({ type: 'les', id })}>
       <div className="ring">
         <Ricon L={L} />
         {dn && <span className="ok" dangerouslySetInnerHTML={{ __html: I.ok }} />}
+        {nu && <span className="ok nus">✨</span>}
       </div>
       <Lbl t={L.t} beside />
       {!!p.stars[id] && (
@@ -96,6 +99,31 @@ function ReviewNode() {
       <span className="go rv">
         <Icon n="redo" />
         <Lbl t="o open!" />
+      </span>
+    </button>
+  );
+}
+
+/**
+ * Beside what's next on the path, a way up to a lesson added behind the learner: the path opens far below it, so it
+ * would never be seen (Joe, 2026-12-24). It scrolls there; the lesson itself is theirs to do or not.
+ */
+function NewBehind() {
+  const { p } = useApp();
+  const id = newBehind(p)[0];
+  if (!id) return null;
+  const go = (e: { currentTarget: HTMLElement }) => {
+    const sc = e.currentTarget.closest<HTMLElement>('.body');
+    const el = sc?.querySelector<HTMLElement>(`.nw[data-id="${id}"]`);
+    // Only the path's own scroller moves (pitfall 24), to put the lesson mid-screen.
+    if (sc && el) sc.scrollTo({ top: sc.scrollTop + el.getBoundingClientRect().top - sc.getBoundingClientRect().top - (sc.clientHeight - el.offsetHeight) / 2, behavior: 'smooth' });
+  };
+  return (
+    <button className="nuup" aria-label="sin" onClick={go}>
+      <span>✨</span>
+      <Pic k={lesson(id).ic} />
+      <span className="up">
+        <Icon n="arrow" />
       </span>
     </button>
   );
@@ -273,6 +301,7 @@ export function UnitSection({ k, divider = true }: { k: number; divider?: boolea
   const { ctl, p, act } = useApp();
   const c = currentLesson(p);
   const due = ctl.needsReview();
+  const nu = newBehind(p).length > 0;
   const j = PATH_UNITS[k];
   const u = UNITS[j];
   const tid = testOf(j);
@@ -285,7 +314,8 @@ export function UnitSection({ k, divider = true }: { k: number; divider?: boolea
       <div className="nodes">
         {u.ls.map((id) => (
           // The review sits right above the next new lesson, which waits behind it.
-          <div className={`nw${due && id === c ? ' hasrv' : ''}`} key={id} data-id={id}>
+          <div className={`nw${id === c && (due || nu) ? ' hasrv' : ''}`} key={id} data-id={id}>
+            {id === c && <NewBehind />}
             {due && id === c && <ReviewNode />}
             <div className="nwi">
               <Node id={id} skip={id === skipTo} />
@@ -386,6 +416,7 @@ export function PathScreen() {
           {!simple && c === null && (
             // Not a .unit: the sticky banner counts units by position (Codex, PR 24).
             <section className="pend" data-testid="path-end">
+              <NewBehind />
               {due && <ReviewNode />}
               <div className="pendc">
                 <Pic k="pona" />
