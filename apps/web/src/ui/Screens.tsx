@@ -53,8 +53,9 @@ export function Milestone() {
   const n = PLACED.filter(got).length;
   // Passed: that unit. Picking the quiz up again: the one it goes on with.
   const j = won ?? next;
-  const saved =
-    n > 0
+  const saved = ctl.store.notSaving
+    ? "Your progress isn't being saved right now, so keep the app open. Settings says more."
+    : n > 0
       ? `The ${n === 1 ? 'unit' : `${n} units`} you've passed ${n === 1 ? 'is' : 'are'} saved.`
       : ctl.store.progress.started
         ? "You haven't passed a unit in this quiz yet. The rest of your progress is safe."

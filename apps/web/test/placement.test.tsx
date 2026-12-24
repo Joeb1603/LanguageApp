@@ -17,8 +17,12 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-const start = async () => {
-  const store = await ProgressStore.open(new MemoryStorage());
+/** Storage that says it keeps things, as a phone's does. */
+class Saved extends MemoryStorage {
+  override readonly kind = 'indexeddb' as never;
+}
+const start = async (storage: MemoryStorage = new Saved()) => {
+  const store = await ProgressStore.open(storage);
   const ctl = new Controller(store, seeded(3));
   ctl.act({ type: 'tourDone', then: 'test' });
   return { store, ctl };
@@ -129,6 +133,24 @@ describe('the placement quiz saves each unit passed', () => {
     expect(ctl.scr).toBe('path');
     expect(currentLesson(replay(store.events))).toBe(ORDER[0]);
     expect(reopen(store).scr).toBe('path');
+  });
+  // Review, 2026-12-24, both.
+  it('✕ on the last answer of a passed unit still counts the unit', async () => {
+    const { store, ctl } = await start();
+    while (ctl.run!.i < ctl.run!.steps.length - 1) right(ctl);
+    const st = ctl.run!.step!;
+    ctl.act({ type: 'answer', kind: 'chk', value: st.t === 'type' ? st.a : st.t === 'typeS' ? st.s : '' });
+    ctl.act({ type: 'path' });
+    expect(ctl.scr).toBe('mile');
+    ctl.act({ type: 'placeEnd' });
+    expect(ctl.placeRes[PLACED[0]]).toBe(true);
+    expect(store.events.some((e) => e.type === 'unitPassed')).toBe(true);
+  });
+  it("never says units are saved when they aren't", async () => {
+    const { ctl } = await start(new MemoryStorage());
+    pass(ctl);
+    render(<App ctl={ctl} />);
+    expect(document.querySelector('.msaved')!.textContent).toMatch(/isn't being saved/);
   });
   it('taken again from Settings, it says the rest of the progress is safe', async () => {
     const { ctl } = await start();

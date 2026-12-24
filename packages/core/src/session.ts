@@ -397,6 +397,11 @@ export class LessonRun {
     return this.place >= 0 ? PLACE_PASS : PASS_MARK;
   }
 
+  /** A test whose last question is answered, with enough right to pass: all that's left is →. */
+  get passedAlready(): boolean {
+    return !!this.lesson.chk && !!this.fb && this.i === this.steps.length - 1 && this.ratio >= this.passMark;
+  }
+
   /** Checkpoint score as a share. */
   get ratio(): number {
     return this.tot ? this.sc / this.tot : 0;

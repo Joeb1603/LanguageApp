@@ -236,6 +236,11 @@ export class Controller {
         // Closing the placement quiz never ends it or loses anything (Joe, 2026-12-24: "I was just worried clicking it
         // would make me lose my progress"): a screen says what's saved, and it's finished or carried on from there.
         if (this.scr === 'les' && r && r.place >= 0) {
+          // On the unit's last answer, passed: that's saved first, or finishing here would lose it (review, 2026-12-24).
+          if (r.passedAlready) {
+            this.act({ type: 'go' });
+            return;
+          }
           this.justPassed = null;
           this.scr = 'mile';
           break;
