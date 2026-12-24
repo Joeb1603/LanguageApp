@@ -2,7 +2,11 @@
  * Course content for toki pona: words, pronunciation spellings, lessons and units.
  * Pure data, no UI. Lesson ids are stable strings because they are stored in the
  * progress log; never rename an id once it has shipped.
+ * People are part way along: don't move a shipped lesson or give it new words either. A new lesson can go anywhere
+ * (`newBehind` in path.ts), and goes on the list in test/shipped.json.
  */
+
+import { OLD_UNITS } from './shipped';
 
 /** Pronunciation spelling for every word the course uses. */
 export const PH: Record<string, string> = {
@@ -66,6 +70,8 @@ export const PICTURED = new Set([
 
 /** The lesson about how the learner's character looks. */
 export const LOOK_ID = 'sitelen-mi';
+/** The intro lesson: it shows how the app works and asks nothing. */
+export const INTRO_ID = 'o-open';
 
 export interface Lesson {
   id: string;
@@ -276,10 +282,10 @@ export const UNITS: Unit[] = BASE_UNITS.map((u, j) => {
   byId.set(rv.id, rv);
   byId.set(ln.id, ln);
   if (u.simple) return { ...u, ls: [...ls2, test.id] };
-  // Not counting the character's lesson, added later: a recap that moved past a lesson not done yet would skip it for
+  // Halfway through the lessons the unit had at first: a recap that moved past a lesson not done yet would skip it for
   // someone who had already done the recap.
-  const n = ls.filter((l) => l.look !== 'words').length;
-  if (n >= 2) ls2.splice(Math.ceil(n / 2), 0, rv.id);
+  const first = OLD_UNITS[j]?.filter((id) => u.ls.includes(id)) ?? u.ls;
+  if (first.length >= 2) ls2.splice(ls2.indexOf(first[Math.ceil(first.length / 2) - 1]) + 1, 0, rv.id);
   ls2.push(ln.id);
   return { ...u, ls: [...ls2, test.id] };
 });

@@ -3,7 +3,8 @@
  * (mostly answers) and derives everything else by replaying it, so the log can be
  * exported, imported, merged or synced later without losing history.
  */
-import { DUE_ID, lesson, lessonWords, LESSONS, PLACED, UNITS } from './content';
+import { DUE_ID, INTRO_ID, lesson, lessonWords, LESSONS, PLACED, UNITS } from './content';
+import { OLD_UNITS } from './shipped';
 import { isLook, safeLook, type Look } from './look';
 import { sentenceKind } from './sentences';
 import { recordAnswer, type WordStat } from './strength';
@@ -26,7 +27,8 @@ export type ProgressEvent =
     }
   | { type: 'lessonDone'; t: number; lesson: string; stars?: number }
   | { type: 'testScore'; t: number; lesson: string; sc: number; tot: number }
-  | { type: 'unitPassed'; t: number; unit: number; stars: Record<string, number> }
+  /** ls: the lessons it covered, as the unit was that day. Events from before that was kept have none (`OLD_UNITS`). */
+  | { type: 'unitPassed'; t: number; unit: number; stars: Record<string, number>; ls?: string[] }
   | { type: 'pin'; t: number; word: string; on: boolean }
   | { type: 'setting'; t: number; key: 'phon' | 'mute'; value: boolean }
   /** The learner's character, made or changed. */
@@ -148,10 +150,11 @@ export function applyEvent(p: Progress, e: ProgressEvent): Progress {
       break;
     }
     case 'unitPassed': {
-      const u = UNITS[e.unit];
-      if (!u) break;
+      if (!UNITS[e.unit]) break;
       p.started = true;
-      for (const id of u.ls) {
+      // Only what was there when the test was passed: a lesson added to the unit since hasn't been done (Joe, 2026-12-24).
+      for (const id of e.ls ?? OLD_UNITS[e.unit] ?? []) {
+        if (!LESSONS.has(id)) continue;
         const st = e.stars[id];
         if (st) p.stars[id] = Math.max(p.stars[id] || 0, st);
         finish(p, id);
@@ -159,10 +162,8 @@ export function applyEvent(p: Progress, e: ProgressEvent): Progress {
       }
       // Passing the first interface unit also covers the intro.
       if (e.unit <= 1) {
-        UNITS[0].ls.forEach((id) => {
-          finish(p, id);
-          clear(p, id, e.t);
-        });
+        finish(p, INTRO_ID);
+        clear(p, INTRO_ID, e.t);
         p.intro = true;
       }
       break;
@@ -209,7 +210,7 @@ export function isProgressEvent(x: unknown): x is ProgressEvent {
       return typeof e.lesson === 'string' && isCount(e.sc) && isCount(e.tot) && (e.sc as number) <= (e.tot as number);
     case 'unitPassed':
       return isCount(e.unit) && !!e.stars && typeof e.stars === 'object' && !Array.isArray(e.stars) &&
-        Object.values(e.stars).every(isStar);
+        Object.values(e.stars).every(isStar) && (e.ls === undefined || (Array.isArray(e.ls) && e.ls.every((x) => typeof x === 'string')));
     case 'look':
       return isLook(e.look);
     case 'placing':

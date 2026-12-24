@@ -92,6 +92,56 @@ export function currentLesson(p: Progress): string | null {
 }
 
 /**
+ * Lessons behind the learner that they haven't done: added to the course after they had got further. They keep their
+ * place, and the path marks these as new, to do when they like (Joe, 2026-12-24). Recaps and learn lessons only
+ * practise, and a test comes after its lessons, so those aren't news.
+ */
+export function newBehind(p: Progress): string[] {
+  // Only a lesson with a finished one after it can be behind. There's hardly ever one, so look for that first.
+  let last = ORDER.length - 1;
+  while (last > 0 && !p.done.has(ORDER[last])) last--;
+  const left = ORDER.slice(0, last).filter((id) => {
+    const L = LESSONS.get(id)!;
+    return !p.done.has(id) && !L.mix && !L.chk;
+  });
+  if (!left.length) return left;
+  const c = currentLesson(p);
+  return c === null ? left : left.filter((id) => ORDER.indexOf(id) < ORDER.indexOf(c));
+}
+
+/**
+ * Words only taught in those lessons (`newBehind`) and not met since. They stay out of reviews, tests and wrong
+ * choices; a later lesson that uses one shows its card first, and then lessons can use it freely. Reviews and its own
+ * unit's test still wait for its lesson (`knownWords`, `testCovers`). Lessons in `but` don't count.
+ */
+export function heldWords(p: Progress, but: readonly string[] = []): Set<string> {
+  const out = new Set(newBehind(p).filter((id) => !but.includes(id)).flatMap((id) => lessonWords(LESSONS.get(id)!)));
+  if (!out.size) return out;
+  for (const id of [...p.done, ...but]) {
+    const L = LESSONS.get(id);
+    if (L && !L.mix && !L.prac) lessonWords(L).forEach((w) => out.delete(w));
+  }
+  // Got right, that is: a word missed in a test was never shown (pitfall 12).
+  for (const w of [...out]) if (p.words[w]?.r) out.delete(w);
+  return out;
+}
+
+/**
+ * The lessons a unit's test asks about, and covers when it's passed: all of them, but not one added behind the learner
+ * that they haven't done. If the test itself is behind them and not done, the whole unit was added there, and its test
+ * is a way to skip it, however many of its lessons they've done.
+ */
+export function testCovers(p: Progress, unit: number): string[] {
+  const ls = UNITS[unit].ls;
+  const behind = new Set(newBehind(p));
+  if (!behind.size) return [...ls];
+  const test = ls.find((id) => LESSONS.get(id)!.chk)!;
+  const c = currentLesson(p);
+  const whole = !p.done.has(test) && (c === null || ORDER.indexOf(test) < ORDER.indexOf(c));
+  return whole ? [...ls] : ls.filter((id) => !behind.has(id));
+}
+
+/**
  * Every word a lesson may show: those of the path's lessons up to and including `id`, or up to the current
  * lesson (everything once the path is done). Joe's rule (2026-12-18): a word from a later lesson never
  * shows, not even as a wrong choice and not even if placement says it's known. Words of lessons placement
@@ -113,6 +163,8 @@ export function wordsUpTo(p: Progress, id?: string | null): Set<string> {
     const L = LESSONS.get(l);
     if (L && !L.mix && !L.prac) lessonWords(L).forEach((w) => out.add(w));
   }
+  // Not a word from a lesson added behind the learner, until they've met it.
+  heldWords(p, id ? [id] : []).forEach((w) => out.delete(w));
   return out;
 }
 
