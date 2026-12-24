@@ -135,4 +135,25 @@ describe('movement', () => {
     expect(restBottom($('#el')!, $('#pg')!)).toBe(700 + 40 - 500 - 30);
     document.body.innerHTML = '';
   });
+
+  it('a hint opened after answering leaves the page where it was', async () => {
+    const ctl = await question([PICK]);
+    ract(() => $('.opt[aria-label=suno]')!.click());
+    $('.body')!.scrollTop = 40;
+    ract(() => ctl.act({ type: 'pin', word: 'suno' }));
+    expect($('.body')!.scrollTop).toBe(40);
+  });
+
+  it('a tap on a picture arrow that slides a little keeps its click', async () => {
+    await question([{ t: 'learn', k: 'suno' } as Step]);
+    const box = $('.pbr')!;
+    const capture = vi.fn();
+    box.setPointerCapture = capture;
+    const send = (type: string, clientX: number) => ract(() => void box.dispatchEvent(new MouseEvent(type, { bubbles: true, clientX, buttons: 1 })));
+    send('pointerdown', 100);
+    send('pointermove', 112);
+    expect(capture).not.toHaveBeenCalled();
+    send('pointermove', 140);
+    expect(capture).toHaveBeenCalled();
+  });
 });

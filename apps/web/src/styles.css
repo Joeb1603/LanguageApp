@@ -672,4 +672,4 @@ aside.open{animation:asidein .32s var(--ease)}aside.open.bye{animation:asideout 
 @keyframes asideout{to{transform:translateX(calc(100% + 24px))}}
 @keyframes asidein{from{transform:translateX(calc(100% + 24px))}}
 /* The panel sits beside the question on a phone on its side, so it comes from there. */
-@media (max-height:500px) and (orientation:landscape) and (max-width:999px){:is(#app,.tour)>.sheet{animation-name:sheetin}}
+@media (max-height:500px) and (orientation:landscape) and (max-width:999px){:is(#app,.tour)>.sheet{animation-name:sheetin}.ghost .sheet{justify-content:center;padding-bottom:max(12px,env(safe-area-inset-bottom))}}

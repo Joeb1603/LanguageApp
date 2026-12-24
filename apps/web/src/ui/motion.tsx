@@ -61,6 +61,7 @@ interface Was {
   bottom: number;
   right: number;
   kb: boolean;
+  fb: boolean;
   boxes: Map<unknown, { box: Box; parts: Map<Element, Box>; line: boolean }>;
   leaving: { el: HTMLElement; at: Box; app: Box }[];
   bar: number | null;
@@ -153,6 +154,7 @@ export class Glide extends Component<{ on: boolean; children: ReactNode }> {
       page,
       bottom: page ? bottomOf(page) : 0,
       right: page ? page.getBoundingClientRect().right : 0,
+      fb: !!page?.matches('.fb'),
       kb: root.classList.contains('kb'),
       boxes,
       leaving: [...root.querySelectorAll<HTMLElement>(LEAVES)].map((el) => ({ el, at: boxOf(el), app })),
@@ -173,8 +175,8 @@ export class Glide extends Component<{ on: boolean; children: ReactNode }> {
     if (!this.props.on || !page || page !== was.page) return;
     // The keyboard coming up lays a typing question out for it straight away: it moves by itself quite enough.
     if (!was.kb && root.classList.contains('kb')) return;
-    // Back to the top before measuring, as App does for an answered question.
-    if (page.matches('.body.fb') && page.scrollTop) page.scrollTop = 0;
+    // Back to the top before measuring, as App does when a question is answered (only then: a hint opened later mustn't move it).
+    if (!was.fb && page.matches('.body.fb') && page.scrollTop) page.scrollTop = 0;
     const els = [...root.querySelectorAll(GLIDES)].flatMap((el) => {
       const w0 = was.boxes.get(idOf(el));
       return w0 ? [{ el, w0 }] : [];
@@ -192,9 +194,14 @@ export class Glide extends Component<{ on: boolean; children: ReactNode }> {
       for (const side of ['Bottom', 'Right'] as const) {
         if (lost[side] <= 1) continue;
         const pad = parseFloat(now[`padding${side}`]);
+        // The tour's page has a set width and is centred, so a margin alone would move it, not widen it.
+        if (side === 'Right') Object.assign(page.style, { width: `${page.offsetWidth + lost.Right}px`, maxWidth: 'none', marginLeft: '0' });
         page.style[`margin${side}`] = `${-lost[side]}px`;
         page.style[`padding${side}`] = `${pad + lost[side]}px`;
-        setTimeout(() => (page.style[`margin${side}`] = page.style[`padding${side}`] = ''), GLIDE_MS);
+        setTimeout(() => {
+          page.style[`margin${side}`] = page.style[`padding${side}`] = '';
+          if (side === 'Right') page.style.width = page.style.maxWidth = page.style.marginLeft = '';
+        }, GLIDE_MS);
       }
     }
   }

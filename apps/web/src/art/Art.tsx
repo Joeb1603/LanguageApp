@@ -178,12 +178,14 @@ export function PicBrowser({ k, small, onMove, start = 0 }: { k: string; small?:
         else {
           const d = e.clientX - x0.current;
           pull(d);
-          // A real drag, not a tap on an arrow: let go outside the box, it still ends here.
-          if (Math.abs(d) > 6) box.current?.setPointerCapture?.(e.pointerId);
+          // Far enough for a swipe: let go outside the box, it still ends here. Not sooner, or a tap on an arrow that slid
+          // a little would lose its click.
+          if (Math.abs(d) > 30) box.current?.setPointerCapture?.(e.pointerId);
         }
       }}
       onPointerUp={(e) => drop(e.clientX)}
       onPointerCancel={() => drop(null)}
+      onPointerLeave={() => drop(null)}
     >
       {VAR[k] ? <Vg k={k} v={i} /> : <Pic k={k} v={i} />}
       <button className="pba l" aria-label="sitelen pini" onClick={() => go(-1)}>
