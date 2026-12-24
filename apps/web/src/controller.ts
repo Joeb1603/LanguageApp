@@ -1,10 +1,11 @@
 import {
-  DUE_ID, LessonRun, applyEvent, replay, knownWords, MIX_ID, ORDER, PATH_UNITS, isSimplePath, currentLesson, reviewDue, PRAC_ID, practiceOf, UNITS, WEAK_ID, isQuestion, lesson, testOf, type Lesson, type Progress, type ProgressEvent, type Rng,
+  DUE_ID, LessonRun, applyEvent, replay, knownWords, MIX_ID, ORDER, PATH_UNITS, PLACED, isSimplePath, currentLesson, reviewDue, PRAC_ID, practiceOf, UNITS, WEAK_ID, isQuestion, lesson, testOf, type Lesson, type Progress, type ProgressEvent, type Rng,
 } from '@toki/core';
 import { forgetSeen } from './seen';
 import type { ProgressStore } from './store';
 
-export type Screen = 'res' | 'path' | 'les' | 'ov' | 'stats' | 'done' | 'tour';
+/** mile: a unit of the placement quiz passed, and the way on to the next one. */
+export type Screen = 'res' | 'mile' | 'path' | 'les' | 'ov' | 'stats' | 'done' | 'tour';
 
 export type Action =
   | { type: 'path' | 'stats' | 'notes' }
@@ -15,6 +16,8 @@ export type Action =
   | { type: 'tourDone'; then?: 'new' | 'test' }
   /** "I know some": start the placement checkpoints. */
   | { type: 'test' }
+  /** Go on with the placement quiz, from the screen between its units. */
+  | { type: 'placeOn' }
   /** "I'm new": start from the first lesson of the starter unit. */
   | { type: 'new' }
   | { type: 'les'; id: string }
@@ -62,9 +65,11 @@ export class Controller {
   tourAtEnd = false;
   /** Placement results per unit index. */
   placeRes: Record<number, boolean> = {};
+  /** The placement unit passed a moment ago, which `mile` celebrates; null when that screen is just picking the quiz up. */
+  justPassed: number | null = null;
   /**
-   * Events of a placement quiz taken while getting started. They're saved only once it's finished;
-   * leaving it part way forgets them, so getting started begins again.
+   * Events of a placement quiz taken while getting started. They're saved once its first unit is passed (Joe,
+   * 2026-12-24) or the quiz ends; leaving before that forgets them, so getting started begins again.
    */
   private held: { ev: ProgressEvent[]; p: Progress } | null = null;
 
@@ -75,7 +80,7 @@ export class Controller {
     ev.forEach((e) => applyEvent(this.held!.p, e));
   }
 
-  /** Placement is over: keep everything held while getting started. */
+  /** A unit has been passed, or placement is over: keep everything held while getting started. */
   private keepHeld() {
     if (!this.held) return;
     this.store.append([...this.held.ev, { type: 'onboarded', t: this.now() }]);
@@ -99,6 +104,7 @@ export class Controller {
     // Getting started is all or nothing (Joe, 2026-12-18): until it's finished, the app opens
     // on the tour from the start, whatever happened last time.
     this.scr = store.progress.started ? 'path' : 'tour';
+    this.pickUpPlacement();
     this.snapshotKnown();
     store.onSaveState = () => this.emit();
   }
@@ -124,6 +130,7 @@ export class Controller {
       this.held = null;
       this.placeRes = {};
       this.scr = this.p.started ? 'path' : 'tour';
+      this.pickUpPlacement();
       this.tourAtEnd = false;
     }
     this.emit();
@@ -185,9 +192,19 @@ export class Controller {
     if (this.runSerial === n) this.endPlacement();
   }
 
+  /** A placement quiz left part way carries on from the unit it had reached (Joe, 2026-12-24). */
+  private pickUpPlacement() {
+    const at = this.p.placing;
+    if (at === null) return;
+    this.placeRes = Object.fromEntries(PLACED.slice(0, PLACED.indexOf(at)).map((j) => [j, true]));
+    this.justPassed = null;
+    this.scr = 'mile';
+  }
+
   /** The placement quiz is over. Words it showed you know aren't news: no ✨ sin! flood on the path (QA, 2026-12-18). */
   private endPlacement() {
     this.scr = 'res';
+    if (this.p.placing !== null) this.log([{ type: 'placing', t: this.now(), unit: null }]);
     this.keepHeld();
     // The whole snapshot, simpleAtOpen included: left true, passing the starter unit here counted as the path
     // opening up, whose reveal skips scrolling to the current lesson (review, 2026-12-22; pitfall 43).
@@ -209,6 +226,17 @@ export class Controller {
           this.tourAtEnd = true;
           this.scr = 'tour';
           break;
+        }
+        // Closing the placement quiz with units passed shows how far it got, with the way on, so a stray ✕ (or
+        // Android's back button) doesn't end it. Closing that ends the quiz, and what was passed stays.
+        if (this.scr === 'les' && r && r.place >= 0 && this.p.placing !== null) {
+          this.pickUpPlacement();
+          this.run = null;
+          break;
+        }
+        if (this.scr === 'mile') {
+          this.log([{ type: 'placing', t: now, unit: null }]);
+          this.snapshotKnown();
         }
         if (this.scr === 'les' && r && !r.finished && r.place < 0 && ORDER.includes(r.id)) this.paused = { run: r, met: this.metAtRun };
         this.scr = a.type;
@@ -235,6 +263,10 @@ export class Controller {
         this.placeRes = {};
         this.held = this.store.progress.started ? null : { ev: [], p: replay(this.store.events) };
         this.placeFrom(0);
+        break;
+      case 'placeOn':
+        // Ignore a second tap: the quiz has already gone on.
+        if (this.scr === 'mile' && this.p.placing !== null) this.placeFrom(PATH_UNITS.indexOf(this.p.placing));
         break;
       case 'new':
         this.held = null;
@@ -293,12 +325,23 @@ export class Controller {
         if (!r || r.finished || this.scr !== 'les' || (r.step && isQuestion(r.step) && !r.fb)) break;
         r.next();
         if (!r.finished) break;
-        this.log(r.complete(now));
+        const ev = r.complete(now);
         if (r.place >= 0) {
           this.placeRes[r.place] = r.pass;
-          if (r.pass) this.placeFrom(PATH_UNITS.indexOf(r.place) + 1);
-          else this.endPlacement();
-        } else this.scr = 'done';
+          const next = r.pass ? PLACED[PLACED.indexOf(r.place) + 1] : undefined;
+          // Logged together, so the unit is never saved without where the quiz goes on.
+          this.log(next === undefined ? ev : [...ev, { type: 'placing', t: now, unit: next }]);
+          if (next === undefined) this.endPlacement();
+          else {
+            this.keepHeld();
+            this.snapshotKnown();
+            this.justPassed = r.place;
+            this.scr = 'mile';
+          }
+          break;
+        }
+        this.log(ev);
+        this.scr = 'done';
         break;
       }
       case 'mute':

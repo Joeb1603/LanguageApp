@@ -293,6 +293,9 @@ export const PATH_UNITS: number[] = [3, 0, 1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 1
 /** The starter unit: the path shows only it until it's passed. */
 export const STARTER_UNIT = PATH_UNITS[0];
 
+/** The units the placement quiz tests, in path order: every one with a checkpoint. */
+export const PLACED: number[] = PATH_UNITS.filter((j) => !UNITS[j].nt);
+
 /** Every course lesson in path order (checkpoints and baked-in reviews included). */
 export const ORDER: string[] = PATH_UNITS.flatMap((j) => UNITS[j].ls);
 

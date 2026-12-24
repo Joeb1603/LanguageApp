@@ -1036,7 +1036,7 @@ function FirstQuestion() {
       <div className="tans">
         <button className="btn yes" onClick={() => act({ type: 'tourDone', then: 'test' })}>
           <b>Yes</b>
-          <small>A quick check, in toki pona, finds where to start.</small>
+          <small>A check, in toki pona, finds where to start. It saves after each part you pass.</small>
         </button>
         <button className="btn no" onClick={() => act({ type: 'tourDone', then: 'new' })}>
           <b>No</b>

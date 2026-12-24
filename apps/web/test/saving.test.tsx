@@ -268,7 +268,8 @@ describe('after a first placement quiz', () => {
     const ctl = new Controller(store, seeded(3));
     ctl.act({ type: 'test' });
     let guard = 0;
-    while (ctl.scr === 'les' && ++guard < 200) {
+    while (ctl.scr !== 'res' && ++guard < 200) {
+      if (ctl.scr === 'mile') ctl.act({ type: 'placeOn' });
       const st = ctl.run!.step!;
       if (ctl.run!.place === PATH_UNITS[0] && st.t === 'type') ctl.act({ type: 'answer', kind: 'chk', value: st.a });
       else ctl.act({ type: 'answer', kind: 'idk' });

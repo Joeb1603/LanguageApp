@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { PATH_UNITS, UNITS, coloursIn, countsIn, labelLearned, norm, ph, sceneOf, weakestFirst, type SceneItem, type Step } from '@toki/core';
+import { PLACED, UNITS, coloursIn, countsIn, labelLearned, lesson, norm, ph, sceneOf, weakestFirst, type SceneItem, type Step } from '@toki/core';
 import { NOT_FOR } from '../art/alts';
 import { AltCtx, Pic, PicBrowser, Ppk, Scene, Sign, Vg, hasAlts, hasSentAlts, shownAt } from '../art/Art';
 import { D, HP, VAR } from '../art/pictures';
@@ -325,7 +325,7 @@ export const IDK_SETTLE_MS = 600;
  */
 export const GO_SETTLE_MS = 350;
 /** True once what's on screen has been up for `ms`, long enough to take a tap. <Lesson> is keyed per question. */
-function useSettled(ms = IDK_SETTLE_MS) {
+export function useSettled(ms = IDK_SETTLE_MS) {
   const at = useRef(0);
   if (!at.current) at.current = Date.now();
   return () => Date.now() - at.current >= ms;
@@ -440,9 +440,6 @@ function pictured(st: Step): SceneItem[] {
       return [];
   }
 }
-
-/** The units the placement quiz tests, in path order. */
-const PLACED = PATH_UNITS.filter((j) => !UNITS[j].nt);
 
 const hashOf = (s: string) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
 
@@ -671,12 +668,19 @@ export function Lesson() {
         {r.place >= 0 ? (
           <div className="pgw">
             <div className="plu">
-              {/* How far through the quiz, not the unit's number: one unit has no test, so those jumped from 1 to 3. */}
+              {/* How far through the quiz, not the unit's number: one unit has no test, so those jumped from 1 to 3.
+                  The unit's picture is the one it has on the path (Joe, 2026-12-24: it wasn't clear which unit it was). */}
+              <Pic k={lesson(UNITS[r.place].ls[0]).ic} />
               <span>{`${PLACED.indexOf(r.place) + 1} / ${PLACED.length}`}</span>
               <Lbl t={UNITS[r.place].t} />
             </div>
-            <div className="prog">
-              <i style={{ width: `${r.progress}%` }} />
+            {/* One part per unit: gold ones are passed, and the wide one is this unit, filling up as it goes. */}
+            <div className="segs">
+              {PLACED.map((j) => (
+                <span key={j} className={j === r.place ? 'cu' : ctl.placeRes[j] ? 'dn' : ''}>
+                  {j === r.place && <i style={{ width: `${r.progress}%` }} />}
+                </span>
+              ))}
             </div>
           </div>
         ) : (
