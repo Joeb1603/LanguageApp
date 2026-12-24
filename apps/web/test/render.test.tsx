@@ -352,7 +352,7 @@ describe('app screens render', () => {
       expect(pic()).not.toBe(before);
     });
 
-    it("the tour's swap step: tapping the purple button changes the pictures and completes it", async () => {
+    it("the tour's swap step: the purple button changes the pictures, then the bird completes it", async () => {
       let done = 0;
       const ctl = new Controller(await ProgressStore.open(new MemoryStorage()), seeded(1));
       render(
@@ -364,8 +364,10 @@ describe('app screens render', () => {
       const before = pics();
       expect(document.querySelector('.opts .opt .pic')!.innerHTML).toBe(body('waso'));
       fireEvent.click(screen.getByLabelText('swap pictures'));
-      expect(done).toBe(1);
       pics().forEach((p, i) => expect(p).not.toBe(before[i]));
+      expect(done).toBe(0);
+      fireEvent.click(document.querySelector('.opt[aria-label=waso]')!);
+      expect(done).toBe(1);
     });
 
     it('a hint on a word with a narrower meaning browses only that meaning', async () => {
@@ -861,19 +863,21 @@ describe('tour sentence step', () => {
     const tick = () => document.querySelector('.act.tact .row .btn:not(.q)') as HTMLButtonElement;
     expect(document.querySelector('.act.tact .row .btn.q')).toBeTruthy();
     expect(tick().disabled).toBe(true);
-    // Joe, 2026-12-18: one block at a time, in order, tip under it; the others wait.
-    for (const w of ['jan', 'li', 'moku']) {
-      expect(document.querySelectorAll('.tcall')).toHaveLength(1);
-      expect(tipUnder(tile(w))).toBe(true);
-      for (const o of ['jan', 'li', 'moku']) if (o !== w && !document.querySelector(`.line .tile`)?.textContent?.includes(o)) expect(tile(o).disabled).toBe(o !== w);
-      fireEvent.click(tile(w));
-    }
-    // Then take moku back and put it back.
-    expect(tick().disabled).toBe(true);
+    const line = () => [...document.querySelectorAll('.line .tile')].map((b) => b.textContent).join(' ');
+    const open = () => [...document.querySelectorAll<HTMLButtonElement>('.tile:not(.u)')].filter((b) => !b.disabled);
+    // Joe, 2026-12-24: it starts with moku in the wrong place, to take back from the middle and put at the end.
+    // Joe, 2026-12-18: one block at a time, tip under it; the others wait.
+    expect(line()).toBe('jan moku li');
+    expect(document.querySelectorAll('.tcall')).toHaveLength(1);
     expect(tipUnder(placed('moku'))).toBe(true);
+    expect(open()).toEqual([placed('moku')]);
     fireEvent.click(placed('moku'));
+    expect(line()).toBe('jan li');
+    expect(document.querySelectorAll('.tcall')).toHaveLength(1);
     expect(tipUnder(tile('moku'))).toBe(true);
+    expect(open()).toEqual([tile('moku')]);
     fireEvent.click(tile('moku'));
+    expect(line()).toBe('jan li moku');
     expect(done).toBe(0); // placing blocks doesn't finish it
     expect(tick().disabled).toBe(false);
     expect(document.querySelectorAll('.tcall')).toHaveLength(1);
@@ -885,6 +889,76 @@ describe('tour sentence step', () => {
     cleanup();
     render(wrap(true));
     expect([...document.querySelectorAll('.line .tile')].map((b) => b.textContent).join(' ')).toBe('jan li moku');
+  });
+});
+
+// Joe, 2026-12-24: the panel's → and the yellow Next both turned the page, which was confusing. The tour now goes
+// through a lesson with the lesson's own buttons, from the path and back to it.
+describe('the tour goes through a lesson with its own buttons', () => {
+  const h = () => document.querySelector('.tour h2')!.textContent;
+  const q = (sel: string) => document.querySelector<HTMLElement>(sel)!;
+  const tap = (sel: string) => fireEvent.click(q(sel));
+  const type = (v: string) => {
+    fireEvent.change(q('.tact .in'), { target: { value: v } });
+    fireEvent.submit(q('form.tact'));
+  };
+  let later = 0;
+  /** Taps the docked panel's own button once it's been up long enough to take a tap. */
+  const on = () => {
+    // One way on: the tour's Back and Next have made way, and Back is at the top.
+    expect(q('.tfoot')).toBeNull();
+    expect(q('.tback')).toBeTruthy();
+    const now = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + (later += 5000));
+    tap('.tour > .sheet > .btn, .tour > .act > .btn');
+    now.mockRestore();
+  };
+  it('from the path to its end and back', async () => {
+    sessionStorage.setItem(TOUR_AT_KEY, 'The path 2');
+    await setup();
+    tap('.nw.spot .node');
+    const pages: [string, () => void][] = [
+      ['A new word', () => tap('.pbr [aria-label="sitelen kama"]')],
+      ['Choosing a picture', () => tap('.opt[aria-label=suno]')],
+      ['Different pictures', () => (tap('.swp'), tap('.opt[aria-label=waso]'))],
+      ["When you don't know", () => tap('.tact .q')],
+      ['Typing an answer', () => type('suno')],
+      ['One letter at a time', () => (tap('.tact .q'), type('kili'))],
+      ['Marking a hard word', () => tap('.sheet .pin')],
+      ['Building a sentence', () => (tap('.line .tpulse'), tap('.tiles .tpulse'), tap('.tact .btn:not(.q)'))],
+    ];
+    for (const [name, solve] of pages) {
+      expect(h()).toBe(name);
+      solve();
+      expect(h()).toBe(name);
+      on();
+    }
+    expect(h()).toBe('The end of a lesson');
+    for (let k = 0; k < 3; k++) tap('.tscr .tpulse');
+    expect(h()).toBe('The path');
+    expect(q('.tcall').dataset.spot).toBe('o-tawa');
+    expect(q('.nw.spot .node.dn')).toBeTruthy();
+  });
+  it('a wrong answer has its → too, to try again', async () => {
+    sessionStorage.setItem(TOUR_AT_KEY, 'Typing an answer 1');
+    await setup();
+    type('sunu');
+    expect(q('.tour > .sheet.no')).toBeTruthy();
+    on();
+    expect(h()).toBe('Typing an answer');
+    expect(q('.tour > .sheet')).toBeNull();
+    type('suno');
+    on();
+    expect(h()).not.toBe('Typing an answer');
+  });
+  it('going back to an answered page shows its panel, with the way on', async () => {
+    sessionStorage.setItem(TOUR_AT_KEY, 'Typing an answer 1');
+    await setup();
+    type('suno');
+    on();
+    tap('.tfoot .btn.gh');
+    expect(h()).toBe('Typing an answer');
+    expect(q('.tour > .sheet.ok')).toBeTruthy();
+    on();
   });
 });
 
@@ -1277,16 +1351,16 @@ describe('a page refresh part way through the tour', () => {
     await refresh();
     expect(h()).toBe(at);
   });
-  it('at every step, the six about the path included', async () => {
+  it('at every step, every one about the path included', async () => {
     const bar = () => document.querySelector('.tour [role=progressbar]')!.getAttribute('aria-valuenow');
     await setup();
-    sessionStorage.setItem(TOUR_AT_KEY, 'The path 6');
+    sessionStorage.setItem(TOUR_AT_KEY, 'The path 7');
     await refresh();
     const n = Number(bar());
     expect(h()).toBe('The path');
     // Back through every step before it, refreshing at each.
     for (let k = n - 1; k > 0; k--) {
-      fireEvent.click(document.querySelector('.tfoot .btn.gh')!);
+      fireEvent.click(document.querySelector('.tfoot .btn.gh, .tback')!);
       expect(bar()).toBe(String(k));
       await refresh();
       expect(bar()).toBe(String(k));
@@ -1346,7 +1420,8 @@ describe('every hands-on tour step uses the real lesson parts', () => {
     "When you don't know": '.tpick:has(.prompt + .big + .opts) ~ .act .btn.q.wide',
     'Marking a hard word': '.sheet .pin',
     'Building a sentence': '.card.swc + .line + .tiles .tile',
-    'Seeing the other pictures': '.pbr',
+    'A new word': '.pbr',
+    'The end of a lesson': '.hero.mini ~ .body .grp.b .btn.prac',
     'Different pictures': '.prompt + .big .swp',
   };
   const tasks = STEPS.filter((s) => s.task);
@@ -1400,7 +1475,6 @@ describe('every hands-on tour step uses the real lesson parts', () => {
     render(
       <AppContext.Provider value={ctl}>
         {st.task!(() => undefined, true)}
-        {st.foot!()}
       </AppContext.Provider>,
     );
     // Docked like a lesson's (not a static card inside the page), so the page above stays in view (Joe, 2026-12-18).
@@ -1411,7 +1485,7 @@ describe('every hands-on tour step uses the real lesson parts', () => {
     const store = await ProgressStore.open(new MemoryStorage());
     const ctl = new Controller(store, seeded(1));
     const st = STEPS.find((s) => s.h === 'Choosing a picture')!;
-    render(<AppContext.Provider value={ctl}>{st.foot!()}</AppContext.Provider>);
+    render(<AppContext.Provider value={ctl}>{st.task!(() => undefined, true)}</AppContext.Provider>);
     fireEvent.click(document.querySelector('.sheet .pin')!);
     expect(store.events).toHaveLength(0);
     // Nor can its word open the global hint card, whose 🎯 is real (Codex).
@@ -1491,34 +1565,92 @@ describe('lesson end screen', () => {
 
 // Joe, 2026-12-18 (approved mockup): the path explained one circle at a time, on a real piece of the path.
 describe('tour path walk', () => {
-  it('lights one real circle per step, with its tip, and the first has you tap the next lesson', async () => {
+  const steps = STEPS.filter((s) => s.h === 'The path');
+  const newCtl = async () => new Controller(await ProgressStore.open(new MemoryStorage()), seeded(1));
+  const show = (ctl: Controller, st: (typeof STEPS)[number]) =>
+    render(<AppContext.Provider value={ctl}>{st.task ? st.task(() => undefined, false) : st.body}</AppContext.Provider>);
+
+  it('lights one real part per step, with its tip', async () => {
     localStorage.clear();
-    const ctl = new Controller(await ProgressStore.open(new MemoryStorage()), seeded(1));
-    const steps = STEPS.filter((s) => s.h === 'The path');
-    expect(steps.length).toBe(6);
+    const ctl = await newCtl();
     const spots: string[] = [];
-    for (const [j, st] of steps.entries()) {
-      let done = 0;
-      render(<AppContext.Provider value={ctl}>{st.task ? st.task(() => done++, false) : st.body}</AppContext.Provider>);
+    for (const st of steps) {
+      show(ctl, st);
       const walk = screen.getByTestId('path-walk');
       // The real path parts: its banner and unit sections.
       expect(walk.querySelector('[data-testid=unit-banner]')).toBeTruthy();
       expect(walk.querySelectorAll('section.unit .nw').length).toBeGreaterThan(4);
-      const lit = walk.querySelectorAll('.nw.spot');
+      const lit = walk.querySelectorAll('.nw.spot, .ubar.spot');
       expect(lit).toHaveLength(1);
       const tip = walk.querySelector<HTMLElement>('.tcall.tside')!;
-      expect(tip.dataset.spot).toBe(lit[0].getAttribute('data-id'));
+      expect(tip.dataset.spot).toBe(lit[0].getAttribute('data-id') ?? 'unit');
       spots.push(tip.dataset.spot!);
-      if (j === 0) {
-        expect(lit[0].querySelector('.node.cu')).toBeTruthy(); // the coral next lesson
-        fireEvent.click(lit[0].querySelector('.node')!);
-        expect(done).toBe(1);
-      }
       cleanup();
     }
-    expect(new Set(spots).size).toBe(6);
+    expect(spots).toEqual(['unit', 'o-tawa', 'o-tawa', 'review-1', 'learn-1', 'test-1', 'o-luka']);
     // Its made-up progress leaves no trace: no label counted as seen (Codex, PR 30).
     expect(localStorage.getItem('toki-pona-labels')).toBeNull();
+  });
+  // Joe, 2026-12-24: the recap was already finished in the picture, and the brain circle still locked.
+  it('shows each circle in the state its tip talks about', async () => {
+    const ctl = await newCtl();
+    const states = steps.slice(1).map((st) => {
+      show(ctl, st);
+      const node = document.querySelector('.nw.spot .node')!;
+      const state = ['cu', 'dn', 'lt'].find((c) => node.classList.contains(c));
+      cleanup();
+      return state ?? 'locked';
+    });
+    expect(states).toEqual(['cu', 'dn', 'cu', 'cu', 'cu', 'locked']);
+  });
+});
+
+// Joe, 2026-12-24: show the end of a lesson, with its three ways on, in the tour.
+describe('tour end of a lesson', () => {
+  it('has you tap each button of the real end screen in turn, and saves nothing', async () => {
+    sessionStorage.setItem(TOUR_AT_KEY, 'The end of a lesson 1');
+    const ctl = await setup();
+    const end = () => screen.queryByTestId('lesson-end');
+    expect(end()!.querySelectorAll('.grp.b .chip')).toHaveLength(1);
+    for (const [sel, says] of [
+      ['.prac', /doesn't change the lesson's stars/],
+      ['.retk', /more stars/],
+      ['.act .btn:not(.retk)', /path/],
+    ] as const) {
+      const b = end()!.querySelector<HTMLButtonElement>(sel)!;
+      expect([...end()!.querySelectorAll('button:not([inert])')]).toEqual([b]);
+      expect(end()!.querySelectorAll('.tcall')).toHaveLength(1);
+      expect(end()!.querySelector('.tcall')!.textContent).toMatch(says);
+      fireEvent.click(b);
+    }
+    expect(end()).toBeNull();
+    expect(ctl.store.events).toHaveLength(0);
+    expect(ctl.scr).toBe('tour');
+  });
+  it('what it says about stars is true: practice never counts, and the best result is kept', async () => {
+    const ctl = new Controller(await ProgressStore.open(new MemoryStorage()), seeded(3));
+    ctl.act({ type: 'tourDone', then: 'new' });
+    const play = (misses: number) => {
+      while (ctl.scr === 'les') {
+        const q = ctl.run!.step!;
+        const right = q.t === 'pick' ? q.k : q.t === 'type' ? q.a : null;
+        if (right !== null && misses-- <= 0) ctl.act({ type: 'answer', kind: q.t === 'pick' ? 'opt' : 'chk', value: right });
+        else if (right !== null) ctl.act({ type: 'answer', kind: 'idk' });
+        ctl.act({ type: 'go' });
+      }
+    };
+    const id = ctl.run!.id;
+    play(1);
+    expect(ctl.p.stars[id]).toBe(2);
+    ctl.act({ type: 'prac' });
+    play(0);
+    expect(ctl.p.stars[id]).toBe(2);
+    ctl.act({ type: 'les', id });
+    play(0);
+    expect(ctl.p.stars[id]).toBe(3);
+    ctl.act({ type: 'les', id });
+    play(5);
+    expect(ctl.p.stars[id]).toBe(3);
   });
 });
 
