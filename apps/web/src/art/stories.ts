@@ -71,17 +71,20 @@ const tank = (x: number, y: number, w: number, h: number, b: string) => box(x, y
 const pine = (x: number, y: number, k: number) => g(x, y, k, noSh(D.pine));
 const two = (m?: string) => g(54, 38, 0.6, sh(50, 27, 93) + who(R, S1, INK, 0, m)) + g(90, 38, 0.6, sh(50, 27, 93) + who(Y, S3, INK, 1, m));
 const house = box(18, 46, 64, 46, 2, '#fff4dc', '#ead9b4') + fr('M10 48L50 12L90 48z', R[0], 4) + box(42, 62, 18, 30, 2, WOOD[2]);
-const heart = (x: number, y: number, k: number) => g(x, y, k, f('M0 14C-22 0 -14 -16 0 -6C14 -16 22 0 0 14z', R[0]));
+/** How they feel: a face in a bubble. Never hearts, which are olin's own picture (check, 2026-12-23). */
+const feels = (x: number, y: number, b: string) => c(x + 6, y + 36, 3, '#fff', 'stroke="#8f7fa3" stroke-width="2.500"') + c(x + 34, y + 36, 3, '#fff', 'stroke="#8f7fa3" stroke-width="2.500"') + `<rect x="${x}" y="${y}" width="40" height="31" rx="15" fill="#fff" stroke="#8f7fa3" stroke-width="3"/>` + g(x + 7, y + 2.5, 0.26, b);
 const tent = (x: number, y: number, k: number, lit = false) => g(x, y, k, fr('M50 10L94 84H6z', O[0], 4) + fr('M50 10L94 84H62z', O[1], 4) + f('M50 34L64 84H36z', lit ? Y[0] : '#5b3a1e'));
+// In the line of words under a story, its poki is the tank.
+D.tank = sh(50, 38, 92) + tank(12, 26, 76, 64, '');
 Object.assign(SCENES, {
   'tenpo suno la soweli li wile moku': day(sunAt(24, 26)) + g(48, 26, 0.74, cat) + bubble(124, 8, g(138, 9, 0.36, noSh(D.moku))),
   'soweli li lukin e poki pi kala lili': day() + g(14, 26, 0.74, cat) + tank(112, 34, 68, 56, fish(118, 48, 0.2) + fish(146, 44, 0.2) + fish(130, 64, 0.2) + fish(154, 66, 0.2)),
   'soweli li wile e kala taso poki li suli': day() + g(6, 52, 0.46, cat) + bubble(42, 6, fish(58, 7, 0.36)) + tank(116, 6, 68, 88, fish(120, 26, 0.24) + fish(150, 42, 0.24) + fish(126, 62, 0.24)),
-  'tenpo pimeja la jan li pana e moku': night() + g(-2, 12, 0.92, who(G, S2, INK)) + sleeve('M62 90L84 82L96 72', G[0], G[1], 9) + g(82, 42, 0.42, noSh(D.moku)) + c(98, 74, 5, S2[0]) + g(122, 36, 0.62, cat),
+  'tenpo pimeja la jan li pana e moku': night() + g(-2, 12, 0.92, who(R, S1, INK)) + sleeve('M62 90L84 82L96 72', R[0], R[1], 9) + g(82, 42, 0.42, noSh(D.moku)) + c(98, 74, 5, S1[0]) + g(122, 36, 0.62, cat),
   'jan tu li lon ma pi kasi mute': day() + [[2, 14, 0.62], [34, 6, 0.55], [112, 6, 0.55], [140, 14, 0.62], [76, 2, 0.5]].map(([x, y, k]) => pine(x, y, k)).join('') + two(),
   'ona li wile lape taso tomo li weka': day() + pine(150, 34, 0.5) + g(6, 42, 0.56, sh(50, 27, 93) + who(R, S1, INK, 0, SAD)) + g(38, 42, 0.56, sh(50, 27, 93) + who(Y, S3, INK, 1, SAD)) + bubble(76, 4, g(90, 3, 0.36, noSh(D.bed))) + fade(g(102, 50, 0.48, house), 0.35) + st('M112 62L140 90M140 62L112 90', R[0], 5),
   'tenpo pimeja la ona li pali e tomo lili': night() + tent(80, 24, 0.8) + g(4, 34, 0.62, who(R, S1, INK)) + sleeve('M46 86L62 78L74 66', R[0], R[1], 8) + c(76, 64, 4.500, S1[0]) + g(140, 34, 0.62, who(Y, S3, INK, 1)) + sleeve('M160 86L146 78L132 66', Y[0], Y[1], 8) + c(130, 64, 4.500, S3[0]),
-  'tenpo suno la ona li pilin pona': day(sunAt(24, 26)) + tent(118, 22, 0.8) + g(24, 34, 0.64, sh(50, 27, 93) + who(R, S1, INK)) + g(60, 34, 0.64, sh(50, 27, 93) + who(Y, S3, INK, 1)) + heart(74, 24, 1) + heart(92, 14, 0.7),
+  'tenpo suno la ona li pilin pona': day(sunAt(24, 26)) + tent(118, 22, 0.8) + g(24, 34, 0.64, sh(50, 27, 93) + who(R, S1, INK)) + g(60, 34, 0.64, sh(50, 27, 93) + who(Y, S3, INK, 1)) + feels(63, 3, noSh(D.pona)),
 });
 
 Object.assign(VAR, {

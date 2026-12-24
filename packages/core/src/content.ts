@@ -326,6 +326,8 @@ export interface SceneItem {
   whole?: string;
   /** The colour it's shown in: a colour word, or green, which is laso too. */
   c?: string;
+  /** The one drawing it always takes here (SHOWN_AS), in place of the word's own pictures. */
+  d?: string;
 }
 
 /** Things that are green when they're laso; anything else is blue. */
@@ -370,6 +372,20 @@ export const SCENED: ReadonlySet<string> = new Set(
 );
 
 /**
+ * The one drawing a word takes in a sentence where any other would be untrue: an orange with its peel, the tank and
+ * the tent of the stories. Everywhere that sentence is drawn uses it (Joe's check, 2026-12-23: a kiwi had orange peel, and
+ * a story's tent was a shop in the line under it).
+ */
+export const SHOWN_AS: Record<string, Record<string, string>> = {
+  'kili li jo e selo': { kili: 'orange' },
+  'pipi li lili taso ona li wawa': { pipi: 'ant' },
+  'soweli li lukin e poki pi kala lili': { poki: 'tank' },
+  'soweli li wile e kala taso poki li suli': { poki: 'tank' },
+  'jan tu li lon ma pi kasi mute': { kasi: 'pine' },
+  'tenpo pimeja la ona li pali e tomo lili': { tomo: 'tent' },
+};
+
+/**
  * Turns a sentence into the pictures that show it. li and e mark the picture after them (`p`); suli and lili
  * resize the previous picture and add a faded copy of it at the other size for comparison. There the li has
  * no picture after it, so it has no mark: thing and size are one picture. A colour colours the picture before it;
@@ -406,7 +422,8 @@ export function sceneOf(sentence: string): SceneItem[] {
     }
     // Its thing already shows how many.
     if (COUNTS.includes(w) && it.length && !p) continue;
-    it.push({ k: w, ...(p ? { p } : {}), ...(many[i] ? { n: many[i] } : {}) });
+    const d = SHOWN_AS[sentence]?.[w];
+    it.push({ k: w, ...(p ? { p } : {}), ...(many[i] ? { n: many[i] } : {}), ...(d ? { d } : {}) });
     p = undefined;
   }
   return it;

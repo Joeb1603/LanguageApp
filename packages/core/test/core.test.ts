@@ -4,7 +4,7 @@ import {
   ALL_WORDS, DAY, LEARN_FILL, LEARN_MIN_S, learnSentences, PATH_UNITS, LESSONS, LessonRun, MIX_ID, NOUN, ORDER, PH, PICTURED, PRAC_ID, UNITS, WEAK_ID,
   applyEvent, barPercent, buildSteps, canReview, currentLesson, emptyProgress, fade, full, isLocked, isProgressEvent,
   knownWords, lesson, lessonWords, mastered, norm, ph, recordAnswer, replay, sceneOf, seeded, shuffle, starsFor,
-  COLOURS, countsIn, NUMBERS, coloursIn, hueOf, pickClash, PLACE_PASS, PARTICLES, sentenceKind, sentenceSaid, sameSentences, alsoTrue, clash, labelLearned, isQuestion, practiceOf, veryWeak, PATH_REVIEWS_SINCE, reviewOpenable, isSimplePath, STARTER_UNIT, isBakedReview, PATH_LEARN_SINCE, PLACE_STOP, strength, testOf, typeStep, unitOf, unitStars, weakestFirst, wordsUpTo, UNLOCK_STARS, REVIEW_MIN, DUE_ID, dueWords, reviewDue, type Progress, type ProgressEvent, type Step, type WordStat,
+  COLOURS, SHOWN_AS, countsIn, NUMBERS, coloursIn, hueOf, pickClash, PLACE_PASS, PARTICLES, sentenceKind, sentenceSaid, sameSentences, alsoTrue, clash, labelLearned, isQuestion, practiceOf, veryWeak, PATH_REVIEWS_SINCE, reviewOpenable, isSimplePath, STARTER_UNIT, isBakedReview, PATH_LEARN_SINCE, PLACE_STOP, strength, testOf, typeStep, unitOf, unitStars, weakestFirst, wordsUpTo, UNLOCK_STARS, REVIEW_MIN, DUE_ID, dueWords, reviewDue, type Progress, type ProgressEvent, type Step, type WordStat,
 } from '../src';
 
 const T0 = Date.UTC(2026, 0, 1);
@@ -2090,6 +2090,35 @@ describe('pi, pu and the stories', () => {
       expect(steps.slice(4).length).toBeGreaterThanOrEqual(8);
       for (const s of lesson(id).s!) expect(sceneOf(s)[0].whole).toBe(s);
     }
+  });
+});
+
+// The check of the whole app Joe asked for, 2026-12-23.
+describe('the check of every sentence', () => {
+  it('a wrong choice that also fits the picture is never offered', () => {
+    for (const [s, shown] of [
+      ['soweli li lon tomo', 'soweli li awen lon tomo'], // staying at home is being there
+      ['telo li lete', 'mi wile e telo lete'], // cold water is water that's cold
+      ['soweli li lukin e kala', 'soweli li lukin e poki pi kala lili'], // a tank of fish
+      ['kasi li lon ma', 'jan tu li lon ma pi kasi mute'],
+    ])
+      expect(alsoTrue(s, shown), `${s} for ${shown}`).toBe(true);
+    expect(alsoTrue('telo li pona', 'telo seli li pona')).toBe(false);
+    expect(alsoTrue('telo li lete', 'telo seli li pona')).toBe(false);
+  });
+  it('beside goes both ways round', () => {
+    expect(sentenceSaid('sina lon poka mi', 'mi lon poka sina')).toBe('sina lon poka mi');
+    expect(sentenceSaid('tomo li lon poka waso', 'waso li lon poka tomo')).toBe('tomo li lon poka waso');
+    // Only beside: in and on don't.
+    expect(sentenceSaid('tomo li lon insa soweli', 'soweli li lon insa tomo')).toBeNull();
+  });
+  it('a sentence whose word needs one drawing always gets it', () => {
+    const taught = new Set(ORDER.flatMap((id) => lesson(id).s ?? []));
+    for (const [s, words] of Object.entries(SHOWN_AS)) {
+      expect(taught, s).toContain(s);
+      for (const w of Object.keys(words)) expect(s.split(' '), s).toContain(w);
+    }
+    expect(sceneOf('kili li jo e selo')[0]).toEqual({ k: 'kili', d: 'orange' });
   });
 });
 
