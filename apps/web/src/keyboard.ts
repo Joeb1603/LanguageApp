@@ -12,8 +12,11 @@
 export const KB_KEY = 'toki-pona-keyboard';
 /** Anything smaller that covers the page isn't a keyboard: a browser's toolbar, or an iPad's bar with a real keyboard. */
 const LEAST = 100;
-/** With this much in view, a question's usual layout fits: the tallest, jo's four pictures on a wide phone, takes 641. */
-const PLENTY = 660;
+/**
+ * With this much in view, a question's usual layout fits. The tallest takes 716: a collage in an app 560 wide, once the
+ * labels are learned and with a review word's tag (code review).
+ */
+const PLENTY = 730;
 /** What a keyboard usually leaves of the page, until it has been seen once: less with the phone on its side. */
 const guess = ({ w, h }: { w: number; h: number }) => Math.round(h * (w > h ? 0.42 : 0.55));
 /** The keyboard slides in: its size counts once it has stopped changing for this long. */

@@ -266,6 +266,9 @@ describe('the room a keyboard leaves', () => {
     size(420, 610);
     room.opening();
     expect([laid, kbh()]).toEqual([true, '610px']);
+    size(560, 716); // a review word, with its tag and every label learned
+    room.opening();
+    expect([laid, kbh()]).toEqual([true, '716px']);
     size(800, 700); // a computer: the app stops short of the window's edge
     top = still = 24;
     Object.defineProperty(app, 'offsetHeight', { configurable: true, value: 652 });
