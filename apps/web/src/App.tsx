@@ -24,8 +24,8 @@ const KB_BAR = 60;
 const IOS = typeof navigator !== 'undefined' && (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
 
 /**
- * Where Android's back button leaves the app. `mile` too: going back from it would end the placement quiz for good,
- * and leaving picks up there again (review, 2026-12-24).
+ * Where Android's back button leaves the app. `mile` too: it's where back stops the placement quiz, and
+ * leaving picks up there again once a unit is passed (review, 2026-12-24).
  */
 const HOME = new Set<Controller['scr']>(['path', 'tour', 'mile']);
 

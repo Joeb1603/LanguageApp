@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { act as ract, cleanup, fireEvent, render } from '@testing-library/react';
-import { PLACED, currentLesson, isProgressEvent, replay, seeded } from '@toki/core';
+import { act as ract, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { ORDER, PLACED, currentLesson, isProgressEvent, replay, seeded } from '@toki/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
 import { Controller } from '../src/controller';
@@ -68,19 +68,76 @@ describe('the placement quiz saves each unit passed', () => {
     expect(again.run!.place).toBe(PLACED[2]);
   });
 
-  it('✕ shows how far it got, with the way on; ✕ again ends the quiz and keeps the units', async () => {
-    const { store, ctl } = await start();
-    pass(ctl);
-    ctl.act({ type: 'placeOn' });
-    ctl.act({ type: 'path' });
+  // Joe, 2026-12-24: "the cross works, I was just worried clicking it would make me lose my progress".
+  const tap = (name: string) => {
+    vi.setSystemTime(Date.now() + 1000);
+    fireEvent.click(screen.getByText(name));
+  };
+  const FINISH = 'Finish placement quiz here';
+  const ON = 'Carry on with the quiz';
+  it("✕ says what's saved, and carrying on goes back to the same question", async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const { ctl } = await start();
+    render(<App ctl={ctl} />);
+    // On the first unit too, with nothing passed yet.
+    ract(() => right(ctl));
+    const at = ctl.run!.step;
+    fireEvent.click(screen.getByLabelText('weka'));
     expect(ctl.scr).toBe('mile');
-    ctl.act({ type: 'placeOn' });
-    expect(ctl.run!.place).toBe(PLACED[1]);
-    ctl.act({ type: 'path' });
-    ctl.act({ type: 'path' });
+    expect(document.querySelector('.msaved')!.textContent).toMatch(/haven't passed a unit yet.*first lesson/);
+    expect(document.querySelector('.conf')).toBeNull();
+    // A stray second tap where ✕ was does nothing: there's no ✕ here.
+    expect(screen.queryByLabelText('weka')).toBeNull();
+    tap(ON);
+    expect(ctl.run!.step).toBe(at);
+    ract(() => pass(ctl));
+    expect(document.querySelector('.msaved')!.textContent).toBe("The unit you've passed is saved.");
+    ract(() => pass(ctl));
+    tap(ON);
+    ract(() => right(ctl));
+    const later = ctl.run!.step;
+    fireEvent.click(screen.getByLabelText('weka'));
+    expect(document.querySelector('.msaved')!.textContent).toBe("The 2 units you've passed are saved.");
+    tap(ON);
+    expect(ctl.run!.step).toBe(later);
+  });
+  it('finishing there keeps the units passed and starts the path at the next', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const { store, ctl } = await start();
+    render(<App ctl={ctl} />);
+    ract(() => pass(ctl));
+    // It comes up where the last answer's → was: not until it's been seen.
+    fireEvent.click(screen.getByText(FINISH));
+    expect(ctl.scr).toBe('mile');
+    tap(ON);
+    ract(() => right(ctl));
+    fireEvent.click(screen.getByLabelText('weka'));
+    tap(FINISH);
+    expect(ctl.scr).toBe('res');
+    expect(ctl.placeRes).toEqual({ [PLACED[0]]: true, [PLACED[1]]: false });
+    ract(() => ctl.act({ type: 'path' }));
     expect(ctl.scr).toBe('path');
     expect(currentLesson(replay(store.events))).toBe('o-open');
     expect(reopen(store).scr).toBe('path');
+  });
+  it('finishing on the first unit starts the path from its first lesson', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const { store, ctl } = await start();
+    render(<App ctl={ctl} />);
+    fireEvent.click(screen.getByLabelText('weka'));
+    tap(FINISH);
+    expect(ctl.scr).toBe('res');
+    expect(currentLesson(replay(store.events))).toBe(ORDER[0]);
+    expect(reopen(store).scr).toBe('path');
+  });
+  it('taken again from Settings, it says the rest of the progress is safe', async () => {
+    const { ctl } = await start();
+    ctl.act({ type: 'path' });
+    ctl.act({ type: 'placeEnd' });
+    ctl.act({ type: 'test' });
+    ctl.act({ type: 'path' });
+    render(<App ctl={ctl} />);
+    expect(document.querySelector('.msaved')!.textContent).toMatch(/rest of your progress is safe/);
   });
 
   it('failing a unit, or passing them all, ends it', async () => {
@@ -123,7 +180,7 @@ describe('which unit the placement quiz is on', () => {
     expect(document.querySelector('.nbdg')).toBeNull();
 
     // It comes up where the last answer's → was: a double tap mustn't skip it.
-    const next = () => document.querySelector<HTMLElement>('.act .btn')!;
+    const next = () => screen.getByText('Carry on with the quiz');
     fireEvent.click(next());
     expect(ctl.scr).toBe('mile');
     vi.setSystemTime(Date.now() + 1000);

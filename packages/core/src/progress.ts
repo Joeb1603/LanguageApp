@@ -62,7 +62,7 @@ export interface Progress {
   /** Best checkpoint score per checkpoint lesson. */
   tests: Record<string, { sc: number; tot: number }>;
   words: Record<string, WordStat>;
-  /** Kinds of sentence built right from blocks (`sentenceKind`): those can be asked as typing. */
+  /** Kinds of sentence built right from blocks, or typed whole in a test (`sentenceKind`): lessons can ask those as typing. */
   built: Set<string>;
   /** The intro lesson has been seen (or skipped by passing unit 1). */
   intro: boolean;
@@ -113,7 +113,7 @@ export function applyEvent(p: Progress, e: ProgressEvent): Progress {
     case 'answer':
       p.started = true;
       if (e.word) p.words[e.word] = recordAnswer(p.words[e.word], e.ok === true, e.typed, e.t);
-      if (e.step === 'build' && e.ok === true) p.built.add(sentenceKind(e.expected));
+      if ((e.step === 'build' || e.step === 'typeS') && e.ok === true) p.built.add(sentenceKind(e.expected));
       break;
     case 'lessonDone': {
       p.started = true;

@@ -39,22 +39,27 @@ const unitPic = (j: number) => lesson(UNITS[j].ls[0]).ic;
 
 /**
  * Between two units of the placement quiz (Joe, 2026-12-24): the one just passed, all of them with how far the quiz
- * has got, and the way on. It's saved by now, so the app also opens here when the quiz was left part way.
+ * has got, and the way on. It's saved by now, so the app also opens here when the quiz was left part way. ✕ in a
+ * question comes here too, on the first unit as well. It says in English what's saved, with the two ways on (Joe,
+ * 2026-12-24: "I was just worried clicking it would make me lose my progress").
  */
 export function Milestone() {
-  const { ctl, p, act } = useApp();
+  const { ctl, act } = useApp();
   const settled = useSettled(GO_SETTLE_MS);
-  const next = p.placing!;
+  const next = ctl.placeNext;
   const n = PLACED.indexOf(next);
   const won = ctl.justPassed;
   // Passed: that unit. Picking the quiz up again: the one it goes on with.
   const j = won ?? next;
+  const saved =
+    n > 0
+      ? `The ${n === 1 ? 'unit' : `${n} units`} you've passed ${n === 1 ? 'is' : 'are'} saved.`
+      : ctl.store.progress.started
+        ? "You haven't passed a unit in this quiz yet. The rest of your progress is safe."
+        : "You haven't passed a unit yet. If you finish here, you'll start with the first lesson.";
   return (
     <>
       <div className={`hero mile${won === null ? '' : ' won'}`}>
-        <button className="ib" aria-label="weka" onClick={() => settled() && act({ type: 'path' })}>
-          <SysIcon n="x" />
-        </button>
         <Sun />
         {won !== null && <Confetti />}
         <div className={`mring${won === null ? ' cu' : ''}`}>
@@ -77,6 +82,9 @@ export function Milestone() {
       </div>
       <div className="body cen">
         <div className="mcount">{`${n} / ${PLACED.length}`}</div>
+        <p className="msaved" lang="en">
+          {saved}
+        </p>
         <div className="mgrid">
           {PLACED.map((u, i) => (
             <span key={u} className={i < n ? `dn${u === won ? ' jp' : ''}` : i === n ? 'cu' : ''}>
@@ -86,8 +94,12 @@ export function Milestone() {
         </div>
       </div>
       <div className="act">
-        <button className="btn" aria-label="next" onClick={() => settled() && act({ type: 'placeOn' })}>
-          <Bl i="arrow" t="tawa" />
+        {/* Carrying on is where the last answer's → was, so a stray tap there never finishes the quiz. */}
+        <button className="btn gh" lang="en" onClick={() => settled() && act({ type: 'placeEnd' })}>
+          Finish placement quiz here
+        </button>
+        <button className="btn" lang="en" onClick={() => settled() && act({ type: 'placeOn' })}>
+          <Icon n="arrow" /> Carry on with the quiz
         </button>
       </div>
     </>

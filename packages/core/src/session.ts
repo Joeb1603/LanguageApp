@@ -101,7 +101,7 @@ export class LessonRun {
   private rng: Rng;
 
   constructor(lesson: Lesson, p: Progress, rng: Rng, now: number, place = -1) {
-    const b = buildSteps(lesson, p, rng, now, place >= 0);
+    const b = buildSteps(lesson, p, rng, now);
     this.id = lesson.id;
     this.lesson = b.lesson;
     this.steps = b.steps;

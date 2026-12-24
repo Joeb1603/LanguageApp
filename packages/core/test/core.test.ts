@@ -1374,15 +1374,36 @@ describe('typing whole sentences', () => {
     expect(Object.keys(got).filter((id) => lesson(id).chk && got[id] >= 2)).toEqual(PATH_UNITS.slice(PATH_UNITS.indexOf(4)).map((j) => `test-${j}`));
   });
   // Joe, 2026-12-23: "in a quiz sentences should only be typing it yourself".
-  it("a unit's test always types its two sentences; the placement quiz builds them", () => {
-    for (const id of ['test-4', 'test-5'])
+  // Joe, 2026-12-24: the placement quiz still had blocks.
+  it("no test or quiz builds a sentence from blocks: units' own tests and the placement quiz type them", () => {
+    for (const j of PATH_UNITS) {
+      const id = testOf(j);
+      if (!id || !lesson(id).s2?.length) continue;
       for (const p of [emptyProgress(), built('jan li moku')])
-        for (const place of [false, true]) {
-          const ss = buildSteps(lesson(id), p, seeded(2), T0, place).steps.filter((s) => s.t === 'typeS' || s.t === 'build');
-          expect(ss.map((s) => s.t)).toEqual(place ? ['build', 'build'] : ['typeS', 'typeS']);
+        for (const place of [-1, j]) {
+          const ts = new LessonRun(lesson(id), p, seeded(2), T0, place).steps.map((s) => s.t);
+          expect(ts, id).not.toContain('build');
+          expect(ts.filter((t) => t === 'typeS').length, id).toBeGreaterThanOrEqual(2);
         }
-    const quiz = new LessonRun(lesson('test-4'), emptyProgress(), seeded(2), T0, 4);
-    expect(quiz.steps.some((s) => s.t === 'typeS')).toBe(false);
+    }
+  });
+  it('the placement quiz forgives the same slips and takes the same other true sentences as a test', () => {
+    for (const place of [-1, 4]) {
+      const ok = (s: string, v: string) => {
+        const run = ask(s, place);
+        run.answer('chk', v, T0);
+        return run.fb!.ok;
+      };
+      expect(ok('soweli li lape', 'sowli li lape')).toBe(true);
+      expect(ok('kili li pona', 'moku li pona')).toBe(true);
+      expect(ok('soweli li lape', 'soweli lape')).toBe(false);
+    }
+  });
+  it('a sentence typed right in a test lets lessons ask for that kind typed', () => {
+    const p = emptyProgress();
+    const run = ask('jan li moku', 4);
+    run.answer('chk', 'jan li moku', T0).forEach((e) => applyEvent(p, e));
+    expect(typedOf('suli-lili', p)).toHaveLength(1);
   });
   it('take other sentences that say the same', () => {
     expect(sentenceRight('Tomo li suli.', 'tomo li suli')).toBe(true);
@@ -1515,7 +1536,6 @@ describe('wrong choices are never also right', () => {
             run.next();
           }
         }
-        if (lesson(id).chk) buildSteps(lesson(id), p, seeded(n), T0, true).steps.forEach((s) => check(s, id));
         const run = new LessonRun(lesson(id), p, seeded(n), T0);
         if (run.steps.length) play(run, p, allRight);
       }
@@ -1668,7 +1688,7 @@ describe('the colour unit', () => {
     expect(sentenceSaid('waso laso li moku e kili', s)).toBeNull();
     expect(sentenceSaid('kili laso li loje', 'kili li loje')).toBeNull();
     for (let n = 1; n < 80; n++)
-      for (const st of buildSteps(lesson('test-6'), met(), seeded(n), T0, true).steps)
+      for (const st of buildSteps(lesson('learn-6'), met(), seeded(n), T0).steps)
         if (st.t === 'build' && st.s === s) for (const c of ['loje', 'laso']) expect(st.tiles).not.toContain(c);
   });
   it('comes next for someone who had finished the path, who keeps their place', () => {
@@ -1718,9 +1738,9 @@ describe('the asking and having unit', () => {
       const run = new LessonRun(lesson(id), p, seeded(4), T0);
       if (run.steps.length) play(run, p, () => true);
     }
-    for (const id of ['jo', 'ni-seme', 'o-a', 'learn-7', 'test-7', MIX_ID, WEAK_ID])
+    for (const id of ['jo', 'ni-seme', 'o-a', 'learn-7', MIX_ID, WEAK_ID])
       for (let n = 1; n < 30; n++)
-        for (const st of buildSteps(lesson(id), n % 2 ? p : emptyProgress(), seeded(n), T0, id === 'test-7').steps) {
+        for (const st of buildSteps(lesson(id), n % 2 ? p : emptyProgress(), seeded(n), T0).steps) {
           if (st.t === 'build') {
             const extra = [...st.tiles];
             for (const w of st.s.split(' ')) extra.splice(extra.indexOf(w), 1);
@@ -1784,7 +1804,7 @@ describe('the numbers unit', () => {
     expect(alsoTrue('mi lukin e waso', 'mi lukin e waso mute')).toBe(true);
     expect(alsoTrue('waso tu li lape', 'waso mute li lape')).toBe(false);
     for (let n = 1; n < 60; n++)
-      for (const st of buildSteps(lesson('test-5'), met(), seeded(n), T0, true).steps) if (st.t === 'build') expect(st.tiles, st.s).not.toContain('wan');
+      for (const st of buildSteps(lesson('learn-5'), met(), seeded(n), T0).steps) if (st.t === 'build') expect(st.tiles, st.s).not.toContain('wan');
   });
   it('a gap that asks for wan needs wan', () => {
     const at = (v: string) => {
