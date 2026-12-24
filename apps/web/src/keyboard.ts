@@ -20,20 +20,19 @@ export const STILL_MS = 120;
 export const NONE_MS = 1000;
 
 const page = () => ({ w: document.documentElement.clientWidth, h: document.documentElement.clientHeight });
-const pageKey = () => `${page().w}x${page().h}`;
 
-function remembered(): number | null {
+function remembered(key: string): number | null {
   try {
     const [k, px] = (localStorage.getItem(KB_KEY) ?? '').split(':');
-    return k === pageKey() && +px > 0 ? +px : null;
+    return k === key && +px > 0 ? +px : null;
   } catch {
     return null; // storage blocked: a guess, then the real size
   }
 }
 
-function remember(px: number) {
+function remember(key: string, px: number) {
   try {
-    localStorage.setItem(KB_KEY, `${pageKey()}:${px}`);
+    localStorage.setItem(KB_KEY, `${key}:${px}`);
   } catch {
     /* storage blocked: guessed again next time */
   }
@@ -45,8 +44,8 @@ function remember(px: number) {
  * there's none on screen (then the box belongs under the picture, not at the bottom of the page: code review).
  */
 export function keyboardRoom(app: HTMLElement, { typing, unscroll, lay }: { typing: () => boolean; unscroll: () => void; lay: (keyboard: boolean) => void }) {
-  // The tallest the page has been in view at each width, so a keyboard can be told from a page that's just short.
-  const tallest = new Map<number, number>();
+  /** The page as it was when the box took the focus: some browsers make the page itself shorter for their keyboard. */
+  let at = page();
   let last: number | null = null;
   let wasUp = false;
   /** Questions in a row that no keyboard came for. One may just be slow; after two, there isn't one. */
@@ -55,25 +54,24 @@ export function keyboardRoom(app: HTMLElement, { typing, unscroll, lay }: { typi
   let none: ReturnType<typeof setTimeout> | undefined;
 
   const touch = () => navigator.maxTouchPoints > 0;
-  /** How much of the page is in view, and whether a keyboard is why it isn't all. */
+  /** How much of the page is in view, whether a keyboard is why it isn't all, and which size of page it is. */
   const seen = () => {
     const vv = window.visualViewport;
     const { w, h } = page();
     const now = vv ? vv.height * (vv.scale || 1) : h;
-    const most = Math.max(tallest.get(w) ?? 0, now, h);
-    tallest.set(w, most);
-    return { now, up: touch() && most - now > LEAST };
+    const full = at.w === w ? Math.max(at.h, h) : h;
+    return { now, up: touch() && full - now > LEAST, key: `${w}x${full}` };
   };
   const show = (px: number) => {
     if (px !== last) app.style.setProperty('--kbh', `${(last = px)}px`);
   };
   const measure = (late: boolean) => {
     if (!typing() || !window.visualViewport) return;
-    const { now, up } = seen();
+    const { now, up, key } = seen();
     if (up) {
       unscroll();
       const px = Math.round(now - Math.max(0, app.getBoundingClientRect().top));
-      remember(px);
+      remember(key, px);
       show(px);
       lay(true);
       wasUp = true;
@@ -89,15 +87,14 @@ export function keyboardRoom(app: HTMLElement, { typing, unscroll, lay }: { typi
     /** The answer box has just been given the focus: lay the question out for the keyboard that's about to open. */
     opening() {
       wasUp = false;
-      seen();
-      show(remembered() ?? guess(page()));
+      at = page();
+      show(remembered(seen().key) ?? guess(at));
       lay(touch() && missed < 2);
       clearTimeout(none);
       none = setTimeout(() => measure(true), NONE_MS);
     },
     /** What's in view has changed size. */
     changed() {
-      seen();
       clearTimeout(still);
       still = setTimeout(() => measure(false), STILL_MS);
     },

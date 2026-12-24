@@ -73,15 +73,15 @@ aside .x{display:none}
 /* With the keyboard up, the answer box and buttons sit just above it and the picture fills the room over them (Joe,
    2026-12-24: "Images a bit small?"). --kbh: how much of the app the keyboard leaves in view (keyboard.ts); the rest is
    kept empty at the bottom. .tc as well as .pbr: a word with one set of pictures has nothing to browse, so its grid sits
-   straight on the card (check, 2026-12-23). A phone on its side has its own rules, further down. */
+   straight on the card (check, 2026-12-23). Only in the question: a hint card has a picture browser too. A phone on its side has its own rules, further down. */
 @media (min-height:501px),(orientation:portrait){
 #app.kb::after{content:'';flex:none;height:calc(100% - var(--kbh,55%))}
 #app.kb .body{flex:1 1 0;min-height:0;padding-bottom:12px}
 #app.kb .body>.card{flex:1 1 0;min-height:72px;max-height:264px;container-type:size;display:grid;align-items:center;justify-items:center}
 #app.kb .body>.card:has(>.scene){max-height:200px}#app.kb .tf{margin-top:auto}
-#app.kb .pbr{height:100%;align-items:center;--room:calc(100cqh - 22px)}#app.kb .tc>.vg{--room:calc(100cqh - 4px)}
-#app.kb :is(.pbr,.tc)>.vg:not(.two,.three){width:min(100%,300px,var(--room))}#app.kb .pbr>.pic{width:min(56cqw,240px,var(--room))}
-#app.kb :is(.pbr,.tc)>.vg.two{width:min(100%,300px,calc(2*var(--room)))}#app.kb :is(.pbr,.tc)>.vg.three{width:min(100%,340px,calc(3*var(--room)))}
+#app.kb .body .pbr{height:100%;align-items:center;--room:calc(100cqh - 22px)}#app.kb .body .tc>.vg{--room:calc(100cqh - 4px)}
+#app.kb .body :is(.pbr,.tc)>.vg:not(.two,.three){width:min(100%,300px,var(--room))}#app.kb .body .pbr>.pic{width:min(56cqw,240px,var(--room))}
+#app.kb .body :is(.pbr,.tc)>.vg.two{width:min(100%,300px,calc(2*var(--room)))}#app.kb .body :is(.pbr,.tc)>.vg.three{width:min(100%,340px,calc(3*var(--room)))}
 #app.kb .swc .scene{--su:min(1cqw,calc(96cqh/var(--mw)))}
 }
 [data-h]{cursor:help;text-decoration:underline dotted 2px;text-decoration-color:color-mix(in srgb,currentColor 35%,transparent);text-underline-offset:5px}button [data-h]{text-decoration:none}
@@ -519,7 +519,7 @@ aside,aside.open{display:none}aside.open .x{display:grid;position:sticky;top:0;m
 #app[data-scr=les] .body:has(>.tiles)>.card{grid-row:2/span 6}#app[data-scr=les] .body>.line{grid-row:1/span 2}#app[data-scr=les] .body>.tiles{grid-row:3/span 5}
 #app[data-scr=les] .body>.gl.two{grid-row:1/span 5}#app[data-scr=les] .body>.gl.two .gw{padding:0 1px}#app[data-scr=les] .body>.gl.two .gw .pic,#app[data-scr=les] .body>.gl.two .gw .sp{height:36px}#app[data-scr=les] .body>.gl.two .gw .pic{width:36px}
 /* With the keyboard up there's room for little more than the box: top-aligned, the picture small beside it. */
-#app[data-scr=les].kb .body{align-content:start}#app[data-scr=les].kb .body>.card{align-self:start}#app.kb .prompt.ps{display:none}#app[data-scr=les].kb :is(.pbr,.tc)>.vg:not(.two,.three),#app[data-scr=les].kb :is(.pbr,.tc)>.pic{width:clamp(56px,calc(var(--kbh,100vh) - 90px),38vh)}#app[data-scr=les].kb :is(.pbr,.tc)>.vg.two{width:clamp(110px,calc((var(--kbh,100vh) - 90px)*2),190px)}#app[data-scr=les].kb .swc .scene{--su:min(1cqw,calc(clamp(48px,calc(var(--kbh,100vh) - 90px),38vh)/var(--mw)))}#app.kb .bar{padding:4px 16px 0}
+#app[data-scr=les].kb .body{align-content:start}#app[data-scr=les].kb .body>.card{align-self:start}#app.kb .prompt.ps{display:none}#app[data-scr=les].kb .body :is(.pbr,.tc)>.vg:not(.two,.three),#app[data-scr=les].kb .body :is(.pbr,.tc)>.pic{width:clamp(56px,calc(var(--kbh,100vh) - 90px),38vh)}#app[data-scr=les].kb .body :is(.pbr,.tc)>.vg.two{width:clamp(110px,calc((var(--kbh,100vh) - 90px)*2),190px)}#app[data-scr=les].kb .swc .scene{--su:min(1cqw,calc(clamp(48px,calc(var(--kbh,100vh) - 90px),38vh)/var(--mw)))}#app.kb .bar{padding:4px 16px 0}
 .hero .land,.hero>.sun{display:none}.hero:not(.mini){padding:10px 20px;flex-direction:row;align-items:center;justify-content:center;gap:16px}.hero h2{font-size:32px;margin:0}.hero .strs.big{font-size:30px;margin:0}.hero .need{margin:0}.hero .res{margin:0}.hero .res .bdg .ic,.hero .res .lk{width:48px;height:48px}.hero .sbar{width:160px;margin:0}.hero .score{font-size:28px;margin:0}
 #app[data-scr=les]:has(>.sheet){display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,44%);grid-template-rows:auto minmax(0,1fr)}
 #app[data-scr=les]:has(>.sheet)>.sheet{grid-column:2;grid-row:1/3;overflow-y:auto;justify-content:center;padding-bottom:max(12px,env(safe-area-inset-bottom))}#app .sheet .btn:not(.pin){flex:none}

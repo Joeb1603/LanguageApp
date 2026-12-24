@@ -161,6 +161,28 @@ describe('the room a keyboard leaves', () => {
     expect([laid, kbh()]).toEqual([true, '475px']);
   });
 
+  // Code review, 2026-12-24: a page made shorter was taken for one with a keyboard up, until the app was reloaded.
+  it("isn't mistaken for a page made shorter, like split screen", () => {
+    room.opening();
+    vi.advanceTimersByTime(NONE_MS);
+    size(420, 420);
+    room.opening();
+    vi.advanceTimersByTime(NONE_MS);
+    expect(laid).toBe(false);
+    expect(localStorage.getItem(KB_KEY)).toBe(null);
+  });
+
+  it('is measured where the browser makes the page itself shorter for its keyboard', () => {
+    room.opening();
+    size(420, 475);
+    room.changed();
+    vi.advanceTimersByTime(STILL_MS);
+    expect([laid, kbh()]).toEqual([true, '475px']);
+    size(420, 853);
+    room.opening();
+    expect(kbh()).toBe('475px');
+  });
+
   it('is left alone when nothing is being typed', () => {
     typing = false;
     slide(475);

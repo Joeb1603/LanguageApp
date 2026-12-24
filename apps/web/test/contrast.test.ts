@@ -179,7 +179,9 @@ describe('lesson screens keep their parts apart', () => {
     expect(css).toMatch(/#app\.kb \.body>\.card\{flex:1 1 0;[^}]*container-type:size/);
     // Check, 2026-12-23: and on the 48 words with one set of pictures, whose grid is on the card itself, not in .pbr.
     for (const at of css.match(/#app(\[data-scr=les\])?\.kb [^{}]*\.pbr[^{}]*>\.vg[^{}]*\{/g)!) expect(at).toMatch(/:is\(\.pbr,\.tc\)>/);
-    expect(css).toMatch(/#app\.kb :is\(\.pbr,\.tc\)>\.vg:not\(\.two,\.three\)\{width:min\([^}]*var\(--room\)/);
+    // Code review, 2026-12-24: and never on the small ones in a hint card.
+    for (const at of css.match(/#app(\[data-scr=les\])?\.kb [^{},]*:is\(\.pbr,\.tc\)/g)!) expect(at).toContain('.kb .body ');
+    expect(css).toMatch(/#app\.kb \.body :is\(\.pbr,\.tc\)>\.vg:not\(\.two,\.three\)\{width:min\([^}]*var\(--room\)/);
     expect(css).toMatch(/#app\.kb \.swc \.scene\{--su:[^}]*cqh/);
   });
   // Joe, 2026-12-24: "Images a bit small?" iOS already leaves its keyboard's bar out of what's in view.
