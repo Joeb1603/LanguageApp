@@ -308,7 +308,7 @@ const IN_COLLAGE: Record<string, string[]> = {
 
 /** For ijo, which every thing is: words that aren't things, for the spare blocks beside it. */
 export const NOT_THINGS = ['lukin', 'lape', 'pona', 'tawa', 'sona'];
-/** And words with a picture that has no thing in it (the others' collages do: lape's bed, tawa's ball). */
+/** And words with a picture that has no thing in it (the others' collages do: lape's bed, tawa's bird). */
 export const NO_THING_SHOWN = ['lukin', 'mi', 'sina', 'ona', 'a'];
 
 /** toki pona words the course doesn't use: typing one is a different word, not a typo (tawa / lawa, suli / suwi). */

@@ -106,9 +106,11 @@ describe('artwork', () => {
     const all = new Set(Object.values(ALT).flat());
     const no = ['janFull', 'heart', 'spill', 'sock', 'tangle', 'king', 'grown', 'small', 'telescope', 'eyeChart', 'selfie', 'mirror', 'gradCap', 'rolling',
       'newPhone', 'curtains', 'rocket', 'startLine', 'inLine', 'toolbox', 'dogTag', 'jar', 'signature', 'print', 'highFive', 'holdHands', 'flex', 'stones', 'fork',
-      'coins', 'sweets', 'beckon', 'rainbow', 'fishBowl', 'easel', 'polaroid'];
+      'coins', 'sweets', 'beckon', 'rainbow', 'fishBowl', 'easel', 'polaroid',
+      // Joe left tawa's rolling ball to us, 2026-12-24: they had turned one down before.
+      'tawaBall'];
     for (const k of no) expect(all.has(k), k).toBe(false);
-    for (const k of ['lights', 'waters', 'janGran', 'pizza', 'panda', 'penguin', 'clover', 'hammock', 'fixed', 'grownUp', 'watchTv', 'tawaBall', 'photos', 'fieldRoad', 'crayons', 'trumpet'])
+    for (const k of ['lights', 'waters', 'janGran', 'pizza', 'panda', 'penguin', 'clover', 'hammock', 'fixed', 'grownUp', 'watchTv', 'prints', 'photos', 'fieldRoad', 'crayons', 'trumpet'])
       expect(all.has(k), k).toBe(true);
     // "Maybe we need collages for this to make sure it's not too specific?"
     expect(VAR.pali).toHaveLength(4);

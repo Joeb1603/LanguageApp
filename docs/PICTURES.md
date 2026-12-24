@@ -49,7 +49,7 @@ Add to it whenever Joe says something about a picture.
 | lukin | eyes, looking for a key, watching TV | glasses, telescope, eye chart |
 | mi | an arrow to me, the two of us | selfie, mirror |
 | sona | brain and light bulb, an idea, a brain in a head | a book on its own (reads as lipu), a graduate's cap on its own (reads as a hat) |
-| tawa | running, footprints, stairs, leaving, going to a flag | car, one rolling ball |
+| tawa | running, footprints, stairs, leaving, going to a flag | car, one rolling ball (it came back in tawa's collage and is out again; footprints have its place) |
 | ala | cross, crossed arms, stop hand, empty plate, zero | |
 | sitelen | paintings, photos, a child's drawing, quill, signs, film | one photo of a cat (reads as soweli) |
 | sin | play again, repeat; new shoes and "one more" only just | sprout, new phone (reads as fixed) |

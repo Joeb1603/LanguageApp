@@ -519,7 +519,7 @@ Object.assign(VAR, {
   pona: ['pona', 'thumbup', 'gold', 'fixed'],
   ike: ['ike', 'thumbdown', 'rotten', 'broken'],
   ma: ['ma', 'globe', 'country', 'soil'],
-  tawa: ['tawa', 'walk', 'tawaBird', 'tawaBall'],
+  tawa: ['tawa', 'walk', 'tawaBird', 'prints'],
   sona: ['sona', 'aha', 'sonaCap', 'sonaBoard'],
   ala: ['ala', 'bigX', 'emptyPlate', 'zero'],
   pana: ['pana', 'gift', 'mail', 'delivery'],
@@ -566,7 +566,8 @@ export const ALT: Record<string, string[]> = {
   tawa: ['tawa', 'toFlag'],
   walk: ['walk', 'leave'],
   tawaBird: ['tawaBird'],
-  tawaBall: ['tawaBall', 'run', 'steps', 'prints'],
+  // Never a rolling ball: Joe turned one down, and it says "ball" (2026-12-24).
+  prints: ['prints', 'run', 'steps'],
   // Never a book (it read as lipu), and the cap never on its own (it read as a hat).
   sona: ['sona', 'headBrain'],
   aha: ['aha'],
