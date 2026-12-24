@@ -42,14 +42,19 @@ function remember(px: number) {
   }
 }
 
-/** Keeps --kbh on the app right. `typing`: the answer box is in use. */
-export function keyboardRoom(app: HTMLElement, typing: () => boolean) {
+/**
+ * Keeps --kbh on the app right. `typing`: the answer box is in use. `unscroll`: puts the page back at its top, so any
+ * pan iOS made to show the box doesn't count as room.
+ */
+export function keyboardRoom(app: HTMLElement, typing: () => boolean, unscroll: () => void) {
   // The tallest the page has been in view at each width, so a keyboard can be told from a page that's just short.
   const tallest = new Map<number, number>();
   let last: number | null = null;
   let wasUp = false;
   /** The question has been laid out with no keyboard, since none came. */
   let without = false;
+  /** Questions in a row that no keyboard came for. One may just be slow; after two, there isn't one. */
+  let missed = 0;
   let still: ReturnType<typeof setTimeout> | undefined;
   let none: ReturnType<typeof setTimeout> | undefined;
 
@@ -61,14 +66,19 @@ export function keyboardRoom(app: HTMLElement, typing: () => boolean) {
     tallest.set(w, most);
     return { now, up: most - now > LEAST };
   };
+  const room = (now: number) => Math.round(now - Math.max(0, app.getBoundingClientRect().top));
   const show = (px: number) => app.style.setProperty('--kbh', `${(last = px)}px`);
   const measure = (late: boolean) => {
     if (!typing() || !window.visualViewport) return;
     const { now, up } = seen();
     // Still on its way up. (Once it has been up, down again means put away, with the box still in use: Android's back button.)
     if (!up && !late && !wasUp && !without) return;
-    const px = Math.round(now - Math.max(0, app.getBoundingClientRect().top));
-    if (up || !wasUp) remember(px);
+    unscroll();
+    const px = room(now);
+    // Only a keyboard's size is worth remembering, not that one was missing or put away.
+    if (up) remember(px);
+    if (up) missed = 0;
+    else if (late && !wasUp) missed++;
     wasUp ||= up;
     without = !wasUp;
     if (px !== last) show(px);
@@ -78,8 +88,8 @@ export function keyboardRoom(app: HTMLElement, typing: () => boolean) {
     /** The answer box has just been given the focus: lay the question out for the keyboard that's about to open. */
     opening() {
       wasUp = without = false;
-      seen();
-      show(remembered() ?? guess(page()));
+      const { now } = seen();
+      show(missed > 1 ? room(now) : (remembered() ?? guess(page())));
       clearTimeout(none);
       none = setTimeout(() => measure(true), NONE_MS);
     },

@@ -8,6 +8,8 @@ describe('the room a keyboard leaves', () => {
   let app: HTMLElement;
   let inView: number;
   let top = 0;
+  /** Where the app's top is with the page not panned. */
+  let still = 0;
   let room: ReturnType<typeof keyboardRoom>;
   let typing = true;
   const size = (w: number, h: number) => {
@@ -34,7 +36,7 @@ describe('the room a keyboard leaves', () => {
     localStorage.clear();
     app = document.createElement('div');
     app.getBoundingClientRect = () => ({ top }) as DOMRect;
-    top = 0;
+    top = still = 0;
     typing = true;
     size(420, 853);
     vi.stubGlobal('visualViewport', {
@@ -43,7 +45,7 @@ describe('the room a keyboard leaves', () => {
       },
       scale: 1,
     });
-    room = keyboardRoom(app, () => typing);
+    room = keyboardRoom(app, () => typing, () => (top = Math.max(top, still)));
   });
   afterEach(() => {
     room.stop();
@@ -59,11 +61,13 @@ describe('the room a keyboard leaves', () => {
   });
 
   it('is measured from the top of the app', () => {
-    top = 24;
+    top = still = 160; // an iPad: the app is in the middle of the page
+    size(820, 1180);
     room.opening();
-    slide(475);
+    top = 100; // iOS pans the page to show the box (code review, 2026-12-24)
+    slide(780);
     vi.advanceTimersByTime(STILL_MS);
-    expect(kbh()).toBe('451px');
+    expect(kbh()).toBe('620px');
   });
 
   it("doesn't move the picture as the keyboard slides up, once it has been seen", () => {
@@ -84,7 +88,7 @@ describe('the room a keyboard leaves', () => {
     room.opening();
     slide(475);
     vi.advanceTimersByTime(STILL_MS);
-    const again = keyboardRoom(app, () => true);
+    const again = keyboardRoom(app, () => true, () => {});
     again.opening();
     expect(kbh()).toBe('475px');
     size(420, 707); // the same phone, in a browser page
@@ -123,6 +127,27 @@ describe('the room a keyboard leaves', () => {
     vi.advanceTimersByTime(STILL_MS);
     expect(kbh()).toBe('853px');
     expect(localStorage.getItem(KB_KEY)).toBe('420x853:475'); // the next question expects the keyboard again
+  });
+
+  // Code review, 2026-12-24: one slow keyboard made the next question open as if there was none.
+  it('is still expected after a question it was slow for, but not after two in a row without one', () => {
+    room.opening();
+    slide(475);
+    vi.advanceTimersByTime(NONE_MS);
+    slide(853);
+    room.opening();
+    vi.advanceTimersByTime(NONE_MS); // nothing came
+    expect(kbh()).toBe('853px');
+    room.opening();
+    expect(kbh()).toBe('475px');
+    vi.advanceTimersByTime(NONE_MS);
+    room.opening();
+    expect(kbh()).toBe('853px'); // a real keyboard is connected
+    slide(475); // and taken away again
+    vi.advanceTimersByTime(NONE_MS);
+    slide(853);
+    room.opening();
+    expect(kbh()).toBe('475px');
   });
 
   // Code review, 2026-12-24: it kept the height of the page as it was a second after the question opened.

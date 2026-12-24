@@ -293,7 +293,6 @@ export function App({ ctl, updater = null }: { ctl: Controller; updater?: Update
   // On phones, a typing question fits the room above the keyboard (keyboard.ts).
   useEffect(() => {
     const el = app.current!;
-    const room = keyboardRoom(el, () => el.classList.contains('kb') && document.activeElement?.id === 'ans');
     const unscroll = () => {
       if (!el.classList.contains('kb')) return;
       window.scrollTo(0, 0);
@@ -302,7 +301,7 @@ export function App({ ctl, updater = null }: { ctl: Controller; updater?: Update
       const b = el.querySelector('.body');
       if (b) b.scrollTop = 0;
     };
-    // The page is back at its top first, so any pan iOS made to show the box doesn't count as room.
+    const room = keyboardRoom(el, () => el.classList.contains('kb') && document.activeElement?.id === 'ans', unscroll);
     const resized = () => {
       unscroll();
       room.changed();
