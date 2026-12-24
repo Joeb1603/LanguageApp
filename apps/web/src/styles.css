@@ -393,6 +393,8 @@ aside,aside.open{display:none}aside.open .x{display:grid;position:sticky;top:0;m
 /* A tour tip aimed at a control: it sits under it, its arrow on the control's centre (Callout aim). */
 .tcall.aim{align-self:flex-start;margin-right:0}.tcall.aim::before{left:var(--ax,50%)}
 .tbody .card.tc{margin-left:auto;margin-right:auto}
+/* The tour's words are collages too (2026-12-24): small enough that the answer box, its buttons and the tip under them all fit. */
+@media(min-height:501px){.tbody .card.tc>.pbr>.vg{width:min(100%,144px)}}.tmeet .vg{width:min(136px,34vh);background:var(--card);border-radius:20px;padding:8px}.tmeet .vg .pic{width:100%;height:auto;background:none;padding:0}.tcell .vg{width:100%}.tcell .vg .pic{width:100%}
 /* Helped by ? (ok null): purple, a ? badge and ↻ (the word comes back). Not red: asking for help isn't wrong. */
 .sheet.hp{background:#6b3fa0;color:#fff}.sheet.hp h3{display:flex;align-items:center;gap:10px}
 .sheet.hp .qbdg{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#fff;color:#6b3fa0;font:800 22px Fredoka,sans-serif}

@@ -88,7 +88,7 @@ function WordStep({ done, ok }: { done: Done; ok: boolean }) {
             <Word w="suno" />
           </button>
         </Glow>
-        <Callout ok={ok || undefined}>{ok ? 'A hint shows a picture of the word. In lessons it closes by itself.' : 'Tap the word'}</Callout>
+        <Callout ok={ok || undefined}>{ok ? "A hint shows the word's pictures. In lessons it closes by itself." : 'Tap the word'}</Callout>
       </div>
     </>
   );
@@ -191,7 +191,7 @@ function PickStep({ done, ok }: { done: Done; ok: boolean }) {
   return (
     <>
       <p>
-        Many questions show a word and some pictures: tap the one that fits. You're not being tested yet, so tap the <b>sun</b>.
+        Many questions show a word and some pictures: tap the one that fits. You're not being tested yet, so tap the glowing one, with the <b>sun</b>.
       </p>
       {/* The real pick question; its answer panel docks at the bottom (STEPS' foot), as in a lesson. */}
       <div className="tpick">
@@ -240,7 +240,7 @@ export function SwapStep({ done, ok }: { done: Done; ok: boolean }) {
         Not sure what a picture shows? Tap the <b>purple button</b> next to the word for different ones.
       </p>
       <Callout dir="down" ok={ok || undefined}>
-        {ok ? 'Same words, new pictures. When there is just one, you swipe it.' : 'Tap the purple button'}
+        {ok ? 'Same words, new pictures.' : 'Tap the purple button'}
       </Callout>
       <AltCtx.Provider value={() => v}>
         <div className={`tpick tsm${ok ? '' : ' tswp'}`}>
@@ -281,7 +281,7 @@ export function BrowseStep({ done, ok }: { done: Done; ok: boolean }) {
           <Word w="waso" dots={false} />
         </span>
       </div>
-      <Callout ok={ok || undefined}>{ok ? 'Keep going to see them all. The dots show how many there are.' : 'Swipe the picture sideways, or tap the arrow on its right'}</Callout>
+      <Callout ok={ok || undefined}>{ok ? 'The dots show how many sets of pictures there are.' : 'Swipe the pictures, or tap the arrow'}</Callout>
     </>
   );
 }
@@ -857,19 +857,19 @@ export const STEPS: Step[] = [
     body: (
       <>
         <p>
-          There are <b>no translations</b> here. Instead, every word comes with a <b>picture</b>, so you learn what it means by
-          seeing it, the way a child does.
+          There are <b>no translations</b> here. Instead, every word comes with <b>pictures</b>, so you learn what it means by
+          seeing them, the way a child does.
         </p>
         <div className="tbox">
           <div className="tboxh">How you'll meet a word</div>
           <div className="tmeet">
-            <Pic k="suno" />
+            <Vg k="suno" />
             <span className="tword static">
               <Word w="suno" />
             </span>
           </div>
         </div>
-        <p>The picture shows the idea. Under it is the word, and under that, grey, is how to say it.</p>
+        <p>The pictures show the idea. Under them is the word, and under that, grey, is how to say it.</p>
         <p className="tsub">This tour is the only English in the app. The next steps show you how lessons work.</p>
       </>
     ),
@@ -883,8 +883,10 @@ export const STEPS: Step[] = [
   { h: 'One letter at a time', task: (d, ok) => <LetterStep done={d} ok={ok} /> },
   { h: 'Marking a hard word', task: (d, ok) => <PinStep done={d} ok={ok} /> },
   { h: 'Building a sentence', task: (d, ok) => <TilesStep done={d} ok={ok} /> },
+  // One page, not two (Joe, 2026-12-24): it used to explain what one picture or several means, with waso as a word
+  // with one picture. Nearly every word is a collage now, so there's one thing to say.
   {
-    h: 'Many things, or one thing',
+    h: 'One word, many things',
     body: (
       <>
         <div className="tbox">
@@ -895,56 +897,18 @@ export const STEPS: Step[] = [
               <small className="tw">soweli</small>
               <small className="tmean">animals, in general</small>
             </div>
-            <div className="tcell one">
-              <Pic k="waso" />
+            <div className="tcell">
+              <Vg k="waso" />
               <small className="tw">waso</small>
-              <small className="tmean">a bird</small>
+              <small className="tmean">birds, in general</small>
             </div>
           </div>
         </div>
         <p>
-          When a word's picture shows <b>several different things</b>, the word covers all of them, not just one.{' '}
-          <b>soweli</b> shows a few animals, so it means animals in general.
+          toki pona has only about 120 words, so each word covers a lot. Most words show <b>a few pictures at once</b>, and the
+          word means <b>what they have in common</b>.
         </p>
-        <p>
-          When it shows <b>one thing</b>, the word is about that kind of thing. <b>waso</b> shows one bird, so it means a bird
-          (any kind, as the next card shows).
-        </p>
-      </>
-    ),
-  },
-  {
-    h: 'One word, many things',
-    body: (
-      <>
-        <p>
-          toki pona has only about 120 words, so each word covers more. English has separate words for these birds. In toki pona,{' '}
-          <b>waso</b> stands for birds in general: these are just a few examples.
-        </p>
-        <div className="tpair three">
-          {[
-            ['duck', 'duck'],
-            ['owl', 'owl'],
-            ['waso', 'songbird'],
-          ].map(([k, l]) => (
-            <div className="tcell" key={k}>
-              <Svg100 className="pic" body={D[k]} />
-              <small>{l}</small>
-            </div>
-          ))}
-        </div>
-        <p className="tarrow" aria-hidden="true">
-          ↓
-        </p>
-        <div className="tdemo tight">
-          <span className="tword static">
-            <Word w="waso" dots={false} />
-          </span>
-        </div>
-        <p>
-          So the pictures for a word will change. Look for the idea, not one drawing. You meet each word with one picture first,
-          then see the others.
-        </p>
+        <p>The pictures change too, so look for the idea, not one drawing.</p>
       </>
     ),
   },
