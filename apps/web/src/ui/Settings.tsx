@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { MemoryStorage } from '../storage/memory';
 import { makeBackup, parseBackup } from '../store';
 import { useApp } from './context';
+import { canMove } from './motion';
 
 function useStorageInfo(open: boolean) {
   const [info, setInfo] = useState<{ persisted?: boolean; usage?: number }>({});
@@ -29,6 +30,18 @@ export function Settings({ open }: { open: boolean }) {
   const [msg, setMsg] = useState<string | null>(null);
   const info = useStorageInfo(open);
   const store = ctl.store;
+  // Closed, it stays drawn while it slides away. It can't be tapped by then.
+  const [was, setWas] = useState(open);
+  const [bye, setBye] = useState(false);
+  if (was !== open) {
+    setWas(open);
+    setBye(!open && canMove());
+  }
+  useEffect(() => {
+    if (!bye) return;
+    const t = setTimeout(() => setBye(false), 200);
+    return () => clearTimeout(t);
+  }, [bye]);
 
   useEffect(() => {
     if (!open) return;
@@ -71,7 +84,7 @@ export function Settings({ open }: { open: boolean }) {
   };
 
   return (
-    <aside id="notes" className={open ? 'open' : undefined} aria-hidden={!open}>
+    <aside id="notes" className={open ? 'open' : bye ? 'open bye' : undefined} aria-hidden={!open} inert={!open}>
       <button className="ib x" aria-label="Close" onClick={() => act({ type: 'notes' })}>
         ✕
       </button>

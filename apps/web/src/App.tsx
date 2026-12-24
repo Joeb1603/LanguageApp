@@ -13,6 +13,7 @@ import { Character } from './ui/Creator';
 import { Done, Milestone, Overview, PlaceResults, Stats } from './ui/Screens';
 import { Settings } from './ui/Settings';
 import { Tour } from './ui/Tour';
+import { Glide } from './ui/motion';
 
 const WIDE = () => matchMedia('(min-width:1000px)').matches;
 /** iPhone and iPad: their keyboard has a bar of its own (^ v ✓) that floats over the page above it. */
@@ -343,9 +344,15 @@ export function App({ ctl, updater = null }: { ctl: Controller; updater?: Update
       <div className="stage">
         <div id="app" ref={app} className={cls || undefined} data-scr={ctl.scr} aria-live="polite">
           <UpdaterContext.Provider value={updater}>
-            <Screen ctl={ctl} />
+            {/* The tour has its own, since most of what changes there is its own state. */}
+            <Glide on={ctl.scr === 'les'}>
+              <Screen ctl={ctl} />
+              {hint && app.current && (
+                // Another word's hint is another card, so it pops up there instead of jumping over.
+                <HintPop key={`${hint.k} ${hint.rect.left} ${hint.rect.top}`} hint={hint} app={app.current} onMove={() => setHintMoves((n) => n + 1)} />
+              )}
+            </Glide>
           </UpdaterContext.Provider>
-          {hint && app.current && <HintPop hint={hint} app={app.current} onMove={() => setHintMoves((n) => n + 1)} />}
         </div>
         <Settings open={ctl.notes} />
       </div>
