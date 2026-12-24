@@ -177,23 +177,24 @@ describe('the room a keyboard leaves', () => {
     expect([laid, kbh()]).toEqual([true, '475px']);
   });
 
-  // Code review, 2026-12-24: a page made shorter was taken for one with a keyboard up, until the app was reloaded.
-  it("isn't mistaken for a page made shorter, like split screen", () => {
+  // Code review, 2026-12-24: after split screen, the app went on thinking a keyboard was up.
+  it('is a short page itself, like split screen, and forgotten once the page is whole again', () => {
     room.opening();
     slide(475);
     vi.advanceTimersByTime(NONE_MS);
-    typing = false;
     slide(853);
-    vi.advanceTimersByTime(STILL_MS);
-    localStorage.clear();
-    size(420, 420);
+    vi.advanceTimersByTime(STILL_MS); // put away
+    size(420, 420); // split screen, in the middle of a question
     room.changed();
     vi.advanceTimersByTime(STILL_MS);
-    typing = true;
+    expect([laid, kbh()]).toEqual([true, '420px']);
     room.opening();
     vi.advanceTimersByTime(NONE_MS);
+    expect([laid, kbh()]).toEqual([true, '420px']);
+    size(420, 853);
+    room.changed();
+    vi.advanceTimersByTime(STILL_MS);
     expect(laid).toBe(false);
-    expect(localStorage.getItem(KB_KEY)).toBe(null);
   });
 
   it('is measured where the browser makes the page itself shorter for its keyboard', () => {

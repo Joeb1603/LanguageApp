@@ -12,6 +12,8 @@
 export const KB_KEY = 'toki-pona-keyboard';
 /** Anything smaller that covers the page isn't a keyboard: a browser's toolbar, or an iPad's bar with a real keyboard. */
 const LEAST = 100;
+/** With this much in view, a question's usual layout fits. */
+const PLENTY = 600;
 /** What a keyboard usually leaves of the page, until it has been seen once: less with the phone on its side. */
 const guess = ({ w, h }: { w: number; h: number }) => Math.round(h * (w > h ? 0.42 : 0.55));
 /** The keyboard slides in: its size counts once it has stopped changing for this long. */
@@ -40,68 +42,68 @@ function remember(key: string, px: number) {
 
 /**
  * Keeps --kbh on the app right. `typing`: the answer box is in use. `unscroll`: puts the page back at its top, so any
- * pan iOS made to show the box doesn't count as room. `lay`: lays the question out for a keyboard, or as usual when
- * there's none on screen (then the box belongs under the picture, not at the bottom of the page: code review).
+ * pan iOS made to show the box doesn't count as room. `lay`: fits the question to --kbh, or lays it out as usual.
+ *
+ * With no keyboard on screen the usual layout is right (fitted, the box would be at the very bottom of the page), unless
+ * the page is short: split screen, say, or a browser that makes the page itself shorter for its keyboard. So those two
+ * needn't be told apart (code review).
  */
-export function keyboardRoom(app: HTMLElement, { typing, unscroll, lay }: { typing: () => boolean; unscroll: () => void; lay: (keyboard: boolean) => void }) {
-  /** The page with no keyboard up. Some browsers make the page itself shorter for theirs. */
+export function keyboardRoom(app: HTMLElement, { typing, unscroll, lay }: { typing: () => boolean; unscroll: () => void; lay: (fitted: boolean) => void }) {
+  /** The page as this question opened. */
   let at = page();
-  /** A keyboard has been up since `at` was taken, and in this question. */
-  let short = false;
-  let wasUp = false;
-  let last: number | null = null;
+  /** This question's room has been measured: a keyboard came, or none did. */
+  let measured = false;
   /** Questions in a row that no keyboard came for. One may just be slow; after two, there isn't one. */
   let missed = 0;
+  /** What was in view when a question was last fitted. */
+  let fitted: string | null = null;
+  let last: number | null = null;
   let still: ReturnType<typeof setTimeout> | undefined;
   let none: ReturnType<typeof setTimeout> | undefined;
 
   const touch = () => navigator.maxTouchPoints > 0;
-  /** How much of the page is in view, whether a keyboard is why it isn't all, and which size of page it is. */
   const seen = () => {
     const vv = window.visualViewport;
     const { w, h } = page();
     const now = vv ? vv.height * (vv.scale || 1) : h;
     const full = at.w === w ? Math.max(at.h, h) : h;
-    return { now, up: touch() && full - now > LEAST, key: `${w}x${full}` };
+    return { now, keyboard: touch() && full - now > LEAST, key: `${w}x${full}`, view: `${w}x${h}x${now}` };
   };
   const show = (px: number) => {
     if (px !== last) app.style.setProperty('--kbh', `${(last = px)}px`);
   };
-  /**
-   * With no keyboard up, what's there is the whole page, however short (split screen). One can still be up as a question
-   * opens: ? gives the box the focus back, and → can be quicker than the keyboard is to go.
-   */
-  const whole = () => {
-    if (short && seen().up) return;
-    short = false;
-    at = page();
+  const fit = () => {
+    unscroll();
+    const { now, keyboard, key, view } = seen();
+    const px = Math.round(now - Math.max(0, app.getBoundingClientRect().top));
+    if (keyboard) remember(key, px);
+    const on = keyboard || px < PLENTY;
+    if (on) show(px);
+    fitted = on ? view : null;
+    lay(on);
   };
   const measure = (late: boolean) => {
-    if (!window.visualViewport) return;
-    if (!typing()) return whole();
-    const { now, up, key } = seen();
-    if (up) {
-      unscroll();
-      const px = Math.round(now - Math.max(0, app.getBoundingClientRect().top));
-      remember(key, px);
-      show(px);
-      lay(true);
-      short = wasUp = true;
-      missed = 0;
-    } else if (late || wasUp) {
-      // None came, or it was put away with the box still in use (Android's back button). Otherwise it's on its way.
-      if (!wasUp) missed++;
-      lay(false);
-    }
+    if (!typing() || !window.visualViewport) return;
+    const { keyboard } = seen();
+    if (!keyboard && !late && !measured) return; // still on its way up
+    if (keyboard) missed = 0;
+    else if (!measured) missed++;
+    measured = true;
+    fit();
   };
 
   return {
     /** The answer box has just been given the focus: lay the question out for the keyboard that's about to open. */
     opening() {
-      whole();
-      wasUp = false;
-      show(remembered(seen().key) ?? guess(at));
-      lay(touch() && missed < 2);
+      at = page();
+      measured = false;
+      const { key, view } = seen();
+      if (!touch() || missed > 1) fit();
+      // Not when the last one hasn't gone: ? gives the box the focus back, and → can be quicker than the keyboard.
+      else {
+        if (view !== fitted) show(remembered(key) ?? guess(at));
+        lay(true);
+      }
       clearTimeout(none);
       none = setTimeout(() => measure(true), NONE_MS);
     },
