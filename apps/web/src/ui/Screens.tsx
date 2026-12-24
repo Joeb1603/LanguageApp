@@ -13,11 +13,13 @@ import {
   lesson,
   mastered,
   sceneOf,
+  testOf,
 } from '@toki/core';
 import { Pic, Ppk, Scene, Svg100, Vg } from '../art/Art';
 import { D, VAR } from '../art/pictures';
 import { Bl, Icon, Lbl, PinB, Spk, Stars, SysIcon, Tp } from './common';
 import { useApp } from './context';
+import { MemoryStorage } from '../storage/memory';
 import { GO_SETTLE_MS, useSettled } from './Lesson';
 
 const Sun = () => (
@@ -39,24 +41,40 @@ const unitPic = (j: number) => lesson(UNITS[j].ls[0]).ic;
 
 /**
  * Between two units of the placement quiz (Joe, 2026-12-24): the one just passed, all of them with how far the quiz
- * has got, and the way on. It's saved by now, so the app also opens here when the quiz was left part way.
+ * has got, and the way on. It's saved by now, so the app also opens here when the quiz was left part way. ✕ in a
+ * question comes here too, on the first unit as well. It says in English what's saved, with the two ways on (Joe,
+ * 2026-12-24: "I was just worried clicking it would make me lose my progress").
  */
 export function Milestone() {
-  const { ctl, p, act } = useApp();
+  const { ctl, act } = useApp();
   const settled = useSettled(GO_SETTLE_MS);
-  const next = p.placing!;
+  const next = ctl.placeNext;
   const won = ctl.justPassed;
   // Counted by what was passed: a unit added to the course part way through the quiz wasn't.
   const got = (u: number) => u !== next && !!ctl.placeRes[u];
   const n = PLACED.filter(got).length;
   // Passed: that unit. Picking the quiz up again: the one it goes on with.
   const j = won ?? next;
+  // Stopped part way through a unit: its answers last only while the app stays open.
+  const part = !!ctl.run && !ctl.run.finished && ctl.run.place === next;
+  const { store } = ctl;
+  // Said here, as there's no way to Settings from this screen.
+  const saved = store.notSaving
+    ? `Your progress isn't being saved. ${
+        store.saveError !== null
+          ? 'The app keeps trying, so keep it open.'
+          : store.storage instanceof MemoryStorage && store.storage.behind
+            ? "Your saved progress couldn't be opened. Close the app fully and reopen it to try again."
+            : 'What you do now is gone when you close the app.'
+      }`
+    : n > 0
+      ? `The ${n === 1 ? 'unit' : `${n} units`} you've passed ${n === 1 ? 'is' : 'are'} saved.${part ? " If you close the app, you'll start this unit again." : ''}`
+      : ctl.store.progress.started
+        ? "You haven't passed a unit in this quiz yet. The rest of your progress is safe."
+        : "Nothing is saved until you pass a unit. If you finish here, you'll start with the first lesson.";
   return (
     <>
       <div className={`hero mile${won === null ? '' : ' won'}`}>
-        <button className="ib" aria-label="weka" onClick={() => settled() && act({ type: 'path' })}>
-          <SysIcon n="x" />
-        </button>
         <Sun />
         {won !== null && <Confetti />}
         <div className={`mring${won === null ? ' cu' : ''}`}>
@@ -79,6 +97,9 @@ export function Milestone() {
       </div>
       <div className="body cen">
         <div className="mcount">{`${n} / ${PLACED.length}`}</div>
+        <p className="msaved" lang="en">
+          {saved}
+        </p>
         <div className="mgrid">
           {PLACED.map((u) => (
             <span key={u} className={got(u) ? `dn${u === won ? ' jp' : ''}` : u === next ? 'cu' : ''}>
@@ -88,8 +109,12 @@ export function Milestone() {
         </div>
       </div>
       <div className="act">
-        <button className="btn" aria-label="next" onClick={() => settled() && act({ type: 'placeOn' })}>
-          <Bl i="arrow" t="tawa" />
+        {/* Carrying on is where the last answer's → was, so a stray tap there never finishes the quiz. */}
+        <button className="btn gh" lang="en" onClick={() => settled() && act({ type: 'placeEnd' })}>
+          Finish placement quiz here
+        </button>
+        <button className="btn" lang="en" onClick={() => settled() && act({ type: 'placeOn' })}>
+          <Icon n="arrow" /> Carry on with the quiz
         </button>
       </div>
     </>
@@ -98,14 +123,22 @@ export function Milestone() {
 
 /** Placement results: which units were passed. */
 export function PlaceResults() {
-  const { ctl, act } = useApp();
+  const { ctl, p, act } = useApp();
+  // Finish was just tapped near the →: a second tap mustn't skip the results (pitfall 75).
+  const settled = useSettled(GO_SETTLE_MS);
   const R = ctl.placeRes;
-  // A unit with no test (the one that shows the buttons) counts as passed once a later one is, and is where you
-  // start when the next one isn't: leaving it out made the numbers jump from 1 to 3 (user experience test, 2026-12-22).
+  // Every unit up to where you start has a row, so the numbers never jump (user experience test, 2026-12-22): one with
+  // no test (the one that shows the buttons) counts as passed once a later one is, and one done some other time is too.
+  const done = (j: number) => (UNITS[j].nt ? UNITS[j].ls.every((id) => p.done.has(id)) : p.cleared.has(testOf(j)!));
+  const last = Math.max(...PATH_UNITS.map((x, i) => (R[x] ? i : -1)));
+  // Where you start: the first unit after the last one passed that isn't done, or the one failed.
+  let start = last + 1;
+  while (start < PATH_UNITS.length && R[PATH_UNITS[start]] !== false && done(PATH_UNITS[start])) start++;
   const at = (j: number, k: number): 'g' | 'rd' | 'nx' | null => {
     if (j in R) return R[j] ? 'g' : 'rd';
-    if (!UNITS[j].nt || !PATH_UNITS.slice(0, k).some((x) => R[x])) return null;
-    return PATH_UNITS.slice(k + 1).some((x) => R[x]) ? 'g' : 'nx';
+    if (last < 0 || k > start) return null;
+    if (k === start) return 'nx';
+    return k > last || UNITS[j].nt || done(j) ? 'g' : null;
   };
   return (
     <>
@@ -133,7 +166,7 @@ export function PlaceResults() {
         )}
       </div>
       <div className="act">
-        <button className="btn" onClick={() => act({ type: 'path' })}>
+        <button className="btn" onClick={() => settled() && act({ type: 'path' })}>
           <Bl i="arrow" t="tawa" />
         </button>
       </div>

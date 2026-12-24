@@ -68,6 +68,8 @@ export class LessonRun {
   arr: number[] = [];
   /** Letters of the answer revealed with ? in this typing question (letter hints). */
   hinted = 0;
+  /** What's in the answer box, kept so that leaving a question and coming back to it loses nothing. */
+  draft = '';
   /** What the answer box shows after a hint. */
   hintText = '';
   /** Words answered wrong at least once. */
@@ -181,6 +183,8 @@ export class LessonRun {
     // The placement quiz too (Joe, 2026-12-18: be consistent). A hinted answer counts as not known there,
     // and toward the PLACE_STOP run, so hints can't place anyone too far ahead.
     if (!st || (st.t !== 'type' && st.t !== 'typeS') || this.fb) return null;
+    // Except on a whole sentence there: it's up to 20 letters, and one ? is enough to say it's not known (pitfall 10).
+    if (this.place >= 0 && st.t === 'typeS') return null;
     // Typing the whole sentence is fine too, so count letters from where the blank starts (review, 2026-12-22:
     // ? part way through a sentence threw the right letters away).
     let t = typed.toLowerCase().replace(/\s+/g, ' ').trimStart().replace(/\bali\b/g, 'ale');
@@ -371,6 +375,7 @@ export class LessonRun {
     this.fb = null;
     this.arr = [];
     this.hinted = 0;
+    this.draft = '';
     if (!this.finished) this.filled += (1 - this.filled) / (this.steps.length - this.i);
     this.i++;
     if (this.place >= 0 && !this.finished && this.placementOver()) {
@@ -393,6 +398,11 @@ export class LessonRun {
 
   private get passMark(): number {
     return this.place >= 0 ? PLACE_PASS : PASS_MARK;
+  }
+
+  /** A test whose last question is answered, with enough right to pass: all that's left is →. */
+  get passedAlready(): boolean {
+    return !!this.lesson.chk && !!this.fb && this.i === this.steps.length - 1 && this.ratio >= this.passMark;
   }
 
   /** Checkpoint score as a share. */

@@ -32,7 +32,7 @@ npm run preview    # serve the build (service worker included)
 
 ## How the course works
 
-- **Placement:** answering Yes at the end of the tour runs unit checkpoints in order until one is failed; passed units are unlocked. Each one passed is saved and celebrated, and a quiz left part way carries on at the next unit. No starts the first lesson.
+- **Placement:** answering Yes at the end of the tour runs unit checkpoints in order until one is failed; passed units are unlocked. Each one passed is saved and celebrated, and a quiz left part way carries on at the next unit. ✕ stops it on a screen that says what's saved, to finish there or carry on. Sentences are typed whole, never built from blocks. No starts the first lesson.
 - **Lessons:** show each new word, then pick its picture, then type it. A word already known goes straight to typing. Grammar (li, e) is taught by pattern and example sentences, never explained.
 - **Sentences:** see examples, pick the picture, build it from word blocks, then type it whole. Typing comes in later lessons, once that kind of sentence has been built from blocks, and in every unit test.
 - **Missed questions** come back two questions later. A word missed while typing gets its picture question next, then is typed again. Typing questions repeat until right.
