@@ -57,7 +57,7 @@ export function Milestone() {
   // Stopped part way through a unit: its answers last only while the app stays open.
   const part = !!ctl.run && !ctl.run.finished && ctl.run.place === next;
   const saved = ctl.store.notSaving
-    ? "Your progress isn't being saved right now, so keep the app open. Settings says more."
+    ? "Your progress isn't being saved right now. Settings says what to do."
     : n > 0
       ? `The ${n === 1 ? 'unit' : `${n} units`} you've passed ${n === 1 ? 'is' : 'are'} saved.${part ? " If you close the app, you'll start this unit again." : ''}`
       : ctl.store.progress.started
