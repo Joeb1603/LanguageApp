@@ -464,9 +464,9 @@ describe('controller', () => {
 // Bug (Joe, 2026-12-18): the tour's button icons were near-white on pale tiles, and the tiles had
 // different widths. Tiles now have one width and dark ink unless they copy a real button's colours.
 describe('tour icon tiles', () => {
-  it('use the real buttons\' colours for the practice buttons', () => {
-    expect(tour).toContain('tico mix');
-    expect(tour).toContain('tico wk');
+  it('show the real practice buttons, not copies of them', () => {
+    expect(tour).toContain('<ReviewButtons />');
+    expect(tour).not.toContain('tico mix');
   });
   it('describe the English first question, not the old toki pona one', () => {
     expect(tour).toContain('Have you learned any toki pona before?');
