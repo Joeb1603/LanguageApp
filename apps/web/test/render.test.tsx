@@ -20,6 +20,7 @@ import { MemoryStorage } from '../src/storage/memory';
 import { ProgressStore } from '../src/store';
 import { AppContext } from '../src/ui/context';
 import { HideContext, Lbl } from '../src/ui/common';
+import { TOUR_AT_KEY } from '../src/seen';
 
 beforeAll(() => {
   window.matchMedia ||= ((q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} })) as never;
@@ -29,6 +30,7 @@ beforeAll(() => {
 afterEach(() => {
   cleanup();
   localStorage.clear();
+  sessionStorage.clear();
 });
 
 async function setup() {
@@ -1254,6 +1256,78 @@ describe('getting started is all or nothing', () => {
     ract(() => ctl.act({ type: 'tourDone', then: 'new' }));
     expect(ctl.scr).toBe('les');
     expect(new Controller(store, seeded(1)).scr).toBe('path');
+  });
+});
+
+// Bug (Joe, 2026-12-24): partway through the tour the page refreshed, and it was back on the Home Screen step.
+describe('a page refresh part way through the tour', () => {
+  const h = () => document.querySelector('.tour h2')!.textContent;
+  const next = () => fireEvent.click(document.querySelector('.tfoot .btn.tready')!);
+  /** A refresh: everything is gone but what the browser stores. */
+  const refresh = async () => {
+    cleanup();
+    return setup();
+  };
+  it('carries on at the same step', async () => {
+    await setup();
+    next();
+    next();
+    const at = h();
+    expect(at).not.toMatch(/Home Screen|Welcome/);
+    await refresh();
+    expect(h()).toBe(at);
+  });
+  it('at every step, the six about the path included', async () => {
+    const bar = () => document.querySelector('.tour [role=progressbar]')!.getAttribute('aria-valuenow');
+    await setup();
+    sessionStorage.setItem(TOUR_AT_KEY, 'The path 6');
+    await refresh();
+    const n = Number(bar());
+    expect(h()).toBe('The path');
+    // Back through every step before it, refreshing at each.
+    for (let k = n - 1; k > 0; k--) {
+      fireEvent.click(document.querySelector('.tfoot .btn.gh')!);
+      expect(bar()).toBe(String(k));
+      await refresh();
+      expect(bar()).toBe(String(k));
+    }
+  });
+  it('is forgotten once getting started is finished', async () => {
+    await setup();
+    fireEvent.click(screen.getByText('Skip tour'));
+    fireEvent.click(document.querySelector('.tans .no')!);
+    expect(sessionStorage.getItem(TOUR_AT_KEY)).toBeNull();
+  });
+  it('goes to the start question from the first placement test, whose answers are not kept yet', async () => {
+    const ctl = await setup();
+    fireEvent.click(screen.getByText('Skip tour'));
+    const q = h();
+    ract(() => ctl.act({ type: 'tourDone', then: 'test' }));
+    expect(ctl.scr).toBe('les');
+    await refresh();
+    expect(h()).toBe(q);
+  });
+  it('starts from the beginning when the app is opened afresh, or a step is gone', async () => {
+    await setup();
+    next();
+    next();
+    sessionStorage.clear(); // as closing the app does
+    await refresh();
+    expect(h()).toMatch(/Home Screen/);
+    sessionStorage.setItem(TOUR_AT_KEY, 'A step since removed');
+    await refresh();
+    expect(h()).toMatch(/Home Screen/);
+  });
+  it('starts from the beginning after a full reset, and when opened from Settings', async () => {
+    const ctl = await setup();
+    fireEvent.click(screen.getByText('Skip tour'));
+    fireEvent.click(document.querySelector('.tans .no')!);
+    ract(() => ctl.act({ type: 'path' }));
+    ract(() => ctl.act({ type: 'tour' }));
+    expect(h()).toMatch(/Home Screen/);
+    ract(() => ctl.act({ type: 'path' }));
+    ract(() => ctl.act({ type: 'reset' }));
+    expect(h()).toMatch(/Home Screen/);
   });
 });
 
