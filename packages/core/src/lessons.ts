@@ -1,6 +1,7 @@
 /** Builds the list of steps (questions and teaching screens) for a lesson. */
 import { COLOURS, LESSONS, NOUN, NUMBERS, ORDER, PICTURED, PRAC_ID, UNITS, lesson, sceneOf, type Lesson, type SceneItem } from './content';
 import { PATH_REVIEW_MIN, dueWords, knownWords, reviewPool, taughtWord, wordsUpTo } from './path';
+import type { LookPart } from './look';
 import type { Progress } from './progress';
 import { shuffle, type Rng } from './rng';
 import { NOT_THINGS, NO_THING_SHOWN, alsoTrue, clash, drawnToo, pickClash, sentenceKind } from './sentences';
@@ -24,12 +25,16 @@ export type Step =
   /** Build the sentence from tiles. */
   | { t: 'build'; s: string; tiles: string[]; re?: boolean }
   /** Type the whole sentence, from its picture alone. */
-  | { t: 'typeS'; s: string; re?: boolean };
+  | { t: 'typeS'; s: string; re?: boolean }
+  /** Make the learner's character: from pictures alone, or (words) with each choice said in toki pona. */
+  | { t: 'look'; words: boolean }
+  /** Choose what's true of the learner's character. z: the part of it shown. */
+  | { t: 'me'; q: string; a: string; o: string[]; z: LookPart; re?: boolean };
 
-export type Question = Extract<Step, { t: 'pick' | 'pickS' | 'type' | 'build' | 'typeS' }>;
+export type Question = Extract<Step, { t: 'pick' | 'pickS' | 'type' | 'build' | 'typeS' | 'me' }>;
 
 export const isQuestion = (s: Step): s is Question =>
-  s.t === 'pick' || s.t === 'pickS' || s.t === 'type' || s.t === 'build' || s.t === 'typeS';
+  s.t === 'pick' || s.t === 'pickS' || s.t === 'type' || s.t === 'build' || s.t === 'typeS' || s.t === 'me';
 
 /** A typing question for word k: a lesson sentence with k blanked out, or else the picture and a blank. */
 export function typeStep(k: string, sentences?: string[]): Extract<Step, { t: 'type' }> {
@@ -208,6 +213,9 @@ export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number, place
     return { lesson: L, steps: st };
   }
 
+  // The questions come once the character is made (LessonRun.wear).
+  if (L.look === 'words') return { lesson: L, steps: [{ t: 'look', words: true }] };
+
   const W = L.w || L.n || [];
   // Practice of missed sentences (Joe, 2026-12-23): pick each one's picture, type a word of it, build it, then
   // type it whole if that kind of sentence has been built before.
@@ -243,6 +251,8 @@ export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number, place
     for (const a of L.pr?.[k] ?? []) st.push({ t: 'pair', k, a, kn: met(k) });
     st.push({ t: 'learn', k, kn: met(k) });
   });
+  // Straight after the card for mi, once: doing the lesson again keeps the character (the path's button changes it).
+  if (L.look && !p.look) st.splice(st.findIndex((x) => x.t === 'learn' && x.k === 'mi') + 1, 0, { t: 'look', words: false });
   if (L.intro) return { lesson: L, steps: st };
   if (L.p) st.push({ t: 'rule', p: L.p, ex: (L.s || []).slice(0, 2), kn: met(L.p) });
   // (The pairs have just shown these sentences.)

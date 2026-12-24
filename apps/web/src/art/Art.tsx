@@ -12,6 +12,9 @@ import './people';
 import './stories';
 import './time';
 import { SCENES } from './scenes';
+import { bust } from './kit';
+import { B, INK, P, S3 } from './pen';
+import { mine, wearing } from './me';
 import { inColour } from './colours';
 import './more';
 import { COUNT_W, counted } from './numbers';
@@ -51,14 +54,31 @@ export const Svg100 = memo(function Svg100({ body, className, w = 100 }: { body:
 
 /* Alternative pictures: see ALT in alts.ts. */
 
+/** Pictures where the person in red is the learner: their own character takes the place, once they've made one. */
+const MINE = new Set(['mi', 'miArrow', 'weTwo', 'sina', 'sina2', 'youTwo', 'laPali', 'laLili', 'laMoku', 'tasoLape', 'tasoMoku']);
+/** What mi does in a sentence, drawn as arms alone: they're the learner's too. */
+const ACTS = new Set(['jo', 'pana']);
+const pics = (all: Record<string, string[]>, k: string): string[] | undefined => {
+  const a = all[k];
+  // mi in someone else's face and clothes isn't the learner any more.
+  return a && k === 'mi' && wearing() ? a.filter((x) => x !== 'mi2') : a;
+};
+const SINA2 = D.sina.replace(bust(B[0], B[1]), bust(P[0], P[1], S3[0], S3[1], INK, 1));
+/** A picture by its key. me: it's in a sentence about what mi does. */
+export const drawing = (k: string, me?: boolean): string => {
+  // sina's second picture has two other people: with a character, it's still the learner who points.
+  const b = (k === 'sina2' && wearing() ? SINA2 : D[k]) || '';
+  return MINE.has(k) || me ? mine(b) : b;
+};
+
 /** The pictures a word shows at once: its grid (VAR) or just its own. */
 const slots = (k: string): string[] => VAR[k] || [k];
 /** How many versions of a word's pictures there are to browse (1: no alternatives). */
-export const altCount = (k: string): number => Math.max(...slots(k).map((x) => ALT[x]?.length ?? 1));
+export const altCount = (k: string): number => Math.max(...slots(k).map((x) => pics(ALT, x)?.length ?? 1));
 export const hasAlts = (k: string): boolean => altCount(k) > 1;
 /** Version v of one picture (wrapping round its own list). */
 export const altPic = (k: string, v: number): string => {
-  const a = ALT[k];
+  const a = pics(ALT, k);
   return a ? a[((v % a.length) + a.length) % a.length] : k;
 };
 
@@ -67,11 +87,11 @@ export const shownAt = (k: string, v: number): string[] => slots(k).map((x) => a
 
 /** The same for a word's picture in a sentence, which only takes pictures that can't read as another thing. */
 export const sentPic = (k: string, v: number): string => {
-  const a = SENT_ALT[k] ?? ALT[k];
+  const a = pics(SENT_ALT, k) ?? pics(ALT, k);
   return a ? a[((v % a.length) + a.length) % a.length] : k;
 };
 /** Whether a word has other pictures to swap to in a sentence. */
-export const hasSentAlts = (k: string): boolean => (SENT_ALT[k] ?? ALT[k] ?? []).length > 1;
+export const hasSentAlts = (k: string): boolean => (pics(SENT_ALT, k) ?? pics(ALT, k) ?? []).length > 1;
 
 /**
  * Which version of each word's pictures to show. Questions provide it (rotating pictures of words
@@ -83,14 +103,15 @@ const useVer = (k: string): number => useContext(AltCtx)?.(k) ?? 0;
 /**
  * A word's picture, version v (by default, the version the question around it chose). sent: it's part of a sentence.
  * c: the colour the sentence gives it; then it's always the main picture, painted. n: how many of it, side by side in
- * one wider picture; on nanpa, which place. d: the one drawing it takes here, whatever the version (SHOWN_AS).
+ * one wider picture; on nanpa, which place. d: the one drawing it takes here, whatever the version (SHOWN_AS). me: the
+ * sentence is about what mi does.
  */
-export function Pic({ k, v, sent, c, n, d, className = 'pic' }: { k: string; v?: number; sent?: boolean; c?: string; n?: Count; d?: string; className?: string }) {
+export function Pic({ k, v, sent, c, n, d, me, className = 'pic' }: { k: string; v?: number; sent?: boolean; c?: string; n?: Count; d?: string; me?: boolean; className?: string }) {
   const cv = useVer(k);
   if (k === 'nanpa' && n) return <Svg100 className={className} body={D[`nanpa-${n}`] || D.nanpa} />;
   const a = (sent ? sentPic : altPic)(k, v ?? cv);
   // A hint-only word (kama, lon...) has no D picture: its first alternative is its hint picture.
-  const body = c ? inColour(k, c) : D[d ?? a] || D[k] || (ALT[k] ? HP[a] : '') || '';
+  const body = c ? inColour(k, c) : drawing(d ?? a, me && ACTS.has(k)) || drawing(k) || (ALT[k] ? HP[a] : '') || '';
   if (n && n !== 'wan') return <Svg100 className={className} w={100 * COUNT_W[n]} body={counted(body, n)} />;
   return <Svg100 className={className} body={body} />;
 }
@@ -186,7 +207,7 @@ export function Scene({ items }: { items: SceneItem[] }) {
   if (whole)
     return (
       <div className="scene" style={{ '--mw': '49' } as CSSProperties}>
-        <svg className="whole" viewBox="0 0 200 108" aria-hidden="true" dangerouslySetInnerHTML={{ __html: SCENES[whole] }} />
+        <svg className="whole" viewBox="0 0 200 108" aria-hidden="true" dangerouslySetInnerHTML={{ __html: / mi\b|^mi\b/.test(whole) ? mine(SCENES[whole]) : SCENES[whole] }} />
       </div>
     );
   if (items.length === 1 && VAR[items[0].k] && !items[0].s) return <Vg k={items[0].k} />;
@@ -206,7 +227,7 @@ export function Scene({ items }: { items: SceneItem[] }) {
           {i.p && <Sign w={i.p} style={{ width: `calc(${(SIGN_W[i.p] * u).toFixed(1)} * var(--su, 1cqw))` }} />}
           <div className={`it${i.f ? ' ref' : ''}`} style={{ width: `calc(${(wide(i) * u).toFixed(1)} * var(--su, 1cqw))` }}>
             {/* The faded copy (for suli and lili) is the same thing, so it shows the same version. */}
-            <Pic k={i.k} c={i.c} n={i.n} d={i.d} sent={items.length > 1} />
+            <Pic k={i.k} c={i.c} n={i.n} d={i.d} me={items[0].k === 'mi'} sent={items.length > 1} />
           </div>
           {up(j) && (
             <svg className="sup" viewBox="0 0 24 40" style={{ width: `calc(${(UP * u).toFixed(1)} * var(--su, 1cqw))` }} aria-hidden="true">

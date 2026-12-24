@@ -1,10 +1,11 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { PLACED, SCENED, SHOWN_AS, UNITS, coloursIn, countsIn, labelLearned, lesson, norm, ph, sceneOf, weakestFirst, type SceneItem, type Step } from '@toki/core';
+import { PLACED, SCENED, START_LOOK, SHOWN_AS, UNITS, coloursIn, countsIn, labelLearned, lesson, norm, ph, sceneOf, weakestFirst, type LookPart, type SceneItem, type Step } from '@toki/core';
 import { NOT_FOR } from '../art/alts';
-import { AltCtx, Pic, PicBrowser, Ppk, Scene, Sign, Vg, hasAlts, hasSentAlts, shownAt } from '../art/Art';
+import { AltCtx, Pic, PicBrowser, Ppk, Scene, Sign, Vg, hasAlts, hasSentAlts, drawing, shownAt } from '../art/Art';
 import { D, HP, VAR } from '../art/pictures';
 import { Bl, HideContext, Hw, Icon, Lbl, MuteBtn, PinB, Spk, SysIcon, Tp, phWord, type DemoPin } from './common';
 import { useApp } from './context';
+import { Creator, HEAD_BOX, Person } from './Creator';
 import { UIP } from './Uip';
 
 type TypeStep = Extract<Step, { t: 'type' }>;
@@ -26,7 +27,7 @@ export function Gl({ s }: { s: string }) {
     <div className={`gl${ws.length > 6 ? ' two' : ''}`}>
       {ws.map((w, i) => (
         <button key={i} className={`gw${D[w] ? '' : ' pt'}`} data-say={w}>
-          {D[w] ? <Pic k={w} v={v} c={hue[i]} n={many[i]} d={SHOWN_AS[s]?.[w]} sent /> : <span className="sp">{(w === 'li' || w === 'e') && <Sign w={w} />}</span>}
+          {D[w] ? <Pic k={w} v={v} c={hue[i]} n={many[i]} d={SHOWN_AS[s]?.[w]} me={ws[0] === 'mi'} sent /> : <span className="sp">{(w === 'li' || w === 'e') && <Sign w={w} />}</span>}
           <b>{w}</b>
           {p.phon && <i>{phWord(w)}</i>}
         </button>
@@ -36,7 +37,7 @@ export function Gl({ s }: { s: string }) {
 }
 
 /** A sentence with a blank, showing what is being typed. */
-function SentQ({ q, typed }: { q: TypeStep; typed: string }) {
+function SentQ({ q, typed }: { q: Pick<TypeStep, 'q' | 'a'>; typed: string }) {
   const { p, run } = useApp();
   const fb = run!.fb;
   return (
@@ -63,7 +64,7 @@ function SentQ({ q, typed }: { q: TypeStep; typed: string }) {
 
 /** Words of the current question that can be pinned from the feedback sheet. */
 export function PinRow({ st, demo }: { st: Step; demo?: DemoPin }) {
-  const ws = st.t === 'pick' || st.t === 'learn' ? [st.k] : st.t === 'type' ? [st.a] : String('s' in st ? st.s : '').split(' ').filter((x) => D[x]);
+  const ws = st.t === 'pick' || st.t === 'learn' ? [st.k] : st.t === 'type' ? [st.a] : st.t === 'me' ? st.a.split(' ') : String('s' in st ? st.s : '').split(' ').filter((x) => D[x]);
   // Room for five with their pictures: in a story's long sentence, the ones that need practice most.
   const { p } = useApp();
   const all = [...new Set(ws)].filter(Boolean);
@@ -74,7 +75,7 @@ export function PinRow({ st, demo }: { st: Step; demo?: DemoPin }) {
     <div className="pinr">
       {u.map((k) => (
         <span className="pw" key={k}>
-          <svg className="pic sm" viewBox="0 0 100 100" aria-hidden="true" dangerouslySetInnerHTML={{ __html: D[k] || HP[k] || '' }} />
+          <svg className="pic sm" viewBox="0 0 100 100" aria-hidden="true" dangerouslySetInnerHTML={{ __html: drawing(k) || HP[k] || '' }} />
           <PinB k={k} demo={demo} />
         </span>
       ))}
@@ -403,10 +404,13 @@ const NewTag = () => (
 );
 
 const NextBtn = ({ t }: { t: string }) => {
-  const { act } = useApp();
+  const { act, run } = useApp();
+  const settled = useSettled(GO_SETTLE_MS);
+  // After the character's ✓, which sat in the same place, a second tap mustn't skip this card.
+  const after = run?.steps[run.i - 1]?.t === 'look';
   return (
     <div className="act">
-      <button className="btn" onClick={() => act({ type: 'go' })}>
+      <button className="btn" onClick={() => (!after || settled()) && act({ type: 'go' })}>
         <Bl i={t === 'sona!' ? 'sona' : 'chk'} t={t} />
       </button>
     </div>
@@ -446,8 +450,11 @@ function pictured(st: Step): SceneItem[] {
 
 const hashOf = (s: string) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
 
+/** How much of the learner's character a question shows. */
+const PART_BOX: Record<LookPart, string> = { top: '0 0 100 100', head: '14 2 72 72', face: HEAD_BOX, eyes: '33 20 34 26' };
+
 export function Lesson() {
-  const { run, act, ctl } = useApp();
+  const { run, act, ctl, p } = useApp();
   const r = run!;
   const st = r.step!;
   // Alternative pictures. A word is met with its main picture, and keeps it for the rest of the
@@ -660,6 +667,36 @@ export function Lesson() {
       );
       break;
   }
+  if (st.t === 'me')
+    b = (
+      <>
+        <p className="prompt">
+          <Icon n="tap" />
+          <Lbl t="o luka e nimi" />
+        </p>
+        <div className="card mkq">
+          <Person look={p.look ?? START_LOOK} box={PART_BOX[st.z]} />
+        </div>
+        <SentQ q={st} typed="" />
+        {!FB && (
+          <div className="mch">
+            {st.o.map((o) => (
+              <button key={o} onClick={() => act({ type: 'answer', kind: 'opt', value: o })}>
+                <Tp t={o} nh />
+              </button>
+            ))}
+          </div>
+        )}
+      </>
+    );
+  if (st.t === 'me' && !FB)
+    f = (
+      <div className="act">
+        <button className="btn gh q wide" aria-label="mi sona ala" onClick={idk}>
+          ?
+        </button>
+      </div>
+    );
   if (FB) f = <Sheet st={st} />;
 
   return (
@@ -695,7 +732,7 @@ export function Lesson() {
       </div>
       <AltCtx.Provider value={alt}>
         {/* fb: answered, so the instruction and spare blocks make room for the panel. */}
-        <div className={`body${FB ? ' fb' : ''}`}>{b}</div>
+        {st.t === 'look' ? <Creator words={st.words} /> : <div className={`body${FB ? ' fb' : ''}`}>{b}</div>}
         {f}
       </AltCtx.Provider>
     </HideContext.Provider>

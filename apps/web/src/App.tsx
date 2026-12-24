@@ -2,12 +2,14 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { full } from '@toki/core';
 import type { Controller } from './controller';
 import { hasAlts } from './art/Art';
+import { wear } from './art/me';
 import { say, stopSpeaking, canSpeak, holdAudio, readyAudio, restAudio, wakeAudio } from './speech';
 import type { Updater } from './update';
 import { AppContext, UpdaterContext } from './ui/context';
 import { HintPop, type Hint } from './ui/HintPop';
 import { Lesson } from './ui/Lesson';
 import { PathScreen } from './ui/Path';
+import { Character } from './ui/Creator';
 import { Done, Milestone, Overview, PlaceResults, Stats } from './ui/Screens';
 import { Settings } from './ui/Settings';
 import { Tour } from './ui/Tour';
@@ -43,6 +45,8 @@ function Screen({ ctl }: { ctl: Controller }) {
       return <Stats />;
     case 'done':
       return <Done />;
+    case 'me':
+      return <Character />;
     case 'tour':
       return <Tour />;
   }
@@ -76,6 +80,8 @@ export function App({ ctl, updater = null }: { ctl: Controller; updater?: Update
   // The learner has touched the screen since the path came up: don't move it under them.
   const touched = useRef(false);
   const p = ctl.p;
+  // Before anything draws: every picture of mi is the learner's character.
+  wear(p.look);
 
   // Hide the hint when the screen changes.
   const step = ctl.run?.step;
@@ -118,7 +124,7 @@ export function App({ ctl, updater = null }: { ctl: Controller; updater?: Update
 
   // Sound stays ready through a lesson, however long a question takes.
   // Not when muted: the tour's speaker demos still play then, and would keep other apps' music stopped (review).
-  const hold = (ctl.scr === 'les' || ctl.scr === 'tour') && !p.mute;
+  const hold = (ctl.scr === 'les' || ctl.scr === 'tour' || ctl.scr === 'me') && !p.mute;
   useEffect(() => holdAudio(hold), [hold]);
   // Opening a lesson is a tap, so sound can start up here rather than at its first answer.
   useEffect(() => {

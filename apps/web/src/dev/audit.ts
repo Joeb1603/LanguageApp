@@ -90,7 +90,7 @@ export function audit(): string[] {
     const y = r.top + r.height / 2;
     if (y < 0 || y > innerHeight || x < 0 || x > innerWidth) continue;
     // Only what's inside its own scroll area's view counts; the rest is reached by scrolling.
-    const box = el.closest('.tbody, .body')?.getBoundingClientRect();
+    const box = el.closest('.tbody, .body, .mko')?.getBoundingClientRect();
     if (box && (y < box.top || y > box.bottom)) continue;
     const top = document.elementFromPoint(x, y);
     // Scrolling under a sticky header (the path's practice row and unit banner) is expected.

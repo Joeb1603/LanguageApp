@@ -5,6 +5,7 @@
 import { NOUN, PICTURED, UNITS, lesson as getLesson, type Lesson } from './content';
 import { buildSteps, everyday, isQuestion, sentencesFrom, type Step } from './lessons';
 import { wordsUpTo } from './path';
+import { lookQuestions, type Look } from './look';
 import type { Progress, ProgressEvent } from './progress';
 import { shuffle, type Rng } from './rng';
 import { alsoTrue, gapAlso, pickClash, isTypo, sameSentences, sentenceSaid } from './sentences';
@@ -254,13 +255,18 @@ export class LessonRun {
         txt = st.k;
         ok = idk ? null : v === st.k;
         break;
+      case 'me':
+        v = value;
+        txt = full(st);
+        ok = idk ? null : v === st.a;
+        break;
       case 'pickS':
         v = value;
         txt = st.s;
         ok = idk ? null : v === st.s;
         break;
     }
-    const wk = st.t === 'pick' ? st.k : st.t === 'type' ? ((ok === true && gw) || st.a) : null;
+    const wk = st.t === 'pick' ? st.k : st.t === 'type' ? ((ok === true && gw) || st.a) : st.t === 'me' && !st.a.includes(' ') ? st.a : null;
     const ev: ProgressEvent = {
       type: 'answer', t: now, lesson: this.id, step: st.t, word: wk, ok, typed: st.t === 'type' || st.t === 'typeS', expected: txt, given: v,
     };
@@ -270,7 +276,7 @@ export class LessonRun {
     const s = st.t === 'build' || st.t === 'pickS' || st.t === 'typeS' ? st.s : '';
     // A lesson with no words of its own (e) counts every pictured word in its sentences: otherwise its end screen
     // had nothing to show for a missed sentence (review, 2026-12-22).
-    const asked = wk ? [wk] : s.split(' ').filter((x) => (LW.length ? LW.includes(x) : PICTURED.has(x)));
+    const asked = wk ? [wk] : st.t === 'me' ? st.a.split(' ') : s.split(' ').filter((x) => (LW.length ? LW.includes(x) : PICTURED.has(x)));
     asked.forEach((x) => !this.seen.includes(x) && this.seen.push(x));
     if (ok === true) {
       asked.forEach((x) => this.right.add(x));
@@ -339,6 +345,12 @@ export class LessonRun {
       if (!x) return;
       this.steps.push({ t: 'pickS', s: x, o: sh([x, ...sh(S.filter((y) => !alsoTrue(x, y))).slice(0, 2)]), re: true });
     }
+  }
+
+  /** The character is made: the lesson about it asks how it looks. */
+  wear(look: Look) {
+    const st = this.step;
+    if (st?.t === 'look' && st.words) this.steps = [...this.steps.slice(0, this.i + 1), ...lookQuestions(look, this.rng)];
   }
 
   /** Tap a tile into the sentence line. */

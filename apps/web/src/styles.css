@@ -580,3 +580,39 @@ button.ver.up{flex-direction:row;align-items:center;gap:6px;text-align:left;bord
 @media (max-height:500px) and (orientation:landscape) and (max-width:999px){.hero.mile{padding:8px 70px}.hero.mile>.ib{top:8px}.mring{width:64px;height:64px;padding:6px;margin:0}.mring .pic{padding:5px}.mring .ok{width:26px;height:26px}.mring .ok .ic{width:18px;height:18px}.hero.mile h2,.mname{margin:0}.mgrid{grid-template-columns:repeat(9,44px)}}
 /* After the rules above, which it overrides. */
 @media (max-height:640px) and (orientation:portrait){.hero.mile .mring{width:84px;height:84px;padding:8px;margin-top:0}.hero.mile .mring .pic{padding:7px}.hero.mile .ok{width:32px;height:32px}.hero.mile .ok .ic{width:22px;height:22px}.hero.mile h2{font-size:30px;margin-top:10px}.hero.mile .mname{margin-top:4px;font-size:18px}.hero.mile .land{margin-top:0;height:34px}.mcount{font-size:24px}.mgrid{gap:8px}}
+/* The learner's character: making it, and questions about it. */
+.mk{flex:1;min-height:0;display:flex;flex-direction:column}
+.mkh{position:relative;flex:none;height:clamp(120px,24vh,250px);background:linear-gradient(#5bb8ff,#a9dcff);overflow:hidden}
+.mk.pics .mkh{height:clamp(150px,30vh,300px)}
+/* Choosing from many styles: just the head and shoulders, so more of them fit (Joe, 2026-12-24: the box was small). */
+.mk.many .mkh{height:clamp(104px,16vh,132px)}.mk.pics.many .mks{display:none}
+.mkh>.hill{position:absolute;inset:auto 0 0;width:100%;height:34%}.mkh>.mkme{position:absolute;left:50%;bottom:0;height:100%;transform:translateX(-50%)}
+.mkh>.ib{position:absolute;top:10px;left:12px;background:#fff;color:var(--plum)}.mkh>.ib .ic{width:26px;height:26px}
+.mks{flex:none;font-size:24px;min-height:52px;padding:6px 12px 0}.mks.long{font-size:18px}.mks.long .w i{font-size:11px}
+.mkt{flex:none;display:flex;gap:6px;padding:8px 12px}
+.mkt button{flex:1;min-width:0;height:50px;border-radius:14px;overflow:hidden;background:var(--soft);padding:0;display:grid;place-items:center;border:3px solid transparent}
+.mkt button[aria-selected=true]{background:var(--card);border-color:#1f78d6;color:var(--plum)}.mkt svg{height:38px}.mkt .fit{height:46px;border-radius:10px}
+.mko{flex:1;min-height:0;overflow-y:auto;padding:2px 12px 12px}
+.mksw{display:flex;gap:2px;margin:0 -4px 6px;padding:0 4px;position:sticky;top:-2px;background:var(--bg);z-index:1}
+.mksw button{flex:1;min-width:0;height:44px;border:0;background:none;padding:0;display:grid;place-items:center}
+.mksw i{width:min(34px,100%);aspect-ratio:1;border-radius:50%;border:2px solid light-dark(#bdb4ca,#8f86a0)}
+.mksw [aria-pressed=true] i{width:28px;outline:3px solid light-dark(#1f78d6,#5bb8ff);outline-offset:2px}
+.mkg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.mkg.five{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.mkg button{background:var(--card);color:var(--plum);border-radius:18px;padding:0;overflow:hidden;border:3px solid transparent;aspect-ratio:1}
+.mkg button[aria-pressed=true]{border-color:#1f78d6}.mkg svg{display:block;width:100%;height:100%}
+.mkq{flex:none}.mkq>svg{display:block;height:clamp(104px,21vh,240px);max-width:100%;margin:auto}.body.fb .mkq>svg{height:clamp(96px,22vh,220px)}
+.mch{display:grid;gap:10px}.mch button{min-height:56px;border:0;border-radius:16px;background:var(--soft);color:var(--ink);box-shadow:0 4px 0 var(--line);padding:6px 14px;font:600 22px Fredoka,sans-serif}
+.meb{padding:0;overflow:visible;background:var(--card);color:var(--plum)}.meb svg{width:40px;height:40px;border-radius:12px}.ibw.add{background:#1f78d6}
+@media (min-width:1000px){.mk{width:100%;max-width:620px;margin:0 auto}.mkh{border-radius:24px}}
+@media (max-height:500px) and (orientation:landscape) and (max-width:999px){
+.mk{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);grid-template-rows:auto minmax(0,1fr) auto}
+.mk .mkh,.mk.pics .mkh,.mk.many .mkh{grid-column:1;grid-row:1/3;height:auto}.mk .mks,.mk.pics.many .mks{display:flex;grid-column:1;grid-row:3;align-self:center;font-size:19px}
+.body>.mch{grid-column:1/-1;grid-row:4;grid-template-columns:repeat(3,minmax(0,1fr))}.mch button{min-height:48px;padding:4px 8px}
+#app[data-scr=les] .body:has(>.mkq){grid-template-rows:auto auto auto auto}#app[data-scr=les] .body:not(.fb)>.mkq{grid-row:1/4;padding:8px}#app[data-scr=les] .body:has(>.mkq)>.prompt{grid-column:2}
+#app[data-scr=les] .body>.mkq>svg{height:36vh}
+.mkt{grid-column:2;grid-row:1}.mko{grid-column:2;grid-row:2}.mk>.act{grid-column:2;grid-row:3}
+}
+@media (max-width:400px){.bar:has(>.meb){gap:7px;padding-left:12px;padding-right:12px}.bar:has(>.meb) .tg{padding:6px 8px;gap:6px}}
+@media (max-width:350px){.bar:has(>.meb){gap:4px;padding-left:8px;padding-right:8px}.bar:has(>.meb)>.ib{width:38px}.bar:has(>.meb)>.meb svg{width:36px}.bar:has(>.meb) .tg{font-size:13px;padding:6px;gap:4px}}
+@media (max-height:640px){.mch{gap:6px}.mch button{min-height:48px;padding:4px 14px}}
+.tlist:has(>:nth-child(6)){gap:8px}.tlist:has(>:nth-child(6)) .tico{height:50px}

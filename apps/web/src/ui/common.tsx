@@ -11,6 +11,7 @@ export const hasHint = (k: string) => !!(D[k] || HP[k] || HPAT[k]);
 /** In these phrases a word means something narrower, so its hint shows a specific picture. */
 export const SEN: Record<string, Record<string, string>> = {
   'o luka e sitelen': { luka: 'tap', sitelen: 'frame' },
+  'o luka e nimi': { luka: 'tap' },
   'o sitelen': { sitelen: 'write' },
   'o lukin': { lukin: 'check' },
   'o open!': { open: 'start' },
