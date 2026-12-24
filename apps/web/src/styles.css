@@ -652,7 +652,7 @@ button.ver.up{flex-direction:row;align-items:center;gap:6px;text-align:left;bord
 .sbar{overflow:visible}.sbar i{animation:fade .4s backwards}
 .set details[open]>:not(summary),.tmore[open]>:not(summary){animation:rise .28s var(--ease)}
 .ubar{transition:background-color .3s,color .3s}.ubar .uic,.ubar .unm{animation:fade .3s}.uprog i{transition:width .3s var(--ease)}
-.mkh{transition:height .32s var(--ease)}.mkh>.mkme{transform-origin:0 0}.mko>*{animation:rise .26s var(--ease)}
+.mkh{transition:height .32s var(--ease)}.mkh>.mkme{transform-origin:0 0;overflow:visible}.mko>*{animation:rise .26s var(--ease)}
 .mkt button,.mkg button,.opt{transition:border-color .18s,background-color .18s,transform .16s var(--ease)}
 .tdots i{transition:width .4s var(--ease)}.tg s{transition:background-color .2s}.pin{transition:background-color .18s,border-color .18s,color .18s}
 /* Buttons go down at once and come back softly. */
