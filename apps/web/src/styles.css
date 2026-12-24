@@ -394,7 +394,7 @@ aside,aside.open{display:none}aside.open .x{display:grid;position:sticky;top:0;m
 .tcall.aim{align-self:flex-start;margin-right:0}.tcall.aim::before{left:var(--ax,50%)}
 .tbody .card.tc{margin-left:auto;margin-right:auto}
 /* The tour's words are collages too (2026-12-24): small enough that the answer box, its buttons and the tip under them all fit. */
-@media(min-height:501px){.tbody .card.tc>.pbr>.vg{width:min(100%,144px)}}.tmeet .vg{width:min(136px,34vh);background:var(--card);border-radius:20px;padding:8px}.tmeet .vg .pic{width:100%;height:auto;background:none;padding:0}.tcell .vg{width:100%}.tcell .vg .pic{width:100%}
+@media(min-height:501px){.tbody .card.tc>.pbr>.vg{width:min(100%,144px)}}.tmeet .vg{color:#2a1636;width:min(136px,34vh);background:var(--card);border-radius:20px;padding:8px}.tmeet .vg .pic{width:100%;height:auto;background:none;padding:0}.tcell .vg{width:100%}.tcell .vg .pic{width:100%}
 /* Helped by ? (ok null): purple, a ? badge and ↻ (the word comes back). Not red: asking for help isn't wrong. */
 .sheet.hp{background:#6b3fa0;color:#fff}.sheet.hp h3{display:flex;align-items:center;gap:10px}
 .sheet.hp .qbdg{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#fff;color:#6b3fa0;font:800 22px Fredoka,sans-serif}
@@ -618,3 +618,10 @@ button.ver.up{flex-direction:row;align-items:center;gap:6px;text-align:left;bord
 @media (max-width:350px){.bar:has(>.meb){gap:4px;padding-left:8px;padding-right:8px}.bar:has(>.meb)>.ib{width:38px}.bar:has(>.meb)>.meb svg{width:36px}.bar:has(>.meb) .tg{font-size:13px;padding:6px;gap:4px}}
 @media (max-height:640px){.mch{gap:6px}.mch button{min-height:48px;padding:4px 14px}}
 .tlist:has(>:nth-child(6)){gap:8px}.tlist:has(>:nth-child(6)) .tico{height:50px}
+/* From iOS 26, an iPhone blurs the top of a Home Screen app, over the top bar's buttons (Joe, 2026-12-24), unless something fixed there,
+   as wide as the screen and over 10px tall, has a plain colour. This has one but paints nothing (background-clip:text), and takes no taps.
+   The phone colours its status bar to match, so it follows what's at the top of the screen. */
+.edge{display:none}
+@media (display-mode:standalone){.edge{display:block;position:fixed;top:0;left:0;right:0;height:12px;z-index:2147483647;pointer-events:none;background-color:var(--sky);background-clip:text}}
+@media (display-mode:standalone) and (max-width:560px){body:has(#app):not(:has(#app .hero,aside.open)) .edge{background-color:var(--bg)}}
+@media (display-mode:standalone){body:has(>#mend) .edge{background-color:#33235a;color:#fff}}

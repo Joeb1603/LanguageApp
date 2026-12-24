@@ -117,6 +117,9 @@ describe('artwork', () => {
     expect(VAR.tomo).toHaveLength(4);
     // nimi: real toki pona words, all from the first unit, so none shows before its lesson.
     for (const w of D.nimi.match(/(?<=>)[a-z]+(?=<\/text>)/g)!) expect(UNITS.find((u) => u.simple)!.ls.flatMap((l) => LESSONS.get(l)!.w ?? [])).toContain(w);
+    // Joe, 2026-12-24: "maybe need arrows to the words?" One for each name, and the things faded.
+    expect(D.nimi.match(/stroke="#2a1636" stroke-width="4"/g)).toHaveLength(4);
+    expect(D.nimi.match(/opacity="0?\.45"/g)).toHaveLength(4);
     // Twice: flats without balconies look like an office.
     expect(D.flats.match(/#c65a4b/g)!.length).toBeGreaterThan(4);
   });

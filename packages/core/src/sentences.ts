@@ -280,7 +280,7 @@ const SOMEONE = ['pali', 'sona', 'toki', 'pana', 'lape', 'tawa', 'ni', 'seme', '
 /** Other words whose collage always has a picture that shows the second one too (ala's empty plate had an apple on it, nanpa's dice are two of a thing). */
 const IN_COLLAGE: Record<string, string[]> = {
   ala: ['moku', 'kili', 'ike'], nasin: ['moku', 'open'], tawa: ['waso', 'pana'], toki: ['sitelen', 'nimi'], kule: ['sitelen'], sona: ['a', 'pona'], pona: ['sin', 'telo', 'moku'], lili: ['jan'], ma: ['ni'], nanpa: ['tu'],
-  mu: ['soweli', 'waso', 'akesi'], lawa: ['soweli', 'lape', 'a', 'pona', 'ike'], sijelo: ['soweli'], noka: ['tawa', 'sin', 'waso', 'len'], kute: ['ilo'], suno: ['ilo'],
+  mu: ['soweli', 'waso', 'akesi'], lawa: ['soweli', 'lape', 'a', 'pona', 'ike'], sijelo: ['soweli'], noka: ['tawa', 'sin', 'waso', 'len'], kute: ['ilo', 'luka', 'musi'], suno: ['ilo'],
   insa: ['tomo', 'soweli', 'kili', 'moku'], poka: ['soweli'], sewi: ['ma', 'suli'], anpa: ['soweli', 'kasi', 'tomo', 'ma'], sinpin: ['soweli', 'kasi'], monsi: ['soweli', 'kasi'],
   // Anywhere is somewhere, and lon's yes and no have a tick and a cross.
   lon: ['soweli', 'ala', 'pona', 'ma', ...PLACES], kama: ['tomo', 'pipi'], tan: ['kasi', 'kili', 'moku', 'tomo', 'telo'], weka: ['telo', 'suno', 'moku'],

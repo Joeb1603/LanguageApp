@@ -80,7 +80,7 @@ A word whose collage always shows another word's thing can't be a wrong choice f
 | sin | play again, repeat; new shoes and "one more" only just | sprout, new phone (reads as fixed) |
 | open | window, key in a lock, power button | curtains, rocket, start line, queue |
 | pali | sawing, cooking, painting, laptop | gears, toolbox |
-| nimi | a collage of things with their real toki pona names under them, name tag on a person | dog tag, name on a jar, signature, "abc" in a bubble (reads as talking) |
+| nimi | a collage of things with their real toki pona names under them, the things faded and an arrow to each name ("maybe need arrows to the words?", 24 December), name tag on a person | dog tag, name on a jar, signature, "abc" in a bubble (reads as talking) |
 | luka | light switch, tap, press | handprint, high five, holding hands, flexed arm (reads as strong) |
 | nasin | road through a field, compass, steps 1 2 3, maze | stepping stones, fork in the road |
 | pana | coin into a hand, giving a flower, paper plane, delivery | |
