@@ -160,6 +160,13 @@ describe('the placement quiz saves each unit passed', () => {
     fireEvent.click(screen.getByLabelText('weka'));
     tap(ON);
     expect(document.querySelector('input')!.value).toBe('so');
+    // ✓ is where Carry on was: a second tap there doesn't check a half-typed answer (pitfall 75).
+    fireEvent.submit(document.querySelector('form.tf')!);
+    expect(ctl.run!.fb).toBeNull();
+    vi.setSystemTime(Date.now() + 1000);
+    fireEvent.submit(document.querySelector('form.tf')!);
+    expect(ctl.run!.fb).not.toBeNull();
+    ract(() => ctl.act({ type: 'go' }));
     ract(() => right(ctl));
     expect(document.querySelector('input')!.value).toBe('');
   });

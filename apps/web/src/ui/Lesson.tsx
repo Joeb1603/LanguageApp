@@ -361,6 +361,8 @@ export function AnswerRow({ can, onIdk, onCheck, submit }: { can: boolean; onIdk
 function TypeFoot({ hide, typed, setTyped }: { hide: Set<string> | null; typed: string; setTyped: (v: string) => void }) {
   const { ctl, act, p } = useApp();
   const settled = useSettled();
+  // Opened with something typed already: ✓ is on at once, right where Carry on was, so a second tap mustn't check it.
+  const back = useRef(!!typed);
   // Ready to type straight away. A layout effect, so it's still part of the tap that opened the question:
   // iPhones only bring the keyboard up for a focus that comes from a tap.
   useLayoutEffect(() => document.getElementById('ans')?.focus({ preventScroll: true }), []);
@@ -381,7 +383,7 @@ function TypeFoot({ hide, typed, setTyped }: { hide: Set<string> | null; typed: 
       autoComplete="off"
       onSubmit={(e) => {
         e.preventDefault();
-        if (norm(typed)) act({ type: 'answer', kind: 'chk', value: typed });
+        if (norm(typed) && (!back.current || settled())) act({ type: 'answer', kind: 'chk', value: typed });
       }}
     >
       <label className="inw">
