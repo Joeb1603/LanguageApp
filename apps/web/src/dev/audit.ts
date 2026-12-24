@@ -84,7 +84,8 @@ export function audit(): string[] {
   // buttons) where it's on screen, and an answer panel fully on screen. Joe, 2026-12-18: "Now tap Next"
   // sat over the green panel, whose → was cut off, and the old checks only looked at hint bubbles.
   for (const el of document.querySelectorAll<HTMLElement>('#app button, #app input')) {
-    if (!visible(el) || el.closest('[aria-hidden=true]')) continue;
+    // (Inert things in a tour demo are only to look at.)
+    if (!visible(el) || el.closest('[aria-hidden=true],[inert]')) continue;
     const r = el.getBoundingClientRect();
     const x = r.left + r.width / 2;
     const y = r.top + r.height / 2;
