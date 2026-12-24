@@ -1215,7 +1215,7 @@ describe('getting started is all or nothing', () => {
     expect(ctl.scr).toBe('tour');
     expect(ctl.tourAtEnd).toBe(false);
   });
-  it('leaving the placement quiz part way keeps nothing', async () => {
+  it('leaving the placement quiz before its first unit is passed keeps nothing', async () => {
     const store = await ProgressStore.open(new MemoryStorage());
     const ctl = new Controller(store, seeded(1));
     ract(() => ctl.act({ type: 'tourDone', then: 'test' }));
@@ -1821,7 +1821,8 @@ describe('second batch of experience test fixes', () => {
     ract(() => ctl.act({ type: 'tourDone', then: 'test' }));
     expect(document.querySelector('.plu')!.textContent).toContain(`1 / ${UNITS.filter((u) => u.ls.some((id) => LESSONS.get(id)!.chk)).length}`);
     let g = 0;
-    while (ctl.scr === 'les' && g++ < 200) {
+    while (ctl.scr !== 'res' && g++ < 200) {
+      if (ctl.scr === 'mile') ract(() => ctl.act({ type: 'placeOn' }));
       if (ctl.run!.place === STARTER_UNIT) right(ctl);
       else ract(() => ctl.act({ type: 'answer', kind: 'idk' }));
       ract(() => ctl.act({ type: 'go' }));

@@ -112,7 +112,9 @@ export function Lbl({ t, beside }: { t: string; beside?: boolean }) {
     .split(' ')
     .map(clean)
     .some((w) => (p.words[w]?.r ?? 0) > 0 && !ctl.knownAtOpen.has(w));
-  if (ok && fresh.current === null) fresh.current = learnedNow && !seenLabels().has(t);
+  // Nor is a word the placement quiz shows you know (its badge also squashed the quiz's header).
+  const placing = ctl.scr === 'les' && (ctl.run?.place ?? -1) >= 0;
+  if (ok && fresh.current === null) fresh.current = learnedNow && !placing && !seenLabels().has(t);
   const isNew = !!fresh.current;
   useEffect(() => {
     // A tour demo's labels aren't really learned: don't spend their first ✨ sin! (Codex, PR 30).

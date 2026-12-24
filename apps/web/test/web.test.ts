@@ -374,10 +374,13 @@ describe('controller', () => {
     expect(c.run!.id).toBe('test-3');
     expect(c.run!.place).toBe(3);
     const one = c.run;
-    while (c.run === one) {
+    while (c.run === one && c.scr === 'les') {
       answer(c);
       c.act({ type: 'go' });
     }
+    // Between units, the quiz stops to say so.
+    expect(c.scr).toBe('mile');
+    c.act({ type: 'placeOn' });
     // starter passed, so the next unit with a checkpoint (o tawa) follows
     expect(c.run!.id).toBe('test-1');
     finish(c, 99); // failed

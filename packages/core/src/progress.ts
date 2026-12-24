@@ -3,7 +3,7 @@
  * (mostly answers) and derives everything else by replaying it, so the log can be
  * exported, imported, merged or synced later without losing history.
  */
-import { DUE_ID, lesson, lessonWords, LESSONS, UNITS } from './content';
+import { DUE_ID, lesson, lessonWords, LESSONS, PLACED, UNITS } from './content';
 import { sentenceKind } from './sentences';
 import { recordAnswer, type WordStat } from './strength';
 
@@ -30,6 +30,8 @@ export type ProgressEvent =
   | { type: 'setting'; t: number; key: 'phon' | 'mute'; value: boolean }
   /** The learner finished getting started (the tour's question, and placement if they took it). */
   | { type: 'onboarded'; t: number }
+  /** The placement quiz goes on at this unit next time (null: it's over), so closing the app doesn't lose it. */
+  | { type: 'placing'; t: number; unit: number | null }
   /** progress: forget learning progress; all: also pins and settings. */
   | { type: 'reset'; t: number; scope: 'progress' | 'all' };
 
@@ -66,6 +68,8 @@ export interface Progress {
   mute: boolean;
   /** Anything has been answered since the last reset. */
   started: boolean;
+  /** The unit an unfinished placement quiz goes on at: every tested unit before it was passed. */
+  placing: number | null;
 }
 
 export function emptyProgress(): Progress {
@@ -82,6 +86,7 @@ export function emptyProgress(): Progress {
     phon: true,
     mute: false,
     started: false,
+    placing: null,
   };
 }
 
@@ -124,6 +129,9 @@ export function applyEvent(p: Progress, e: ProgressEvent): Progress {
     }
     case 'onboarded':
       p.started = true;
+      break;
+    case 'placing':
+      p.placing = e.unit !== null && PLACED.includes(e.unit) ? e.unit : null;
       break;
     case 'testScore': {
       const o = p.tests[e.lesson];
@@ -193,6 +201,8 @@ export function isProgressEvent(x: unknown): x is ProgressEvent {
     case 'unitPassed':
       return isCount(e.unit) && !!e.stars && typeof e.stars === 'object' && !Array.isArray(e.stars) &&
         Object.values(e.stars).every(isStar);
+    case 'placing':
+      return e.unit === null || isCount(e.unit);
     case 'pin':
       return typeof e.word === 'string' && typeof e.on === 'boolean';
     case 'setting':

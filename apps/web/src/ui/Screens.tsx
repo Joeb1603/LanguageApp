@@ -2,6 +2,7 @@ import {
   ALL_WORDS,
   PATH_UNITS,
   PICTURED,
+  PLACED,
   UNITS,
   UNLOCK_STARS,
   currentLesson,
@@ -17,12 +18,81 @@ import { Pic, Ppk, Scene, Svg100, Vg } from '../art/Art';
 import { D, VAR } from '../art/pictures';
 import { Bl, Icon, Lbl, PinB, Spk, Stars, SysIcon, Tp } from './common';
 import { useApp } from './context';
+import { GO_SETTLE_MS, useSettled } from './Lesson';
 
 const Sun = () => (
   <div className="sun">
     <Pic k="suno" />
   </div>
 );
+
+/** Paper falling behind a unit just passed. Fixed places, so it's the same shower each time; none with reduced motion. */
+const Confetti = () => (
+  <div className="conf" aria-hidden="true">
+    {Array.from({ length: 28 }, (_, i) => (
+      <i key={i} style={{ left: `${(i * 37) % 100}%`, animationDelay: `${(i * 53) % 500}ms`, animationDuration: `${1300 + ((i * 71) % 700)}ms` }} />
+    ))}
+  </div>
+);
+
+const unitPic = (j: number) => lesson(UNITS[j].ls[0]).ic;
+
+/**
+ * Between two units of the placement quiz (Joe, 2026-12-24): the one just passed, all of them with how far the quiz
+ * has got, and the way on. It's saved by now, so the app also opens here when the quiz was left part way.
+ */
+export function Milestone() {
+  const { ctl, p, act } = useApp();
+  const settled = useSettled(GO_SETTLE_MS);
+  const next = p.placing!;
+  const n = PLACED.indexOf(next);
+  const won = ctl.justPassed;
+  // Passed: that unit. Picking the quiz up again: the one it goes on with.
+  const j = won ?? next;
+  return (
+    <>
+      <div className={`hero mile${won === null ? '' : ' won'}`}>
+        <button className="ib" aria-label="weka" onClick={() => settled() && act({ type: 'path' })}>
+          <SysIcon n="x" />
+        </button>
+        <Sun />
+        {won !== null && <Confetti />}
+        <div className={`mring${won === null ? ' cu' : ''}`}>
+          <Pic k={unitPic(j)} />
+          {won !== null && (
+            <span className="ok">
+              <Icon n="yes" />
+            </span>
+          )}
+        </div>
+        {won !== null && (
+          <h2>
+            <Lbl t="pona!" />
+          </h2>
+        )}
+        <div className="mname">
+          <Lbl t={UNITS[j].t} />
+        </div>
+        <div className="land" />
+      </div>
+      <div className="body cen">
+        <div className="mcount">{`${n} / ${PLACED.length}`}</div>
+        <div className="mgrid">
+          {PLACED.map((u, i) => (
+            <span key={u} className={i < n ? `dn${u === won ? ' jp' : ''}` : i === n ? 'cu' : ''}>
+              <Pic k={unitPic(u)} />
+            </span>
+          ))}
+        </div>
+      </div>
+      <div className="act">
+        <button className="btn" aria-label="next" onClick={() => settled() && act({ type: 'placeOn' })}>
+          <Bl i="arrow" t="tawa" />
+        </button>
+      </div>
+    </>
+  );
+}
 
 /** Placement results: which units were passed. */
 export function PlaceResults() {
@@ -39,6 +109,8 @@ export function PlaceResults() {
     <>
       <div className="hero">
         <Sun />
+        {/* Every unit passed. */}
+        {PLACED.every((j) => R[j]) && <Confetti />}
         <h2>
           <Lbl t="pona!" />
         </h2>
