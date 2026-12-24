@@ -67,16 +67,18 @@ export function keyboardRoom(app: HTMLElement, { typing, unscroll, lay }: { typi
     const { w, h } = page();
     const now = vv ? vv.height * (vv.scale || 1) : h;
     const full = at.w === w ? Math.max(at.h, h) : h;
-    return { now, keyboard: touch() && full - now > LEAST, key: `${w}x${full}`, view: `${w}x${h}x${now}` };
+    // `own`: the page itself is shorter than when the question opened.
+    return { now, keyboard: touch() && full - now > LEAST, own: h < full, key: `${w}x${full}`, view: `${w}x${h}x${now}` };
   };
   const show = (px: number) => {
     if (px !== last) app.style.setProperty('--kbh', `${(last = px)}px`);
   };
   const fit = () => {
     unscroll();
-    const { now, keyboard, key, view } = seen();
+    const { now, keyboard, own, key, view } = seen();
     const px = Math.round(now - Math.max(0, app.getBoundingClientRect().top));
-    if (keyboard) remember(key, px);
+    // A page that gets shorter later in a question is split screen, not the size of a keyboard.
+    if (keyboard && !(own && measured)) remember(key, px);
     const on = keyboard || px < PLENTY;
     if (on) show(px);
     fitted = on ? view : null;
@@ -88,8 +90,8 @@ export function keyboardRoom(app: HTMLElement, { typing, unscroll, lay }: { typi
     if (!keyboard && !late && !measured) return; // still on its way up
     if (keyboard) missed = 0;
     else if (!measured) missed++;
-    measured = true;
     fit();
+    measured = true;
   };
 
   return {
@@ -99,9 +101,10 @@ export function keyboardRoom(app: HTMLElement, { typing, unscroll, lay }: { typi
       measured = false;
       const { key, view } = seen();
       if (!touch() || missed > 1) fit();
-      // Not when the last one hasn't gone: ? gives the box the focus back, and → can be quicker than the keyboard.
       else {
-        if (view !== fitted) show(remembered(key) ?? guess(at));
+        // No guess while the last one hasn't gone: ? gives the box the focus back, and → can be quicker than the keyboard.
+        const px = remembered(key) ?? (view === fitted ? null : guess(at));
+        if (px) show(px);
         lay(true);
       }
       clearTimeout(none);

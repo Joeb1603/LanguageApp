@@ -188,6 +188,7 @@ describe('the room a keyboard leaves', () => {
     room.changed();
     vi.advanceTimersByTime(STILL_MS);
     expect([laid, kbh()]).toEqual([true, '420px']);
+    expect(localStorage.getItem(KB_KEY)).toBe('420x853:475'); // not the keyboard's size (code review, 2026-12-24)
     room.opening();
     vi.advanceTimersByTime(NONE_MS);
     expect([laid, kbh()]).toEqual([true, '420px']);
@@ -195,6 +196,19 @@ describe('the room a keyboard leaves', () => {
     room.changed();
     vi.advanceTimersByTime(STILL_MS);
     expect(laid).toBe(false);
+  });
+
+  // Code review, 2026-12-24: the next question was laid out for the whole short page, then jumped.
+  it('is still expected on a short page after the keyboard was put away', () => {
+    size(360, 560);
+    room.opening();
+    slide(300);
+    vi.advanceTimersByTime(NONE_MS);
+    slide(560);
+    vi.advanceTimersByTime(STILL_MS);
+    expect([laid, kbh()]).toEqual([true, '560px']);
+    room.opening();
+    expect([laid, kbh()]).toEqual([true, '300px']);
   });
 
   it('is measured where the browser makes the page itself shorter for its keyboard', () => {
