@@ -107,6 +107,7 @@ export class LessonRun {
     this.id = lesson.id;
     this.lesson = b.lesson;
     this.steps = b.steps;
+    this.total = b.steps.length;
     this.place = place;
     this.rng = rng;
     this.allowed = wordsUpTo(p, lesson.id);
@@ -126,14 +127,17 @@ export class LessonRun {
   }
 
   /**
-   * The progress bar, in percent. It only moves forward (Joe, 2026-12-22): a miss adds a repeat, which used to
-   * shrink the filled share. Each step now fills an equal part of what's left, so repeats only make later steps
-   * smaller, and the last step always fills it.
+   * The progress bar, in percent: how many of the lesson's questions are settled. A miss leaves it where it is, since
+   * that question is still to come, so it never goes backwards (Joe, 2026-12-22) and is only full once nothing is left
+   * (Joe, 2026-12-25: it crept so close to the end that it looked full with questions still to come).
    */
   get progress(): number {
-    return this.filled * 100;
+    return (1 - this.steps.slice(this.i).filter((x) => !this.extra.has(x)).length / this.total) * 100;
   }
-  private filled = 0;
+  /** Steps the bar doesn't count: help added after a miss, and a missed question, which its repeat stands for. */
+  private extra = new Set<Step>();
+  /** How many steps the bar is made of. */
+  private total: number;
 
   /**
    * Letter hints: in a typing question (not placement), ? reveals the answer one letter at a
@@ -315,7 +319,11 @@ export class LessonRun {
       // A word missed while typing gets its picture question next, then it's typed again (Joe, 2026-12-23).
       const pic = st.t === 'type' ? this.pickFor(wk!) : null;
       // Its picture may be waiting to be asked again already: once is enough.
-      if (pic) this.steps = this.steps.filter((x, i) => i <= this.i || x.t !== 'pick' || x.k !== wk);
+      const waiting = pic ? this.steps.filter((x, i) => i > this.i && x.t === 'pick' && x.k === wk) : [];
+      this.steps = this.steps.filter((x) => !waiting.includes(x));
+      // The bar counts it only if it takes the place of a question that was counted.
+      if (pic && !waiting.some((x) => !this.extra.has(x))) this.extra.add(pic);
+      this.extra.add(st);
       // Ask it again after a couple of other questions. If this was the last question,
       // add a quick extra one first so the repeat isn't immediate.
       if (this.i === this.steps.length - 1) this.addFiller(st);
@@ -344,20 +352,27 @@ export class LessonRun {
       const k = sh(L.w.filter((x) => x !== skip))[0] || sh(nouns.filter((x) => x !== skip))[0];
       if (!k) return;
       const pic = this.pickFor(k);
-      if (pic) this.steps.push(pic);
+      if (pic) this.pushExtra(pic);
     } else if (L.s && L.s.length) {
       const S = L.prac ? [...new Set([...L.s, ...sentencesFrom(this.allowed)])] : L.s;
       const cur = st.t === 'type' ? full(st) : 's' in st ? st.s : '';
       const x = sh(S.filter((y) => y !== cur))[0];
       if (!x) return;
-      this.steps.push({ t: 'pickS', s: x, o: sh([x, ...sh(S.filter((y) => !alsoTrue(x, y))).slice(0, 2)]), re: true });
+      this.pushExtra({ t: 'pickS', s: x, o: sh([x, ...sh(S.filter((y) => !alsoTrue(x, y))).slice(0, 2)]), re: true });
     }
+  }
+
+  private pushExtra(st: Step) {
+    this.extra.add(st);
+    this.steps.push(st);
   }
 
   /** The character is made: the lesson about it asks how it looks. */
   wear(look: Look) {
     const st = this.step;
-    if (st?.t === 'look' && st.words) this.steps = [...this.steps.slice(0, this.i + 1), ...lookQuestions(look, this.rng)];
+    if (st?.t !== 'look' || !st.words) return;
+    this.steps = [...this.steps.slice(0, this.i + 1), ...lookQuestions(look, this.rng)];
+    this.total = this.steps.length;
   }
 
   /** Tap a tile into the sentence line. */
@@ -376,12 +391,10 @@ export class LessonRun {
     this.arr = [];
     this.hinted = 0;
     this.draft = '';
-    if (!this.finished) this.filled += (1 - this.filled) / (this.steps.length - this.i);
     this.i++;
     if (this.place >= 0 && !this.finished && this.placementOver()) {
       this.stoppedEarly = true;
       this.i = this.steps.length;
-      this.filled = 1;
     }
   }
 

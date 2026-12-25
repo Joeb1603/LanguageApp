@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { gapAlso } from '../src/sentences';
 import {
-  ALL_WORDS, DAY, LEARN_FILL, LEARN_MIN_S, learnSentences, PATH_UNITS, LESSONS, LessonRun, MIX_ID, NOUN, ORDER, PH, PICTURED, PRAC_ID, UNITS, WEAK_ID,
+  ALL_WORDS, DAY, LEARN_FILL, LEARN_MIN_S, learnSentences, PATH_UNITS, LESSONS, LessonRun, LOOK_ID, START_LOOK, MIX_ID, NOUN, ORDER, PH, PICTURED, PRAC_ID, UNITS, WEAK_ID,
   applyEvent, barPercent, buildSteps, canReview, currentLesson, emptyProgress, fade, full, isLocked, isProgressEvent,
   knownWords, lesson, lessonWords, mastered, norm, ph, recordAnswer, replay, sceneOf, seeded, shuffle, starsFor,
   COLOURS, SHOWN_AS, countsIn, NUMBERS, coloursIn, hueOf, pickClash, PLACE_PASS, PARTICLES, sentenceKind, sentenceSaid, sameSentences, alsoTrue, clash, labelLearned, isQuestion, practiceOf, veryWeak, PATH_REVIEWS_SINCE, reviewOpenable, isSimplePath, STARTER_UNIT, isBakedReview, PATH_LEARN_SINCE, PLACE_STOP, strength, testOf, typeStep, unitOf, unitStars, weakestFirst, wordsUpTo, UNLOCK_STARS, REVIEW_MIN, DUE_ID, dueWords, reviewDue, type Progress, type ProgressEvent, type Step, type WordStat,
@@ -830,35 +830,74 @@ describe('lesson run', () => {
     run.answer('idk', '', T0);
     expect(run.steps.length).toBeGreaterThan(n);
   });
-  it('the progress bar never goes backwards, whatever is missed (Joe, 2026-12-22)', () => {
-    const bars = (missed: (s: Step, i: number) => boolean) => {
-      const run = new LessonRun(lesson('nimi-open'), emptyProgress(), seeded(6), T0);
+  describe('the progress bar', () => {
+    /** Plays a run, with the bar at the start and after every step. */
+    const bars = (run: LessonRun, missed: (s: Step, i: number) => boolean) => {
       const out = [run.progress];
+      const total = run.steps.length;
       while (!run.finished) {
+        if (out.length > 500) throw new Error('lesson never ends');
         const st = run.step!;
         if (isQuestion(st)) {
-          const right = st.t === 'type' ? st.a : st.t === 'pick' ? st.k : '';
           if (missed(st, run.i)) run.answer('idk', '', T0);
-          else run.answer(st.t === 'type' ? 'chk' : 'opt', right, T0);
+          else if (st.t === 'type') run.answer('chk', st.a, T0);
+          else if (st.t === 'typeS') run.answer('chk', st.s, T0);
+          else if (st.t === 'build') {
+            st.s.split(' ').forEach((w) => run.placeTile(st.tiles.findIndex((x, j) => x === w && !run.arr.includes(j))));
+            run.answer('chk', '', T0);
+          } else run.answer('opt', st.t === 'pick' ? st.k : st.t === 'me' ? st.a : st.s, T0);
           expect(run.fb).toBeTruthy();
           // Answering doesn't move it; going on does.
           expect(run.progress).toBe(out.at(-1));
         }
+        // With anything still to come, there's a whole question's worth of room at the end.
+        expect(run.progress).toBeLessThanOrEqual((1 - 1 / total) * 100 + 1e-9);
         run.next();
         out.push(run.progress);
       }
+      expect(out[0]).toBe(0);
+      expect(out.at(-1)).toBe(100);
+      out.slice(1).forEach((x, i) => expect(x).toBeGreaterThanOrEqual(out[i]));
       return out;
     };
-    const clean = bars(() => false);
-    // Nothing missed: even steps.
-    clean.forEach((x, i) => expect(x).toBeCloseTo((i / (clean.length - 1)) * 100));
-    const last = clean.length - 2;
-    for (const b of [bars((s) => !('re' in s && s.re)), bars((_, i) => i === last), bars((_, i) => i < 20)]) {
-      expect(b.length).toBeGreaterThan(clean.length);
-      expect(b[0]).toBe(0);
-      expect(b.at(-1)).toBeCloseTo(100);
-      b.slice(1).forEach((x, i) => expect(x).toBeGreaterThan(b[i]));
-    }
+    it('moves in even steps with nothing missed, and stays put on a miss', () => {
+      const run = () => new LessonRun(lesson('nimi-open'), emptyProgress(), seeded(6), T0);
+      const clean = bars(run(), () => false);
+      clean.forEach((x, i) => expect(x).toBeCloseTo((i / (clean.length - 1)) * 100));
+      const last = clean.length - 2;
+      const b = bars(run(), (_, i) => i === last);
+      expect(b[last + 1]).toBe(b[last]);
+    });
+    it('never goes backwards, and is only full with nothing left, in every kind of lesson (Joe, 2026-12-22 and 25)', () => {
+      const p = emptyProgress();
+      // Everything taught and some of it shaky, so reviews and practice have plenty to ask.
+      for (const id of ORDER) applyEvent(p, { type: 'lessonDone', t: T0, lesson: id, stars: 3 });
+      ALL_WORDS.forEach((w, i) => (p.words[w] = recordAnswer(undefined, i % 3 > 0, true, T0)));
+      const practice = { ...lesson(PRAC_ID), w: ['telo', 'kili', 'jan'], s: ['jan li moku e kili'] };
+      const rounds = [...ORDER, MIX_ID, WEAK_ID, DUE_ID].map((id) => ({ L: lesson(id), place: -1 }));
+      const quiz = PATH_UNITS.filter((u) => !UNITS[u].nt).map((u) => ({ L: lesson(testOf(u)!), place: u }));
+      let missedLots = 0;
+      for (const { L, place } of [...rounds, { L: practice, place: -1 }, ...quiz])
+        for (const [q, from] of [[emptyProgress(), 'new'], [p, 'returning']] as const)
+          for (const odds of [0, 0.4, 0.8]) {
+            const run = new LessonRun(L, q, seeded(9), T0 + DAY, place);
+            if (!run.steps.length) continue;
+            const n = run.steps.length;
+            const rng = seeded(11);
+            try {
+              if (bars(run, () => rng() < odds).length > n * 1.5) missedLots++;
+            } catch (e) {
+              throw new Error(`${L.id} (${from}, placement ${place}, ${odds}): ${(e as Error).message}`);
+            }
+          }
+      expect(missedLots).toBeGreaterThan(50);
+    });
+    it('counts the questions about how you look once the character is made', () => {
+      const run = new LessonRun(lesson(LOOK_ID), emptyProgress(), seeded(1), T0);
+      run.wear(START_LOOK);
+      expect(run.steps.length).toBeGreaterThan(1);
+      bars(run, () => false);
+    });
   });
   it('a miss on the last question adds a different question before the repeat', () => {
     const p = emptyProgress();
