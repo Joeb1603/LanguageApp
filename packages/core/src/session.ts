@@ -373,7 +373,8 @@ export class LessonRun {
       const skip = st.t === 'type' ? st.a : st.t === 'pick' ? st.k : '';
       // Another word from the lesson, or an everyday noun if the lesson has only one word.
       const nouns = NOUN.filter((x) => this.allowed.has(x));
-      const k = sh(L.w.filter((x) => x !== skip))[0] || sh(nouns.filter((x) => x !== skip))[0];
+      const fits = (x: string) => x !== skip && (this.misses.get(x) ?? 0) < GIVE_UP;
+      const k = sh(L.w.filter(fits))[0] || sh(nouns.filter(fits))[0];
       if (!k) return;
       const pic = this.pickFor(k);
       if (pic) this.pushExtra(pic);

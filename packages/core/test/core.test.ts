@@ -889,6 +889,24 @@ describe('lesson run', () => {
       expect(seen.filter((x) => x === 'over')).toHaveLength(1);
       expect(seen.filter((x) => x === 'S')).toHaveLength(2);
     });
+    it("doesn't bring the word back between another word's repeats", () => {
+      const p = emptyProgress();
+      for (const id of ORDER.slice(0, 6)) applyEvent(p, { type: 'lessonDone', t: T0, lesson: id, stars: 3 });
+      for (let n = 0; n < 20; n++) {
+        const run = new LessonRun({ ...lesson(PRAC_ID), w: ['telo', 'kili'] }, p, seeded(n), T0);
+        // telo is given up on, then kili is missed as the last question, which puts a spacer before its repeat.
+        run.steps = [...Array.from({ length: 3 }, () => typeStep('telo', [])), typeStep('kili', [])];
+        let gone = '';
+        while (!run.finished) {
+          const st = run.step!;
+          if (gone) expect([st.t === 'pick' && st.k, st.t === 'type' && st.a]).not.toContain(gone);
+          run.answer('idk', '', T0);
+          if (run.fb?.over && !gone) gone = (st as Extract<Step, { t: 'type' }>).a;
+          run.next();
+        }
+        expect(gone).toBe('telo');
+      }
+    });
     it("doesn't open the next lesson, but keeps stars and places already earned", () => {
       const { p } = missing(3);
       expect(currentLesson(p)).toBe('nimi-open');
