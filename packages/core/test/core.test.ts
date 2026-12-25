@@ -867,6 +867,28 @@ describe('lesson run', () => {
       expect(r.asks).toBe(3);
       expect(r.done).toMatchObject({ stars: 2 });
     });
+    it('counts a word across its sentences, and a sentence typed whole apart from its gap', () => {
+      const S = ['kili li pona', 'kili li suli'];
+      const run = start();
+      const gap = (s: string): Step => typeStep('kili', [s]);
+      run.steps = [gap(S[0]), gap(S[1]), { t: 'typeS', s: S[0] }];
+      const seen: string[] = [];
+      while (!run.finished) {
+        const st = run.step!;
+        if (st.t === 'type') {
+          run.answer('chk', 'zz', T0);
+          if (st.a === 'kili') seen.push(run.fb!.over ? 'over' : 'miss');
+        } else if (st.t === 'typeS') {
+          run.answer('chk', seen.includes('S') ? st.s : 'zz', T0);
+          if (!seen.includes('S')) expect(run.fb!.over).toBeUndefined();
+          seen.push('S');
+        } else if (st.t === 'pick') run.answer('opt', st.k, T0);
+        run.next();
+      }
+      expect(seen.filter((x) => x === 'miss')).toHaveLength(2);
+      expect(seen.filter((x) => x === 'over')).toHaveLength(1);
+      expect(seen.filter((x) => x === 'S')).toHaveLength(2);
+    });
     it("doesn't open the next lesson, but keeps stars and places already earned", () => {
       const { p } = missing(3);
       expect(currentLesson(p)).toBe('nimi-open');
@@ -899,8 +921,9 @@ describe('lesson run', () => {
             run.answer('chk', '', T0);
           } else run.answer('opt', st.t === 'pick' ? st.k : st.t === 'me' ? st.a : st.s, T0);
           expect(run.fb).toBeTruthy();
-          // Answering doesn't move it; going on does.
-          expect(run.progress).toBe(out.at(-1));
+          // Answering doesn't move it, unless giving up on a word takes its other questions out; going on does.
+          if (run.fb!.over) expect(run.progress).toBeGreaterThanOrEqual(out.at(-1)!);
+          else expect(run.progress).toBe(out.at(-1));
         }
         // With anything still to come, there's a whole question's worth of room at the end.
         expect(run.progress).toBeLessThanOrEqual((1 - 1 / total) * 100 + 1e-9);

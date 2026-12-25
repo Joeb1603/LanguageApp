@@ -328,11 +328,14 @@ export class LessonRun {
     }
 
     if (ok !== true && (st.t === 'type' || st.t === 'typeS')) {
-      const n = (this.misses.get(txt) ?? 0) + 1;
-      this.misses.set(txt, n);
+      // By word, whatever sentence it was the gap in. A sentence typed whole is its own thing to miss.
+      const what = st.t === 'type' ? st.a : `${st.s}.`;
+      const n = (this.misses.get(what) ?? 0) + 1;
+      this.misses.set(what, n);
       if (n >= GIVE_UP) {
         this.gaveUp = true;
         this.fb.over = true;
+        if (st.t === 'type') this.drop(st.a);
         return [ev];
       }
     }
@@ -381,6 +384,13 @@ export class LessonRun {
       if (!x) return;
       this.pushExtra({ t: 'pickS', s: x, o: sh([x, ...sh(S.filter((y) => !alsoTrue(x, y))).slice(0, 2)]), re: true });
     }
+  }
+
+  /** Takes out the questions still to come for a word that's been given up on. */
+  private drop(w: string) {
+    this.steps = this.steps.filter((x, i) => i <= this.i || !((x.t === 'type' && x.a === w) || (x.t === 'pick' && x.k === w)));
+    // An extra question only kept a repeat from coming straight away: with none after it, there's nothing left to ask.
+    while (this.steps.length - 1 > this.i && this.extra.has(this.steps[this.steps.length - 1])) this.steps.pop();
   }
 
   private pushExtra(st: Step) {
