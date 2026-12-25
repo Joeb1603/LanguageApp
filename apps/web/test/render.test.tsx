@@ -38,6 +38,16 @@ afterEach(() => {
   sessionStorage.clear();
 });
 
+/** A tap made once the screen has settled: the path and new questions ignore taps for a moment (Joe, 2026-12-21/25). */
+function tapSettled(el: Element) {
+  const now = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 1000);
+  try {
+    fireEvent.click(el);
+  } finally {
+    now.mockRestore();
+  }
+}
+
 async function setup() {
   const store = await ProgressStore.open(new MemoryStorage());
   const ctl = new Controller(store, seeded(3));
@@ -176,7 +186,7 @@ describe('app screens render', () => {
     expect(document.querySelector('.node.cu')).toBeNull();
     // No skipping ahead past a due review.
     expect(document.querySelector('.node.sk')).toBeNull();
-    fireEvent.click(rv);
+    tapSettled(rv);
     expect(ctl.scr).toBe('les');
     expect(ctl.run!.lesson.mix).toBe(3);
     // Finishing the review opens the path again, even if some words are still faded.
@@ -206,7 +216,7 @@ describe('app screens render', () => {
     expect(skips.length).toBe(1);
     expect(cur.contains(skips[0])).toBe(true);
     expect(skips[0].querySelector('.go.sk')).toBeTruthy();
-    fireEvent.click(skips[0]);
+    tapSettled(skips[0]);
     expect(ctl.scr).toBe('les');
     expect(ctl.run!.lesson.chk).toBeTruthy();
   });
@@ -2322,5 +2332,24 @@ describe('signs for li and e', () => {
   it('show while typing one word, since the sentence already has its li and e', async () => {
     await at({ t: 'type', sc: sceneOf(S), q: 'soweli li _ e telo', a: 'moku' });
     expect(signs(document.querySelector('.scene')!)).toEqual(['li', 'e']);
+  });
+});
+
+// Joe, 2026-12-25: "accidentally did the double click and clicked ? on the next lesson". A double tap on an end
+// screen's → opened the path, and the second tap landed on the next lesson's ? there.
+describe('the path just after it opens', () => {
+  it("ignores a tap on a lesson's ? or circle for a moment, then takes it", async () => {
+    const ctl = await setup();
+    ract(() => ctl.act({ type: 'tour' }));
+    ract(() => ctl.act({ type: 'tourDone', then: 'new' }));
+    ract(() => ctl.act({ type: 'path' }));
+    expect(ctl.scr).toBe('path');
+    const q = document.querySelector('.qb') as HTMLButtonElement;
+    const node = document.querySelector('button.node') as HTMLButtonElement;
+    fireEvent.click(q);
+    fireEvent.click(node);
+    expect(ctl.scr).toBe('path');
+    tapSettled(q);
+    expect(ctl.scr).not.toBe('path');
   });
 });

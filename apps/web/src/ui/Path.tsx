@@ -5,11 +5,26 @@ import {
 } from '@toki/core';
 import { Hsvg, Pic, drawing } from '../art/Art';
 import { D, I } from '../art/pictures';
-import { useEffect, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Icon, Lbl, Stars, Tp } from './common';
 import { REVEAL_KEY } from '../seen';
 import { useApp } from './context';
 import { VersionTag } from './VersionTag';
+import { IDK_SETTLE_MS, useSettled } from './Lesson';
+
+/**
+ * True once the path has been up long enough to take a tap on what's in it. A double tap on an end screen's →
+ * opened the path and its second tap landed on the next lesson's ? (Joe, 2026-12-25). Tour demos of the path
+ * aren't the real path screen, so they take taps straight away.
+ */
+const PathSettled = createContext<() => boolean>(() => true);
+/** `f`, run only once the path has settled. */
+function useOnPath() {
+  const settled = useContext(PathSettled);
+  return (f: () => void) => () => {
+    if (settled()) f();
+  };
+}
 
 /** Path node picture: up to four of the lesson's word pictures, or its icon. */
 export function Ricon({ L }: { L: Lesson }) {
@@ -31,10 +46,11 @@ export function Ricon({ L }: { L: Lesson }) {
  */
 function Node({ id, skip }: { id: string; skip?: boolean }) {
   const { ctl, p, act } = useApp();
+  const on = useOnPath();
   const L = lesson(id);
   if (skip)
     return (
-      <button className="node sk" aria-label="test out" onClick={() => act({ type: 'les', id })}>
+      <button className="node sk" aria-label="test out" onClick={on(() => act({ type: 'les', id }))}>
         <div className="ring">
           <Ricon L={L} />
         </div>
@@ -64,7 +80,7 @@ function Node({ id, skip }: { id: string; skip?: boolean }) {
   const cl = id === c ? 'cu' : dn ? 'dn' : nu ? 'lt nu' : 'lt';
   const ts = p.tests[id];
   return (
-    <button className={`node ${cl}${L.mix === 5 ? ' lnp' : L.mix ? ' rvp' : ''}`} onClick={() => act({ type: 'les', id })}>
+    <button className={`node ${cl}${L.mix === 5 ? ' lnp' : L.mix ? ' rvp' : ''}`} onClick={on(() => act({ type: 'les', id }))}>
       <div className="ring">
         <Ricon L={L} />
         {dn && <span className="ok" dangerouslySetInnerHTML={{ __html: I.ok }} />}
@@ -90,8 +106,9 @@ function Node({ id, skip }: { id: string; skip?: boolean }) {
 /** The review the path asks for when learned words have faded. */
 function ReviewNode() {
   const { act } = useApp();
+  const on = useOnPath();
   return (
-    <button className="node rv" aria-label="review" onClick={() => act({ type: 'due' })}>
+    <button className="node rv" aria-label="review" onClick={on(() => act({ type: 'due' }))}>
       <div className="ring">
         <Pic k="again" />
       </div>
@@ -131,16 +148,17 @@ function NewBehind() {
 
 export function ReviewButtons() {
   const { act } = useApp();
+  const on = useOnPath();
   return (
     <>
-      <button className="btn mixc" onClick={() => act({ type: 'mix' })}>
+      <button className="btn mixc" onClick={on(() => act({ type: 'mix' }))}>
         <span className="mi">
           <Icon n="redo" />
           <Icon n="mix" />
         </span>
         <Lbl t="o pali sin e nimi" />
       </button>
-      <button className="btn mixc wk" onClick={() => act({ type: 'weak' })}>
+      <button className="btn mixc wk" onClick={on(() => act({ type: 'weak' }))}>
         <span className="mi">
           <Icon n="sona" />
           <Icon n="tgt" />
@@ -299,6 +317,7 @@ function useReveal(simple: boolean, ctl: { simpleAtOpen: boolean; revealing: boo
 /** One unit of the path: its divider and its lesson circles. The tour's path step shows real ones too. */
 export function UnitSection({ k, divider = true }: { k: number; divider?: boolean }) {
   const { ctl, p, act } = useApp();
+  const on = useOnPath();
   const c = currentLesson(p);
   const due = ctl.needsReview();
   const nu = newBehind(p).length > 0;
@@ -320,7 +339,7 @@ export function UnitSection({ k, divider = true }: { k: number; divider?: boolea
             <div className="nwi">
               <Node id={id} skip={id === skipTo} />
               {!lesson(id).chk && !lesson(id).mix && (
-                <button className={`qb${isLocked(id, p) ? ' lk' : ''}`} aria-label="seme" onClick={() => act({ type: 'ov', id })}>
+                <button className={`qb${isLocked(id, p) ? ' lk' : ''}`} aria-label="seme" onClick={on(() => act({ type: 'ov', id }))}>
                   ?
                 </button>
               )}
@@ -370,8 +389,9 @@ export function PathScreen() {
     sc.addEventListener('scroll', on, { passive: true });
     return () => sc.removeEventListener('scroll', on);
   }, []);
+  const settled = useSettled(IDK_SETTLE_MS);
   return (
-    <>
+    <PathSettled.Provider value={settled}>
       <div className="bar">
         {/* No page title: the unit banner below says where you are (Joe, 2026-12-18). */}
         <VersionTag />
@@ -458,6 +478,6 @@ export function PathScreen() {
         </div>
         {!simple && <Side />}
       </div>
-    </>
+    </PathSettled.Provider>
   );
 }
