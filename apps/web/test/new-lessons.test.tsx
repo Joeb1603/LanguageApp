@@ -41,7 +41,10 @@ describe('a lesson added behind the learner', () => {
     fireEvent.click(up[0]);
     expect(scrolled).toHaveBeenCalledTimes(1);
     expect(ctl.scr).toBe('path');
+    // Once the path has settled: it ignores taps for a moment after opening (Joe, 2026-12-25).
+    const now = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 1000);
     fireEvent.click(node);
+    now.mockRestore();
     expect(ctl.run!.id).toBe('lukin');
   });
   it('shows at the end of a finished path too', () => {
