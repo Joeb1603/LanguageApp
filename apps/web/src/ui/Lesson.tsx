@@ -94,7 +94,7 @@ export function Sheet({
 }: {
   st: Step;
   /** dock: sit at the bottom of the screen in place of the buttons, as in a lesson. */
-  demo?: { f: { ok: boolean | null; txt: string; v: string; also?: string }; pin?: DemoPin; onGo?: () => void; dock?: boolean };
+  demo?: { f: { ok: boolean | null; txt: string; v: string; also?: string; over?: boolean }; pin?: DemoPin; onGo?: () => void; dock?: boolean };
 }) {
   const { p, run, act } = useApp();
   const f = demo ? demo.f : run!.fb!;
@@ -109,6 +109,7 @@ export function Sheet({
   }, []);
   // Three looks: green (right), coral (wrong), purple (helped by ?: Joe, 2026-12-18, red read as "you did
   // something wrong"). Purple has a ? badge, the answer, and ↻: it counts as a miss and the word comes back.
+  // No ↻ once it's been missed too often to be asked again (GIVE_UP).
   const helped = f.ok === null;
   const h = f.ok === true ? 'pona!' : 'ala!';
   let cmp: React.ReactNode = null;
@@ -158,9 +159,11 @@ export function Sheet({
           <span className="qbdg" aria-label="?">
             ?
           </span>
-          <span className="back" aria-label="comes back">
-            <Icon n="redo" />
-          </span>
+          {!f.over && (
+            <span className="back" aria-label="comes back">
+              <Icon n="redo" />
+            </span>
+          )}
         </h3>
       ) : (
         <h3>

@@ -25,6 +25,7 @@ export type ProgressEvent =
       expected: string;
       given: string;
     }
+  /** stars: 0 when something was given up on; left out when nothing was asked. */
   | { type: 'lessonDone'; t: number; lesson: string; stars?: number }
   | { type: 'testScore'; t: number; lesson: string; sc: number; tot: number }
   /** ls: the lessons it covered, as the unit was that day. Events from before that was kept have none (`OLD_UNITS`). */
@@ -124,7 +125,7 @@ export function applyEvent(p: Progress, e: ProgressEvent): Progress {
         p.lastReview = Math.max(p.lastReview, e.t);
         break;
       }
-      const clears = !e.stars || e.stars >= UNLOCK_STARS;
+      const clears = e.stars === undefined || e.stars >= UNLOCK_STARS;
       // Clearing a review on the path counts as a review too, so a faded-words one doesn't
       // follow straight after. Replaying an old one, or scraping one star, doesn't.
       if (lesson(e.lesson).mix === 4 && clears && !p.cleared.has(e.lesson)) p.lastReview = Math.max(p.lastReview, e.t);
@@ -205,7 +206,7 @@ export function isProgressEvent(x: unknown): x is ProgressEvent {
         (e.ok === null || typeof e.ok === 'boolean') && typeof e.typed === 'boolean' &&
         typeof e.expected === 'string' && typeof e.given === 'string';
     case 'lessonDone':
-      return typeof e.lesson === 'string' && (e.stars === undefined || isStar(e.stars));
+      return typeof e.lesson === 'string' && (e.stars === undefined || e.stars === 0 || isStar(e.stars));
     case 'testScore':
       return typeof e.lesson === 'string' && isCount(e.sc) && isCount(e.tot) && (e.sc as number) <= (e.tot as number);
     case 'unitPassed':

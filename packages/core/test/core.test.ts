@@ -830,6 +830,58 @@ describe('lesson run', () => {
     run.answer('idk', '', T0);
     expect(run.steps.length).toBeGreaterThan(n);
   });
+  describe('giving up on a word (Joe, 2026-12-25)', () => {
+    const start = (p = emptyProgress()) => new LessonRun(lesson('nimi-open'), p, seeded(6), T0);
+    /** Plays it, missing the first word typed this many times. */
+    const missing = (n: number, p = emptyProgress()) => {
+      const run = start(p);
+      const word = (run.steps.find((s) => s.t === 'type') as Extract<Step, { t: 'type' }>).a;
+      const over: (boolean | undefined)[] = [];
+      let left = n;
+      const ev: ProgressEvent[] = [];
+      while (!run.finished) {
+        const st = run.step!;
+        if (st.t === 'type' && st.a === word && left > 0) {
+          left--;
+          ev.push(...run.answer('chk', 'zz', T0));
+          over.push(run.fb!.over);
+        } else if (st.t === 'type') ev.push(...run.answer('chk', st.a, T0));
+        else if (st.t === 'pick') ev.push(...run.answer('opt', st.k, T0));
+        run.next();
+      }
+      ev.push(...run.complete(T0));
+      ev.forEach((e) => applyEvent(p, e));
+      return { run, word, over, p, left, done: ev.at(-1), asks: ev.filter((e) => e.type === 'answer' && e.step === 'type' && e.word === word).length };
+    };
+    it('asks it three times at most, then moves on with no stars', () => {
+      const r = missing(10);
+      expect(r.asks).toBe(3);
+      expect(r.over).toEqual([undefined, undefined, true]);
+      expect(r.done).toMatchObject({ type: 'lessonDone', stars: 0 });
+      expect(isProgressEvent(r.done)).toBe(true);
+      expect(r.run.badOwn.has(r.word)).toBe(true);
+      expect(veryWeak(r.p.words[r.word], T0)).toBe(true);
+    });
+    it('got right on the third go, it earns stars as usual', () => {
+      const r = missing(2);
+      expect(r.asks).toBe(3);
+      expect(r.done).toMatchObject({ stars: 2 });
+    });
+    it("doesn't open the next lesson, but keeps stars and places already earned", () => {
+      const { p } = missing(3);
+      expect(currentLesson(p)).toBe('nimi-open');
+      missing(0, p);
+      expect(p.stars['nimi-open']).toBe(3);
+      const next = currentLesson(p);
+      expect(next).not.toBe('nimi-open');
+      missing(3, p);
+      expect(p.stars['nimi-open']).toBe(3);
+      expect(currentLesson(p)).toBe(next);
+      // A lesson with nothing to ask still opens the next one.
+      const q = replay([{ type: 'lessonDone', t: T0, lesson: 'nimi-open' }]);
+      expect(currentLesson(q)).toBe(next);
+    });
+  });
   describe('the progress bar', () => {
     /** Plays a run, with the bar at the start and after every step. */
     const bars = (run: LessonRun, missed: (s: Step, i: number) => boolean) => {

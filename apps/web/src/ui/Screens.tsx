@@ -427,7 +427,9 @@ export function Done() {
   // Practice of missed sentences lists the ones now right too.
   if (r.lesson.prac) good.push(...r.okS.filter((s) => !r.badS.includes(s)));
   // A course lesson with too few stars to open the next one: offer it again, and say why.
-  const low = !r.lesson.prac && r.stars > 0 && r.stars < UNLOCK_STARS && currentLesson(p) === r.id;
+  // No stars at all if something was given up on (Joe, 2026-12-25).
+  const rated = !r.lesson.prac && r.asked;
+  const low = rated && r.stars < UNLOCK_STARS && currentLesson(p) === r.id;
   // The shuffle and weakest-words rounds can go again straight away, with fresh words.
   const again = low || r.lesson.mix === 1 || r.lesson.mix === 2;
   const rl = low ? 'o lukin sin' : again ? 'o pali sin' : '';
@@ -439,7 +441,7 @@ export function Done() {
         <h2>
           <Lbl t="pona!" />
         </h2>
-        {r.stars > 0 && (
+        {rated && (
           <div className="strs big">
             <Stars n={r.stars} />
           </div>

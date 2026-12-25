@@ -127,7 +127,7 @@ export function veryWeak(o: WordStat | undefined, now: number): boolean {
 
 /**
  * Needs its picture question before it's typed, in a lesson or a review on the path: very weak, or missed and not typed
- * right twice since. (A missed word is asked again until it's right, so its last answer alone hides the miss.)
+ * right twice since. (A missed word is asked again in the same lesson, so its last answer alone hides the miss.)
  */
 export const needsPicture = (o: WordStat | undefined, now: number): boolean => veryWeak(o, now) || (o!.w > 0 && o!.ty < 2);
 
