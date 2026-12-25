@@ -155,3 +155,28 @@ it('a sentence missed in a test shows its picture and can be practised, replay i
   ract(() => ctl.act({ type: 'retake' }));
   expect(ctl.run!.lesson.s).toEqual([missed]);
 });
+
+// Joe, 2026-12-25: "After getting something wrong a couple times should it give up rather then keep going", "Maybe 0 stars".
+it('a lesson with a word given up on: no ↻ on its last panel, no stars, and the lesson leads with doing it again', async () => {
+  const ctl = await app([{ type: 'onboarded', t: T }]);
+  ract(() => ctl.act({ type: 'les', id: ORDER[0] }));
+  const backs: boolean[] = [];
+  let word = '';
+  while (ctl.scr === 'les') {
+    const st = ctl.run!.step!;
+    if (st.t === 'type') word ||= st.a;
+    const miss = st.t === 'type' && st.a === word;
+    ract(() => {
+      if (miss) while (!ctl.run!.fb) ctl.act({ type: 'answer', kind: 'idk' });
+      else if (st.t === 'type') ctl.act({ type: 'answer', kind: 'chk', value: st.a });
+      else if (st.t === 'pick') ctl.act({ type: 'answer', kind: 'opt', value: st.k });
+    });
+    if (miss) backs.push(!!document.querySelector('#app>.sheet .back'));
+    ract(() => ctl.act({ type: 'go' }));
+  }
+  expect(backs).toEqual([true, true, false]);
+  expect(document.querySelectorAll('.strs.big b')).toHaveLength(3);
+  expect(document.querySelectorAll('.strs.big b.on')).toHaveLength(0);
+  expect(document.querySelector('.need')).toBeTruthy();
+  expect(document.querySelector('.grp.b')!.textContent).toContain(word);
+});

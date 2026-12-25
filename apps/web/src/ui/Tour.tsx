@@ -7,7 +7,7 @@
  */
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
-import { ALL_WORDS, LessonRun, PATH_UNITS, UNLOCK_STARS, isQuestion, lesson, ph, replay, sceneOf, seeded, type ProgressEvent, type Step as LessonStep } from '@toki/core';
+import { ALL_WORDS, GIVE_UP, LessonRun, PATH_UNITS, UNLOCK_STARS, isQuestion, lesson, ph, replay, sceneOf, seeded, type ProgressEvent, type Step as LessonStep } from '@toki/core';
 import { AltCtx, Pic, PicBrowser, Scene, Svg100, Vg } from '../art/Art';
 import { D } from '../art/pictures';
 import type { Controller } from '../controller';
@@ -665,7 +665,7 @@ const SPOTS: Spot[] = [
   {
     at: 'o-tawa',
     done: ['o-tawa'],
-    tip: `Finished lessons turn gold with a tick. Stars show how well you did: ${UNLOCK_STARS} stars open the next lesson. Redo one any time for more.`,
+    tip: `Finished lessons turn gold with a tick. Stars show how well you did, and missing a word ${GIVE_UP} times earns none. ${UNLOCK_STARS} stars open the next lesson. Redo one any time for more.`,
   },
   { at: 'review-1', done: ['o-tawa'], tip: '↻ circles are quick recaps of older words. One also turns up when words start to fade.' },
   { at: 'learn-1', done: ['o-tawa', 'review-1', 'pona-ala'], tip: '🧠🎯 circles practise the words you find hardest, just before the test.' },

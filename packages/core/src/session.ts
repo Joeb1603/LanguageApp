@@ -14,6 +14,12 @@ import { full, norm } from './text';
 /** Share of a checkpoint that must be right to pass. */
 export const PASS_MARK = 0.8;
 
+/**
+ * Something to type that's missed this many times in one lesson isn't asked again there (Joe, 2026-12-25: "after
+ * getting something wrong a couple times should it give up"). The lesson then earns no stars.
+ */
+export const GIVE_UP = 3;
+
 export interface Feedback {
   /** true right, false wrong, null "I don't know". */
   ok: boolean | null;
@@ -23,6 +29,8 @@ export interface Feedback {
   v: string;
   /** Right, but not the sentence asked: the other true sentence given, shown with the more exact one (Joe, 2026-12-23). */
   also?: string;
+  /** Missed GIVE_UP times: the lesson moves on, and won't ask it again. */
+  over?: boolean;
 }
 
 /** Stars for a lesson from first-try misses: 3 for none, 2 for one or two, 1 for more. */
@@ -88,6 +96,10 @@ export class LessonRun {
   seen: string[] = [];
   /** First-try misses. */
   nmiss = 0;
+  /** Something was given up on (GIVE_UP). */
+  gaveUp = false;
+  /** Misses of each thing to type. */
+  private misses = new Map<string, number>();
   /** Checkpoint tallies. */
   tot = 0;
   sc = 0;
@@ -315,6 +327,18 @@ export class LessonRun {
       return [ev];
     }
 
+    if (ok !== true && (st.t === 'type' || st.t === 'typeS')) {
+      // By word, whatever sentence it was the gap in. A sentence typed whole is its own thing to miss.
+      const what = st.t === 'type' ? st.a : `${st.s}.`;
+      const n = (this.misses.get(what) ?? 0) + 1;
+      this.misses.set(what, n);
+      if (n >= GIVE_UP) {
+        this.gaveUp = true;
+        this.fb.over = true;
+        if (st.t === 'type') this.drop(st.a);
+        return [ev];
+      }
+    }
     if (ok !== true && (st.t === 'type' || st.t === 'typeS' || !st.re)) {
       // A word missed while typing gets its picture question next, then it's typed again (Joe, 2026-12-23).
       const pic = st.t === 'type' ? this.pickFor(wk!) : null;
@@ -349,7 +373,8 @@ export class LessonRun {
       const skip = st.t === 'type' ? st.a : st.t === 'pick' ? st.k : '';
       // Another word from the lesson, or an everyday noun if the lesson has only one word.
       const nouns = NOUN.filter((x) => this.allowed.has(x));
-      const k = sh(L.w.filter((x) => x !== skip))[0] || sh(nouns.filter((x) => x !== skip))[0];
+      const fits = (x: string) => x !== skip && (this.misses.get(x) ?? 0) < GIVE_UP;
+      const k = sh(L.w.filter(fits))[0] || sh(nouns.filter(fits))[0];
       if (!k) return;
       const pic = this.pickFor(k);
       if (pic) this.pushExtra(pic);
@@ -360,6 +385,13 @@ export class LessonRun {
       if (!x) return;
       this.pushExtra({ t: 'pickS', s: x, o: sh([x, ...sh(S.filter((y) => !alsoTrue(x, y))).slice(0, 2)]), re: true });
     }
+  }
+
+  /** Takes out the questions still to come for a word that's been given up on. */
+  private drop(w: string) {
+    this.steps = this.steps.filter((x, i) => i <= this.i || !((x.t === 'type' && x.a === w) || (x.t === 'pick' && x.k === w)));
+    // An extra question only kept a repeat from coming straight away: with none after it, there's nothing left to ask.
+    while (this.steps.length - 1 > this.i && this.extra.has(this.steps[this.steps.length - 1])) this.steps.pop();
   }
 
   private pushExtra(st: Step) {
@@ -434,8 +466,9 @@ export class LessonRun {
     if (L.chk && !this.stoppedEarly) ev.push({ type: 'testScore', t: now, lesson: this.id, sc: this.sc, tot: this.tot });
     if (L.chk && this.pass) ev.push({ type: 'unitPassed', t: now, unit: L.unit!, stars: unitStars(L.unit!, this.okw, this.mw), ls: this.covers });
     if (this.pass && !L.chk && !L.prac) {
-      this.stars = this.asked ? starsFor(this.nmiss) : 0;
-      ev.push({ type: 'lessonDone', t: now, lesson: this.id, ...(this.stars ? { stars: this.stars } : {}) });
+      this.stars = this.asked && !this.gaveUp ? starsFor(this.nmiss) : 0;
+      // No stars in the event means nothing to score, which opens the next lesson. Giving up is a 0, which doesn't.
+      ev.push({ type: 'lessonDone', t: now, lesson: this.id, ...(this.asked ? { stars: this.stars } : {}) });
     }
     // A finished path review is logged too, so the path knows when it last asked for one.
     if (L.mix === 3) ev.push({ type: 'lessonDone', t: now, lesson: this.id });
