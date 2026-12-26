@@ -337,16 +337,16 @@ const joined = (v: string): boolean =>
   Object.keys(PH).some((w) => w.length > 1 && v.length > w.length && v.startsWith(w) && ((v.length > w.length + 1 && v.slice(w.length) in PH) || joined(v.slice(w.length))));
 
 /**
- * Whether what's typed for a sentence is one word alone: a real one, or anything no longer than words get. A sentence
- * typed without its spaces isn't, right or wrong, nor is the one asked misspelled ("olapi" for "o lape").
+ * Whether what's typed for a sentence is one word alone: a real one, one with a slip in it, or anything no longer than
+ * words get. A sentence typed without its spaces isn't, nor is the one asked misspelled ("olapi" for "o lape").
+ * Where it could be either ("ponna", "olape"), it's one word: that only lets the learner carry on.
  */
 export function oneWord(typed: string, s: string): boolean {
   const v = norm(typed);
   if (!v || v.includes(' ')) return false;
-  if (v in PH || OTHER_WORDS.has(v)) return true;
-  if (sameSentences(s).some((x) => oneSlip(v, x.replace(/ /g, '')))) return false;
-  // A slip in one word may split into two others: "koli" for kili.
-  return Object.keys(PH).some((w) => isTypo(v, w)) || (v.length <= 8 && !joined(v));
+  // Before looking for joined words, as a slip may split into two others: "koli" for kili.
+  if (v in PH || OTHER_WORDS.has(v) || Object.keys(PH).some((w) => isTypo(v, w))) return true;
+  return v.length <= 8 && !joined(v) && !sameSentences(s).some((x) => oneSlip(v, x.replace(/ /g, '')));
 }
 
 /**

@@ -1526,6 +1526,7 @@ describe('typing whole sentences', () => {
     const wrong = ask('mi lukin e sina');
     wrong.answer('chk', 'mimoku', T0);
     expect(wrong.fb!.ok).toBe(false);
+    expect(ask('pona a').answer('chk', 'ponna', T0)).toEqual([]);
     const short = ask('o lape');
     expect(short.answer('chk', 'lape', T0)).toEqual([]);
     short.answer('chk', 'olapi', T0);
