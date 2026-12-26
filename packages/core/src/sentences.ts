@@ -332,18 +332,18 @@ export function oneSlip(a: string, b: string): boolean {
 export const isTypo = (typed: string, word: string): boolean =>
   word.length >= 4 && !(typed in PH) && !OTHER_WORDS.has(typed) && oneSlip(typed, word);
 
+/** Whether it's two or more words of toki pona run together: "mimoku". */
+const joined = (v: string): boolean => Object.keys(PH).some((w) => v.length > w.length && v.startsWith(w) && (v.slice(w.length) in PH || joined(v.slice(w.length))));
+
 /**
- * Whether what's typed for a sentence is one word alone. Much longer than a word, or a slip away from the sentence
- * without its spaces ("olapi" for "o lape"), it's the whole sentence, misspelled.
+ * Whether what's typed for a sentence is one word alone: a real one, or anything no longer than words get. A sentence
+ * typed without its spaces isn't, right or wrong, nor is the one asked misspelled ("olapi" for "o lape").
  */
 export function oneWord(typed: string, s: string): boolean {
   const v = norm(typed);
   if (!v || v.includes(' ')) return false;
-  if (v in PH) return true;
-  const S = sameSentences(s);
-  if (S.some((x) => oneSlip(v, x.replace(/ /g, '')))) return false;
-  if (Object.keys(PH).some((w) => isTypo(v, w))) return true;
-  return v.length <= Math.max(...S.flatMap((x) => x.split(' ')).map((w) => w.length)) + 1;
+  if (v in PH || OTHER_WORDS.has(v)) return true;
+  return v.length <= 8 && !joined(v) && !sameSentences(s).some((x) => oneSlip(v, x.replace(/ /g, '')));
 }
 
 /**
