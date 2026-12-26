@@ -7,12 +7,12 @@ export const clean = (w: string): string => w.toLowerCase().replace(/[^a-z0-9_]/
 export const norm = (s: string): string =>
   s.toLowerCase().replace(/[^a-z\s]/g, ' ').replace(/\s+/g, ' ').trim().replace(/\bali\b/g, 'ale');
 
-/** Pronunciation spelling of a phrase; blanks (containing _) become ___. */
+/** Pronunciation spelling of a phrase; blanks (containing _) become ___, and a list keeps its commas. */
 export const ph = (t: string): string =>
   t
     .split(/\s+/)
     .filter(Boolean)
-    .map((w) => (w.includes('_') ? '___' : PH[clean(w)] || clean(w)))
+    .map((w) => (w.includes('_') ? '___' : (PH[clean(w)] || clean(w)) + (w.endsWith(',') ? ',' : '')))
     .join(' ');
 
 /** A fill-in question with its blank filled in. */
