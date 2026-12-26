@@ -220,6 +220,8 @@ export function Overview() {
               <Tp t={k} />
             </div>
             <Spk t={k} />
+            {/* Mark it as a word to work on (Joe, 2026-12-26). Not a particle: practice asks those in sentences. */}
+            {k !== L.p && <PinB k={k} />}
           </div>
         ))}
         {/* A story has no new words: its scenes, with what they say. */}
