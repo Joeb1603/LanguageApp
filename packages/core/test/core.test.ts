@@ -1500,6 +1500,10 @@ describe('typing whole sentences', () => {
     expect(off.answer('chk', 'kepeken', T0)).toEqual([]);
     off.answer('chk', 'janlimoko', T0);
     expect(off.fb!.ok).toBe(false);
+    const short = ask('o lape');
+    expect(short.answer('chk', 'lape', T0)).toEqual([]);
+    short.answer('chk', 'olapi', T0);
+    expect(short.fb!.ok).toBe(false);
     // ? still gives up on it.
     const idk = ask('jan li moku');
     idk.answer('idk', '', T0);

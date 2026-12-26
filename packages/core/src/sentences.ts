@@ -332,10 +332,17 @@ export function oneSlip(a: string, b: string): boolean {
 export const isTypo = (typed: string, word: string): boolean =>
   word.length >= 4 && !(typed in PH) && !OTHER_WORDS.has(typed) && oneSlip(typed, word);
 
-/** Whether what's typed for a sentence is one word alone. Much longer, it's the sentence without its spaces, misspelled. */
+/**
+ * Whether what's typed for a sentence is one word alone. Much longer than a word, or a slip away from the sentence
+ * without its spaces ("olapi" for "o lape"), it's the whole sentence, misspelled.
+ */
 export function oneWord(typed: string, s: string): boolean {
   const v = norm(typed);
-  return !!v && !v.includes(' ') && (v in PH || v.length <= Math.max(...sameSentences(s).flatMap((x) => x.split(' ')).map((w) => w.length)) + 1);
+  if (!v || v.includes(' ')) return false;
+  if (v in PH) return true;
+  const S = sameSentences(s);
+  if (S.some((x) => oneSlip(v, x.replace(/ /g, '')))) return false;
+  return v.length <= Math.max(...S.flatMap((x) => x.split(' ')).map((w) => w.length)) + 1;
 }
 
 /**
