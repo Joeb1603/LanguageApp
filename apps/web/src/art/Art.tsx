@@ -103,8 +103,8 @@ const useVer = (k: string): number => useContext(AltCtx)?.(k) ?? 0;
 
 /**
  * A word's picture, version v (by default, the version the question around it chose). sent: it's part of a sentence.
- * c: the colour the sentence gives it; then it's always the main picture, painted. n: how many of it, side by side in
- * one wider picture; on nanpa, which place. d: the one drawing it takes here, whatever the version (SHOWN_AS). me: the
+ * c: the colour the sentence gives it; then it's always the main picture, painted, or a kind that's that colour anyway.
+ * n: how many of it, side by side in one wider picture; on nanpa, which place. d: the one drawing it takes here, whatever the version (SHOWN_AS). me: the
  * sentence is about what mi does.
  */
 export function Pic({ k, v, sent, c, n, d, me, className = 'pic' }: { k: string; v?: number; sent?: boolean; c?: string; n?: Count; d?: string; me?: boolean; className?: string }) {

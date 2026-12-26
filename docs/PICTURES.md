@@ -1,7 +1,7 @@
 # Drawing pictures for the app
 
 Read this before drawing, changing or choosing a picture. The first two parts are what Joe has said, from 17 to
-24 December 2026. The third is what we've worked out from it, and Joe hasn't said those things in so many words.
+26 December 2026. The third is what we've worked out from it, and Joe hasn't said those things in so many words.
 Add to it whenever Joe says something about a picture.
 
 ## What Joe wants
@@ -91,6 +91,7 @@ A word whose collage always shows another word's thing can't be a wrong choice f
 | en | an apple + a banana, a cat + a dog | |
 | kama | coming home, caterpillar to butterfly, the next day | train, storm, seed, beckoning hand |
 | kule | palette, crayons | rainbow |
+| kili li jelo | a fruit that's yellow anyway, a banana (26 December) | an apple painted yellow |
 | lon | pin on a map, a real animal beside a made-up one, question then ✓ | goldfish bowl, apple in a thought bubble, nodding |
 | kalama | bell, alarm clock, notes, guitar, trumpet | |
 
