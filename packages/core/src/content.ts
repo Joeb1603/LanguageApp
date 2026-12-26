@@ -122,20 +122,21 @@ export interface Unit {
   simple?: boolean;
 }
 
+// A name that just lists the lesson's words has commas between them; a phrase doesn't (Joe, 2026-12-26).
 const BASE: Lesson[] = [
   { id: 'nimi-open', t: 'nimi open', ic: 'suno', w: ['suno', 'telo', 'jan'] },
   { id: 'moku', t: 'moku', ic: 'kili', w: ['moku', 'kili', 'soweli'] },
   { id: 'ma', t: 'tomo', ic: 'tomo', w: ['tomo', 'waso', 'kasi'] },
   { id: 'li', t: 'li', ic: 'lape', n: ['lape'], p: 'li', s: ['jan li moku', 'soweli li lape', 'waso li lape', 'jan li lape'] },
-  { id: 'suli-lili', t: 'suli lili', ic: 'suli', n: ['suli', 'lili'], s: ['tomo li suli', 'soweli li lili', 'kili li suli', 'jan li lili'] },
-  { id: 'pona-ike', t: 'pona ike', ic: 'pona', n: ['pona', 'ike'], s: ['kili li pona', 'telo li ike', 'jan li pona', 'soweli li ike'] },
+  { id: 'suli-lili', t: 'suli, lili', ic: 'suli', n: ['suli', 'lili'], s: ['tomo li suli', 'soweli li lili', 'kili li suli', 'jan li lili'] },
+  { id: 'pona-ike', t: 'pona, ike', ic: 'pona', n: ['pona', 'ike'], s: ['kili li pona', 'telo li ike', 'jan li pona', 'soweli li ike'] },
   { id: 'e', t: 'e', ic: 'moku', p: 'e', s: ['jan li moku e kili', 'soweli li moku e telo', 'waso li moku e kasi'] },
   { id: 'lukin', t: 'lukin', ic: 'lukin', n: ['lukin'], s: ['jan li lukin e waso', 'soweli li lukin e waso', 'waso li lukin e kili'] },
-  { id: 'mi-sina', t: 'mi sina', ic: 'mi', n: ['mi', 'sina'], s: ['mi moku', 'sina lape', 'mi lukin e sina'], look: 'pics' },
+  { id: 'mi-sina', t: 'mi, sina', ic: 'mi', n: ['mi', 'sina'], s: ['mi moku', 'sina lape', 'mi lukin e sina'], look: 'pics' },
   // Colours, few at a time and straight into sentences (Joe, 2026-12-23: don't overwhelm, but no pointless words). laso is
   // blue and green, so its lesson shows a thing of each. The last lesson puts the colour after its thing: soweli pimeja.
-  { id: 'loje', t: 'loje jelo laso', ic: 'loje', n: ['loje', 'jelo', 'laso'], s: ['kili li loje', 'waso li laso', 'kasi li laso', 'kili li jelo'] },
-  { id: 'pimeja', t: 'walo pimeja', ic: 'pimeja', n: ['walo', 'pimeja'], s: ['soweli li pimeja', 'soweli li walo', 'waso li pimeja', 'tomo li walo'] },
+  { id: 'loje', t: 'loje, jelo, laso', ic: 'loje', n: ['loje', 'jelo', 'laso'], s: ['kili li loje', 'waso li laso', 'kasi li laso', 'kili li jelo'] },
+  { id: 'pimeja', t: 'walo, pimeja', ic: 'pimeja', n: ['walo', 'pimeja'], s: ['soweli li pimeja', 'soweli li walo', 'waso li pimeja', 'tomo li walo'] },
   { id: 'waso-laso', t: 'waso laso', ic: 'waso', n: ['kule'], s: ['soweli pimeja li lape', 'mi lukin e waso laso', 'waso pimeja li moku e kili', 'mi lukin e kule'] },
   // Asking and having (Joe's plan, 2026-12-23): what someone has, what a thing is, and asking for it.
   { id: 'jo', t: 'mi jo', ic: 'jo', n: ['jo', 'ona'], s: ['mi jo e soweli', 'ona li jo e kili', 'sina jo e waso', 'ona li jo e waso laso'] },
@@ -143,19 +144,19 @@ const BASE: Lesson[] = [
   { id: 'o-a', t: 'pona a', ic: 'a', n: ['o', 'a'], s: ['o pana e kili', 'o lukin e ni', 'pona a', 'o lape'] },
   // Numbers (Joe's plan, 2026-12-23): how many of a thing, who's together, and who's first. en only joins who does it:
   // after e, each thing gets its own e.
-  { id: 'wan-tu', t: 'wan tu mute', ic: 'tu', n: ['wan', 'tu', 'mute'], s: ['mi jo e soweli tu', 'jan wan li jo e kili mute', 'waso tu li lape', 'mi lukin e waso mute'] },
+  { id: 'wan-tu', t: 'wan, tu, mute', ic: 'tu', n: ['wan', 'tu', 'mute'], s: ['mi jo e soweli tu', 'jan wan li jo e kili mute', 'waso tu li lape', 'mi lukin e waso mute'] },
   { id: 'en-ale', t: 'mi en sina', ic: 'ale', n: ['en', 'ale'], s: ['mi en sina li moku', 'jan ale li pona', 'soweli en waso li lape', 'jan en soweli li lukin e waso'] },
   { id: 'nanpa', t: 'nanpa wan', ic: 'nanpa', n: ['nanpa'], s: ['sina nanpa wan', 'mi nanpa tu', 'ni li nanpa seme', 'jan nanpa wan li pona'] },
   // Animals, sounds and the body. "lawa mi" (my head) puts whose it is after the thing, like a colour.
-  { id: 'kala', t: 'kala pipi', ic: 'kala', n: ['kala', 'pipi', 'akesi'], s: ['soweli li lukin e kala', 'waso li moku e pipi', 'akesi li suli', 'mi jo e kala tu'] },
+  { id: 'kala', t: 'kala, pipi', ic: 'kala', n: ['kala', 'pipi', 'akesi'], s: ['soweli li lukin e kala', 'waso li moku e pipi', 'akesi li suli', 'mi jo e kala tu'] },
   { id: 'mu', t: 'soweli li mu', ic: 'mu', n: ['mu', 'kalama', 'kute'], s: ['soweli li mu', 'mi kute e waso', 'sina kute e kalama', 'pipi li kalama'] },
   { id: 'noka', t: 'noka tu', ic: 'noka', n: ['noka', 'lawa'], s: ['mi jo e noka tu', 'pipi li jo e noka mute', 'lawa mi li ike', 'kala li lukin e noka mi'] },
   { id: 'sijelo', t: 'sijelo mi', ic: 'sijelo', n: ['uta', 'sijelo'], s: ['o open e uta', 'sijelo sina li pona', 'uta mi li ike', 'o lukin e sijelo mi'] },
   // Places: where something is, and coming and going. lon takes the place straight after it, with no e.
   { id: 'lon', t: 'lon tomo', ic: 'lon', n: ['lon', 'ma', 'kama'], s: ['soweli li lon tomo', 'kasi li lon ma', 'o kama', 'waso li kama'] },
   { id: 'insa', t: 'insa tomo', ic: 'insa', n: ['insa', 'poka'], s: ['soweli li lon insa tomo', 'mi lon poka sina', 'pipi li lon insa kili', 'waso li lon poka tomo'] },
-  { id: 'sewi', t: 'sewi anpa', ic: 'sewi', n: ['sewi', 'anpa'], s: ['waso li lon sewi', 'kala li lon anpa', 'soweli li lon sewi tomo', 'mi lukin e sewi'] },
-  { id: 'sinpin', t: 'sinpin monsi', ic: 'monsi', n: ['sinpin', 'monsi'], s: ['jan li lon sinpin tomo', 'soweli li lon monsi kasi', 'mi lon monsi sina', 'o lukin e monsi'] },
+  { id: 'sewi', t: 'sewi, anpa', ic: 'sewi', n: ['sewi', 'anpa'], s: ['waso li lon sewi', 'kala li lon anpa', 'soweli li lon sewi tomo', 'mi lukin e sewi'] },
+  { id: 'sinpin', t: 'sinpin, monsi', ic: 'monsi', n: ['sinpin', 'monsi'], s: ['jan li lon sinpin tomo', 'soweli li lon monsi kasi', 'mi lon monsi sina', 'o lukin e monsi'] },
   { id: 'tan', t: 'kama tan tomo', ic: 'tan', n: ['tan', 'weka'], s: ['mi kama tan tomo', 'soweli li weka', 'o weka', 'waso li kama tan kasi'] },
   // Wanting and being able, which one picture can't show: pairs of whole scenes come first (`pr`), then the word's card.
   {
@@ -168,34 +169,34 @@ const BASE: Lesson[] = [
     pr: { ken: [['jan suli li ken moku e kili', 'jan lili li ken ala moku e kili'], ['soweli li ken tawa', 'soweli li ken ala tawa'], ['jan li ken lukin', 'jan li ken ala lukin']] },
     s: ['soweli li ken tawa', 'soweli li ken ala tawa', 'jan li ken lukin', 'jan li ken ala lukin'],
   },
-  { id: 'awen', t: 'awen pini', ic: 'awen', n: ['awen', 'pini'], s: ['o awen', 'soweli li awen lon tomo', 'moku li pini', 'mi wile awen'] },
+  { id: 'awen', t: 'awen, pini', ic: 'awen', n: ['awen', 'pini'], s: ['o awen', 'soweli li awen lon tomo', 'moku li pini', 'mi wile awen'] },
   { id: 'ilo', t: 'kepeken ilo', ic: 'ilo', n: ['ilo', 'kepeken'], s: ['mi wile e ilo', 'mi pali kepeken ilo', 'o kepeken ilo', 'ilo li pona'] },
   // Everyday objects, and the shapes of things.
-  { id: 'len', t: 'len lipu', ic: 'len', n: ['len', 'lipu'], s: ['mi wile e len', 'len li laso', 'jan li lukin e lipu', 'mi jo e lipu mute'] },
-  { id: 'poki', t: 'poki supa', ic: 'poki', n: ['poki', 'supa'], s: ['o open e poki', 'kili li lon insa poki', 'soweli li lon supa', 'moku li lon supa'] },
-  { id: 'sike', t: 'sike palisa linja', ic: 'sike', n: ['sike', 'palisa', 'linja'], s: ['soweli li lukin e sike', 'sike li jelo', 'o pana e palisa', 'soweli li wile e linja'] },
-  { id: 'lupa', t: 'lupa nena selo', ic: 'nena', n: ['lupa', 'nena', 'selo'], s: ['pipi li lon insa lupa', 'soweli li lon sewi nena', 'kili li jo e selo', 'o weka e selo'] },
+  { id: 'len', t: 'len, lipu', ic: 'len', n: ['len', 'lipu'], s: ['mi wile e len', 'len li laso', 'jan li lukin e lipu', 'mi jo e lipu mute'] },
+  { id: 'poki', t: 'poki, supa', ic: 'poki', n: ['poki', 'supa'], s: ['o open e poki', 'kili li lon insa poki', 'soweli li lon supa', 'moku li lon supa'] },
+  { id: 'sike', t: 'sike, palisa, linja', ic: 'sike', n: ['sike', 'palisa', 'linja'], s: ['soweli li lukin e sike', 'sike li jelo', 'o pana e palisa', 'soweli li wile e linja'] },
+  { id: 'lupa', t: 'lupa, nena, selo', ic: 'nena', n: ['lupa', 'nena', 'selo'], s: ['pipi li lon insa lupa', 'soweli li lon sewi nena', 'kili li jo e selo', 'o weka e selo'] },
   // Your character again, now in words. No new ones.
   { id: LOOK_ID, t: 'sitelen mi', ic: 'mi', look: 'words' },
   // Hot and cold, the sky, and what things are made of.
-  { id: 'seli', t: 'seli lete', ic: 'seli', n: ['seli', 'lete'], s: ['moku li seli', 'telo li lete', 'mi wile e telo lete', 'telo seli li pona'] },
-  { id: 'mun', t: 'mun kon', ic: 'mun', n: ['mun', 'kon'], s: ['mun li lon sewi', 'mi lukin e mun', 'kon li lete', 'waso li lon kon'] },
-  { id: 'kiwen', t: 'kiwen ko jaki', ic: 'kiwen', n: ['kiwen', 'ko', 'jaki'], s: ['kiwen li suli', 'mi pali kepeken ko', 'len li jaki', 'o weka e jaki'] },
+  { id: 'seli', t: 'seli, lete', ic: 'seli', n: ['seli', 'lete'], s: ['moku li seli', 'telo li lete', 'mi wile e telo lete', 'telo seli li pona'] },
+  { id: 'mun', t: 'mun, kon', ic: 'mun', n: ['mun', 'kon'], s: ['mun li lon sewi', 'mi lukin e mun', 'kon li lete', 'waso li lon kon'] },
+  { id: 'kiwen', t: 'kiwen, ko, jaki', ic: 'kiwen', n: ['kiwen', 'ko', 'jaki'], s: ['kiwen li suli', 'mi pali kepeken ko', 'len li jaki', 'o weka e jaki'] },
   // How it feels, and what happens.
-  { id: 'pilin', t: 'pilin olin musi', ic: 'olin', n: ['pilin', 'olin', 'musi'], s: ['mi pilin pona', 'mi olin e sina', 'soweli li musi', 'sina pilin seme'] },
-  { id: 'wawa', t: 'wawa utala pakala', ic: 'wawa', n: ['wawa', 'utala', 'pakala'], s: ['kiwen li wawa', 'soweli tu li utala', 'poki li pakala', 'mi pakala e ilo'] },
-  { id: 'nasa', t: 'nasa moli', ic: 'nasa', n: ['nasa', 'moli'], s: ['kasi li moli', 'soweli li nasa', 'mi lukin e pipi moli', 'jan nasa li musi'] },
+  { id: 'pilin', t: 'pilin, olin, musi', ic: 'olin', n: ['pilin', 'olin', 'musi'], s: ['mi pilin pona', 'mi olin e sina', 'soweli li musi', 'sina pilin seme'] },
+  { id: 'wawa', t: 'wawa, utala, pakala', ic: 'wawa', n: ['wawa', 'utala', 'pakala'], s: ['kiwen li wawa', 'soweli tu li utala', 'poki li pakala', 'mi pakala e ilo'] },
+  { id: 'nasa', t: 'nasa, moli', ic: 'nasa', n: ['nasa', 'moli'], s: ['kasi li moli', 'soweli li nasa', 'mi lukin e pipi moli', 'jan nasa li musi'] },
   // Family and groups, things to eat, and buying them.
-  { id: 'mama', t: 'mama kulupu', ic: 'mama', n: ['mama', 'meli', 'mije', 'kulupu'], s: ['mi olin e mama mi', 'meli li lukin e mije', 'kulupu li musi', 'mama li pana e moku'] },
-  { id: 'pan', t: 'pan suwi', ic: 'pan', n: ['pan', 'suwi', 'alasa'], s: ['mi wile e pan', 'kili li suwi', 'soweli li alasa e waso', 'mi alasa e kili'] },
-  { id: 'esun', t: 'esun mani', ic: 'esun', n: ['esun', 'mani'], s: ['mi lon esun', 'mi jo e mani mute', 'esun li open', 'o pana e mani'] },
+  { id: 'mama', t: 'mama, kulupu', ic: 'mama', n: ['mama', 'meli', 'mije', 'kulupu'], s: ['mi olin e mama mi', 'meli li lukin e mije', 'kulupu li musi', 'mama li pana e moku'] },
+  { id: 'pan', t: 'pan, suwi', ic: 'pan', n: ['pan', 'suwi', 'alasa'], s: ['mi wile e pan', 'kili li suwi', 'soweli li alasa e waso', 'mi alasa e kili'] },
+  { id: 'esun', t: 'esun, mani', ic: 'esun', n: ['esun', 'mani'], s: ['mi lon esun', 'mi jo e mani mute', 'esun li open', 'o pana e mani'] },
   // When, the same or different, this or that, and but. la and taso join whole sentences, so they're met in pairs of scenes.
   {
     id: 'tenpo', t: 'tenpo suno', ic: 'tenpo', n: ['tenpo', 'la'],
     pr: { la: [['tenpo suno la mi pali', 'tenpo pimeja la mi lape'], ['tenpo pini la mi lili', 'tenpo ni la mi suli'], ['tenpo ni la mi moku', 'tenpo kama la mi moku']] },
     s: ['tenpo suno la mi pali', 'tenpo pimeja la mi lape', 'tenpo pini la mi lili', 'tenpo kama la mi moku'],
   },
-  { id: 'sama', t: 'sama ante', ic: 'sama', n: ['sama', 'ante', 'anu'], s: ['mi en sina li sama', 'mi en sina li ante', 'mi moku e kili anu pan', 'ona li sama mi', 'o pana e telo anu kili'] },
+  { id: 'sama', t: 'sama, ante', ic: 'sama', n: ['sama', 'ante', 'anu'], s: ['mi en sina li sama', 'mi en sina li ante', 'mi moku e kili anu pan', 'ona li sama mi', 'o pana e telo anu kili'] },
   {
     id: 'taso', t: 'wan taso', ic: 'taso', n: ['taso'],
     pr: { taso: [['mi jo e kili mute', 'mi jo e kili wan taso'], ['mi wile lape', 'mi wile lape taso waso li mu'], ['mi wile moku', 'mi wile moku taso moku li weka']] },
@@ -218,7 +219,7 @@ const BASE: Lesson[] = [
   },
   { id: 'o-open', t: 'o open', ic: 'tawa', ui: 1, intro: true, w: ['sona', 'tawa', 'lukin', 'pona', 'ala', 'sitelen', 'sin', 'open', 'pali', 'nimi'] },
   { id: 'o-tawa', t: 'o tawa', ic: 'sona', ui: 1, w: ['sona', 'tawa', 'lukin'] },
-  { id: 'pona-ala', t: 'pona ala', ic: 'pona', ui: 1, w: ['pona', 'ala', 'sitelen', 'sin'] },
+  { id: 'pona-ala', t: 'pona, ala', ic: 'pona', ui: 1, w: ['pona', 'ala', 'sitelen', 'sin'] },
   { id: 'o-luka', t: 'o luka', ic: 'luka', ui: 2, w: ['luka', 'open', 'nasin'] },
   { id: 'o-pana', t: 'o pana', ic: 'pana', ui: 2, w: ['pana', 'nimi', 'pali', 'toki'] },
 ];
@@ -226,7 +227,7 @@ const BASE: Lesson[] = [
 const BASE_UNITS: Unit[] = [
   { t: 'o open', ls: ['o-open'], nt: true },
   { t: 'o tawa', ls: ['o-tawa', 'pona-ala'] },
-  { t: 'o luka o pana', ls: ['o-luka', 'o-pana'] },
+  { t: 'o luka, o pana', ls: ['o-luka', 'o-pana'] },
   // The starter unit is kept simple: its word lessons and its checkpoint, no recap or learn lesson.
   { t: 'nimi open', ls: ['nimi-open', 'moku', 'ma'], simple: true },
   // Names use only words the course teaches, or they'd never show: "ma", "ijo li seme" and "pali e ijo" didn't (Joe, 2026-12-22).
