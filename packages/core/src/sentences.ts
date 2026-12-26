@@ -332,6 +332,23 @@ export function oneSlip(a: string, b: string): boolean {
 export const isTypo = (typed: string, word: string): boolean =>
   word.length >= 4 && !(typed in PH) && !OTHER_WORDS.has(typed) && oneSlip(typed, word);
 
+/** Whether it's two or more words of toki pona run together: "mimoku". Not a stray a, e or o on a word: "jano". */
+const joined = (v: string): boolean =>
+  Object.keys(PH).some((w) => w.length > 1 && v.length > w.length && v.startsWith(w) && ((v.length > w.length + 1 && v.slice(w.length) in PH) || joined(v.slice(w.length))));
+
+/**
+ * Whether what's typed for a sentence is one word alone: a real one, one with a slip in it, or anything no longer than
+ * words get. A sentence typed without its spaces isn't, nor is the one asked misspelled ("olapi" for "o lape").
+ * Where it could be either ("ponna", "olape"), it's one word: that only lets the learner carry on.
+ */
+export function oneWord(typed: string, s: string): boolean {
+  const v = norm(typed);
+  if (!v || v.includes(' ')) return false;
+  // Before looking for joined words, as a slip may split into two others: "koli" for kili.
+  if (v in PH || OTHER_WORDS.has(v) || Object.keys(PH).some((w) => isTypo(v, w))) return true;
+  return v.length <= 8 && !joined(v) && !sameSentences(s).some((x) => oneSlip(v, x.replace(/ /g, '')));
+}
+
 /**
  * The sentence that what's typed says, if it's true of the picture for `s`: `s` itself, or one of `sameSentences`.
  * Null if it's wrong. The sentence is what's asked, and its words' spelling has its own questions, so one slip is let

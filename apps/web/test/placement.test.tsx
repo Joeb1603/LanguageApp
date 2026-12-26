@@ -165,6 +165,27 @@ describe('the placement quiz saves each unit passed', () => {
     fireEvent.click(go);
     expect(ctl.scr).toBe('path');
   });
+  it('one word of a sentence shows places for the rest, until more is typed', async () => {
+    const { ctl } = await start();
+    while (ctl.run!.step!.t !== 'typeS') {
+      right(ctl);
+      if (ctl.scr === 'mile') ctl.act({ type: 'placeOn' });
+    }
+    render(<App ctl={ctl} />);
+    const box = () => document.querySelector('input')!;
+    const word = (ctl.run!.step as { s: string }).s.split(' ')[0];
+    fireEvent.change(box(), { target: { value: word } });
+    expect(document.querySelector('.togo')).toBeNull();
+    box().blur();
+    fireEvent.submit(document.querySelector('form.tf')!);
+    expect(ctl.run!.fb).toBeNull();
+    expect(document.querySelectorAll('.inw .togo i')).toHaveLength(2);
+    expect(box().value).toBe(word);
+    // The keyboard stays up.
+    expect(document.activeElement).toBe(box());
+    fireEvent.change(box(), { target: { value: `${word} l` } });
+    expect(document.querySelector('.togo')).toBeNull();
+  });
   it('✕ and carrying on keeps what was typed', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     const { ctl } = await start();

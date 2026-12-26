@@ -879,7 +879,7 @@ describe('lesson run', () => {
           run.answer('chk', 'zz', T0);
           if (st.a === 'kili') seen.push(run.fb!.over ? 'over' : 'miss');
         } else if (st.t === 'typeS') {
-          run.answer('chk', seen.includes('S') ? st.s : 'zz', T0);
+          run.answer('chk', seen.includes('S') ? st.s : 'zz zz', T0);
           if (!seen.includes('S')) expect(run.fb!.over).toBeUndefined();
           seen.push('S');
         } else if (st.t === 'pick') run.answer('opt', st.k, T0);
@@ -1500,6 +1500,60 @@ describe('typing whole sentences', () => {
 
   const sentenceRight = (typed: string, s: string) => sentenceSaid(typed, s) !== null;
 
+  // Joe, 2026-12-26: "let the user try again as it may have been a mistake".
+  it('one word of a sentence is a slip, not a miss, typed or built', () => {
+    for (const place of [-1, 4]) {
+      const run = ask('jan li moku', place);
+      expect(run.answer('chk', 'jan', T0)).toEqual([]);
+      expect(run.answer('chk', ' Jan ', T0)).toEqual([]);
+      expect([run.fb, run.short, run.nmiss, run.tot]).toEqual([null, 2, 0, 0]);
+      run.answer('chk', 'jan li moku', T0);
+      expect(run.fb!.ok).toBe(true);
+    }
+    // Two words are an answer, and so is a whole sentence typed without its spaces.
+    const two = ask('jan li moku');
+    two.answer('chk', 'jan li', T0);
+    expect(two.fb!.ok).toBe(false);
+    const joined = ask('jan li moku');
+    joined.answer('chk', 'janlimoku', T0);
+    expect(joined.fb!.ok).toBe(true);
+    // Without its spaces and wrong is still a whole answer. Another word alone isn't.
+    const off = ask('jan li moku');
+    expect(off.answer('chk', 'kepeken', T0)).toEqual([]);
+    for (const x of ['sowelo', 'monsuta', 'person', 'jano', 'koli']) expect(off.answer('chk', x, T0), x).toEqual([]);
+    off.answer('chk', 'janlimoko', T0);
+    expect(off.fb!.ok).toBe(false);
+    const wrong = ask('mi lukin e sina');
+    wrong.answer('chk', 'mimoku', T0);
+    expect(wrong.fb!.ok).toBe(false);
+    expect(ask('pona a').answer('chk', 'ponna', T0)).toEqual([]);
+    const short = ask('o lape');
+    expect(short.answer('chk', 'lape', T0)).toEqual([]);
+    short.answer('chk', 'olapi', T0);
+    expect(short.fb!.ok).toBe(false);
+    // ? still gives up on it.
+    const idk = ask('jan li moku');
+    idk.answer('idk', '', T0);
+    expect(idk.fb!.ok).toBeNull();
+
+    const run = ask('jan li moku');
+    run.steps = [{ t: 'build', s: 'jan li moku', tiles: ['moku', 'jan', 'li'] }];
+    run.placeTile(1);
+    expect(run.answer('chk', '', T0)).toEqual([]);
+    expect([run.fb, run.short]).toEqual([null, 1]);
+    const gave = ask('jan li moku');
+    gave.steps = [...run.steps];
+    gave.placeTile(1);
+    gave.answer('chk', '', T0);
+    gave.answer('idk', '', T0);
+    expect(gave.short).toBe(0);
+    run.placeTile(2);
+    expect(run.short).toBe(0);
+    run.placeTile(0);
+    run.answer('chk', '', T0);
+    expect(run.fb!.ok).toBe(true);
+  });
+
   it('come only once that kind of sentence has been built from blocks', () => {
     for (const id of ORDER.filter((id) => !lesson(id).chk)) if (steps(id, emptyProgress()).some((s) => s.t === 'typeS')) throw new Error(id);
     for (let n = 1; n < 20; n++) {
@@ -1626,7 +1680,7 @@ describe('typing whole sentences', () => {
     const run = new LessonRun(lesson('suli-lili'), built('jan li moku'), seeded(3), T0);
     while (run.step!.t !== 'typeS') run.next();
     const s = (run.step as { s: string }).s;
-    const [e] = run.answer('chk', 'mi', T0);
+    const [e] = run.answer('chk', 'mi li', T0);
     expect(e).toMatchObject({ step: 'typeS', word: null, ok: false, typed: true, expected: s });
     expect(isProgressEvent(e)).toBe(true);
     for (let k = 0; k < 2; k++) {
