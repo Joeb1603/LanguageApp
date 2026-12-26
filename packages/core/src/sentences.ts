@@ -332,8 +332,9 @@ export function oneSlip(a: string, b: string): boolean {
 export const isTypo = (typed: string, word: string): boolean =>
   word.length >= 4 && !(typed in PH) && !OTHER_WORDS.has(typed) && oneSlip(typed, word);
 
-/** Whether it's two or more words of toki pona run together: "mimoku". */
-const joined = (v: string): boolean => Object.keys(PH).some((w) => v.length > w.length && v.startsWith(w) && (v.slice(w.length) in PH || joined(v.slice(w.length))));
+/** Whether it's two or more words of toki pona run together: "mimoku". Not a stray a, e or o on a word: "jano". */
+const joined = (v: string): boolean =>
+  Object.keys(PH).some((w) => w.length > 1 && v.length > w.length && v.startsWith(w) && ((v.length > w.length + 1 && v.slice(w.length) in PH) || joined(v.slice(w.length))));
 
 /**
  * Whether what's typed for a sentence is one word alone: a real one, or anything no longer than words get. A sentence
