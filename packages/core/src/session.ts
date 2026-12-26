@@ -8,7 +8,7 @@ import { testCovers, wordsUpTo } from './path';
 import { lookQuestions, type Look } from './look';
 import type { Progress, ProgressEvent } from './progress';
 import { shuffle, type Rng } from './rng';
-import { alsoTrue, gapAlso, pickClash, isTypo, sameSentences, sentenceSaid } from './sentences';
+import { alsoTrue, gapAlso, pickClash, isTypo, sameSentences, oneWord, sentenceSaid } from './sentences';
 import { full, norm } from './text';
 
 /** Share of a checkpoint that must be right to pass. */
@@ -258,7 +258,7 @@ export class LessonRun {
       case 'typeS': {
         v = norm(value);
         if (!idk && !v) return [];
-        if (!idk && said === null && !v.includes(' ')) {
+        if (!idk && said === null && oneWord(value, st.s)) {
           this.short++;
           return [];
         }
@@ -322,6 +322,7 @@ export class LessonRun {
       if (!s) asked.forEach((x) => this.badOwn.add(x));
       else if (!this.badS.includes(s)) this.badS.push(s);
     }
+    this.short = 0;
     this.fb = { ok, txt, v, ...(ok === true && (said ?? other) && (said ?? other) !== txt ? { also: (said ?? other)! } : {}) };
 
     if (this.lesson.chk) {

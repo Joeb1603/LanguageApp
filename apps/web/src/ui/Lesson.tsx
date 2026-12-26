@@ -283,7 +283,7 @@ export function TypeCard({ k, start = 0 }: { k: string; start?: number }) {
  */
 const More = ({ n }: { n: number }) =>
   n > 0 ? (
-    <span className="more" key={n} role="img" aria-label="…">
+    <span className="togo" key={n} role="img" aria-label="…">
       <i />
       <i />
     </span>

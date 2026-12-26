@@ -332,6 +332,12 @@ export function oneSlip(a: string, b: string): boolean {
 export const isTypo = (typed: string, word: string): boolean =>
   word.length >= 4 && !(typed in PH) && !OTHER_WORDS.has(typed) && oneSlip(typed, word);
 
+/** Whether what's typed for a sentence is one word alone. Much longer, it's the sentence without its spaces, misspelled. */
+export function oneWord(typed: string, s: string): boolean {
+  const v = norm(typed);
+  return !!v && !v.includes(' ') && (v in PH || v.length <= Math.max(...sameSentences(s).flatMap((x) => x.split(' ')).map((w) => w.length)) + 1);
+}
+
 /**
  * The sentence that what's typed says, if it's true of the picture for `s`: `s` itself, or one of `sameSentences`.
  * Null if it's wrong. The sentence is what's asked, and its words' spelling has its own questions, so one slip is let

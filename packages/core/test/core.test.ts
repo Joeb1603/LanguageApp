@@ -1495,6 +1495,11 @@ describe('typing whole sentences', () => {
     const joined = ask('jan li moku');
     joined.answer('chk', 'janlimoku', T0);
     expect(joined.fb!.ok).toBe(true);
+    // Without its spaces and wrong is still a whole answer. Another word alone isn't.
+    const off = ask('jan li moku');
+    expect(off.answer('chk', 'kepeken', T0)).toEqual([]);
+    off.answer('chk', 'janlimoko', T0);
+    expect(off.fb!.ok).toBe(false);
     // ? still gives up on it.
     const idk = ask('jan li moku');
     idk.answer('idk', '', T0);
@@ -1505,6 +1510,12 @@ describe('typing whole sentences', () => {
     run.placeTile(1);
     expect(run.answer('chk', '', T0)).toEqual([]);
     expect([run.fb, run.short]).toEqual([null, 1]);
+    const gave = ask('jan li moku');
+    gave.steps = [...run.steps];
+    gave.placeTile(1);
+    gave.answer('chk', '', T0);
+    gave.answer('idk', '', T0);
+    expect(gave.short).toBe(0);
     run.placeTile(2);
     expect(run.short).toBe(0);
     run.placeTile(0);

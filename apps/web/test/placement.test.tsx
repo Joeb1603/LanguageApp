@@ -175,16 +175,16 @@ describe('the placement quiz saves each unit passed', () => {
     const box = () => document.querySelector('input')!;
     const word = (ctl.run!.step as { s: string }).s.split(' ')[0];
     fireEvent.change(box(), { target: { value: word } });
-    expect(document.querySelector('.more')).toBeNull();
+    expect(document.querySelector('.togo')).toBeNull();
     box().blur();
     fireEvent.submit(document.querySelector('form.tf')!);
     expect(ctl.run!.fb).toBeNull();
-    expect(document.querySelectorAll('.inw .more i')).toHaveLength(2);
+    expect(document.querySelectorAll('.inw .togo i')).toHaveLength(2);
     expect(box().value).toBe(word);
     // The keyboard stays up.
     expect(document.activeElement).toBe(box());
     fireEvent.change(box(), { target: { value: `${word} l` } });
-    expect(document.querySelector('.more')).toBeNull();
+    expect(document.querySelector('.togo')).toBeNull();
   });
   it('✕ and carrying on keeps what was typed', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
