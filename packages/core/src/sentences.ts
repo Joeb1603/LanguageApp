@@ -342,6 +342,7 @@ export function oneWord(typed: string, s: string): boolean {
   if (v in PH) return true;
   const S = sameSentences(s);
   if (S.some((x) => oneSlip(v, x.replace(/ /g, '')))) return false;
+  if (Object.keys(PH).some((w) => isTypo(v, w))) return true;
   return v.length <= Math.max(...S.flatMap((x) => x.split(' ')).map((w) => w.length)) + 1;
 }
 

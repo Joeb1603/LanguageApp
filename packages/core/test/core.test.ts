@@ -1498,6 +1498,7 @@ describe('typing whole sentences', () => {
     // Without its spaces and wrong is still a whole answer. Another word alone isn't.
     const off = ask('jan li moku');
     expect(off.answer('chk', 'kepeken', T0)).toEqual([]);
+    expect(off.answer('chk', 'sowelo', T0)).toEqual([]);
     off.answer('chk', 'janlimoko', T0);
     expect(off.fb!.ok).toBe(false);
     const short = ask('o lape');
