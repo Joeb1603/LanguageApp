@@ -825,6 +825,21 @@ describe('play-through fixes', () => {
     fireEvent.click(screen.getByLabelText('open'));
     expect(ctl.scr).toBe('les');
   });
+  // Joe, 2026-12-26: "Have a button to make words a target here".
+  it("a lesson's overview has a 🎯 beside each word, but not beside a particle", async () => {
+    const ctl = new Controller(await ProgressStore.open(new MemoryStorage()), seeded(1));
+    render(<App ctl={ctl} />);
+    ract(() => ctl.act({ type: 'ov', id: 'loje' }));
+    const pins = () => [...document.querySelectorAll<HTMLElement>('.ovw .srow > .pin')];
+    expect(pins().map((x) => x.dataset.pin)).toEqual(['loje', 'jelo', 'laso']);
+    fireEvent.click(pins()[1]);
+    expect(ctl.p.pins).toEqual(new Set(['jelo']));
+    expect(pins().map((x) => x.getAttribute('aria-pressed'))).toEqual(['false', 'true', 'false']);
+    fireEvent.click(pins()[1]);
+    expect(ctl.p.pins.size).toBe(0);
+    ract(() => ctl.act({ type: 'ov', id: 'li' }));
+    expect(pins().map((x) => x.dataset.pin)).toEqual(['lape']);
+  });
 });
 
 // QA, 2026-12-18: stats listed words in course order with a full green bar at 0 / 29.

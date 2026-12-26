@@ -3,7 +3,7 @@ import { gapAlso } from '../src/sentences';
 import {
   ALL_WORDS, DAY, LEARN_FILL, LEARN_MIN_S, learnSentences, PATH_UNITS, LESSONS, LessonRun, LOOK_ID, START_LOOK, MIX_ID, NOUN, ORDER, PH, PICTURED, PRAC_ID, UNITS, WEAK_ID,
   applyEvent, barPercent, buildSteps, canReview, currentLesson, emptyProgress, fade, full, isLocked, isProgressEvent,
-  knownWords, lesson, lessonWords, mastered, norm, ph, recordAnswer, replay, sceneOf, seeded, shuffle, starsFor,
+  clean, knownWords, lesson, lessonWords, mastered, norm, ph, recordAnswer, replay, sceneOf, seeded, shuffle, starsFor,
   COLOURS, SHOWN_AS, countsIn, NUMBERS, coloursIn, hueOf, pickClash, PLACE_PASS, PARTICLES, sentenceKind, sentenceSaid, sameSentences, alsoTrue, clash, labelLearned, isQuestion, practiceOf, veryWeak, PATH_REVIEWS_SINCE, reviewOpenable, isSimplePath, STARTER_UNIT, isBakedReview, PATH_LEARN_SINCE, PLACE_STOP, strength, testOf, typeStep, unitOf, unitStars, weakestFirst, wordsUpTo, UNLOCK_STARS, REVIEW_MIN, DUE_ID, dueWords, reviewDue, type Progress, type ProgressEvent, type Step, type WordStat,
 } from '../src';
 
@@ -1376,11 +1376,33 @@ describe('words in a lesson', () => {
 // User experience test, 2026-12-22 (Joe: fix everything).
 describe('names on the path', () => {
   it('use only words the course teaches, so each can appear', () => {
-    const can = (t: string) => t.split(' ').every((w) => PARTICLES.has(w) || ALL_WORDS.includes(w));
+    const can = (t: string) => t.split(' ').map(clean).every((w) => PARTICLES.has(w) || ALL_WORDS.includes(w));
     for (const j of PATH_UNITS) {
       expect(UNITS[j].t, UNITS[j].t).toSatisfy(can);
       for (const id of UNITS[j].ls) expect(LESSONS.get(id)!.t, id).toSatisfy(can);
     }
+  });
+  // Joe, 2026-12-26: "Maybe comma between words on the lesson labels in the nasin".
+  it('a name that lists the words of its lesson has commas between them, and a phrase has none', () => {
+    const phrases = ['kepeken ilo']; // "using a tool", though both words are new in it
+    const lists: string[] = [];
+    for (const id of PATH_UNITS.flatMap((j) => UNITS[j].ls)) {
+      const L = lesson(id);
+      const ws = L.t.split(' ').map(clean);
+      const own = L.n ?? L.w ?? [];
+      const list = ws.length > 1 && ws.every((w) => own.includes(w)) && !phrases.includes(L.t);
+      expect(L.t, id).toBe(ws.join(list ? ', ' : ' '));
+      if (list) lists.push(L.t);
+    }
+    expect(lists).toContain('loje, jelo, laso');
+    expect(lesson('waso-laso').t).toBe('waso laso');
+  });
+  it('a list keeps its commas in the pronunciation, and shows once its words are learned', () => {
+    expect(ph('suli, lili')).toBe('SOO-lee, LEE-lee');
+    const p = emptyProgress();
+    expect(labelLearned(p, 'suli, lili')).toBe(false);
+    for (const w of ['suli', 'lili']) p.words[w] = recordAnswer(p.words[w], true, true, T0);
+    expect(labelLearned(p, 'suli, lili')).toBe(true);
   });
 });
 
