@@ -344,7 +344,9 @@ export function oneWord(typed: string, s: string): boolean {
   const v = norm(typed);
   if (!v || v.includes(' ')) return false;
   if (v in PH || OTHER_WORDS.has(v)) return true;
-  return v.length <= 8 && !joined(v) && !sameSentences(s).some((x) => oneSlip(v, x.replace(/ /g, '')));
+  if (sameSentences(s).some((x) => oneSlip(v, x.replace(/ /g, '')))) return false;
+  // A slip in one word may split into two others: "koli" for kili.
+  return Object.keys(PH).some((w) => isTypo(v, w)) || (v.length <= 8 && !joined(v));
 }
 
 /**

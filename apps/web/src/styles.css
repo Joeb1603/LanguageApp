@@ -475,7 +475,7 @@ aside,aside.open{display:none}aside.open .x{display:grid;position:sticky;top:0;m
 @media (max-height:760px){
 .body:has(>.tiles>:nth-child(8))>.card .scene{--su:min(1cqw,calc(17vh/var(--mw)))}
 .body:has(>.tiles>:nth-child(8)) .tile{min-height:42px;padding:4px 13px;font-size:19px}.body:has(>.tiles>:nth-child(8))>.tiles{gap:8px}
-.body:has(>.tiles>:nth-child(8))>.line{gap:14px 7px;min-height:56px;background:repeating-linear-gradient(to bottom,transparent 0 54px,var(--line) 54px 56px)}.body:has(>.tiles>:nth-child(8))>.line .tile{height:42px}
+.body:has(>.tiles>:nth-child(8))>.line{gap:14px 7px;min-height:56px;background:repeating-linear-gradient(to bottom,transparent 0 54px,var(--line) 54px 56px)}.body:has(>.tiles>:nth-child(8))>.line .tile{height:42px}.body:has(>.tiles>:nth-child(8))>.line .togo{height:42px}.body:has(>.tiles>:nth-child(8))>.line .togo i{height:34px}
 .body.fb>.line:has(>:nth-child(5)){display:none}
 }
 /* A small iPhone (SE) with the keyboard up: everything a little shorter. */
