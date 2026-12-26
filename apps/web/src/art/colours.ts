@@ -67,6 +67,8 @@ const PAINT: Record<string, Record<string, number>> = {
   sike: { '#ff5a5f': 0, '#d63f48': 1, '#ffb3b6': 3 },
   kasi: { '#3cb371': 0, '#2f9e60': 1, '#24834f': 2 },
 };
+/** A kind of the thing that's that colour by nature, shown in place of its main picture painted (Joe, 2026-12-26: a banana for kili li jelo). */
+const BY_NATURE: Record<string, Record<string, string>> = { kili: { jelo: 'banana' } };
 /** The things a sentence can give a colour. */
 export const PAINTED = Object.keys(PAINT);
 
@@ -78,7 +80,9 @@ export function inColour(k: string, c: string): string {
   if (s === undefined) {
     const m = PAINT[k];
     const t = TONES[c];
-    if (!m) s = D[c === 'laso' ? 'blue' : c] || '';
+    const own = BY_NATURE[k]?.[c];
+    if (own) s = D[own];
+    else if (!m) s = D[c === 'laso' ? 'blue' : c] || '';
     else {
       s = D[k];
       // Eyes and whiskers have to show on a black cat or bird.

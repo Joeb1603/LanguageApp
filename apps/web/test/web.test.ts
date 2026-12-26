@@ -189,6 +189,12 @@ describe('artwork', () => {
     // laso is blue and green: its card shows both.
     expect(VAR.laso.map((k) => D[k])).toEqual([inColour('laso', 'laso'), inColour('laso', 'green')]);
   });
+  // Joe, 2026-12-26: "maybe use a yellow fruit like banana for kili li jelo" (it was an apple painted yellow).
+  it('a yellow fruit is a banana', () => {
+    expect(sceneOf('kili li jelo')[0]).toMatchObject({ k: 'kili', c: 'jelo' });
+    expect(inColour('kili', 'jelo')).toBe(D.banana);
+    expect(inColour('kili', 'loje')).not.toBe(D.banana);
+  });
   it('every sentence drawn as one scene has its drawing', () => {
     const pairs = [...LESSONS.values()].flatMap((l) => Object.values(l.pr ?? {}).flat(2));
     for (const s of [...SCENED, ...pairs]) expect(SCENES[s], s).toBeTruthy();
