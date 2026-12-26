@@ -6,7 +6,7 @@ import { D, HP, VAR } from '../art/pictures';
 import { Bl, HideContext, Hw, Icon, Lbl, MuteBtn, PinB, Spk, SysIcon, Tp, phWord, type DemoPin } from './common';
 import { useApp } from './context';
 import { Creator, HEAD_BOX, Person } from './Creator';
-import { popPics } from './motion';
+import { move, popPics } from './motion';
 import { UIP } from './Uip';
 
 type TypeStep = Extract<Step, { t: 'type' }>;
@@ -277,7 +277,18 @@ export function TypeCard({ k, start = 0 }: { k: string; start?: number }) {
   );
 }
 
-/** The ? and check buttons under a question. The tour uses this too, so its demos look like lessons. */
+/**
+ * After one word was given for a whole sentence: empty places beside it, for the words still to come. The rest of
+ * the sentence isn't counted out, so it's always two (Joe, 2026-12-26).
+ */
+const More = ({ n }: { n: number }) =>
+  n > 0 ? (
+    <span className="more" key={n} role="img" aria-label="…">
+      <i />
+      <i />
+    </span>
+  ) : null;
+
 /** A sentence question's answer line and word blocks. The tour's sentence step uses it too. */
 export function BuildTiles({
   tiles,
@@ -285,6 +296,7 @@ export function BuildTiles({
   onTile,
   onUntile,
   guide,
+  short = 0,
 }: {
   tiles: string[];
   arr: number[];
@@ -295,6 +307,8 @@ export function BuildTiles({
    * every other block waits (Joe, 2026-12-18: the tips weren't under their blocks, and any order worked).
    */
   guide?: { i: number; line?: boolean; tip: ReactNode } | null;
+  /** `LessonRun.short`. */
+  short?: number;
 }) {
   const tour = guide !== undefined;
   const block = (i: number, line: boolean) => {
@@ -325,7 +339,10 @@ export function BuildTiles({
   };
   return (
     <>
-      <div className="line">{arr.map((i) => block(i, true))}</div>
+      <div className="line">
+        {arr.map((i) => block(i, true))}
+        <More n={short} />
+      </div>
       <div className="tiles">{tiles.map((_, i) => block(i, false))}</div>
     </>
   );
@@ -348,6 +365,7 @@ export function useSettled(ms = IDK_SETTLE_MS) {
   return () => Date.now() - at.current >= ms;
 }
 
+/** The ? and check buttons under a question. The tour uses this too, so its demos look like lessons. */
 export function AnswerRow({ can, onIdk, onCheck, submit }: { can: boolean; onIdk: () => void; onCheck?: () => void; submit?: boolean }) {
   return (
     <div className="row">
@@ -387,6 +405,8 @@ function TypeFoot({ hide, typed, setTyped }: { hide: Set<string> | null; typed: 
       onSubmit={(e) => {
         e.preventDefault();
         if (norm(typed) && (!back.current || settled())) act({ type: 'answer', kind: 'chk', value: typed });
+        // One word of a sentence: back in the box to type the rest, with the keyboard still up.
+        if (ctl.run && !ctl.run.fb) document.getElementById('ans')?.focus({ preventScroll: true });
       }}
     >
       <label className="inw">
@@ -405,6 +425,7 @@ function TypeFoot({ hide, typed, setTyped }: { hide: Set<string> | null; typed: 
           enterKeyHint="done"
           aria-label="sitelen"
         />
+        <More n={ctl.run?.short ?? 0} />
       </label>
       <AnswerRow can={!!norm(typed)} onIdk={letter} submit />
     </form>
@@ -494,7 +515,19 @@ export function Lesson() {
   const idk = () => settled() && act({ type: 'answer', kind: 'idk' });
   // The typed text is per question (the key on <Lesson> resets it), and still there after ✕ and carrying on.
   const [typed, show] = useState(r.draft);
-  const setTyped = (v: string) => show((r.draft = v));
+  const setTyped = (v: string) => {
+    r.short = 0;
+    show((r.draft = v));
+  };
+  // One word of a sentence: a shake, as nothing was marked.
+  const shook = useRef(r.short);
+  useEffect(() => {
+    if (r.short > shook.current)
+      document
+        .querySelectorAll('#app .inw, #app .line')
+        .forEach((el) => move(el, [0, -6, 6, -4, 4, 0].map((x) => ({ translate: `${x}px 0` })), 380, 'ease-in-out'));
+    shook.current = r.short;
+  }, [r.short]);
   // A whole sentence hides its words too, but not li and e: every instruction has an e in it.
   const hide = FB
     ? null
@@ -676,7 +709,7 @@ export function Lesson() {
             <Scene items={sceneOf(st.s)} />
             {swap}
           </div>
-          <BuildTiles tiles={st.tiles} arr={r.arr} onTile={(i) => act({ type: 'tile', i })} onUntile={(i) => act({ type: 'untile', i })} />
+          <BuildTiles tiles={st.tiles} arr={r.arr} onTile={(i) => act({ type: 'tile', i })} onUntile={(i) => act({ type: 'untile', i })} short={r.short} />
         </>
       );
       f = (

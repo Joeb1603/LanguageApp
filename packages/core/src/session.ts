@@ -76,6 +76,11 @@ export class LessonRun {
   arr: number[] = [];
   /** Letters of the answer revealed with ? in this typing question (letter hints). */
   hinted = 0;
+  /**
+   * How many times one word alone was given for this whole sentence, since the answer last changed. That's a slip of
+   * the finger, not an answer: it isn't marked, and the learner carries on (Joe, 2026-12-26).
+   */
+  short = 0;
   /** What's in the answer box, kept so that leaving a question and coming back to it loses nothing. */
   draft = '';
   /** What the answer box shows after a hint. */
@@ -226,7 +231,7 @@ export class LessonRun {
   /**
    * Answers the current question. kind 'idk' is the ? button. For pick questions `value`
    * is the chosen option; for typing it is the text typed; build questions use `arr`.
-   * Returns the events to log (none if the answer was empty).
+   * Returns the events to log (none if the answer was empty, or one word of a whole sentence: `short`).
    */
   answer(kind: 'chk' | 'idk' | 'opt', value = '', now = Date.now()): ProgressEvent[] {
     const st = this.step;
@@ -253,6 +258,10 @@ export class LessonRun {
       case 'typeS': {
         v = norm(value);
         if (!idk && !v) return [];
+        if (!idk && said === null && !v.includes(' ')) {
+          this.short++;
+          return [];
+        }
         txt = st.s;
         ok = idk ? null : said !== null;
         // Helped by letter hints: a miss, as for a word.
@@ -266,6 +275,10 @@ export class LessonRun {
           ok = null;
         } else {
           if (!this.arr.length) return [];
+          if (this.arr.length === 1 && !sameSentences(st.s).includes(st.tiles[this.arr[0]])) {
+            this.short++;
+            return [];
+          }
           v = this.arr.map((i) => st.tiles[i]).join(' ');
           // The same blocks can say it another way: "a pona" is as right as "pona a".
           if (v !== st.s && sameSentences(st.s).includes(v)) other = v;
@@ -409,12 +422,16 @@ export class LessonRun {
 
   /** Tap a tile into the sentence line. */
   placeTile(i: number) {
-    if (!this.fb && !this.arr.includes(i)) this.arr.push(i);
+    if (this.fb || this.arr.includes(i)) return;
+    this.arr.push(i);
+    this.short = 0;
   }
 
   /** Tap a tile back out of the sentence line. */
   removeTile(i: number) {
-    if (!this.fb) this.arr = this.arr.filter((x) => x !== i);
+    if (this.fb) return;
+    this.arr = this.arr.filter((x) => x !== i);
+    this.short = 0;
   }
 
   /** Moves on from a teaching screen or from feedback. */
@@ -423,6 +440,7 @@ export class LessonRun {
     this.arr = [];
     this.hinted = 0;
     this.draft = '';
+    this.short = 0;
     this.i++;
     if (this.place >= 0 && !this.finished && this.placementOver()) {
       this.stoppedEarly = true;
