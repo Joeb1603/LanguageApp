@@ -149,7 +149,9 @@ describe('the version label', () => {
     expect(store.notSaving).toBe(true);
     render(<AppContext.Provider value={new Controller(store, seeded(3))}>{STEPS.find((s) => s.h === 'The other buttons')!.body}</AppContext.Provider>);
     const b = document.querySelector('.tver[inert] button.ver.up')!;
-    expect(b.textContent).toBe(`${BUILD.n} →#1`);
+    expect(b.textContent).toContain(`${BUILD.n} →#1`);
+    // No toki pona on it before it's learned.
+    expect(b.textContent).not.toContain('sin');
     expect(b.closest('li')!.textContent).toContain('Tap it to update');
   });
   it('reads version.json past every cache, and ignores a page sent in its place', async () => {

@@ -1031,8 +1031,9 @@ const demoUpdater = { subscribe: () => () => undefined, getState: () => NEWER, c
 /** The real update button, from the path's top bar (Joe, 2026-12-27: "Does the tutorial cover the update button?"). */
 function UpdateButton() {
   const { ctl } = useApp();
-  // While nothing is being saved the path has no such button, only the numbers. Here it always shows.
-  const [demo] = useState(() => demoCtl(ctl, [], () => undefined, { store: { value: Object.create(ctl.store, { notSaving: { value: false } }) } }));
+  // While nothing is being saved the path has no such button, only the numbers. Here it always shows. The rest is the
+  // learner's own progress, so any words on the button wait until they've been learned.
+  const [demo] = useState((): Controller => Object.create(ctl, { store: { value: Object.create(ctl.store, { notSaving: { value: false } }) } }));
   return (
     <AppContext.Provider value={demo}>
       <UpdaterContext.Provider value={demoUpdater}>
