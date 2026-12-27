@@ -66,6 +66,17 @@ describe('the version label', () => {
     expect(update).toHaveBeenCalledOnce();
     expect(button()!.textContent).toContain('#59');
   });
+  // Joe, 2026-12-27: a new version should catch the eye.
+  it('puts the ✨ sin! badge on the update button, only ✨ until sin is learned', async () => {
+    const { ctl } = await setup(NEWER);
+    expect(button()!.querySelector('.nbdg')!.textContent).toBe('✨');
+    ctl.store.append([{ type: 'answer', t: 2, lesson: 'x', step: 'type', word: 'sin', ok: true, typed: true, expected: 'sin', given: 'sin' }]);
+    await ract(async () => ctl.refresh());
+    expect(button()!.querySelector('.nbdg')!.textContent).toBe('✨ sin!');
+    cleanup();
+    await setup(BUILD);
+    expect(document.querySelector('.ver .nbdg')).toBeNull();
+  });
   it('loads the new version on a tap, once it has downloaded', async () => {
     const { up, reload } = await setup(NEWER);
     await ract(async () => void fireEvent.click(button()!));
