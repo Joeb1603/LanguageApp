@@ -157,6 +157,24 @@ describe('swiping through pictures', () => {
     expect(at()).toBe(0);
   });
 
+  it('a pen drags the pictures once, whether or not its browser sends touches too', async () => {
+    await question(LEARN);
+    const pen = (type: string, clientX: number) => {
+      const e = new MouseEvent(type, { bubbles: true, clientX, buttons: 1 });
+      Object.defineProperty(e, 'pointerType', { value: 'pen' });
+      ract(() => void $('.pbr').dispatchEvent(e));
+    };
+    pen('pointerdown', 200);
+    pen('pointermove', 140);
+    pen('pointerup', 140);
+    expect(at()).toBe(1);
+    pen('pointerdown', 200);
+    pen('pointermove', 180);
+    swipe($('.pbr'), LEFT);
+    pen('pointerup', 120);
+    expect(at()).toBe(2 % altCount('suno'));
+  });
+
   it('holding a button for its hint ends when the swipe starts', async () => {
     await question(LEARN);
     const h = document.createElement('i');

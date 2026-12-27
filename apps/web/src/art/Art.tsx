@@ -208,26 +208,29 @@ export function PicBrowser({ k, small, onMove, start = 0 }: { k: string; small?:
         // Not through a hint card or "start again?" (AskAgain) lying over the lesson.
         return (!other || other === me) && (!!pop || !t.closest('#pop, [role=dialog], .askw'));
       },
-      start: () => latest.current.settle(),
+      start: () => {
+        // A pen's drag, if its browser sends touches for it as well: this has it now.
+        x0.current = null;
+        latest.current.settle();
+      },
       drag: (d) => latest.current.pull(d),
       end: (by) => latest.current.end(by),
     });
   }, []);
-  // The mouse drags the pictures themselves. Fingers are swipe.ts's.
+  // A mouse or a pen drags the pictures themselves (some browsers send no touches for a pen). Fingers are swipe.ts's.
   const drop = (x: number | null) => {
     if (x0.current === null) return;
     const d = x === null ? 0 : x - x0.current;
     x0.current = null;
     end(Math.abs(d) > 30 ? (d < 0 ? 1 : -1) : 0);
   };
-  const finger = (e: { pointerType: string }) => e.pointerType === 'touch' || e.pointerType === 'pen';
   return (
     <div
       ref={box}
       className={`pbr${small ? ' sm' : ''}`}
       data-v={i}
       onPointerDown={(e) => {
-        if (!finger(e)) x0.current = e.clientX;
+        if (e.pointerType !== 'touch') x0.current = e.clientX;
       }}
       onPointerMove={(e) => {
         if (x0.current === null) return;
