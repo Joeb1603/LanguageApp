@@ -7,7 +7,7 @@
  */
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
-import { ALL_WORDS, GIVE_UP, LessonRun, PATH_UNITS, UNLOCK_STARS, isQuestion, lesson, ph, replay, sceneOf, seeded, type ProgressEvent, type Step as LessonStep } from '@toki/core';
+import { ALL_WORDS, GIVE_UP, LessonRun, PATH_UNITS, UNLOCK_STARS, isQuestion, lesson, nearly, ph, replay, sceneOf, seeded, type ProgressEvent, type Step as LessonStep } from '@toki/core';
 import { AltCtx, Pic, PicBrowser, Scene, Svg100, Vg } from '../art/Art';
 import { D } from '../art/pictures';
 import type { Controller } from '../controller';
@@ -206,7 +206,7 @@ function Dock({ children }: { children: ReactNode }) {
   return root ? createPortal(children, root) : <>{children}</>;
 }
 
-type DemoAnswer = { ok: boolean | null; txt: string; v: string };
+type DemoAnswer = { ok: boolean | null; txt: string; v: string; near?: boolean };
 /** The real answer panel, docked. Its → moves the tour on unless `onGo` says otherwise. Its 🎯 is a demo: nothing is saved. pin={null}: none. */
 function DockSheet({ st, f, pin, onGo }: { st: object; f: DemoAnswer; pin?: { on: boolean; toggle: () => void } | null; onGo?: () => void }) {
   const next = useNext();
@@ -347,14 +347,14 @@ export function BrowseStep({ done, ok }: { done: Done; ok: boolean }) {
 function TypeStep({ done, ok }: { done: Done; ok: boolean }) {
   const speak = useSpeak();
   const [v, setV] = useState('');
-  const [fb, setFb] = useState<null | boolean | 'idk'>(null);
+  const [fb, setFb] = useState<null | boolean | 'idk' | 'near'>(null);
   const again = () => {
     setV('');
     setFb(null);
   };
   const check = () => {
     const good = v.trim().toLowerCase() === 'suno';
-    setFb(good);
+    setFb(good || (nearly(v, 'suno') ? 'near' : false));
     // Spoken as in a lesson (unless muted), from the tap itself so iPhones allow it (Joe, 2026-12-18: the step promised a sound that never came).
     speak('suno', good);
     if (good) done();
@@ -399,6 +399,12 @@ function TypeStep({ done, ok }: { done: Done; ok: boolean }) {
         <>
           <DockSheet key="no" st={{ t: 'type', k: 'suno' }} f={{ ok: false, txt: 'suno', v }} onGo={again} />
           <Callout ok={false}>This is what a wrong answer looks like: the right word, and yours crossed out. Tap → and type suno.</Callout>
+        </>
+      )}
+      {fb === 'near' && (
+        <>
+          <DockSheet key="near" st={{ t: 'type', k: 'suno' }} f={{ ok: null, near: true, txt: 'suno', v }} onGo={again} />
+          <Callout>Only one letter off, so the panel is purple, not red. In a lesson, the word comes back later. Tap → and type suno.</Callout>
         </>
       )}
       {(fb === true || (ok && fb === null)) && (
@@ -472,7 +478,7 @@ export function LetterStep({ done, ok }: { done: Done; ok: boolean }) {
       </form>
       {hint && <Callout aim={hint === 'Now tap the yellow check button' ? '.tact .btn:not(.q)' : '.tact .btn.q'}>{hint}</Callout>}
       {/* A hinted answer is a miss, so it gets the purple helped panel, as in a lesson (QA, 2026-12-18: it was green here). */}
-      {fb === false && <DockSheet key="no" st={{ t: 'type', k: A }} f={{ ok: false, txt: A, v }} onGo={() => setFb(null)} />}
+      {fb === false && <DockSheet key="no" st={{ t: 'type', k: A }} f={nearly(v, A) ? { ok: null, near: true, txt: A, v } : { ok: false, txt: A, v }} onGo={() => setFb(null)} />}
       {(fb === true || (ok && fb === null)) && (
         <>
           <DockSheet key="yes" st={{ t: 'type', k: A }} f={{ ok: null, txt: A, v: '' }} />

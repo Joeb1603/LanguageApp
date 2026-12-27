@@ -4,7 +4,7 @@ import {
   ALL_WORDS, DAY, LEARN_FILL, LEARN_MIN_S, learnSentences, PATH_UNITS, LESSONS, LessonRun, LOOK_ID, START_LOOK, MIX_ID, NOUN, ORDER, PH, PICTURED, PRAC_ID, UNITS, WEAK_ID,
   applyEvent, barPercent, buildSteps, canReview, currentLesson, emptyProgress, fade, full, isLocked, isProgressEvent,
   clean, knownWords, lesson, lessonWords, mastered, norm, ph, recordAnswer, replay, sceneOf, seeded, shuffle, starsFor,
-  COLOURS, SHOWN_AS, countsIn, NUMBERS, coloursIn, hueOf, pickClash, PLACE_PASS, PARTICLES, sentenceKind, sentenceSaid, sameSentences, alsoTrue, clash, labelLearned, isQuestion, practiceOf, veryWeak, PATH_REVIEWS_SINCE, reviewOpenable, isSimplePath, STARTER_UNIT, isBakedReview, PATH_LEARN_SINCE, PLACE_STOP, strength, testOf, typeStep, unitOf, unitStars, weakestFirst, wordsUpTo, UNLOCK_STARS, REVIEW_MIN, DUE_ID, dueWords, reviewDue, type Progress, type ProgressEvent, type Step, type WordStat,
+  COLOURS, SHOWN_AS, countsIn, NUMBERS, coloursIn, hueOf, pickClash, PLACE_PASS, PARTICLES, sentenceKind, sentenceSaid, nearly, sameSentences, alsoTrue, clash, labelLearned, isQuestion, practiceOf, veryWeak, PATH_REVIEWS_SINCE, reviewOpenable, isSimplePath, STARTER_UNIT, isBakedReview, PATH_LEARN_SINCE, PLACE_STOP, strength, testOf, typeStep, unitOf, unitStars, weakestFirst, wordsUpTo, UNLOCK_STARS, REVIEW_MIN, DUE_ID, dueWords, reviewDue, type Progress, type ProgressEvent, type Step, type WordStat,
 } from '../src';
 
 const T0 = Date.UTC(2026, 0, 1);
@@ -1480,6 +1480,66 @@ describe("a new word's card shows once", () => {
     const p = emptyProgress();
     applyEvent(p, { type: 'lessonDone', t: T0, lesson: 'o-open' });
     expect(cards('o-open', p)).toEqual(lesson('o-open').w);
+  });
+});
+
+// Joe, 2026-12-27: "if you just get one letter wrong it counts as a purple".
+describe('one letter wrong is purple, not red', () => {
+  const ask = (st: Step, place = -1) => {
+    const run = new LessonRun(lesson('li'), emptyProgress(), seeded(2), T0, place);
+    run.steps = [st, { t: 'typeS', s: 'mi moku' }, { t: 'typeS', s: 'sina moku' }];
+    return run;
+  };
+  const word = (a: string, q = '_'): Step => ({ t: 'type', q, a }) as Step;
+  it('one letter changed, missing, extra or swapped, in a word of three letters or more', () => {
+    for (const v of ['telp', 'tel', 'teloo', 'tleo', 'ni li telp']) {
+      const run = ask(word('telo'));
+      const [ev] = run.answer('chk', v, T0);
+      expect(run.fb, v).toMatchObject({ ok: null, near: true, txt: 'telo' });
+      // Still a miss: no credit, and it's asked again.
+      expect(ev, v).toMatchObject({ ok: null, word: 'telo', given: v });
+      expect(run.nmiss).toBe(1);
+      expect(run.steps.filter((s) => s.t === 'type' && s.a === 'telo')).toHaveLength(2);
+    }
+    expect(nearly('jam', 'jan')).toBe(true);
+  });
+  it('another word, two letters off, or a word of two letters stays red', () => {
+    for (const [v, a] of [['selo', 'telo'], ['tepp', 'telo'], ['pan', 'jan'], ['ni', 'mi'], ['mo', 'mi']]) {
+      const run = ask(word(a));
+      run.answer('chk', v, T0);
+      expect(run.fb!.ok, v).toBe(false);
+      expect(run.fb!.near, v).toBeUndefined();
+    }
+  });
+  it('in a sentence too, whole or in its gap', () => {
+    const near = (st: Step, v: string) => {
+      const run = ask(st);
+      run.answer('chk', v, T0);
+      return run.fb;
+    };
+    expect(near({ t: 'typeS', s: 'jan li moku' }, 'jam li moku')).toMatchObject({ ok: null, near: true });
+    // A longer word's typo is let off there, as before; li has to be right.
+    expect(near({ t: 'typeS', s: 'jan li moku' }, 'jan li moki')!.ok).toBe(true);
+    expect(near({ t: 'typeS', s: 'jan li moku' }, 'jan le moku')!.ok).toBe(false);
+    expect(near(word('jan', '_ li moku'), 'jam li moku')).toMatchObject({ ok: null, near: true, txt: 'jan li moku' });
+    // Nearly another word that's true of the picture: that's the one to compare it with.
+    expect(near(word('kili', '_ li pona'), 'moki')).toMatchObject({ ok: null, near: true, txt: 'kili li pona', also: 'moku li pona' });
+  });
+  it("in the placement quiz it isn't a ?, so it doesn't count towards stopping", () => {
+    const run = ask(word('jan'), STARTER_UNIT);
+    run.answer('chk', 'jam', T0);
+    expect(run.fb).toMatchObject({ ok: null, near: true });
+    expect([run.missRun, run.sc]).toEqual([0, 0]);
+  });
+  it('three times in a lesson still gives up on it', () => {
+    const run = ask(word('telo'));
+    for (let n = 0, g = 0; n < 3 && g < 30; g++) {
+      const st = run.step!;
+      if (st.t === 'type') n++;
+      run.answer(st.t === 'pick' ? 'opt' : 'chk', st.t === 'type' ? 'telp' : st.t === 'pick' ? st.k : (st as { s: string }).s, T0);
+      if (n < 3) run.next();
+    }
+    expect(run.fb).toMatchObject({ near: true, over: true });
   });
 });
 

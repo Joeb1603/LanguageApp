@@ -332,6 +332,21 @@ export function oneSlip(a: string, b: string): boolean {
 export const isTypo = (typed: string, word: string): boolean =>
   word.length >= 4 && !(typed in PH) && !OTHER_WORDS.has(typed) && oneSlip(typed, word);
 
+/**
+ * Whether a wrong answer is only one letter off: the same words but for one slip, in a word of three letters or more
+ * that doesn't spell another word (jan / pan). It's still a miss, but shown in purple, not red (Joe, 2026-12-27).
+ * Not in shorter words: one letter there is half the word, and li / e / la are what some lessons are about.
+ */
+export function nearly(typed: string, right: string): boolean {
+  const v = norm(typed).split(' ');
+  const w = right.split(' ');
+  if (v.length !== w.length) return false;
+  const off = w.flatMap((k, i) => (k === v[i] ? [] : [i]));
+  if (off.length !== 1) return false;
+  const [a, b] = [v[off[0]], w[off[0]]];
+  return b.length >= 3 && !(a in PH) && !OTHER_WORDS.has(a) && oneSlip(a, b);
+}
+
 /** Whether it's two or more words of toki pona run together: "mimoku". Not a stray a, e or o on a word: "jano". */
 const joined = (v: string): boolean =>
   Object.keys(PH).some((w) => w.length > 1 && v.length > w.length && v.startsWith(w) && ((v.length > w.length + 1 && v.slice(w.length) in PH) || joined(v.slice(w.length))));
