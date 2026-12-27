@@ -26,7 +26,7 @@ aside .x{display:none}
 .pgw{flex:1;display:flex;flex-direction:column;gap:4px}.pgw .prog{flex:none;width:100%}.plu{display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px}.plu>span{background:var(--soft);border-radius:8px;padding:1px 8px;font:600 14px Fredoka,sans-serif}
 .prog i{display:block;height:100%;background:var(--sun);border-radius:7px}
 .dots{flex:1;display:flex;gap:5px}.dots i{flex:1;height:10px;border-radius:5px;background:var(--soft)}.dots i.y{background:#22a45d}.dots i.n{background:var(--coral)}.dots i.c{background:var(--mut)}
-.body{flex:1;overflow-y:auto;padding:8px 20px 20px;display:flex;flex-direction:column;gap:14px}
+.body{flex:1;overflow:hidden auto;padding:8px 20px 20px;display:flex;flex-direction:column;gap:14px}
 .act{padding:14px 16px max(16px,env(safe-area-inset-bottom));border-top:2px solid var(--line);display:flex;flex-direction:column;gap:10px}
 .row{display:flex;gap:10px}
 .btn{flex:1;min-height:54px;border:0;border-radius:16px;background:var(--sun);color:var(--plum);font:600 20px Fredoka,sans-serif;box-shadow:0 4px 0 var(--sund)}
@@ -237,7 +237,7 @@ aside,aside.open{display:none}aside.open .x{display:grid;position:sticky;top:0;m
 .tdots{flex:1;min-width:0;height:12px;border-radius:6px;background:var(--line);overflow:hidden}.tdots i{display:block;height:100%;background:#5bb8ff;color:#2a1636;border-radius:6px;transition:width .3s}
 /* Skip and Back are real buttons (pitfall 4; QA: underlined text wrapped onto two lines). */
 .tskip{flex:none;white-space:nowrap;border:0;border-radius:14px;background:#f1ebf7;color:#2a1636;font:700 15px Nunito,sans-serif;padding:8px 14px;box-shadow:0 3px 0 #dcd0e8}
-.tbody{flex:1;overflow:auto;padding:8px 22px 20px;font:600 19px/1.45 Nunito,sans-serif;max-width:620px;margin:0 auto;width:100%}
+.tbody{flex:1;overflow:hidden auto;padding:8px 22px 20px;font:600 19px/1.45 Nunito,sans-serif;max-width:620px;margin:0 auto;width:100%}
 .tbody h2{font:600 30px Fredoka,sans-serif;margin:8px 0 14px}
 .tbody p{margin:0 0 12px}.tsub{color:var(--mut);font-size:16px}
 .tpics{width:120px;height:120px;margin:0 auto 12px}
@@ -320,6 +320,8 @@ aside,aside.open{display:none}aside.open .x{display:grid;position:sticky;top:0;m
 .pbr{position:relative;width:100%;display:flex;justify-content:center;padding:0 42px 18px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .pbr>.pic{width:56cqw;max-width:240px;height:auto;aspect-ratio:1}
 .pbr>.vg{width:min(100%,300px)}
+/* The picture just swiped away, on its way out (Art.tsx PicBrowser). */
+.pbr>.was{position:absolute;margin:0;pointer-events:none;max-width:none!important}
 /* With the word's buttons shown under it, a collage is smaller, so they all fit above the bottom button on a phone. */
 .body:has(>.uip) .card.pc .pbr>.vg:not(.two,.three){width:130px}
 .body:has(>.uip) .card.pc .pbr>.pic{width:136px}
