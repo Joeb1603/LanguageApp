@@ -708,6 +708,7 @@ const demoCtl = (ctl: Controller, done: string[], act: (a: DemoAct) => void, mor
     knownAtOpen: { value: new Set(ALL_WORDS) },
     demo: { value: true },
     needsReview: { value: () => false },
+    partDone: { value: () => null },
     act: { value: act },
     ...more,
   });

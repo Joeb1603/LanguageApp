@@ -45,6 +45,9 @@ export type Action =
   | { type: 'look'; look: Look }
   | { type: 'reset' };
 
+/** How long a question takes no taps once "start again?" over it has been answered. */
+const ASK_SETTLE_MS = 350;
+
 /** App navigation and the lesson in progress. Views read from it and call act(). */
 export class Controller {
   scr: Screen;
@@ -170,10 +173,14 @@ export class Controller {
     return !!this.paused;
   }
 
-  /** How much of a path lesson left part way is done, in percent, or null if opening it starts it from the beginning. */
+  /**
+   * How much of a path lesson left part way is done, in percent, or null if opening it starts it from the beginning (or
+   * opens the faded-words review first). It can be 0, with its first question missed.
+   */
   partDone(id: string): number | null {
     const r = this.paused?.run;
-    return r?.id === id && r.progress > 0 ? r.progress : null;
+    if (r?.id !== id || !(r.asked || r.i > 0) || (id === currentLesson(this.p) && this.needsReview())) return null;
+    return r.progress;
   }
 
   /** The question a lesson was picked up at, so its bar can show it carries on from there. */
@@ -181,8 +188,8 @@ export class Controller {
 
   /** ↻ was tapped, and the lesson asks if it should start again. */
   asking = false;
-  /** `runSerial` of a lesson started again with ↻. */
-  restarted = -1;
+  /** When that was answered. A second tap meant for its buttons mustn't land on the question that was behind them. */
+  private askedAt = -Infinity;
 
   /** Whether the lesson on screen offers ↻: once something has been answered. The placement quiz has its own screen for stopping. */
   get canRestart(): boolean {
@@ -192,11 +199,11 @@ export class Controller {
   /** Back to the lesson left part way, if it's this one. */
   private resume(id: string): boolean {
     const w = this.paused;
-    this.paused = null;
     if (!w || w.run.id !== id) return false;
+    this.paused = null;
     this.run = w.run;
     this.metAtRun = w.met;
-    this.resumedAt = w.run.progress > 0 ? w.run.step : null;
+    this.resumedAt = w.run.asked || w.run.i > 0 ? w.run.step : null;
     this.scr = 'les';
     return true;
   }
@@ -206,7 +213,8 @@ export class Controller {
     // Nothing to ask (for example a practice run with no pictured words): stay put.
     if (!run.steps.length) return;
     this.runSerial++;
-    this.paused = null;
+    // The faded-words review comes in before a lesson, which still waits where it was left.
+    if (L.id !== DUE_ID) this.paused = null;
     this.metAtRun = new Set([...knownWords(this.p), ...Object.keys(this.p.words).filter((w) => (this.p.words[w]?.r ?? 0) > 0)]);
     this.run = run;
     this.scr = 'les';
@@ -253,7 +261,9 @@ export class Controller {
     const r = this.run;
     const now = this.now();
     // Whatever comes next answers "start again?". Android's back button only closes it.
+    if (Math.abs(now - this.askedAt) < ASK_SETTLE_MS && ['answer', 'letter', 'tile', 'untile', 'go'].includes(a.type)) return;
     const asking = this.asking;
+    if (asking) this.askedAt = now;
     this.asking = false;
     switch (a.type) {
       case 'ask':
@@ -267,7 +277,6 @@ export class Controller {
           const met = this.metAtRun;
           this.startLesson(r.lesson);
           if (this.run === r) break;
-          this.restarted = this.runSerial;
           // Words new in this lesson keep their main picture, though some have been answered by now.
           this.metAtRun = met;
         }

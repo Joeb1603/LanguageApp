@@ -2214,6 +2214,88 @@ describe('second batch of experience test fixes', () => {
     expect(box().value).toBe('te');
   });
 
+  // Code review, 2026-12-27.
+  const clocked = async () => {
+    const at = { t: Date.now() };
+    const ctl = new Controller(await ProgressStore.open(new MemoryStorage()), seeded(1), () => at.t);
+    render(<App ctl={ctl} />);
+    return { ctl, at };
+  };
+  it('a second tap on carry on or start again does not answer the question behind', async () => {
+    const { ctl, at } = await clocked();
+    ract(() => ctl.act({ type: 'new' }));
+    while (ctl.run!.step!.t === 'learn') ract(() => ctl.act({ type: 'go' }));
+    right(ctl);
+    ract(() => ctl.act({ type: 'go' }));
+    ract(() => ctl.act({ type: 'ask' }));
+    ract(() => ctl.act({ type: 'carryOn' }));
+    right(ctl);
+    expect(ctl.run!.fb).toBeNull();
+    at.t += 1000;
+    right(ctl);
+    expect(ctl.run!.fb).toBeTruthy();
+  });
+
+  it('a lesson left on its first question, missed, still says it carries on, and ▶ never looks like ↻', async () => {
+    const ctl = await open(1);
+    ract(() => ctl.act({ type: 'les', id: 'nimi-open' }));
+    ctl.run!.steps.splice(0, ctl.run!.steps.findIndex((s) => s.t === 'pick'));
+    ract(() => ctl.refresh());
+    ract(() => ctl.act({ type: 'answer', kind: 'idk' }));
+    vi.spyOn(ctl.run!, 'progress', 'get').mockReturnValue(0);
+    fireEvent.click(redo()!);
+    expect(askBtn('on').querySelector('.pbit i')).toBeTruthy();
+    expect(askBtn('again').querySelector('.pbit i')).toBeNull();
+    // Carrying on from an answer panel goes back to its →.
+    tapSettled(askBtn('on'));
+    expect(document.activeElement).toBe(document.querySelector('.sheet > .btn'));
+    ract(() => ctl.act({ type: 'path' }));
+    expect(ctl.partDone('nimi-open')).not.toBeNull();
+    // Not on the tour's demo path.
+    ract(() => ctl.act({ type: 'tour' }));
+    expect(document.querySelector('.tour .node .pbit')).toBeNull();
+  });
+
+  it('start again? never gives away a word being typed', async () => {
+    const ctl = await open(1);
+    ctl.store.append(['lukin', 'sin'].map((w) => ({ type: 'answer' as const, t: Date.now(), lesson: 'nimi-open', step: 'type' as const, word: w, ok: true, typed: true, expected: w, given: w })));
+    ract(() => ctl.act({ type: 'les', id: 'nimi-open' }));
+    ctl.run!.asked = true;
+    ctl.run!.steps[0] = { t: 'type', sc: [{ k: 'lukin' }], q: '_', a: 'lukin' };
+    ract(() => ctl.refresh());
+    fireEvent.click(redo()!);
+    const ask = document.querySelector('.ask')!;
+    expect(ask.querySelector('h3')!.textContent).toBe('?');
+    expect(ask.outerHTML).not.toContain('lukin');
+  });
+
+  it('a faded-words review that comes first keeps the place of the lesson behind it', async () => {
+    const { ctl, at } = await clocked();
+    ract(() => ctl.act({ type: 'new' }));
+    let g = 0;
+    while (ctl.scr === 'les' && g++ < 80) {
+      right(ctl);
+      ract(() => ctl.act({ type: 'go' }));
+    }
+    const id = currentLesson(ctl.p)!;
+    ract(() => ctl.act({ type: 'les', id }));
+    for (let k = 0; k < 5; k++) {
+      right(ctl);
+      ract(() => ctl.act({ type: 'go' }));
+    }
+    const { run } = ctl;
+    ract(() => ctl.act({ type: 'path' }));
+    const due = vi.spyOn(ctl, 'needsReview').mockReturnValue(true);
+    expect(ctl.partDone(id)).toBeNull();
+    at.t += 60 * 864e5;
+    ract(() => ctl.act({ type: 'les', id }));
+    expect(ctl.run!.id).toBe('review-due');
+    ract(() => ctl.act({ type: 'path' }));
+    due.mockReturnValue(false);
+    ract(() => ctl.act({ type: 'les', id }));
+    expect(ctl.run).toBe(run);
+  });
+
   it('a review started again is the same review, with the same words', async () => {
     const ctl = await open(1);
     ract(() => ctl.act({ type: 'les', id: 'nimi-open' }));

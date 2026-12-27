@@ -495,9 +495,11 @@ const PART_BOX: Record<LookPart, string> = { top: '0 0 100 100', head: '14 2 72 
  * ↻ was tapped: start again? It asks, since ↻ sits beside ✕ and a slip would lose the place (Joe, 2026-12-27). The two
  * ways on show what each does: ▶ with the bar as it is, ↻ with it empty. At the top, so it's clear of the keyboard.
  */
-function AskAgain() {
+function AskAgain({ hide }: { hide: Set<string> | null }) {
   const { run, act, p } = useApp();
   const settled = useSettled(GO_SETTLE_MS);
+  // Not when it holds the word being typed.
+  const words = !hide?.has('lukin') && !hide?.has('sin');
   const on = useRef<HTMLButtonElement>(null);
   const was = useRef<Element | null>(null);
   // The focus comes here, so Enter doesn't answer the question behind it.
@@ -507,9 +509,9 @@ function AskAgain() {
   }, []);
   const carryOn = () => {
     act({ type: 'carryOn' });
-    // Back to the answer box while it's still part of the tap, which iPhones need to bring the keyboard up again.
+    // Back to the answer box (or an answer panel's →) while it's still part of the tap, which iPhones need to bring the keyboard up again.
     // (The tap on ↻ had already taken the focus from the box, in some browsers.)
-    const to = document.getElementById('ans') ?? was.current;
+    const to = document.querySelector('#ans, #app > .sheet > .btn') ?? was.current;
     if (to instanceof HTMLElement) to.focus({ preventScroll: true });
   };
   return (
@@ -525,11 +527,11 @@ function AskAgain() {
         b[(b.indexOf(document.activeElement as HTMLElement) + 1) % b.length].focus();
       }}
     >
-      <div className="ask" role="dialog" aria-modal="true" aria-label="o lukin sin?">
+      <div className="ask" role="dialog" aria-modal="true" aria-label={words ? 'o lukin sin?' : '?'}>
         <h3>
           <Icon n="redo" />
           {/* Until its words are learned, the ? alone asks. */}
-          {labelLearned(p, 'o lukin sin') ? <Lbl t="o lukin sin?" /> : <span>?</span>}
+          {words && labelLearned(p, 'o lukin sin') ? <Lbl t="o lukin sin?" /> : <span>?</span>}
         </h3>
         <button className="btn" ref={on} data-ask="on" aria-label="tawa" onClick={() => settled() && carryOn()}>
           <Icon n="play" />
@@ -537,7 +539,7 @@ function AskAgain() {
         </button>
         <button className="btn gh" data-ask="again" aria-label="again" onClick={() => settled() && act({ type: 'again' })}>
           <Icon n="redo" />
-          <PartBar n={0} />
+          <PartBar n={null} />
         </button>
       </div>
     </div>
@@ -703,8 +705,7 @@ export function Lesson() {
           isS={isS}
           fb={FB ?? null}
           swap={swap}
-          // The first question after ↻ comes up where "start again" was: a second tap there mustn't answer it.
-          onPick={(k) => (ctl.restarted !== ctl.runSerial || r.i > 0 || settled()) && act({ type: 'answer', kind: 'opt', value: k })}
+          onPick={(k) => act({ type: 'answer', kind: 'opt', value: k })}
         />
       );
       if (!FB)
@@ -810,6 +811,7 @@ export function Lesson() {
   if (FB) f = <Sheet st={st} />;
 
   return (
+    <>
     <HideContext.Provider value={hide}>
       <div className="bar">
         <button className="ib" aria-label="weka" onClick={() => act({ type: 'path' })}>
@@ -850,7 +852,8 @@ export function Lesson() {
         {st.t === 'look' ? <Creator words={st.words} /> : <div className={`body${FB ? ' fb' : ''}`}>{b}</div>}
         {f}
       </AltCtx.Provider>
-      {ctl.asking && <AskAgain />}
     </HideContext.Provider>
+    {ctl.asking && <AskAgain hide={hide} />}
+    </>
   );
 }
