@@ -147,6 +147,16 @@ describe('swiping through pictures', () => {
     expect(at('.body .pbr')).toBe(1);
   });
 
+  it('does nothing through "start again?"', async () => {
+    const ctl = await question(LEARN);
+    // ↻ is there once something has been answered.
+    vi.spyOn(ctl, 'canRestart', 'get').mockReturnValue(true);
+    ract(() => ctl.act({ type: 'ask' }));
+    swipe($('.askw'), LEFT);
+    swipe($('.ask h3'), LEFT);
+    expect(at()).toBe(0);
+  });
+
   it('holding a button for its hint ends when the swipe starts', async () => {
     await question(LEARN);
     const h = document.createElement('i');

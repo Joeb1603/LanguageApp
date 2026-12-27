@@ -205,7 +205,8 @@ export function PicBrowser({ k, small, onMove, start = 0 }: { k: string; small?:
     return onSwipe(zone, {
       from: (t) => {
         const other = t.closest('.pbr');
-        return (!other || other === me) && (!!pop || !t.closest('#pop'));
+        // Not through a hint card or "start again?" (AskAgain) lying over the lesson.
+        return (!other || other === me) && (!!pop || !t.closest('#pop, [role=dialog], .askw'));
       },
       start: () => latest.current.settle(),
       drag: (d) => latest.current.pull(d),

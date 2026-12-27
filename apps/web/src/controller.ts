@@ -30,6 +30,8 @@ export type Action =
   /** Practise the words missed in the lesson just finished. */
   | { type: 'prac' | 'tprac' }
   | { type: 'retake' }
+  /** ↻ beside a lesson's ✕: ask first. Then start the lesson again, or carry on. */
+  | { type: 'ask' | 'again' | 'carryOn' }
   | { type: 'answer'; kind: 'chk' | 'idk' | 'opt'; value?: string }
   | { type: 'go' }
   | { type: 'tile' | 'untile'; i: number }
@@ -42,6 +44,9 @@ export type Action =
   /** The character is made or changed. */
   | { type: 'look'; look: Look }
   | { type: 'reset' };
+
+/** How long a question takes no taps once "start again?" over it has been answered. */
+const ASK_SETTLE_MS = 350;
 
 /** App navigation and the lesson in progress. Views read from it and call act(). */
 export class Controller {
@@ -168,13 +173,37 @@ export class Controller {
     return !!this.paused;
   }
 
+  /**
+   * How much of a path lesson left part way is done, in percent, or null if opening it starts it from the beginning (or
+   * opens the faded-words review first). It can be 0, with its first question missed.
+   */
+  partDone(id: string): number | null {
+    const r = this.paused?.run;
+    if (r?.id !== id || !(r.asked || r.i > 0) || (id === currentLesson(this.p) && this.needsReview())) return null;
+    return r.progress;
+  }
+
+  /** The question a lesson was picked up at, so its bar can show it carries on from there. */
+  resumedAt: unknown = null;
+
+  /** ↻ was tapped, and the lesson asks if it should start again. */
+  asking = false;
+  /** When that was answered. A second tap meant for its buttons mustn't land on the question that was behind them. */
+  private askedAt = -Infinity;
+
+  /** Whether the lesson on screen offers ↻: once something has been answered. The placement quiz has its own screen for stopping. */
+  get canRestart(): boolean {
+    return this.scr === 'les' && !!this.run?.asked && this.run.place < 0;
+  }
+
   /** Back to the lesson left part way, if it's this one. */
   private resume(id: string): boolean {
     const w = this.paused;
-    this.paused = null;
     if (!w || w.run.id !== id) return false;
+    this.paused = null;
     this.run = w.run;
     this.metAtRun = w.met;
+    this.resumedAt = w.run.asked || w.run.i > 0 ? w.run.step : null;
     this.scr = 'les';
     return true;
   }
@@ -184,7 +213,8 @@ export class Controller {
     // Nothing to ask (for example a practice run with no pictured words): stay put.
     if (!run.steps.length) return;
     this.runSerial++;
-    this.paused = null;
+    // The faded-words review comes in before a lesson, which still waits where it was left.
+    if (L.id !== DUE_ID) this.paused = null;
     this.metAtRun = new Set([...knownWords(this.p), ...Object.keys(this.p.words).filter((w) => (this.p.words[w]?.r ?? 0) > 0)]);
     this.run = run;
     this.scr = 'les';
@@ -230,9 +260,30 @@ export class Controller {
   act(a: Action) {
     const r = this.run;
     const now = this.now();
+    // Whatever comes next answers "start again?". Android's back button only closes it.
+    if (Math.abs(now - this.askedAt) < ASK_SETTLE_MS && ['answer', 'letter', 'tile', 'untile', 'go'].includes(a.type)) return;
+    const asking = this.asking;
+    if (asking) this.askedAt = now;
+    this.asking = false;
     switch (a.type) {
+      case 'ask':
+        this.asking = this.canRestart;
+        break;
+      case 'carryOn':
+        break;
+      case 'again':
+        // Not `retake`: a review started again part way is still that review, with the same words.
+        if (r && asking && this.canRestart) {
+          const met = this.metAtRun;
+          this.startLesson(r.lesson);
+          if (this.run === r) break;
+          // Words new in this lesson keep their main picture, though some have been answered by now.
+          this.metAtRun = met;
+        }
+        break;
       case 'path':
       case 'stats':
+        if (asking) break;
         // Closing the placement quiz never ends it or loses anything (Joe, 2026-12-24: "I was just worried clicking it
         // would make me lose my progress"): a screen says what's saved, and it's finished or carried on from there.
         if (this.scr === 'les' && r && r.place >= 0) {

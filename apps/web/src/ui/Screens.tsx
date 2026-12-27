@@ -17,7 +17,7 @@ import {
 } from '@toki/core';
 import { Pic, Ppk, Scene, Svg100, Vg } from '../art/Art';
 import { D, VAR } from '../art/pictures';
-import { Bl, Icon, Lbl, PinB, Spk, Stars, SysIcon, Tp } from './common';
+import { Bl, Icon, Lbl, PartBar, PinB, Spk, Stars, SysIcon, Tp } from './common';
 import { useApp } from './context';
 import { MemoryStorage } from '../storage/memory';
 import { GO_SETTLE_MS, useSettled } from './Lesson';
@@ -179,6 +179,7 @@ export function Overview() {
   const { ctl, p, act } = useApp();
   const L = lesson(ctl.ov!);
   const ws = [...(L.w || L.n || []), ...(L.p ? [L.p] : [])];
+  const part = ctl.partDone(L.id);
   return (
     <>
       <div className="bar">
@@ -241,7 +242,14 @@ export function Overview() {
       {!isLocked(L.id, p) && (
         <div className="act">
           <button className="btn" aria-label="open" onClick={() => act({ type: 'les', id: L.id })}>
-            <Bl i="play" t="o open!" />
+            {part === null ? (
+              <Bl i="play" t="o open!" />
+            ) : (
+              <>
+                <Icon n="play" />
+                <PartBar n={part} />
+              </>
+            )}
           </button>
         </div>
       )}

@@ -3,7 +3,7 @@ import { PLACED, SCENED, START_LOOK, SHOWN_AS, UNITS, coloursIn, countsIn, label
 import { NOT_FOR } from '../art/alts';
 import { AltCtx, Pic, PicBrowser, Ppk, Scene, Sign, Vg, hasAlts, hasSentAlts, drawing, shownAt } from '../art/Art';
 import { D, HP, VAR } from '../art/pictures';
-import { Bl, HideContext, Hw, Icon, Lbl, MuteBtn, PinB, Spk, SysIcon, Tp, phWord, type DemoPin } from './common';
+import { Bl, HideContext, Hw, Icon, Lbl, MuteBtn, PartBar, PinB, Spk, SysIcon, Tp, phWord, type DemoPin } from './common';
 import { useApp } from './context';
 import { Creator, HEAD_BOX, Person } from './Creator';
 import { move, popPics } from './motion';
@@ -491,6 +491,61 @@ const hashOf = (s: string) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0))
 /** How much of the learner's character a question shows. */
 const PART_BOX: Record<LookPart, string> = { top: '0 0 100 100', head: '14 2 72 72', face: HEAD_BOX, eyes: '33 20 34 26' };
 
+/**
+ * ↻ was tapped: start again? It asks, since ↻ sits beside ✕ and a slip would lose the place (Joe, 2026-12-27). The two
+ * ways on show what each does: ▶ with the bar as it is, ↻ with it empty. At the top, so it's clear of the keyboard.
+ */
+function AskAgain({ hide }: { hide: Set<string> | null }) {
+  const { run, act, p } = useApp();
+  const settled = useSettled(GO_SETTLE_MS);
+  // Not when it holds the word being typed.
+  const words = !'o lukin sin'.split(' ').some((w) => hide?.has(w));
+  const on = useRef<HTMLButtonElement>(null);
+  const was = useRef<Element | null>(null);
+  // The focus comes here, so Enter doesn't answer the question behind it.
+  useLayoutEffect(() => {
+    was.current = document.activeElement;
+    on.current?.focus({ preventScroll: true });
+  }, []);
+  const carryOn = () => {
+    act({ type: 'carryOn' });
+    // Back to the answer box (or an answer panel's →) while it's still part of the tap, which iPhones need to bring the keyboard up again.
+    // (The tap on ↻ had already taken the focus from the box, in some browsers.)
+    const to = document.querySelector('#ans, #app > .sheet > .btn') ?? was.current;
+    if (to instanceof HTMLElement) to.focus({ preventScroll: true });
+  };
+  return (
+    <div
+      className="askw"
+      onClick={(e) => e.target === e.currentTarget && settled() && carryOn()}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') carryOn();
+        // Tab stays on the two buttons.
+        if (e.key !== 'Tab') return;
+        e.preventDefault();
+        const b = [...e.currentTarget.querySelectorAll<HTMLElement>('.btn')];
+        b[(b.indexOf(document.activeElement as HTMLElement) + 1) % b.length].focus();
+      }}
+    >
+      <div className="ask" role="dialog" aria-modal="true" aria-label={words ? 'o lukin sin?' : '?'}>
+        <h3>
+          <Icon n="redo" />
+          {/* Until its words are learned, the ? alone asks. */}
+          {words && labelLearned(p, 'o lukin sin') ? <Lbl t="o lukin sin?" /> : <span>?</span>}
+        </h3>
+        <button className="btn" ref={on} data-ask="on" aria-label="tawa" onClick={() => settled() && carryOn()}>
+          <Icon n="play" />
+          <PartBar n={run!.progress} />
+        </button>
+        <button className="btn gh" data-ask="again" aria-label="again" onClick={() => settled() && act({ type: 'again' })}>
+          <Icon n="redo" />
+          <PartBar n={null} />
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export function Lesson() {
   const { run, act, ctl, p } = useApp();
   const r = run!;
@@ -514,6 +569,8 @@ export function Lesson() {
   const alt = st.t === 'learn' || st.t === 'rule' || st.t === 'pair' ? null : ver;
   const FB = r.fb;
   const settled = useSettled();
+  // ↻ pops in with the first answer, not again on every question after it.
+  const had = useRef(ctl.canRestart);
   const idk = () => settled() && act({ type: 'answer', kind: 'idk' });
   // The typed text is per question (the key on <Lesson> resets it), and still there after ✕ and carrying on.
   const [typed, show] = useState(r.draft);
@@ -754,11 +811,17 @@ export function Lesson() {
   if (FB) f = <Sheet st={st} />;
 
   return (
+    <>
     <HideContext.Provider value={hide}>
       <div className="bar">
         <button className="ib" aria-label="weka" onClick={() => act({ type: 'path' })}>
           <SysIcon n="x" />
         </button>
+        {ctl.canRestart && (
+          <button className={`ib agb${had.current ? '' : ' in'}`} aria-label="again" onClick={() => act({ type: 'ask' })}>
+            <Icon n="redo" />
+          </button>
+        )}
         {r.place >= 0 ? (
           <div className="pgw">
             <div className="plu">
@@ -778,7 +841,7 @@ export function Lesson() {
             </div>
           </div>
         ) : (
-          <div className="prog">
+          <div className={`prog${ctl.resumedAt === st ? ' rs' : ''}`}>
             <i style={{ width: `${r.progress}%` }} />
           </div>
         )}
@@ -790,5 +853,7 @@ export function Lesson() {
         {f}
       </AltCtx.Provider>
     </HideContext.Provider>
+    {ctl.asking && <AskAgain hide={hide} />}
+    </>
   );
 }

@@ -559,7 +559,9 @@ aside,aside.open{display:none}aside.open .x{display:grid;position:sticky;top:0;m
 /* The version on the path's top bar (VersionTag). Tighter gaps keep TOH-kee on one line beside it. */
 .bar:has(>.ver){gap:8px}.bar>.ver+.bsp{margin-left:-8px}.bar>.ver~.tg{white-space:nowrap;flex:none}@media(max-width:350px){.bar:has(>.ver){gap:6px;padding-left:10px;padding-right:10px}button.ver.up .ic{display:none}}
 .ver{display:flex;flex-direction:column;justify-content:center;min-height:44px;min-width:0;font:600 15px/1.2 Fredoka,sans-serif;color:var(--ink);white-space:nowrap}.ver small{font:700 11px/1.2 Nunito,sans-serif;color:var(--mut)}
-button.ver.up{flex-direction:row;align-items:center;gap:6px;text-align:left;border:0;border-radius:14px;padding:4px 8px;background:#1f78d6;color:#fff;box-shadow:0 3px 0 #155aa3}.ver.up small{display:block;color:#fff}.ver.up b{display:block}.ver.up .ic{width:20px;height:20px;flex:none}.ver.ld .ic{animation:verspin 1s linear infinite}
+/* The badge sits on the update button's top right corner, above the numbers: beside it, it went under the character button. */
+button.ver.up{position:relative;flex-direction:row;align-items:center;gap:6px;text-align:left;border:0;border-radius:14px;padding:4px 8px;background:#1f78d6;color:#fff;box-shadow:0 3px 0 #155aa3}.ver.up small{display:block;color:#fff}.ver.up b{display:block}.ver.up .ic{width:20px;height:20px;flex:none}.ver.ld .ic{animation:verspin 1s linear infinite}
+.ver.up .nbdg{position:absolute;right:-4px;top:-11px;margin:0;line-height:1.2}/* a phone on its side: the bar is closer to the edge */@media(max-height:500px) and (orientation:landscape) and (max-width:999px){.ver.up .nbdg{top:-7px}}
 @keyframes verspin{to{transform:rotate(360deg)}}
 /* Word pictures are drawn for light cards: in dark mode their dark lines (hair, eyelids, arrows) sank into the row (2026-12-23). */
 .srow>.pic,.srow>.vg{background:light-dark(transparent,#d8ecfb);border-radius:12px}
@@ -693,3 +695,15 @@ aside.open{animation:asidein .32s var(--ease)}aside.open.bye{animation:asideout 
 @keyframes asidein{from{transform:translateX(calc(100% + 24px))}}
 /* The panel sits beside the question on a phone on its side, so it comes from there. */
 @media (max-height:500px) and (orientation:landscape) and (max-width:999px){:is(#app,.tour)>.sheet{animation-name:sheetin}.ghost .sheet{justify-content:center;padding-bottom:max(12px,env(safe-area-inset-bottom))}}
+/* ↻ beside a lesson's ✕, what it asks (AskAgain), and the small bar for a lesson left part way (PartBar). */
+.pbit{display:block;width:44px;height:10px;border-radius:5px;background:#fff;box-shadow:0 0 0 2px var(--plum);overflow:hidden;color:var(--plum)}.pbit i{display:block;height:100%;background:var(--sun);color:var(--plum);box-shadow:1px 0 0 1px var(--plum)}
+.go .pbit{margin:0 3px}.btn .pbit{width:96px;height:14px;border-radius:7px}.btn.gh .pbit{background:var(--bg);color:var(--ink);box-shadow:0 0 0 2px var(--ink)}
+span.go:has(.pbit){display:inline-flex;align-items:center;min-height:24px}
+.agb .ic{width:24px;height:24px}.agb.in{animation:popin .24s var(--spring) backwards}
+.askw{position:absolute;inset:0;z-index:4;background:rgba(20,10,40,.5);padding:66px 16px 16px;animation:fade .2s}
+.ask{max-width:360px;border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:22px;padding:14px 16px 18px;display:flex;flex-direction:column;gap:12px;animation:popin .24s var(--spring) backwards;transform-origin:64px 0}
+.ask h3{margin:0;display:flex;align-items:center;justify-content:center;gap:10px;font:600 24px/1.1 Fredoka,sans-serif}.ask h3 .ic{width:28px;height:28px}.ask .btn{flex:none}
+/* A lesson picked up part way: its bar fills up to where it was. */
+.prog.rs i{animation:refill .9s .15s var(--ease) backwards}@keyframes refill{from{transform:translateX(-100%)}}
+@media (max-height:500px) and (orientation:landscape){.askw{padding-top:50px}}
+@media (min-width:1000px){.askw{padding-left:max(20px,calc((100% - 860px)/2))}}

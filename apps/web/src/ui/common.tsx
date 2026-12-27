@@ -97,6 +97,9 @@ const seenLabels = (): Set<string> => {
   }
 };
 
+/** The red "something new" badge. */
+export const NewBadge = ({ c = '', words = true }: { c?: string; words?: boolean }) => <span className={`nbdg ${c}`}>✨{words && ' sin!'}</span>;
+
 /**
  * A button's words. They appear once the learner knows them (see labelLearned), with a small
  * "sin!" the first time; until then the button is icon-only and the words are for screen readers.
@@ -137,7 +140,7 @@ export function Lbl({ t, beside }: { t: string; beside?: boolean }) {
   if (!ok) return <span className="sr">{t}</span>;
   // No words, no label: an empty one still took the button's gap and pushed its icon off centre (Joe, 2026-12-21).
   if (!t.trim()) return null;
-  const badge = isNew && <span className={`nbdg${beside ? ' by' : ''}`}>✨ sin!</span>;
+  const badge = isNew && <NewBadge c={beside ? 'by' : ''} />;
   return (
     <>
       <Tp t={t} by={beside && badge} />
@@ -159,6 +162,13 @@ export const Spk = ({ t }: { t: string }) => (
   <button className="spk" data-say={t} aria-label="kalama">
     <SysIcon n="spk" />
   </button>
+);
+
+/** How far through a lesson is, small enough for a button: ▶ with it carries on from there (never quite empty), ↻ with it empty (null) starts again. */
+export const PartBar = ({ n }: { n: number | null }) => (
+  <span className="pbit" role="img" aria-label={`${Math.round(n ?? 0)}%`}>
+    {n !== null && <i style={{ width: `${Math.max(15, n)}%` }} />}
+  </span>
 );
 
 export function MuteBtn() {
