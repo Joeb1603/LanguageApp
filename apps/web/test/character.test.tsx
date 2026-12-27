@@ -45,7 +45,7 @@ describe("the learner's character stands for mi", () => {
   const red = bust(RED, '#d63f48', undefined, undefined, undefined, 0, '');
   it('in every picture of mi, and of someone pointing at sina', () => {
     wear(LOOK);
-    for (const k of ['mi', 'miArrow', 'weTwo', 'sina', 'sina2', 'youTwo', 'laPali', 'laLili', 'laMoku', 'tasoLape', 'tasoMoku']) {
+    for (const k of ['mi', 'miArrow', 'weTwo', 'sina', 'sina2', 'youNotMe', 'youTwo', 'laPali', 'laLili', 'laMoku', 'tasoLape', 'tasoMoku']) {
       const h = html(<Pic k={k} v={0} />) && mine(D[k]);
       if (k !== 'sina2') {
         expect(D[k], k).toContain(red);
@@ -54,6 +54,16 @@ describe("the learner's character stands for mi", () => {
       }
       expect(h, k).not.toMatch(/undefined|NaN|[\u0001-\u0004]/);
     }
+  });
+  it('in all of the pictures of sina: nobody else points (Joe, 2026-12-27: a grey stranger did in one)', () => {
+    wear(LOOK);
+    const n = altCount('sina');
+    const heads = Array.from({ length: n }, (_, v) => {
+      const h = html(<Pic k="sina" v={v} />);
+      cleanup();
+      return h.includes(`fill="${TOP[3][0]}"`);
+    });
+    expect(heads).toEqual(Array(n).fill(true));
   });
   it('in every sentence about mi, scenes included, and in none about someone else', () => {
     wear(LOOK);
@@ -79,7 +89,7 @@ describe("the learner's character stands for mi", () => {
     for (let top = 1; top < TOP.length; top++) {
       wear({ ...LOOK, top });
       const mineOnly = person({ ...LOOK, top }).split(TOP[top][0]).length - 1;
-      for (const k of ['sina', 'weTwo']) {
+      for (const k of ['sina', 'youNotMe', 'weTwo']) {
         const other = mine(D[k]).replace(person({ ...LOOK, top }), '');
         expect(other, `${k} ${top}`).not.toContain(`M24 88V77C24 63 32 56 43 54Q50 61 57 54C68 56 76 63 76 77V88a4 4 0 0 1-4 4H28a4 4 0 0 1-4-4z" fill="${TOP[top][0]}"`);
       }
