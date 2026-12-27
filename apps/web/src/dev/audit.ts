@@ -86,6 +86,8 @@ export function audit(): string[] {
   for (const el of document.querySelectorAll<HTMLElement>('#app button, #app input')) {
     // (Inert things in a tour demo are only to look at.)
     if (!visible(el) || el.closest('[aria-hidden=true],[inert]')) continue;
+    // Under "start again?" on purpose.
+    if (document.querySelector('.askw') && !el.closest('.askw')) continue;
     const r = el.getBoundingClientRect();
     const x = r.left + r.width / 2;
     const y = r.top + r.height / 2;

@@ -164,6 +164,13 @@ export const Spk = ({ t }: { t: string }) => (
   </button>
 );
 
+/** How far through a lesson is, small enough for a button: ▶ with it carries on from there (never quite empty), ↻ with it empty (null) starts again. */
+export const PartBar = ({ n }: { n: number | null }) => (
+  <span className="pbit" role="img" aria-label={`${Math.round(n ?? 0)}%`}>
+    {n !== null && <i style={{ width: `${Math.max(15, n)}%` }} />}
+  </span>
+);
+
 export function MuteBtn() {
   const { p, act } = useApp();
   return (

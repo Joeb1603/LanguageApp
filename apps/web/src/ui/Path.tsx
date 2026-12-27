@@ -6,7 +6,7 @@ import {
 import { Hsvg, Pic, drawing } from '../art/Art';
 import { D, I } from '../art/pictures';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
-import { Icon, Lbl, Stars, Tp } from './common';
+import { Icon, Lbl, PartBar, Stars, Tp } from './common';
 import { REVEAL_KEY } from '../seen';
 import { useApp } from './context';
 import { VersionTag } from './VersionTag';
@@ -48,6 +48,15 @@ function Node({ id, skip }: { id: string; skip?: boolean }) {
   const { ctl, p, act } = useApp();
   const on = useOnPath();
   const L = lesson(id);
+  // Left part way: ▶ and how far it had got, since opening it carries on from there (Joe, 2026-12-27: "is it obvious
+  // that when you resume a lesson you are resuming it").
+  const part = ctl.partDone(id);
+  const goOn = part !== null && (
+    <>
+      <Icon n="play" />
+      <PartBar n={part} />
+    </>
+  );
   if (skip)
     return (
       <button className="node sk" aria-label="test out" onClick={on(() => act({ type: 'les', id }))}>
@@ -56,8 +65,12 @@ function Node({ id, skip }: { id: string; skip?: boolean }) {
         </div>
         <Lbl t={L.t} beside />
         <span className="go sk">
-          <Icon n="skip" />
-          <Lbl t="o tawa" />
+          {goOn || (
+            <>
+              <Icon n="skip" />
+              <Lbl t="o tawa" />
+            </>
+          )}
         </span>
       </button>
     );
@@ -93,10 +106,14 @@ function Node({ id, skip }: { id: string; skip?: boolean }) {
         </span>
       )}
       {L.chk && ts && <span className={`tsc${ts.sc / ts.tot >= (dn ? PLACE_PASS : PASS_MARK) ? ' g' : ' rd'}`}>{`${ts.sc} / ${ts.tot}`}</span>}
-      {id === c && (
+      {(id === c || goOn) && (
         <span className="go">
-          <Icon n="play" />
-          <Lbl t="o open!" />
+          {goOn || (
+            <>
+              <Icon n="play" />
+              <Lbl t="o open!" />
+            </>
+          )}
         </span>
       )}
     </button>

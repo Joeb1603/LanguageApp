@@ -708,6 +708,7 @@ const demoCtl = (ctl: Controller, done: string[], act: (a: DemoAct) => void, mor
     knownAtOpen: { value: new Set(ALL_WORDS) },
     demo: { value: true },
     needsReview: { value: () => false },
+    partDone: { value: () => null },
     act: { value: act },
     ...more,
   });
@@ -1170,6 +1171,18 @@ export const STEPS: Step[] = [
         <li>
           <span className="tico dk big">i</span>
           Settings, backups, and this tour again.
+        </li>
+        <li>
+          <span className="tico">
+            <SysIcon n="x" />
+          </span>
+          Leave a lesson. Come straight back to carry on.
+        </li>
+        <li>
+          <span className="tico">
+            <Icon n="redo" />
+          </span>
+          Start the lesson again.
         </li>
         <li>
           <span className="tico">
