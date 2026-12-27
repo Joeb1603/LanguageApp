@@ -279,12 +279,12 @@ export function App({ ctl, updater = null }: { ctl: Controller; updater?: Update
       if ((e.target as HTMLElement).closest('[data-h]')) e.preventDefault();
     };
     el.addEventListener('pointerdown', down);
-    for (const x of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(x, cancel);
+    for (const x of ['pointerup', 'pointercancel', 'pointerleave', 'swipestart']) el.addEventListener(x, cancel);
     el.addEventListener('click', clickCapture, true);
     el.addEventListener('contextmenu', ctx);
     return () => {
       el.removeEventListener('pointerdown', down);
-      for (const x of ['pointerup', 'pointercancel', 'pointerleave']) el.removeEventListener(x, cancel);
+      for (const x of ['pointerup', 'pointercancel', 'pointerleave', 'swipestart']) el.removeEventListener(x, cancel);
       el.removeEventListener('click', clickCapture, true);
       el.removeEventListener('contextmenu', ctx);
     };

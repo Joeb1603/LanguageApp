@@ -1,6 +1,7 @@
-import { Fragment, createContext, memo, useContext, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, createContext, memo, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { canMove, move } from '../ui/motion';
+import { onSwipe } from '../ui/swipe';
 import type { Count, SceneItem } from '@toki/core';
 import { ALT, SENT_ALT } from './alts';
 import './asking';
@@ -141,36 +142,96 @@ export function PicBrowser({ k, small, onMove, start = 0 }: { k: string; small?:
   const [i, setI] = useState(() => ((start % n) + n) % n);
   const x0 = useRef<number | null>(null);
   const box = useRef<HTMLDivElement>(null);
-  // The picture follows the finger; the next one comes in from the side it was called from.
+  /** How far the picture has been pulled, and what's still moving from the last swipe. */
+  const pulled = useRef(0);
+  const moving = useRef<Animation[]>([]);
+  const settle = () => moving.current.splice(0).forEach((a) => a.cancel());
+  // The picture follows the finger, and the next one comes in behind it.
   const pull = (d: number) => {
     const el = box.current?.firstElementChild as SVGElement | HTMLElement | null | undefined;
+    pulled.current = canMove() ? d : 0;
     if (el && canMove()) el.style.transform = d ? `translateX(${d}px)` : '';
+  };
+  const run = (el: Element, frames: Keyframe[], ms: number) => {
+    const a = move(el, frames, ms);
+    if (a) moving.current.push(a);
+    return a;
   };
   const came = useRef(0);
   useLayoutEffect(() => {
     const el = box.current?.firstElementChild;
-    if (came.current && el) move(el, [{ transform: `translateX(${came.current * 44}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], 280);
+    if (came.current && el) run(el, [{ transform: `translateX(${came.current * 70}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], 280);
     came.current = 0;
   }, [i]);
+  /** A copy of the picture goes on the way it was pushed, fading, while the next one comes in. */
+  const leave = (by: number) => {
+    const el = box.current?.firstElementChild;
+    if (!el || !canMove()) return;
+    const from = pulled.current;
+    pull(0);
+    const b = box.current!.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    const copy = el.cloneNode(true) as HTMLElement;
+    copy.classList.add('was');
+    copy.setAttribute('aria-hidden', 'true');
+    Object.assign(copy.style, { left: `${r.left - b.left}px`, top: `${r.top - b.top}px`, width: `${r.width}px`, height: `${r.height}px` });
+    el.after(copy);
+    const a = run(copy, [{ transform: `translateX(${from}px)` }, { transform: `translateX(${from - by * 70}px)`, opacity: 0 }], 200);
+    if (a) a.onfinish = a.oncancel = () => copy.remove();
+    else copy.remove();
+  };
   const go = (d: number) => {
+    settle();
+    leave(d);
     came.current = d;
     setI((j) => (j + d + n) % n);
     onMove?.();
   };
-  const drop = (x: number | null) => {
-    const d = x0.current === null || x === null ? 0 : x - x0.current;
-    if (x0.current === null) return;
-    x0.current = null;
+  /** Let go: on to another picture, or back to its place. */
+  const end = (by: number) => {
+    const d = pulled.current;
+    if (by) return go(by);
     pull(0);
-    if (Math.abs(d) > 30) go(d < 0 ? 1 : -1);
-    else if (d && box.current?.firstElementChild) move(box.current.firstElementChild, [{ transform: `translateX(${d}px)` }, { transform: 'none' }], 200);
+    if (d && box.current?.firstElementChild) run(box.current.firstElementChild, [{ transform: `translateX(${d}px)` }, { transform: 'none' }], 200);
+  };
+  const latest = useRef({ end, pull, settle });
+  latest.current = { end, pull, settle };
+  // A thumb can start its swipe anywhere on the screen, as the pictures are out of its easy reach (Joe, 2026-12-27).
+  // On a hint card, anywhere on the card.
+  useEffect(() => {
+    const me = box.current!;
+    const pop = me.closest<HTMLElement>('#pop');
+    const zone = pop ?? me.closest<HTMLElement>('#app') ?? me;
+    return onSwipe(zone, {
+      from: (t) => {
+        const other = t.closest('.pbr');
+        // Not through a hint card or "start again?" (AskAgain) lying over the lesson.
+        return (!other || other === me) && (!!pop || !t.closest('#pop, [role=dialog], .askw'));
+      },
+      start: () => {
+        // A pen's drag, if its browser sends touches for it as well: this has it now.
+        x0.current = null;
+        latest.current.settle();
+      },
+      drag: (d) => latest.current.pull(d),
+      end: (by) => latest.current.end(by),
+    });
+  }, []);
+  // A mouse or a pen drags the pictures themselves (some browsers send no touches for a pen). Fingers are swipe.ts's.
+  const drop = (x: number | null) => {
+    if (x0.current === null) return;
+    const d = x === null ? 0 : x - x0.current;
+    x0.current = null;
+    end(Math.abs(d) > 30 ? (d < 0 ? 1 : -1) : 0);
   };
   return (
     <div
       ref={box}
       className={`pbr${small ? ' sm' : ''}`}
       data-v={i}
-      onPointerDown={(e) => (x0.current = e.clientX)}
+      onPointerDown={(e) => {
+        if (e.pointerType !== 'touch') x0.current = e.clientX;
+      }}
       onPointerMove={(e) => {
         if (x0.current === null) return;
         // The mouse was let go somewhere else.
