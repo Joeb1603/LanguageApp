@@ -499,7 +499,7 @@ function AskAgain({ hide }: { hide: Set<string> | null }) {
   const { run, act, p } = useApp();
   const settled = useSettled(GO_SETTLE_MS);
   // Not when it holds the word being typed.
-  const words = !hide?.has('lukin') && !hide?.has('sin');
+  const words = !'o lukin sin'.split(' ').some((w) => hide?.has(w));
   const on = useRef<HTMLButtonElement>(null);
   const was = useRef<Element | null>(null);
   // The focus comes here, so Enter doesn't answer the question behind it.

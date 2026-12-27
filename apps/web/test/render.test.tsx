@@ -2256,17 +2256,18 @@ describe('second batch of experience test fixes', () => {
     expect(document.querySelector('.tour .node .pbit')).toBeNull();
   });
 
-  it('start again? never gives away a word being typed', async () => {
+  // o too (Codex, PR 106).
+  it.each(['lukin', 'sin', 'o'])('start again? never gives away a word being typed: %s', async (k) => {
     const ctl = await open(1);
     ctl.store.append(['lukin', 'sin'].map((w) => ({ type: 'answer' as const, t: Date.now(), lesson: 'nimi-open', step: 'type' as const, word: w, ok: true, typed: true, expected: w, given: w })));
     ract(() => ctl.act({ type: 'les', id: 'nimi-open' }));
     ctl.run!.asked = true;
-    ctl.run!.steps[0] = { t: 'type', sc: [{ k: 'lukin' }], q: '_', a: 'lukin' };
+    ctl.run!.steps[0] = { t: 'type', sc: [{ k }], q: '_', a: k };
     ract(() => ctl.refresh());
     fireEvent.click(redo()!);
     const ask = document.querySelector('.ask')!;
     expect(ask.querySelector('h3')!.textContent).toBe('?');
-    expect(ask.outerHTML).not.toContain('lukin');
+    expect(ask.outerHTML).not.toContain('lukin sin');
   });
 
   it('a faded-words review that comes first keeps the place of the lesson behind it', async () => {
