@@ -8,7 +8,7 @@ import { testCovers, wordsUpTo } from './path';
 import { lookQuestions, type Look } from './look';
 import type { Progress, ProgressEvent } from './progress';
 import { shuffle, type Rng } from './rng';
-import { alsoTrue, gapAlso, pickClash, isTypo, sameSentences, oneWord, sentenceSaid } from './sentences';
+import { alsoTrue, gapAlso, pickClash, isTypo, nearly, sameSentences, oneWord, sentenceSaid } from './sentences';
 import { full, norm } from './text';
 
 /** Share of a checkpoint that must be right to pass. */
@@ -21,7 +21,7 @@ export const PASS_MARK = 0.8;
 export const GIVE_UP = 3;
 
 export interface Feedback {
-  /** true right, false wrong, null "I don't know". */
+  /** true right, false wrong, null helped, "I don't know" or one letter off (`near`). */
   ok: boolean | null;
   /** The right answer. */
   txt: string;
@@ -29,6 +29,8 @@ export interface Feedback {
   v: string;
   /** Right, but not the sentence asked: the other true sentence given, shown with the more exact one (Joe, 2026-12-23). */
   also?: string;
+  /** Typed one letter off (`nearly`): a miss, but purple. If it was nearly another true sentence, `also` is that one. */
+  near?: boolean;
   /** Missed GIVE_UP times: the lesson moves on, and won't ask it again. */
   over?: boolean;
 }
@@ -183,6 +185,17 @@ export class LessonRun {
     return this.place >= 0 && st?.t === 'type' && isTypo(norm(typed), st.a);
   }
 
+  /** What was typed but for one letter (`nearly`): the sentence asked, or another that's true of the picture. */
+  private nearTo(typed: string): string | null {
+    const st = this.step;
+    if (st?.t === 'typeS') return sameSentences(st.s).find((x) => nearly(typed, x)) ?? null;
+    if (st?.t !== 'type') return null;
+    const is = (a: string, whole: string) => nearly(typed, a) || nearly(typed, whole);
+    if (is(st.a, full(st)) || (st.q === '_' && nearly(typed, `ni li ${st.a}`))) return full(st);
+    const w = gapAlso(st).find((x) => is(x, full({ q: st.q, a: x })));
+    return w ? full({ q: st.q, a: w }) : null;
+  }
+
   /** The other true word given for a sentence's gap ("moku" or "moku li pona" for an apple's "_ li pona"), or null. */
   private gapWord(v: string): string | null {
     const st = this.step;
@@ -302,6 +315,9 @@ export class LessonRun {
         ok = idk ? null : v === st.s;
         break;
     }
+    // One letter off is a miss like a hint: no credit, and it comes back, but it isn't shown as wrong.
+    const near = ok === false ? this.nearTo(value) : null;
+    if (near) ok = null;
     const wk = st.t === 'pick' ? st.k : st.t === 'type' ? ((ok === true && gw) || st.a) : st.t === 'me' && !st.a.includes(' ') ? st.a : null;
     const ev: ProgressEvent = {
       type: 'answer', t: now, lesson: this.id, step: st.t, word: wk, ok, typed: st.t === 'type' || st.t === 'typeS', expected: txt, given: v,
@@ -323,7 +339,8 @@ export class LessonRun {
       else if (!this.badS.includes(s)) this.badS.push(s);
     }
     this.short = 0;
-    this.fb = { ok, txt, v, ...(ok === true && (said ?? other) && (said ?? other) !== txt ? { also: (said ?? other)! } : {}) };
+    const also = near ?? (ok === true ? said ?? other : null);
+    this.fb = { ok, txt, v, ...(also && also !== txt ? { also } : {}), ...(near ? { near: true } : {}) };
 
     if (this.lesson.chk) {
       // Checkpoints: no retries.
@@ -334,7 +351,7 @@ export class LessonRun {
         this.okw.push(wk || txt);
       } else {
         // Only ? counts towards stopping placement; a slip in an answer the learner knows doesn't.
-        if (ok === null) this.missRun++;
+        if (ok === null && !near) this.missRun++;
         else this.missRun = 0;
         this.mw.push(wk || txt);
       }

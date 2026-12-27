@@ -997,7 +997,7 @@ describe('the tour goes through a lesson with its own buttons', () => {
   it('a wrong answer has its → too, to try again', async () => {
     sessionStorage.setItem(TOUR_AT_KEY, 'Typing an answer 1');
     await setup();
-    type('sunu');
+    type('moku');
     expect(q('.tour > .sheet.no')).toBeTruthy();
     on();
     expect(h()).toBe('Typing an answer');
@@ -1184,6 +1184,40 @@ describe('a hinted or ? answer looks like a miss', () => {
     expect(document.querySelector('.sheet.hp')).toBeTruthy();
     expect(document.querySelector('.sheet.hp .back')).toBeTruthy(); // ↻: it comes back
     expect(document.body.textContent).not.toContain('ni li:');
+  });
+});
+
+// Joe, 2026-12-27: "if you just get one letter wrong it counts as a purple".
+describe('one letter wrong', () => {
+  it('gets the purple panel with both spellings, and no da-ding', async () => {
+    const ctl = new Controller(await ProgressStore.open(new MemoryStorage()), seeded(1));
+    render(<App ctl={ctl} />);
+    ract(() => ctl.act({ type: 'les', id: `test-${STARTER_UNIT}` }));
+    let st = ctl.run!.step!;
+    while (!(st.t === 'type' && st.a.length > 3)) {
+      if (st.t !== 'learn') ract(() => ctl.act({ type: 'answer', kind: 'idk' }));
+      ract(() => ctl.act({ type: 'go' }));
+      st = ctl.run!.step!;
+    }
+    vi.mocked(say).mockClear();
+    const a = st.a;
+    ract(() => ctl.act({ type: 'answer', kind: 'chk', value: `${a}x` }));
+    const panel = document.querySelector('.sheet.hp')!;
+    expect(panel.querySelector('.qbdg')!.textContent).toBe('≈');
+    expect(panel.querySelector('.cm.y')!.textContent).toContain(a);
+    expect(panel.querySelector('.cm.n s')!.textContent).toBe(`${a}x`);
+    expect(panel.querySelector('.ans')).toBeNull();
+    expect(vi.mocked(say).mock.calls.some((c) => c[2])).toBe(false);
+  });
+  it('looks the same on the tour', async () => {
+    const ctl = new Controller(await ProgressStore.open(new MemoryStorage()), seeded(1));
+    const step = STEPS.find((s) => s.h === 'Typing an answer')!;
+    render(<AppContext.Provider value={ctl}>{step.task!(() => undefined, false)}</AppContext.Provider>);
+    for (const [v, cls] of [['sumo', 'hp'], ['moku', 'no']]) {
+      fireEvent.change(screen.getByLabelText('practice answer'), { target: { value: v } });
+      fireEvent.submit(document.querySelector('form.tf')!);
+      expect(document.querySelector(`.sheet.${cls}`), v).toBeTruthy();
+    }
   });
 });
 
@@ -1534,9 +1568,9 @@ describe('every hands-on tour step uses the real lesson parts', () => {
     const ctl = new Controller(await ProgressStore.open(new MemoryStorage()), seeded(1));
     const st = STEPS.find((s) => s.h === 'Typing an answer')!;
     render(<AppContext.Provider value={ctl}>{st.task!(() => undefined, false)}</AppContext.Provider>);
-    fireEvent.change(screen.getByLabelText('practice answer'), { target: { value: 'sunu' } });
+    fireEvent.change(screen.getByLabelText('practice answer'), { target: { value: 'moku' } });
     fireEvent.submit(document.querySelector('form.tf')!);
-    expect(document.querySelector('.sheet.no s')?.textContent).toBe('sunu');
+    expect(document.querySelector('.sheet.no s')?.textContent).toBe('moku');
   });
   it('a right answer shows the real green answer panel', async () => {
     const ctl = new Controller(await ProgressStore.open(new MemoryStorage()), seeded(1));
