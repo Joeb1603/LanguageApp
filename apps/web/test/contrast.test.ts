@@ -250,3 +250,10 @@ describe("the top bar isn't blurred on an iPhone (Joe, 2026-12-24)", () => {
     expect(css).toMatch(/\.tour>\.sheet,\.tour>\.act:not\(\.tfoot\)\{order:1\}/);
   });
 });
+
+// Review, PR 104: beside the update button, the badge was hidden behind the character button.
+it("the update button's badge stays on the button's corner", () => {
+  const d = Object.assign({}, ...rules().filter(([sel]) => sel === '.ver.up .nbdg').map(([, x]) => x));
+  expect(d).toMatchObject({ position: 'absolute', right: '-4px' });
+  expect(d.left).toBeUndefined();
+});
