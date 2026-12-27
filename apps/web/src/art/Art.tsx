@@ -56,7 +56,7 @@ export const Svg100 = memo(function Svg100({ body, className, w = 100 }: { body:
 /* Alternative pictures: see ALT in alts.ts. */
 
 /** Pictures where the person in red is the learner: their own character takes the place, once they've made one. */
-const MINE = new Set(['mi', 'miArrow', 'weTwo', 'sina', 'sina2', 'youTwo', 'laPali', 'laLili', 'laMoku', 'tasoLape', 'tasoMoku']);
+const MINE = new Set(['mi', 'miArrow', 'weTwo', 'sina', 'sina2', 'youNotMe', 'youTwo', 'laPali', 'laLili', 'laMoku', 'tasoLape', 'tasoMoku']);
 /** What mi does in a sentence, drawn as arms alone: they're the learner's too. */
 const ACTS = new Set(['jo', 'pana']);
 const pics = (all: Record<string, string[]>, k: string): string[] | undefined => {

@@ -148,6 +148,7 @@ It stands for mi in every picture of mi. Joe asked for the idea ("create your ow
 - "longer men's hair that is obviously men's" and "long hair with a shaved undercut": these have a high, square hairline, ears showing and heavier eyebrows, so they read as men's without a beard. A straight fringe or hairline reads as a woman's.
 - "does the beard and hair blend": facial hair is a shade lighter or darker than the hair, never the same, with a thin edge where a full beard meets it (`beardOf`).
 - "Haha what is this", of a top knot with shaved sides: the shaved part ran across the forehead like a headband. Shaving stays at the temples.
+- "With sina the greyed out person isn't your own person right? Might be more clear if it was" (2026-12-27): whoever points at sina is always the learner's character, faded in their own colours, never a grey stranger. The grey people either side of mi are other people, so they stay grey.
 - Hair has to stay on the head's circle, or the background shows at the temples.
 
 ## What we've worked out from it
