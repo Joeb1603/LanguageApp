@@ -16,9 +16,12 @@ import { canSpeak, say, stopSpeaking } from '../speech';
 import { Bl, Icon, SysIcon } from './common';
 import { AnswerRow, BuildTiles, GO_SETTLE_MS, PickCard, Sheet, TypeCard } from './Lesson';
 import { HintCard } from './HintPop';
-import { AppContext, useApp } from './context';
+import type { Updater } from '../update';
+import { BUILD } from '../version';
+import { AppContext, UpdaterContext, useApp } from './context';
 import { ReviewButtons, UnitBanner, UnitSection } from './Path';
 import { Done as LessonEnd } from './Screens';
+import { VersionTag } from './VersionTag';
 import { Glide, bottomOf, glideScroll, popPics, restBottom, settle } from './motion';
 
 type Done = () => void;
@@ -1021,6 +1024,26 @@ function PracticeStep() {
   );
 }
 
+/** The path's version number as it looks once the site has a newer version (#58 → #59). It checks and loads nothing. */
+const NEWER = { newer: true, n: BUILD.n.replace(/^#(\d+)$/, (_, n) => `#${+n + 1}`), loading: false };
+const demoUpdater = { subscribe: () => () => undefined, getState: () => NEWER, check: async () => undefined, load: async () => undefined } as unknown as Updater;
+
+/** The real update button, from the path's top bar (Joe, 2026-12-27: "Does the tutorial cover the update button?"). */
+function UpdateButton() {
+  const { ctl } = useApp();
+  // While nothing is being saved the path has no such button, only the numbers. Here it always shows.
+  const [demo] = useState(() => demoCtl(ctl, [], () => undefined, { store: { value: Object.create(ctl.store, { notSaving: { value: false } }) } }));
+  return (
+    <AppContext.Provider value={demo}>
+      <UpdaterContext.Provider value={demoUpdater}>
+        <span className="tico tver" inert>
+          <VersionTag />
+        </span>
+      </UpdaterContext.Provider>
+    </AppContext.Provider>
+  );
+}
+
 export const STEPS: Step[] = [
   // First, in a browser only: on iPhone the Home Screen app keeps its own progress, so adding it after the tour
   // meant doing the tour twice (Joe, 2026-12-18).
@@ -1170,6 +1193,10 @@ export const STEPS: Step[] = [
         <li>
           <span className="tico dk big">i</span>
           Settings, backups, and this tour again.
+        </li>
+        <li>
+          <UpdateButton />
+          The version number turns blue when there's a new one. Tap it to update. Your progress is kept.
         </li>
         <li>
           <span className="tico">
