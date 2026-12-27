@@ -1173,6 +1173,18 @@ export const STEPS: Step[] = [
         </li>
         <li>
           <span className="tico">
+            <SysIcon n="x" />
+          </span>
+          Leave a lesson. Come straight back to carry on.
+        </li>
+        <li>
+          <span className="tico">
+            <Icon n="redo" />
+          </span>
+          Start the lesson again.
+        </li>
+        <li>
+          <span className="tico">
             <Icon n="arrow" />
           </span>
           Buttons start as pictures only. Their words appear, with a ✨, once you've learned them.

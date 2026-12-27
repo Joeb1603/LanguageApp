@@ -2158,6 +2158,112 @@ describe('second batch of experience test fixes', () => {
     expect(ctl.run!.i).toBe(0);
   });
 
+  // Joe, 2026-12-27: a redo next to the cross, with a check first.
+  const redo = () => document.querySelector<HTMLElement>('.bar .agb');
+  const askBtn = (k: 'on' | 'again') => document.querySelector<HTMLElement>(`[data-ask=${k}]`)!;
+
+  it('↻ beside ✕ shows once something is answered, asks, and only then starts the lesson again', async () => {
+    const ctl = await open(1);
+    ract(() => ctl.act({ type: 'new' }));
+    while (ctl.run!.step!.t === 'learn') ract(() => ctl.act({ type: 'go' }));
+    expect(redo()).toBeNull();
+    right(ctl);
+    expect(redo()!.previousElementSibling!.getAttribute('aria-label')).toBe('weka');
+    ract(() => ctl.act({ type: 'go' }));
+    const { run } = ctl;
+    const { i } = run!;
+    fireEvent.click(redo()!);
+    // Icons only until its words are learned, and the focus is on carrying on, not on the question behind.
+    expect(document.querySelector('.ask .w')).toBeNull();
+    expect(document.activeElement).toBe(askBtn('on'));
+    // A double tap doesn't go through.
+    fireEvent.click(askBtn('again'));
+    expect(ctl.run).toBe(run);
+    tapSettled(askBtn('on'));
+    expect(document.querySelector('.ask')).toBeNull();
+    expect([ctl.run, ctl.run!.i]).toEqual([run, i]);
+    // Android's back button closes it and stays in the lesson.
+    fireEvent.click(redo()!);
+    ract(() => ctl.act({ type: 'path' }));
+    expect([ctl.scr, ctl.asking]).toEqual(['les', false]);
+    const events = ctl.store.events.length;
+    fireEvent.click(redo()!);
+    tapSettled(askBtn('again'));
+    expect(ctl.run).not.toBe(run);
+    expect([ctl.run!.id, ctl.run!.i, ctl.run!.asked, ctl.scr]).toEqual([run!.id, 0, false, 'les']);
+    expect(redo()).toBeNull();
+    // What was answered still counts.
+    expect(ctl.store.events.length).toBe(events);
+  });
+
+  it('carrying on puts the focus and what was typed back in the answer box', async () => {
+    const ctl = await open(1);
+    ract(() => ctl.act({ type: 'new' }));
+    while (ctl.run!.step!.t !== 'type') {
+      right(ctl);
+      ract(() => ctl.act({ type: 'go' }));
+    }
+    const box = () => document.getElementById('ans') as HTMLInputElement;
+    fireEvent.change(box(), { target: { value: 'te' } });
+    // As a browser does: the tap itself moves the focus to the button.
+    redo()!.focus();
+    fireEvent.click(redo()!);
+    expect(document.activeElement).not.toBe(box());
+    tapSettled(askBtn('on'));
+    expect(document.activeElement).toBe(box());
+    expect(box().value).toBe('te');
+  });
+
+  it('a review started again is the same review, with the same words', async () => {
+    const ctl = await open(1);
+    ract(() => ctl.act({ type: 'les', id: 'nimi-open' }));
+    let g = 0;
+    while (ctl.scr === 'les' && g++ < 80) {
+      right(ctl);
+      ract(() => ctl.act({ type: 'go' }));
+    }
+    ract(() => ctl.act({ type: 'weak' }));
+    const { id, lesson } = ctl.run!;
+    right(ctl);
+    ract(() => ctl.act({ type: 'ask' }));
+    ract(() => ctl.act({ type: 'again' }));
+    expect(ctl.run!.asked).toBe(false);
+    expect(ctl.run!.id).toBe(id);
+    expect([...ctl.run!.lesson.w!].sort()).toEqual([...lesson.w!].sort());
+  });
+
+  it('the placement quiz has no ↻', async () => {
+    const ctl = await open(1);
+    ract(() => ctl.act({ type: 'tourDone', then: 'test' }));
+    right(ctl);
+    expect(ctl.run!.asked).toBe(true);
+    expect(redo()).toBeNull();
+  });
+
+  // Joe, 2026-12-27: "is it obvious that when you resume a lesson you are resuming it". Nothing said so.
+  it('a lesson left part way shows how far it got on the path, and its bar fills up to there', async () => {
+    const ctl = await open(1);
+    ract(() => ctl.act({ type: 'new' }));
+    ract(() => ctl.act({ type: 'path' }));
+    expect(document.querySelector('.node .pbit')).toBeNull();
+    ract(() => ctl.act({ type: 'les', id: 'nimi-open' }));
+    expect(document.querySelector('.prog.rs')).toBeNull();
+    for (let k = 0; k < 5; k++) {
+      right(ctl);
+      ract(() => ctl.act({ type: 'go' }));
+    }
+    ract(() => ctl.act({ type: 'path' }));
+    expect(document.querySelectorAll('.node .pbit').length).toBe(1);
+    expect(document.querySelector('.node.cu .go .pbit')).toBeTruthy();
+    ract(() => ctl.act({ type: 'ov', id: 'nimi-open' }));
+    expect(document.querySelector('.act .pbit')).toBeTruthy();
+    ract(() => ctl.act({ type: 'les', id: 'nimi-open' }));
+    expect(document.querySelector('.prog.rs')).toBeTruthy();
+    right(ctl);
+    ract(() => ctl.act({ type: 'go' }));
+    expect(document.querySelector('.prog.rs')).toBeNull();
+  });
+
   it('a missed sentence in the e lesson lists the sentence, not every word in it', async () => {
     const ctl = await open(1);
     ract(() => ctl.act({ type: 'les', id: 'e' }));

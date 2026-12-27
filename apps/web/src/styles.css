@@ -691,3 +691,15 @@ aside.open{animation:asidein .32s var(--ease)}aside.open.bye{animation:asideout 
 @keyframes asidein{from{transform:translateX(calc(100% + 24px))}}
 /* The panel sits beside the question on a phone on its side, so it comes from there. */
 @media (max-height:500px) and (orientation:landscape) and (max-width:999px){:is(#app,.tour)>.sheet{animation-name:sheetin}.ghost .sheet{justify-content:center;padding-bottom:max(12px,env(safe-area-inset-bottom))}}
+/* ↻ beside a lesson's ✕, what it asks (AskAgain), and the small bar for a lesson left part way (PartBar). */
+.pbit{display:block;width:44px;height:10px;border-radius:5px;background:#fff;box-shadow:0 0 0 2px var(--plum);overflow:hidden;color:var(--plum)}.pbit i{display:block;height:100%;background:var(--sun);color:var(--plum);box-shadow:1px 0 0 1px var(--plum)}
+.go .pbit{margin:0 3px}.btn .pbit{width:96px;height:14px;border-radius:7px}.btn.gh .pbit{background:var(--bg);color:var(--ink);box-shadow:0 0 0 2px var(--ink)}
+span.go:has(.pbit){display:inline-flex;align-items:center;min-height:24px}
+.agb .ic{width:24px;height:24px}.agb.in{animation:popin .24s var(--spring) backwards}
+.askw{position:absolute;inset:0;z-index:4;background:rgba(20,10,40,.5);padding:66px 16px 16px;animation:fade .2s}
+.ask{max-width:360px;border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:22px;padding:14px 16px 18px;display:flex;flex-direction:column;gap:12px;animation:popin .24s var(--spring) backwards;transform-origin:64px 0}
+.ask h3{margin:0;display:flex;align-items:center;justify-content:center;gap:10px;font:600 24px/1.1 Fredoka,sans-serif}.ask h3 .ic{width:28px;height:28px}.ask .btn{flex:none}
+/* A lesson picked up part way: its bar fills up to where it was. */
+.prog.rs i{animation:refill .9s .15s var(--ease) backwards}@keyframes refill{from{transform:translateX(-100%)}}
+@media (max-height:500px) and (orientation:landscape){.askw{padding-top:50px}}
+@media (min-width:1000px){.askw{padding-left:max(20px,calc((100% - 860px)/2))}}

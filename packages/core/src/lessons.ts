@@ -146,7 +146,9 @@ export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number, place
   if (L.mix) {
     const kw = knownWords(p).filter(ok);
     let ws: string[];
-    if (L.mix === 1) ws = sh(kw).slice(0, 10);
+    // Started again part way: the same words (their answers have changed what would be picked).
+    if (L.w?.length) ws = L.w;
+    else if (L.mix === 1) ws = sh(kw).slice(0, 10);
     // The most faded words, weakest first. One review reopens the path (see REVIEW_GAP).
     else if (L.mix === 3) ws = dueWords(p, now).filter(ok).slice(0, 12);
     // A review on the path: words met in earlier lessons, weakest first.

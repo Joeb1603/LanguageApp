@@ -30,6 +30,8 @@ export type Action =
   /** Practise the words missed in the lesson just finished. */
   | { type: 'prac' | 'tprac' }
   | { type: 'retake' }
+  /** ↻ beside a lesson's ✕: ask first. Then start the lesson again, or carry on. */
+  | { type: 'ask' | 'again' | 'carryOn' }
   | { type: 'answer'; kind: 'chk' | 'idk' | 'opt'; value?: string }
   | { type: 'go' }
   | { type: 'tile' | 'untile'; i: number }
@@ -168,6 +170,25 @@ export class Controller {
     return !!this.paused;
   }
 
+  /** How much of a path lesson left part way is done, in percent, or null if opening it starts it from the beginning. */
+  partDone(id: string): number | null {
+    const r = this.paused?.run;
+    return r?.id === id && r.progress > 0 ? r.progress : null;
+  }
+
+  /** The question a lesson was picked up at, so its bar can show it carries on from there. */
+  resumedAt: unknown = null;
+
+  /** ↻ was tapped, and the lesson asks if it should start again. */
+  asking = false;
+  /** `runSerial` of a lesson started again with ↻. */
+  restarted = -1;
+
+  /** Whether the lesson on screen offers ↻: once something has been answered. The placement quiz has its own screen for stopping. */
+  get canRestart(): boolean {
+    return this.scr === 'les' && !!this.run?.asked && this.run.place < 0;
+  }
+
   /** Back to the lesson left part way, if it's this one. */
   private resume(id: string): boolean {
     const w = this.paused;
@@ -175,6 +196,7 @@ export class Controller {
     if (!w || w.run.id !== id) return false;
     this.run = w.run;
     this.metAtRun = w.met;
+    this.resumedAt = w.run.progress > 0 ? w.run.step : null;
     this.scr = 'les';
     return true;
   }
@@ -230,9 +252,29 @@ export class Controller {
   act(a: Action) {
     const r = this.run;
     const now = this.now();
+    // Whatever comes next answers "start again?". Android's back button only closes it.
+    const asking = this.asking;
+    this.asking = false;
     switch (a.type) {
+      case 'ask':
+        this.asking = this.canRestart;
+        break;
+      case 'carryOn':
+        break;
+      case 'again':
+        // Not `retake`: a review started again part way is still that review, with the same words.
+        if (r && asking && this.canRestart) {
+          const met = this.metAtRun;
+          this.startLesson(r.lesson);
+          if (this.run === r) break;
+          this.restarted = this.runSerial;
+          // Words new in this lesson keep their main picture, though some have been answered by now.
+          this.metAtRun = met;
+        }
+        break;
       case 'path':
       case 'stats':
+        if (asking) break;
         // Closing the placement quiz never ends it or loses anything (Joe, 2026-12-24: "I was just worried clicking it
         // would make me lose my progress"): a screen says what's saved, and it's finished or carried on from there.
         if (this.scr === 'les' && r && r.place >= 0) {
