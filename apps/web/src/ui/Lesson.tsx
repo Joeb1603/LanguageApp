@@ -94,7 +94,7 @@ export function Sheet({
 }: {
   st: Step;
   /** dock: sit at the bottom of the screen in place of the buttons, as in a lesson. */
-  demo?: { f: { ok: boolean | null; txt: string; v: string; also?: string; over?: boolean }; pin?: DemoPin; onGo?: () => void; dock?: boolean };
+  demo?: { f: { ok: boolean | null; txt: string; v: string; also?: string; over?: boolean; near?: boolean }; pin?: DemoPin; onGo?: () => void; dock?: boolean };
 }) {
   const { p, run, act } = useApp();
   const f = demo ? demo.f : run!.fb!;
@@ -109,11 +109,12 @@ export function Sheet({
   }, []);
   // Three looks: green (right), coral (wrong), purple (helped by ?: Joe, 2026-12-18, red read as "you did
   // something wrong"). Purple has a ? badge, the answer, and ↻: it counts as a miss and the word comes back.
+  // Typed one letter off is purple too (Joe, 2026-12-27), with ≈ for the badge and both spellings, as in the coral one.
   // No ↻ once it's been missed too often to be asked again (GIVE_UP).
   const helped = f.ok === null;
   const h = f.ok === true ? 'pona!' : 'ala!';
   let cmp: React.ReactNode = null;
-  if (f.ok === false && f.v) {
+  if ((f.ok === false || f.near) && f.v) {
     cmp =
       st.t === 'pick' ? (
         <div className="cmp">
@@ -139,12 +140,12 @@ export function Sheet({
           <div className="cm y">
             <Icon n="yes" />
             <div>
-              <Tp t={f.txt} nh />
+              <Tp t={f.also ?? f.txt} nh />
             </div>
-            <Spk t={f.txt} />
+            <Spk t={f.also ?? f.txt} />
           </div>
           <div className="cm n">
-            <Icon n="no" />
+            <Icon n={f.near ? 'pen' : 'no'} />
             <div>
               <s>{f.v}</s>
             </div>
@@ -156,8 +157,8 @@ export function Sheet({
     <div className={`sheet ${f.ok === true ? 'ok' : helped ? 'hp' : 'no'}${demo && !demo.dock ? ' tsheet' : ''}`}>
       {helped ? (
         <h3>
-          <span className="qbdg" aria-label="?">
-            ?
+          <span className="qbdg" aria-label={f.near ? '≈' : '?'}>
+            {f.near ? '≈' : '?'}
           </span>
           {!f.over && (
             <span className="back" aria-label="comes back">
@@ -172,14 +173,15 @@ export function Sheet({
         </h3>
       )}
       {/* Another true sentence is right too; the more exact one comes under it (Joe, 2026-12-23). */}
-      {f.also && (
+      {f.also && !f.near && (
         <div className="ans also">
           <Icon n="yes" />
           <Tp t={f.also} nh />
         </div>
       )}
       {/* Joe, 2026-12-18: say the right answer again when you get it right too, with its hint and sound line. */}
-      {(f.ok === true || helped) && f.txt && (
+      {f.near && cmp}
+      {(f.ok === true || (helped && (!f.near || f.also))) && f.txt && (
         <div className="ans okw">
           {f.also && <Icon n="star" />}
           {/* In a tour demo the word opens no hint: the global hint card would save a real 🎯. */}
