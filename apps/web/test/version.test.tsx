@@ -7,6 +7,8 @@ import { App } from '../src/App';
 import { Controller } from '../src/controller';
 import { MemoryStorage } from '../src/storage/memory';
 import { ProgressStore } from '../src/store';
+import { AppContext } from '../src/ui/context';
+import { STEPS } from '../src/ui/Tour';
 import { FRESH_MS, LOAD_WAIT_MS, Updater } from '../src/update';
 import { BUILD, describeBuild, fetchLatest, type Build } from '../src/version';
 
@@ -151,6 +153,17 @@ describe('the version label', () => {
     await setup(NEWER, false);
     expect(button()).toBeNull();
     expect(screen.getByTestId('version').textContent).toContain(`${BUILD.n} → #59`);
+  });
+  // Joe, 2026-12-27: "Does the tutorial cover the update button?" It didn't.
+  it("the tour's buttons page shows the real update button, even while nothing is saved yet", async () => {
+    const store = await ProgressStore.open(new MemoryStorage());
+    expect(store.notSaving).toBe(true);
+    render(<AppContext.Provider value={new Controller(store, seeded(3))}>{STEPS.find((s) => s.h === 'The other buttons')!.body}</AppContext.Provider>);
+    const b = document.querySelector('.tver[inert] button.ver.up')!;
+    expect(b.textContent).toContain(`${BUILD.n} →#1`);
+    // No toki pona on it before it's learned.
+    expect(b.textContent).not.toContain('sin');
+    expect(b.closest('li')!.textContent).toContain('Tap it to update');
   });
   it('reads version.json past every cache, and ignores a page sent in its place', async () => {
     const f = vi.fn(async () => new Response(JSON.stringify(NEWER)));
