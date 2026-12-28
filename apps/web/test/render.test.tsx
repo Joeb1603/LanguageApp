@@ -2060,8 +2060,33 @@ describe('typing questions', () => {
     expect(app.style.getPropertyValue('--kbh')).toBe('475px');
     ract(() => ctl.act({ type: 'answer', kind: 'chk', value: (ctl.run!.step as { a: string }).a }));
     expect(app.classList.contains('kb')).toBe(false);
+    // Joe, 2026-12-28: "Why has this image shrunk so much after I answered it". The picture keeps that layout, until the next step.
+    expect(app.classList.contains('kept')).toBe(true);
+    // Claude review, 2026-12-28: ✕ keeps the answered question for later, but the path isn't laid out for it.
+    const id = ctl.run!.id;
+    ract(() => ctl.act({ type: 'path' }));
+    expect(app.classList.contains('kept')).toBe(false);
+    ract(() => ctl.act({ type: 'les', id }));
+    ract(() => ctl.act({ type: 'go' }));
+    expect(app.classList.contains('kept')).toBe(false);
     localStorage.removeItem(KB_KEY);
     notAPhone();
+  });
+  it('keep their usual layout once answered if no keyboard was up', async () => {
+    const ctl = new Controller(await ProgressStore.open(new MemoryStorage()), seeded(1));
+    render(<App ctl={ctl} />);
+    ract(() => ctl.act({ type: 'les', id: 'nimi-open' }));
+    while (ctl.run!.step!.t !== 'type') {
+      const st = ctl.run!.step!;
+      if (st.t === 'pick') ract(() => ctl.act({ type: 'answer', kind: 'opt', value: st.k }));
+      ract(() => ctl.act({ type: 'go' }));
+    }
+    // As when the keyboard has been put away, or a real one is connected.
+    ract(() => document.getElementById('ans')!.blur());
+    await ract(() => new Promise((r) => setTimeout(r, 300)));
+    ract(() => ctl.act({ type: 'answer', kind: 'chk', value: (ctl.run!.step as { a: string }).a }));
+    expect(ctl.run!.fb?.ok).toBe(true);
+    expect(document.getElementById('app')!.classList.contains('kept')).toBe(false);
   });
   // Code review, 2026-12-24: turned on its side with the keyboard up, an iPad kept the upright layout.
   it('drop the keyboard layout on a page as wide as a computer', async () => {
