@@ -5,7 +5,7 @@ import { IDBFactory } from 'fake-indexeddb';
 import { COLOURS, PICTURED, ALL_WORDS, LESSONS, UNITS, SCENED, SHOWN_AS, sceneOf, pickClash, NO_THING_SHOWN, seeded, type ProgressEvent } from '@toki/core';
 import { D, HP, VAR, IC } from '../src/art/pictures';
 import { ALT, NOT_FOR, SENT_ALT, SINGLE } from '../src/art/alts';
-import { PAINTED, inColour } from '../src/art/colours';
+import { PAINTED, inColour, tagged } from '../src/art/colours';
 import { altCount, sentPic, shownAt } from '../src/art/Art';
 import { SCENES } from '../src/art/scenes';
 import { SEN } from '../src/ui/common';
@@ -194,6 +194,26 @@ describe('artwork', () => {
     expect(sceneOf('kili li jelo')[0]).toMatchObject({ k: 'kili', c: 'jelo' });
     expect(inColour('kili', 'jelo')).toBe(D.banana);
     expect(inColour('kili', 'loje')).not.toBe(D.banana);
+  });
+  // Joe, 2026-12-28: "Top image doesn't make it clear enough that the waso is laso" (a blue bird is also plain waso).
+  it('a colour said straight after a thing shows as a splash with it', () => {
+    let n = 0;
+    for (const s of [...LESSONS.values()].flatMap((l) => l.s ?? [])) {
+      if (SCENED.has(s)) continue;
+      const w = s.split(' ');
+      const it = sceneOf(s);
+      w.forEach((x, i) => {
+        if (!i || !COLOURS.includes(x) || w[i - 1] === 'li') return;
+        const at = it.find((o) => o.k === w[i - 1])!;
+        expect(at.tag, s).toBe(true);
+        expect(tagged(at.k, at.c!), s).toContain(inColour(x, at.c!));
+        n++;
+      });
+    }
+    expect(n).toBeGreaterThan(3);
+    // After li the splash is a picture of its own, and a faded copy for size needs none.
+    expect(sceneOf('waso li laso').some((i) => i.tag)).toBe(false);
+    expect(sceneOf('soweli pimeja li suli').map((i) => !!i.tag)).toEqual([true, false]);
   });
   it('every sentence drawn as one scene has its drawing', () => {
     const pairs = [...LESSONS.values()].flatMap((l) => Object.values(l.pr ?? {}).flat(2));

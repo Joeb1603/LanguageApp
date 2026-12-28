@@ -1929,7 +1929,7 @@ describe('the colour unit', () => {
   });
   it('a colour paints its thing, with a splash of it after li', () => {
     expect(sceneOf('waso li laso')).toEqual([{ k: 'waso', c: 'laso' }, { k: 'laso', p: 'li', c: 'laso' }]);
-    expect(sceneOf('mi lukin e waso laso')).toEqual([{ k: 'mi' }, { k: 'lukin' }, { k: 'waso', p: 'e', c: 'laso' }]);
+    expect(sceneOf('mi lukin e waso laso')).toEqual([{ k: 'mi' }, { k: 'lukin' }, { k: 'waso', p: 'e', c: 'laso', tag: true }]);
     // laso is green too: a leaf is green, a bird is blue.
     expect(hueOf('laso', 'kasi')).toBe('green');
     expect(sceneOf('kasi li laso')[1]).toEqual({ k: 'laso', p: 'li', c: 'green' });
@@ -2050,7 +2050,7 @@ describe('the numbers unit', () => {
   };
   it('a number shows that many of its thing, in the scene and word by word', () => {
     expect(sceneOf('mi jo e soweli tu')).toEqual([{ k: 'mi' }, { k: 'jo' }, { k: 'soweli', p: 'e', n: 'tu' }]);
-    expect(sceneOf('waso laso mute li lape')[0]).toEqual({ k: 'waso', n: 'mute', c: 'laso' });
+    expect(sceneOf('waso laso mute li lape')[0]).toEqual({ k: 'waso', n: 'mute', c: 'laso', tag: true });
     expect(countsIn('mi jo e soweli tu'.split(' '))).toEqual([undefined, undefined, undefined, 'tu', undefined]);
     // nanpa wan is a place, not one of something. A number on its own is its own picture.
     expect(sceneOf('sina nanpa wan')).toEqual([{ k: 'sina' }, { k: 'nanpa', n: 'wan' }]);
