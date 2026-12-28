@@ -2465,7 +2465,10 @@ describe('one word swapped for another', () => {
     expect(swappedWord('jan jo e soweli', 'mi jo e soweli')).toBeNull();
     expect(swappedWord('jan lape', 'sina lape')).toBeNull();
     expect(swappedWord('mi wile lape anu waso li mu', 'mi wile lape taso waso li mu')).toBe('taso');
-    expect(swappedWord('mi suno la mi pali', 'tenpo suno la mi pali')).toBe('tenpo');
+    for (const [v, s] of [['soweli moku', 'mi moku'], ['kasi lape', 'sina lape'], ['mi li moku', 'soweli li moku'], ['tenpo suno la soweli pali', 'tenpo suno la mi pali']])
+      expect(swappedWord(v, s), v).toBeNull();
+    expect(swappedWord('jan o pana e kili', 'sina o pana e kili')).toBeNull();
+    expect(swappedWord('waso o pana e kili', 'sina o pana e kili')).toBe('sina');
     // Beside another true sentence: the food is good, for an apple.
     expect(swappedWord('moku li ike', 'kili li pona')).toBe('pona');
     expect(swappedWord('telo li pona', 'kili li pona')).toBe('kili');

@@ -362,6 +362,8 @@ const withLi = (s: string): string[] =>
  */
 export function swappedWord(given: string, s: string): string | null {
   const said = norm(given);
+  // A li after mi or sina is a word too many.
+  if (/(^| la | taso )(mi|sina) li /.test(said)) return null;
   const fits = alsoTrue(said, s);
   const kin = (a: string, b: string) => [COLOURS, NUMBERS].some((l) => l.includes(a) && l.includes(b));
   // Word for word first: with taso swapped, say, it isn't clear where the li would go.
@@ -375,6 +377,9 @@ export function swappedWord(given: string, s: string): string | null {
       const off = w.flatMap((k, i) => (k === v[i] ? [] : [i]));
       if (off.length !== 1) continue;
       const [a, b] = [v[off[0]], w[off[0]]];
+      // Between mi or sina and anyone else, the li has to change too: withLi, next, sees whether it did.
+      const first = off[0] === 0 || /^(la|taso)$/.test(w[off[0] - 1]);
+      if (words !== withLi && first && /^(mi|sina)$/.test(a) !== /^(mi|sina)$/.test(b)) continue;
       // `alsoTrue` is loose, for picking wrong choices: it lets any colour or number pass for the one that was asked.
       // Where it's loose in other ways ("jan li laso" for "jan li moku"), that's left: in doubt, no word is blamed.
       if (fits && !kin(a, b)) return null;
