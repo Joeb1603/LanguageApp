@@ -93,3 +93,14 @@ export function inColour(k: string, c: string): string {
   }
   return s;
 }
+
+/** Where a thing goes to leave the top right corner free for its splash: x, y and size. */
+const ROOM: Record<string, [number, number, number]> = { waso: [-2, 0, 1] };
+/**
+ * A thing in colour c with a small splash of c beside it, for a colour said straight after it. Joe, 2026-12-28, of "mi lukin
+ * e waso laso": a blue bird didn't make it clear that it's laso, since waso's own picture is a blue bird.
+ */
+export function tagged(k: string, c: string): string {
+  const [x, y, s] = ROOM[k] ?? [-9, 16, 0.84];
+  return `<g transform="translate(${x} ${y}) scale(${s})">${inColour(k, c)}</g><g transform="translate(56 -2) scale(.44)">${TONES[c] ? splash(c) : ''}</g>`;
+}

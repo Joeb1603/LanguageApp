@@ -346,6 +346,8 @@ export interface SceneItem {
   whole?: string;
   /** The colour it's shown in: a colour word, or green, which is laso too. */
   c?: string;
+  /** The colour is said straight after it ("waso laso"), so a small splash of it goes with the thing: a blue bird alone just said waso. */
+  tag?: boolean;
   /** The one drawing it always takes here (SHOWN_AS), in place of the word's own pictures. */
   d?: string;
 }
@@ -409,7 +411,8 @@ export const SHOWN_AS: Record<string, Record<string, string>> = {
  * Turns a sentence into the pictures that show it. li and e mark the picture after them (`p`); suli and lili
  * resize the previous picture and add a faded copy of it at the other size for comparison. There the li has
  * no picture after it, so it has no mark: thing and size are one picture. A colour colours the picture before it;
- * after li, a splash of it comes too ("waso li laso" is a blue bird > blue, "waso laso" just a blue bird). A number
+ * after li, a splash of it comes too ("waso li laso" is a blue bird > blue), and straight after the thing it's a small
+ * splash in the thing's own picture ("waso laso" is a blue bird with a dab of blue). A number
  * shows that many of the picture before it, and en puts a + between two.
  */
 export function sceneOf(sentence: string): SceneItem[] {
@@ -437,6 +440,7 @@ export function sceneOf(sentence: string): SceneItem[] {
       const x = it[it.length - 1];
       x.c = hueOf(w, x.k);
       if (p) it.push({ k: w, p, c: x.c });
+      else x.tag = true;
       p = undefined;
       continue;
     }
