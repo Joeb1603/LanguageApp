@@ -361,20 +361,25 @@ const withLi = (s: string): string[] =>
  * what was given fits the picture too ("kili li loje" for a red apple that's pona).
  */
 export function swappedWord(given: string, s: string): string | null {
-  const v = withLi(norm(given));
-  const words = withLi(s);
-  if (v.length !== words.length || alsoTrue(norm(given), s)) return null;
-  for (const x of sameSentences(s)) {
-    const w = withLi(x);
-    if (w.length !== v.length) continue;
-    const off = w.flatMap((k, i) => (k === v[i] ? [] : [i]));
-    if (off.length !== 1) continue;
-    const [a, b] = [v[off[0]], w[off[0]]];
-    // Short words too, which `nearly` leaves out: "mo" is still mi.
-    if (!(a in PH) && !OTHER_WORDS.has(a) && oneSlip(a, b)) return null;
-    // Another way to say it can have a word twice ("jan li moku e moku"): "jan li moku e kili" does say moku.
-    const times = (l: string[]) => l.filter((x) => x === b).length;
-    if (PICTURED.has(b) && !PARTICLES.has(b) && times(v) < times(words)) return b;
+  const said = norm(given);
+  if (alsoTrue(said, s)) return null;
+  // Word for word first: with taso swapped, say, it isn't clear where the li would go.
+  for (const words of [(x: string) => x.split(' '), withLi]) {
+    const v = words(said);
+    const asked = words(s);
+    if (v.length !== asked.length) continue;
+    for (const x of sameSentences(s)) {
+      const w = words(x);
+      if (w.length !== v.length) continue;
+      const off = w.flatMap((k, i) => (k === v[i] ? [] : [i]));
+      if (off.length !== 1) continue;
+      const [a, b] = [v[off[0]], w[off[0]]];
+      // Short words too, which `nearly` leaves out: "mo" is still mi. And "jan lape" for "mi lape" only lacks its li.
+      if ((!(a in PH) && !OTHER_WORDS.has(a) && oneSlip(a, b)) || ALSO_TRUE[b]?.includes(a)) return null;
+      // Another way to say it can have a word twice ("jan li moku e moku"): "jan li moku e kili" does say moku.
+      const times = (l: string[]) => l.filter((y) => y === b).length;
+      if (PICTURED.has(b) && !PARTICLES.has(b) && times(v) < times(asked)) return b;
+    }
   }
   return null;
 }

@@ -2464,6 +2464,8 @@ describe('one word swapped for another', () => {
     expect(swappedWord('tenpo suno la ona li pali', 'tenpo suno la mi pali')).toBe('mi');
     expect(swappedWord('jan jo e soweli', 'mi jo e soweli')).toBeNull();
     expect(swappedWord('jan lape', 'sina lape')).toBeNull();
+    expect(swappedWord('mi wile lape anu waso li mu', 'mi wile lape taso waso li mu')).toBe('taso');
+    expect(swappedWord('mi suno la mi pali', 'tenpo suno la mi pali')).toBe('tenpo');
     // Beside another true sentence: the food is good, for an apple.
     expect(swappedWord('moku li ike', 'kili li pona')).toBe('pona');
     expect(swappedWord('telo li pona', 'kili li pona')).toBe('kili');
@@ -2480,6 +2482,15 @@ describe('one word swapped for another', () => {
       return w.filter((_, i) => swappedWord(w.filter((_, j) => j !== i).join(' '), s)).map((k) => `${s} without ${k}`);
     });
     expect(wrong).toEqual([]);
+    // And any word put in place of another counts against that one, or none: never against a different word.
+    const other = all.flatMap((s) => {
+      const w = s.split(' ');
+      return w.flatMap((k, i) => ['kili', 'mi', 'lape', 'xxxxxx'].filter((x) => {
+        const b = x === k ? null : swappedWord(w.map((y, j) => (j === i ? x : y)).join(' '), s);
+        return b && b !== k;
+      }).map((x) => `${x} for ${k} in ${s}`));
+    });
+    expect(other).toEqual([]);
   });
   it('counts against the right word, typed or built, and not against the one given', () => {
     const typed = run([{ t: 'typeS', s: S }]);
@@ -2545,6 +2556,11 @@ describe('one word swapped for another', () => {
   it('is never read into ?, letter hints or a slip of one letter', () => {
     const idk = run([{ t: 'typeS', s: S }]);
     expect(idk.answer('idk', 'kili li laso', T0)[0]).not.toHaveProperty('swap');
+    const hinted = run([{ t: 'typeS', s: S }]);
+    hinted.hintLetter('');
+    const [ev] = hinted.answer('chk', 'kili li laso', T0);
+    expect(ev).toMatchObject({ ok: false });
+    expect(ev).not.toHaveProperty('swap');
     const near = run([{ t: 'typeS', s: 'mun li suli' }]);
     expect(near.answer('chk', 'mum li suli', T0)[0]).not.toHaveProperty('swap');
     expect(near.fb!.near).toBe(true);

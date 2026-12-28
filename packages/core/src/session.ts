@@ -322,7 +322,8 @@ export class LessonRun {
     const near = ok === false ? this.nearTo(value) : null;
     if (near) ok = null;
     const wk = st.t === 'pick' ? st.k : st.t === 'type' ? ((ok === true && gw) || st.a) : st.t === 'me' && !st.a.includes(' ') ? st.a : null;
-    const swap = ok === false && (st.t === 'typeS' || st.t === 'build') ? swappedWord(v, st.s) : null;
+    // Not after a letter hint: some of the answer was shown (Codex).
+    const swap = ok === false && !this.hinted && (st.t === 'typeS' || st.t === 'build') ? swappedWord(v, st.s) : null;
     const ev: ProgressEvent = {
       type: 'answer', t: now, lesson: this.id, step: st.t, word: wk, ok, typed: st.t === 'type' || st.t === 'typeS', expected: txt, given: v,
       ...(swap ? { swap } : {}),
