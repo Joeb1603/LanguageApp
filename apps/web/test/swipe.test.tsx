@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 // Swiping through pictures with a thumb (Joe, 2026-12-27: "you don't get high enough for a 'clean' swipe").
+import { readFileSync } from 'node:fs';
 import { act as ract, cleanup, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { seeded, type Step } from '@toki/core';
@@ -173,6 +174,58 @@ describe('swiping through pictures', () => {
     swipe($('.pbr'), LEFT);
     pen('pointerup', 120);
     expect(at()).toBe(2 % altCount('suno'));
+  });
+
+  // Joe, 2026-12-28, with a screenshot: suli's pictures hung out of the card's side, and the rest of the card was empty.
+  it('what the finger is on may go away part way, and the picture still comes to rest', async () => {
+    Element.prototype.animate = function () {
+      return { cancel() {} } as never;
+    } as never;
+    const ctl = await question(TYPE);
+    const was = at();
+    const box = $('#ans');
+    const send = (type: string, x: number, t: number) => {
+      const e = new Event(type, { bubbles: true, cancelable: true });
+      const touch = { identifier: 1, clientX: x, clientY: 500 };
+      Object.defineProperties(e, { timeStamp: { value: t }, changedTouches: { value: [touch] }, touches: { value: type === 'touchend' ? [] : [touch] } });
+      ract(() => void box.dispatchEvent(e));
+    };
+    send('touchstart', 200, 0);
+    send('touchmove', 160, 50);
+    send('touchmove', 120, 100);
+    expect($('.pbr').firstElementChild!.getAttribute('style')).toContain('translateX(-40px)');
+    // The one coming in is right behind it.
+    expect($('.pbr>.near').style.transform).toBe('translateX(-40px)');
+    ract(() => ctl.act({ type: 'answer', kind: 'chk', value: 'suno' }));
+    expect(box.isConnected).toBe(false);
+    send('touchend', 120, 110);
+    expect(at()).toBe((was + 1) % altCount('suno'));
+    expect($('.pbr').firstElementChild!.getAttribute('style') ?? '').not.toContain('translate');
+    expect(document.querySelector('.pbr>.near')).toBeNull();
+    delete (Element.prototype as { animate?: unknown }).animate;
+  });
+
+  it('a mouse drag taken up while the last one is still sliding ends that first', async () => {
+    let stopped = 0;
+    Element.prototype.animate = function () {
+      return { cancel: () => stopped++ } as never;
+    } as never;
+    await question(LEARN);
+    const send = (type: string, clientX: number) => ract(() => void $('.pbr').dispatchEvent(new MouseEvent(type, { bubbles: true, clientX, buttons: 1 })));
+    send('pointerdown', 200);
+    send('pointermove', 140);
+    send('pointerup', 140);
+    expect(at()).toBe(1);
+    stopped = 0;
+    send('pointerdown', 200);
+    send('pointermove', 195);
+    expect(stopped).toBeGreaterThan(0);
+    expect($('.pbr>.near').dataset.by).toBe('1');
+    delete (Element.prototype as { animate?: unknown }).animate;
+  });
+
+  it("pictures on their way are cut off at the card's edge", () => {
+    expect(readFileSync('src/styles.css', 'utf8')).toMatch(/:is\(\.card,\.hv\):has\(>\.pbr\)\{overflow:clip\}/);
   });
 
   it('holding a button for its hint ends when the swipe starts', async () => {
