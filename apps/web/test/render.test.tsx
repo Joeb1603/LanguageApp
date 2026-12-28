@@ -2062,6 +2062,11 @@ describe('typing questions', () => {
     expect(app.classList.contains('kb')).toBe(false);
     // Joe, 2026-12-28: "Why has this image shrunk so much after I answered it". The picture keeps that layout, until the next step.
     expect(app.classList.contains('kept')).toBe(true);
+    // Claude review, 2026-12-28: ✕ keeps the answered question for later, but the path isn't laid out for it.
+    const id = ctl.run!.id;
+    ract(() => ctl.act({ type: 'path' }));
+    expect(app.classList.contains('kept')).toBe(false);
+    ract(() => ctl.act({ type: 'les', id }));
     ract(() => ctl.act({ type: 'go' }));
     expect(app.classList.contains('kept')).toBe(false);
     localStorage.removeItem(KB_KEY);

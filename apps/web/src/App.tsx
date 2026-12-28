@@ -344,8 +344,8 @@ export function App({ ctl, updater = null }: { ctl: Controller; updater?: Update
   // (Joe, 2026-12-28).
   const fitted = useRef(false);
   if (typing) fitted.current = kb;
-  else if (!fb) fitted.current = false;
-  const cls = [p.mute && 'mu', kb && typing && 'kb', fb && fitted.current && 'kept', !canSpeak && 'nosay'].filter(Boolean).join(' ');
+  else if (ctl.scr !== 'les' || !fb) fitted.current = false; // ✕ leaves an answered question as it was
+  const cls = [p.mute && 'mu', kb && typing && 'kb', fitted.current && !typing && 'kept', !canSpeak && 'nosay'].filter(Boolean).join(' ');
   return (
     <AppContext.Provider value={ctl}>
       <div className="stage">
