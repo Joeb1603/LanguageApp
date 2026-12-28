@@ -226,7 +226,8 @@ export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number, place
 
   const W = L.w || L.n || [];
   // Practice of missed sentences (Joe, 2026-12-23): pick each one's picture, type a word of it, build it, then
-  // type it whole if that kind of sentence has been built before.
+  // type it whole if that kind of sentence has been built before. If one of its words is asked anyway (the one swapped
+  // for another, say), that's the word of it: not another at random (Joe, 2026-12-28).
   // Other choices come from earlier lessons' sentences; with none to offer, there's no picking.
   if (L.prac && L.s?.length) {
     const S = L.s;
@@ -235,8 +236,8 @@ export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number, place
     sh(W).forEach((k) => st.push({ t: 'pick', k, o: sh([k, ...sh([...new Set([...W, ...everyday(k).filter(ok)])].filter((x) => !pickClash(x, k))).slice(0, 3)]) }));
     if (pool.length > 1) sh(S).forEach((s) => st.push({ t: 'pickS', s, o: sh([s, ...sh(pool.filter((x) => !alsoTrue(s, x))).slice(0, 2)]) }));
     sh(W).forEach((k) => st.push(typeStep(k)));
-    sh(S).forEach((s) => {
-      const k = sh(s.split(' ').filter((x) => PICTURED.has(x) && !W.includes(x)))[0];
+    sh(S.filter((s) => !s.split(' ').some((x) => W.includes(x)))).forEach((s) => {
+      const k = sh(s.split(' ').filter((x) => PICTURED.has(x)))[0];
       if (k) st.push(typeStep(k, [s]));
     });
     sh(S).forEach((s) => st.push(buildStep(s, [...PARTS.filter(ok), ...nouns, ...notThings(s).filter(ok)], rng)));

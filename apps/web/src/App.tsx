@@ -302,6 +302,15 @@ export function App({ ctl, updater = null }: { ctl: Controller; updater?: Update
       const b = el.querySelector('.body');
       if (b) b.scrollTop = 0;
     };
+    // Cleared when the app goes: one that ran after that failed (CI, 2026-12-28).
+    const timers = new Set<ReturnType<typeof setTimeout>>();
+    const later = (f: () => void, ms: number) => {
+      const id = setTimeout(() => {
+        timers.delete(id);
+        f();
+      }, ms);
+      timers.add(id);
+    };
     const room = keyboardRoom(el, { typing: inUse, unscroll, lay: setKb });
     const resized = () => {
       // An iPad turned on its side is laid out like a computer (code review, 2026-12-24).
@@ -312,12 +321,12 @@ export function App({ ctl, updater = null }: { ctl: Controller; updater?: Update
     const fin = (e: FocusEvent) => {
       if ((e.target as HTMLElement).id === 'ans' && !WIDE()) {
         room.opening();
-        [0, 80, 300, 650].forEach((t) => setTimeout(unscroll, t));
+        [0, 80, 300, 650].forEach((t) => later(unscroll, t));
       }
     };
     const fout = (e: FocusEvent) => {
       if ((e.target as HTMLElement).id === 'ans')
-        setTimeout(() => {
+        later(() => {
           if (document.activeElement?.id !== 'ans') setKb(false);
         }, 250);
     };
@@ -329,6 +338,7 @@ export function App({ ctl, updater = null }: { ctl: Controller; updater?: Update
       el.removeEventListener('focusout', fout);
       window.visualViewport?.removeEventListener('resize', resized);
       room.stop();
+      timers.forEach(clearTimeout);
     };
   }, []);
 

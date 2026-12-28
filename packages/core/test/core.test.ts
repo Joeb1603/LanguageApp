@@ -4,7 +4,7 @@ import {
   ALL_WORDS, DAY, LEARN_FILL, LEARN_MIN_S, learnSentences, PATH_UNITS, LESSONS, LessonRun, LOOK_ID, START_LOOK, MIX_ID, NOUN, ORDER, PH, PICTURED, PRAC_ID, UNITS, WEAK_ID,
   applyEvent, barPercent, buildSteps, canReview, currentLesson, emptyProgress, fade, full, isLocked, isProgressEvent,
   clean, knownWords, lesson, lessonWords, mastered, norm, ph, recordAnswer, replay, sceneOf, seeded, shuffle, starsFor,
-  COLOURS, SHOWN_AS, countsIn, NUMBERS, coloursIn, hueOf, pickClash, PLACE_PASS, PARTICLES, sentenceKind, sentenceSaid, nearly, sameSentences, alsoTrue, clash, labelLearned, isQuestion, practiceOf, veryWeak, PATH_REVIEWS_SINCE, reviewOpenable, isSimplePath, STARTER_UNIT, isBakedReview, PATH_LEARN_SINCE, PLACE_STOP, strength, testOf, typeStep, unitOf, unitStars, weakestFirst, wordsUpTo, UNLOCK_STARS, REVIEW_MIN, DUE_ID, dueWords, reviewDue, type Progress, type ProgressEvent, type Step, type WordStat,
+  COLOURS, SHOWN_AS, countsIn, NUMBERS, coloursIn, hueOf, pickClash, PLACE_PASS, PARTICLES, sentenceKind, sentenceSaid, swappedWord, nearly, sameSentences, alsoTrue, clash, labelLearned, isQuestion, practiceOf, veryWeak, PATH_REVIEWS_SINCE, reviewOpenable, isSimplePath, STARTER_UNIT, isBakedReview, PATH_LEARN_SINCE, PLACE_STOP, strength, testOf, typeStep, unitOf, unitStars, weakestFirst, wordsUpTo, UNLOCK_STARS, REVIEW_MIN, DUE_ID, dueWords, reviewDue, type Progress, type ProgressEvent, type Step, type WordStat,
 } from '../src';
 
 const T0 = Date.UTC(2026, 0, 1);
@@ -2431,5 +2431,155 @@ describe('every word on the list', () => {
     expect(new Set(BOOK).size).toBe(120);
     const taught = new Set(ORDER.map((id) => lesson(id)).flatMap((l) => [...(l.w ?? []), ...(l.n ?? []), ...(l.p ? [l.p] : [])]));
     expect(BOOK.filter((w) => !taught.has(w))).toEqual(['unpa']);
+  });
+});
+
+// Joe, 2026-12-28: "with kasi li laso if i do kili li laso it will count that as against kasi". It counted against no word.
+describe('one word swapped for another', () => {
+  const S = 'kasi li laso';
+  const all = () => replay(ORDER.map((lesson): ProgressEvent => ({ type: 'lessonDone', t: 1, lesson, stars: 3 })));
+  const run = (steps: Step[], id = 'li') => {
+    const r = new LessonRun(lesson(id), all(), seeded(3), T0);
+    r.steps = steps;
+    return r;
+  };
+  const build: Step = { t: 'build', s: S, tiles: ['kili', 'laso', 'li', 'kasi'] };
+  const place = (r: LessonRun, words: string[]) => words.forEach((w) => r.placeTile((r.step as { tiles: string[] }).tiles.indexOf(w)));
+
+  it('is found only when nothing else is wrong', () => {
+    expect(swappedWord('kili li laso', S)).toBe('kasi');
+    expect(swappedWord('kasi li loje', S)).toBe('laso');
+    expect(swappedWord('kili li loje', S)).toBeNull();
+    expect(swappedWord('laso li kasi', S)).toBeNull();
+    expect(swappedWord('kasi laso', S)).toBeNull();
+    // A particle isn't a word to practise.
+    expect(swappedWord('kasi e laso', S)).toBeNull();
+    for (const [v, s] of [['mi lape', 'o lape'], ['mi e sina li moku', 'mi en sina li moku'], ['tenpo suno li mi pali', 'tenpo suno la mi pali'], ['ni li poki e kili suli', 'ni li poki pi kili suli']])
+      expect(swappedWord(v, s), v).toBeNull();
+    // mi and sina take no li: swapped with the li is still one swap, and a li left out isn't one.
+    expect(swappedWord('ona li jo e soweli', 'mi jo e soweli')).toBe('mi');
+    expect(swappedWord('soweli li moku', 'mi moku')).toBe('mi');
+    expect(swappedWord('mi lape', 'sina lape')).toBe('sina');
+    expect(swappedWord('mi moku', 'soweli li moku')).toBe('soweli');
+    expect(swappedWord('tenpo suno la ona li pali', 'tenpo suno la mi pali')).toBe('mi');
+    expect(swappedWord('jan jo e soweli', 'mi jo e soweli')).toBeNull();
+    expect(swappedWord('jan lape', 'sina lape')).toBeNull();
+    expect(swappedWord('mi wile lape anu waso li mu', 'mi wile lape taso waso li mu')).toBe('taso');
+    for (const [v, s] of [['soweli moku', 'mi moku'], ['kasi lape', 'sina lape'], ['mi li moku', 'soweli li moku'], ['tenpo suno la soweli pali', 'tenpo suno la mi pali']])
+      expect(swappedWord(v, s), v).toBeNull();
+    expect(swappedWord('jan o pana e kili', 'sina o pana e kili')).toBeNull();
+    expect(swappedWord('waso o pana e kili', 'sina o pana e kili')).toBe('sina');
+    // Beside another true sentence: the food is good, for an apple.
+    expect(swappedWord('moku li ike', 'kili li pona')).toBe('pona');
+    expect(swappedWord('telo li pona', 'kili li pona')).toBe('kili');
+    // Never a word that was given, or only misspelled (code review).
+    expect(swappedWord('jan li moku e kili', 'jan li moku')).toBeNull();
+    expect(swappedWord('mo lukin e sina', 'mi lukin e sina')).toBeNull();
+    expect(swappedWord('ona li lukin e sina', 'mi lukin e sina')).toBe('mi');
+    // One colour or number for another is a swap like any other.
+    for (const [v, s, k] of [['mi lukin e waso loje', 'mi lukin e waso laso', 'laso'], ['soweli loje li lape', 'soweli pimeja li lape', 'pimeja'], ['waso wan li lape', 'waso tu li lape', 'tu'], ['mi jo e lipu wan', 'mi jo e lipu mute', 'mute']])
+      expect(swappedWord(v, s), v).toBe(k);
+    // Nor when a word is left out, or it's true of the picture too, in any sentence of the course.
+    expect(swappedWord('tenpo la mi pali', 'tenpo suno la mi pali')).toBeNull();
+    expect(swappedWord('kili li loje', 'kili li pona')).toBeNull();
+    const all = [...new Set([...LESSONS.values()].flatMap((l) => l.s ?? []))];
+    const wrong = all.flatMap((s) => {
+      const w = s.split(' ');
+      return w.filter((_, i) => swappedWord(w.filter((_, j) => j !== i).join(' '), s)).map((k) => `${s} without ${k}`);
+    });
+    expect(wrong).toEqual([]);
+    // And any word put in place of another counts against that one, or none: never against a different word.
+    const other = all.flatMap((s) => {
+      const w = s.split(' ');
+      return w.flatMap((k, i) => ['kili', 'mi', 'lape', 'laso', 'tu', 'xxxxxx'].filter((x) => {
+        const b = x === k ? null : swappedWord(w.map((y, j) => (j === i ? x : y)).join(' '), s);
+        return b && b !== k;
+      }).map((x) => `${x} for ${k} in ${s}`));
+    });
+    expect(other).toEqual([]);
+  });
+  it('counts against the right word, typed or built, and not against the one given', () => {
+    const typed = run([{ t: 'typeS', s: S }]);
+    const built = run([build]);
+    place(built, ['kili', 'li', 'laso']);
+    for (const ev of [typed.answer('chk', 'kili li laso', T0), built.answer('chk', '', T0)]) {
+      expect(ev[0]).toMatchObject({ ok: false, word: null, swap: 'kasi' });
+      expect(isProgressEvent(ev[0])).toBe(true);
+      const p = replay([{ type: 'answer', t: T0 - DAY, lesson: 'li', step: 'type', word: 'kasi', ok: true, typed: true, expected: 'kasi', given: 'kasi' }, ...ev]);
+      expect(p.words.kasi).toMatchObject({ r: 1, w: 1, ty: 0 });
+      expect(Object.keys(p.words)).toEqual(['kasi']);
+    }
+  });
+  it('asks its picture next, then the sentence again, and practises that word', () => {
+    for (const first of [{ t: 'typeS', s: S } as Step, build]) {
+      const r = run([first, typeStep('jan'), typeStep('telo'), typeStep('moku')]);
+      if (first.t === 'build') place(r, ['kili', 'li', 'laso']);
+      const before = r.progress;
+      r.answer('chk', 'kili li laso', T0);
+      // The bar stays where it is (pitfall 133).
+      expect(r.progress).toBe(before);
+      expect(r.steps[1]).toMatchObject({ t: 'pick', k: 'kasi' });
+      expect(r.steps.slice(2).filter((x) => x.t === first.t && 's' in x && x.s === S)).toHaveLength(1);
+      expect(r.missed).toEqual(['kasi', S]);
+      expect(r.seen).toContain('kasi');
+      for (let n = 1; n < 10; n++) {
+        const types = buildSteps(practiceOf(r.missed), all(), seeded(n), T0).steps.filter((x) => x.t === 'type');
+        expect(types).toEqual([expect.objectContaining({ a: 'kasi' })]);
+      }
+    }
+  });
+  it('is not counted for a word never met, which reviews must not ask (pitfall 12)', () => {
+    const unit = UNITS.findIndex((u) => u.ls.some((id) => lesson(id).w?.includes('kasi') && !lesson(id).mix));
+    const swap: ProgressEvent = { type: 'answer', t: T0, lesson: testOf(unit)!, step: 'typeS', word: null, ok: false, typed: true, expected: S, given: 'kili li laso', swap: 'kasi' };
+    const placed = replay([swap, { type: 'unitPassed', t: T0, unit, stars: {}, ls: [...UNITS[unit].ls] }]);
+    expect(placed.words.kasi).toBeUndefined();
+    expect(knownWords(placed)).not.toContain('kasi');
+    // Shown its card, though never asked it: that counts.
+    expect(applyEvent(all(), swap).words.kasi).toMatchObject({ w: 1 });
+  });
+  it('is not asked its picture twice in a row at the end of its practice', () => {
+    for (let n = 1; n < 20; n++) {
+      const r = new LessonRun(practiceOf(['kasi', S]), all(), seeded(n), T0);
+      r.steps = [{ t: 'typeS', s: S }];
+      r.answer('chk', 'kili li laso', T0);
+      expect(r.steps.slice(1).map((x) => (x.t === 'pick' ? x.k : x.t))).toEqual(['kasi', expect.not.stringMatching(/^(kasi|typeS)$/), 'typeS']);
+    }
+  });
+  it('is one wrong answer in a test, which then practises the word', () => {
+    const r = new LessonRun(lesson(testOf(PATH_UNITS[4])!), all(), seeded(3), T0);
+    r.steps = [typeStep('kasi'), { t: 'typeS', s: S }];
+    r.answer('chk', 'kasi', T0);
+    r.next();
+    expect(r.answer('chk', 'kili li laso', T0)[0]).toMatchObject({ swap: 'kasi' });
+    expect([r.sc, r.tot, r.steps.length]).toEqual([1, 2, 2]);
+    expect(new Set(r.missed)).toEqual(new Set(['kasi', S]));
+    // The word's own lesson doesn't get three stars from it.
+    const unit = UNITS.findIndex((u) => u.ls.some((id) => lesson(id).w?.includes('kasi') && !lesson(id).mix));
+    const id = UNITS[unit].ls.find((l) => lesson(l).w?.includes('kasi'))!;
+    expect(unitStars(unit, lesson(id).w!, [S])[id]).toBe(3);
+    expect(unitStars(unit, lesson(id).w!, [S], ['kasi'])[id]).toBeLessThan(3);
+  });
+  it('is never read into ?, letter hints or a slip of one letter', () => {
+    const idk = run([{ t: 'typeS', s: S }]);
+    expect(idk.answer('idk', 'kili li laso', T0)[0]).not.toHaveProperty('swap');
+    const hinted = run([{ t: 'typeS', s: S }]);
+    hinted.hintLetter('');
+    const [ev] = hinted.answer('chk', 'kili li laso', T0);
+    expect(ev).toMatchObject({ ok: false });
+    expect(ev).not.toHaveProperty('swap');
+    const near = run([{ t: 'typeS', s: 'mun li suli' }]);
+    expect(near.answer('chk', 'mum li suli', T0)[0]).not.toHaveProperty('swap');
+    expect(near.fb!.near).toBe(true);
+  });
+  it('leaves a word already given up on alone', () => {
+    const r = run([typeStep('kasi'), typeStep('kasi'), typeStep('kasi'), { t: 'typeS', s: S }, typeStep('jan')]);
+    for (let g = 0; g < 12 && r.step!.t !== 'typeS'; g++) {
+      if (r.step!.t === 'pick') r.answer('opt', (r.step as { k: string }).k, T0);
+      else r.answer('chk', r.step!.t === 'type' && (r.step as { a: string }).a === 'kasi' ? 'tomo' : 'jan', T0);
+      r.next();
+    }
+    expect(r.gaveUp).toBe(true);
+    r.answer('chk', 'kili li laso', T0);
+    expect(r.steps.slice(r.i + 1).some((x) => x.t === 'pick' && x.k === 'kasi')).toBe(false);
   });
 });

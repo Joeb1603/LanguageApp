@@ -8,7 +8,7 @@ import { testCovers, wordsUpTo } from './path';
 import { lookQuestions, type Look } from './look';
 import type { Progress, ProgressEvent } from './progress';
 import { shuffle, type Rng } from './rng';
-import { alsoTrue, gapAlso, pickClash, isTypo, nearly, sameSentences, oneWord, sentenceSaid } from './sentences';
+import { alsoTrue, gapAlso, pickClash, isTypo, nearly, sameSentences, oneWord, sentenceSaid, swappedWord } from './sentences';
 import { full, norm } from './text';
 
 /** Share of a checkpoint that must be right to pass. */
@@ -38,10 +38,13 @@ export interface Feedback {
 /** Stars for a lesson from first-try misses: 3 for none, 2 for one or two, 1 for more. */
 export const starsFor = (misses: number): number => (misses === 0 ? 3 : misses <= 2 ? 2 : 1);
 
-/** Stars for each lesson of a unit, judged from a checkpoint's right and wrong words. */
-export function unitStars(unit: number, right: string[], wrong: string[]): Record<string, number> {
+/**
+ * Stars for each lesson of a unit, judged from a checkpoint's right and wrong words. swapped: words missed inside a
+ * sentence, which is itself one of the wrong ones.
+ */
+export function unitStars(unit: number, right: string[], wrong: string[], swapped: Iterable<string> = []): Record<string, number> {
   const ok = new Set(right);
-  const bad = new Set(wrong);
+  const bad = new Set([...wrong, ...swapped]);
   const out: Record<string, number> = {};
   const score = (r: number, m: number) => (m === 0 && r > 0 ? 3 : r > m ? 2 : 1);
   for (const id of UNITS[unit].ls) {
@@ -89,7 +92,7 @@ export class LessonRun {
   hintText = '';
   /** Words answered wrong at least once. */
   bad = new Set<string>();
-  /** Of those, the ones missed on their own, not as part of a sentence. */
+  /** Of those, the ones missed on their own, or swapped for another word in a sentence: the miss is that word's. */
   badOwn = new Set<string>();
   /** Sentences missed: the end screen lists these, not all their words, and practises them (Joe, 2026-12-23). */
   badS: string[] = [];
@@ -319,8 +322,11 @@ export class LessonRun {
     const near = ok === false ? this.nearTo(value) : null;
     if (near) ok = null;
     const wk = st.t === 'pick' ? st.k : st.t === 'type' ? ((ok === true && gw) || st.a) : st.t === 'me' && !st.a.includes(' ') ? st.a : null;
+    // Not after a letter hint: some of the answer was shown (Codex).
+    const swap = ok === false && !this.hinted && (st.t === 'typeS' || st.t === 'build') ? swappedWord(v, st.s) : null;
     const ev: ProgressEvent = {
       type: 'answer', t: now, lesson: this.id, step: st.t, word: wk, ok, typed: st.t === 'type' || st.t === 'typeS', expected: txt, given: v,
+      ...(swap ? { swap } : {}),
     };
     this.asked = true;
     if (ok !== true && !st.re) this.nmiss++;
@@ -337,6 +343,11 @@ export class LessonRun {
       asked.forEach((x) => this.bad.add(x));
       if (!s) asked.forEach((x) => this.badOwn.add(x));
       else if (!this.badS.includes(s)) this.badS.push(s);
+      if (swap) {
+        this.bad.add(swap);
+        this.badOwn.add(swap);
+        if (!this.seen.includes(swap)) this.seen.push(swap);
+      }
     }
     this.short = 0;
     const also = near ?? (ok === true ? said ?? other : null);
@@ -371,17 +382,19 @@ export class LessonRun {
       }
     }
     if (ok !== true && (st.t === 'type' || st.t === 'typeS' || !st.re)) {
-      // A word missed while typing gets its picture question next, then it's typed again (Joe, 2026-12-23).
-      const pic = st.t === 'type' ? this.pickFor(wk!) : null;
+      // A word missed while typing gets its picture question next, then it's typed again (Joe, 2026-12-23). So does one
+      // swapped for another in a sentence (Joe, 2026-12-28), unless it's been given up on.
+      const word = st.t === 'type' ? wk : swap && (this.misses.get(swap) ?? 0) < GIVE_UP ? swap : null;
+      const pic = word ? this.pickFor(word) : null;
       // Its picture may be waiting to be asked again already: once is enough.
-      const waiting = pic ? this.steps.filter((x, i) => i > this.i && x.t === 'pick' && x.k === wk) : [];
+      const waiting = pic ? this.steps.filter((x, i) => i > this.i && x.t === 'pick' && x.k === word) : [];
       this.steps = this.steps.filter((x) => !waiting.includes(x));
       // The bar counts it only if it takes the place of a question that was counted.
       if (pic && !waiting.some((x) => !this.extra.has(x))) this.extra.add(pic);
       this.extra.add(st);
       // Ask it again after a couple of other questions. If this was the last question,
       // add a quick extra one first so the repeat isn't immediate.
-      if (this.i === this.steps.length - 1) this.addFiller(st);
+      if (this.i === this.steps.length - 1) this.addFiller(st, word);
       if (pic) this.steps.splice(this.i + 1, 0, pic);
       this.steps.splice(Math.min(this.i + (pic ? 4 : 3), this.steps.length), 0, { ...st, re: true });
     }
@@ -397,11 +410,12 @@ export class LessonRun {
     return others.length ? { t: 'pick', k, o: shuffle([k, ...others], this.rng), re: true } : null;
   }
 
-  private addFiller(st: Step) {
+  /** word: the one missed, whose own picture question is coming anyway. */
+  private addFiller(st: Step, word: string | null | undefined) {
     const L = this.lesson;
     const sh = <T>(a: readonly T[]) => shuffle(a, this.rng);
     if (L.w && L.w.length) {
-      const skip = st.t === 'type' ? st.a : st.t === 'pick' ? st.k : '';
+      const skip = word ?? (st.t === 'pick' ? st.k : '');
       // Another word from the lesson, or an everyday noun if the lesson has only one word.
       const nouns = NOUN.filter((x) => this.allowed.has(x));
       const fits = (x: string) => x !== skip && (this.misses.get(x) ?? 0) < GIVE_UP;
@@ -486,6 +500,11 @@ export class LessonRun {
     return !!this.lesson.chk && !!this.fb && this.i === this.steps.length - 1 && this.ratio >= this.passMark;
   }
 
+  /** Everything missed, words and sentences, for the end screen's list and its practice. */
+  get missed(): string[] {
+    return [...new Set([...this.mw, ...this.badOwn, ...this.badS])];
+  }
+
   /** Checkpoint score as a share. */
   get ratio(): number {
     return this.tot ? this.sc / this.tot : 0;
@@ -500,7 +519,7 @@ export class LessonRun {
     this.pass = !L.chk || (!this.stoppedEarly && this.ratio >= this.passMark);
     // A partial score isn't a test score: keep it out of the record.
     if (L.chk && !this.stoppedEarly) ev.push({ type: 'testScore', t: now, lesson: this.id, sc: this.sc, tot: this.tot });
-    if (L.chk && this.pass) ev.push({ type: 'unitPassed', t: now, unit: L.unit!, stars: unitStars(L.unit!, this.okw, this.mw), ls: this.covers });
+    if (L.chk && this.pass) ev.push({ type: 'unitPassed', t: now, unit: L.unit!, stars: unitStars(L.unit!, this.okw, this.mw, this.badOwn), ls: this.covers });
     if (this.pass && !L.chk && !L.prac) {
       this.stars = this.asked && !this.gaveUp ? starsFor(this.nmiss) : 0;
       // No stars in the event means nothing to score, which opens the next lesson. Giving up is a 0, which doesn't.
