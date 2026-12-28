@@ -362,7 +362,8 @@ const withLi = (s: string): string[] =>
  */
 export function swappedWord(given: string, s: string): string | null {
   const said = norm(given);
-  if (alsoTrue(said, s)) return null;
+  const fits = alsoTrue(said, s);
+  const kin = (a: string, b: string) => [COLOURS, NUMBERS].some((l) => l.includes(a) && l.includes(b));
   // Word for word first: with taso swapped, say, it isn't clear where the li would go.
   for (const words of [(x: string) => x.split(' '), withLi]) {
     const v = words(said);
@@ -374,6 +375,8 @@ export function swappedWord(given: string, s: string): string | null {
       const off = w.flatMap((k, i) => (k === v[i] ? [] : [i]));
       if (off.length !== 1) continue;
       const [a, b] = [v[off[0]], w[off[0]]];
+      // `alsoTrue` is loose, for picking wrong choices: it lets any colour or number pass for the one that was asked.
+      if (fits && !kin(a, b)) return null;
       // Short words too, which `nearly` leaves out: "mo" is still mi. And "jan lape" for "mi lape" only lacks its li.
       if ((!(a in PH) && !OTHER_WORDS.has(a) && oneSlip(a, b)) || ALSO_TRUE[b]?.includes(a)) return null;
       // Another way to say it can have a word twice ("jan li moku e moku"): "jan li moku e kili" does say moku.

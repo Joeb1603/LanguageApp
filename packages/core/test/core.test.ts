@@ -2473,6 +2473,9 @@ describe('one word swapped for another', () => {
     expect(swappedWord('jan li moku e kili', 'jan li moku')).toBeNull();
     expect(swappedWord('mo lukin e sina', 'mi lukin e sina')).toBeNull();
     expect(swappedWord('ona li lukin e sina', 'mi lukin e sina')).toBe('mi');
+    // One colour or number for another is a swap like any other.
+    for (const [v, s, k] of [['mi lukin e waso loje', 'mi lukin e waso laso', 'laso'], ['soweli loje li lape', 'soweli pimeja li lape', 'pimeja'], ['waso wan li lape', 'waso tu li lape', 'tu'], ['mi jo e lipu wan', 'mi jo e lipu mute', 'mute']])
+      expect(swappedWord(v, s), v).toBe(k);
     // Nor when a word is left out, or it's true of the picture too, in any sentence of the course.
     expect(swappedWord('tenpo la mi pali', 'tenpo suno la mi pali')).toBeNull();
     expect(swappedWord('kili li loje', 'kili li pona')).toBeNull();
@@ -2485,7 +2488,7 @@ describe('one word swapped for another', () => {
     // And any word put in place of another counts against that one, or none: never against a different word.
     const other = all.flatMap((s) => {
       const w = s.split(' ');
-      return w.flatMap((k, i) => ['kili', 'mi', 'lape', 'xxxxxx'].filter((x) => {
+      return w.flatMap((k, i) => ['kili', 'mi', 'lape', 'laso', 'tu', 'xxxxxx'].filter((x) => {
         const b = x === k ? null : swappedWord(w.map((y, j) => (j === i ? x : y)).join(' '), s);
         return b && b !== k;
       }).map((x) => `${x} for ${k} in ${s}`));
