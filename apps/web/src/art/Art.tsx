@@ -146,44 +146,71 @@ export function PicBrowser({ k, small, onMove, start = 0 }: { k: string; small?:
   const pulled = useRef(0);
   const moving = useRef<Animation[]>([]);
   const settle = () => moving.current.splice(0).forEach((a) => a.cancel());
-  // The picture follows the finger, and the next one comes in behind it.
-  const pull = (d: number) => {
-    const el = box.current?.firstElementChild as SVGElement | HTMLElement | null | undefined;
-    pulled.current = canMove() ? d : 0;
-    if (el && canMove()) el.style.transform = d ? `translateX(${d}px)` : '';
+  /** The neighbour shown while the picture is pulled: 1 the next one, -1 the one before. It sits just outside the card. */
+  const [side, setSide] = useState<-1 | 0 | 1>(0);
+  const near = useRef<HTMLDivElement>(null);
+  const pic = () => box.current?.firstElementChild as SVGElement | HTMLElement | null | undefined;
+  /** From one picture to the next: far enough that at rest the card, which cuts them off at its edge, shows only one. */
+  const step = () => ((box.current!.closest('.card, .hv')?.clientWidth ?? 0) + (pic()?.getBoundingClientRect().width ?? 0)) / 2;
+  const put = () => {
+    for (const el of [pic(), near.current]) if (el) el.style.transform = pulled.current ? `translateX(${pulled.current}px)` : '';
   };
+  // The picture follows the finger, with the next one right behind it (Joe, 2026-12-28: half the card was empty).
+  const pull = (d: number) => {
+    if (!canMove()) return;
+    const w = step();
+    pulled.current = w ? Math.max(-w, Math.min(w, d)) : d;
+    put();
+    if (d) setSide(d < 0 ? 1 : -1);
+  };
+  /** The picture's own place in the box, however far it's pulled. */
+  const place = (el: Element): Partial<CSSStyleDeclaration> => {
+    const b = box.current!.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    return { left: `${r.left - pulled.current - b.left}px`, top: `${r.top - b.top}px`, width: `${r.width}px`, height: `${r.height}px` };
+  };
+  useLayoutEffect(() => {
+    const el = pic();
+    if (!side || !el || !near.current) return;
+    Object.assign(near.current.style, place(el), { marginLeft: `${side * step()}px` });
+    put();
+    // Only what it's given when it appears: the rest is measured then.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [side]);
   const run = (el: Element, frames: Keyframe[], ms: number) => {
     const a = move(el, frames, ms);
     if (a) moving.current.push(a);
     return a;
   };
-  const came = useRef(0);
+  /** Which way the last move went, and how far the pictures had been pulled by then. */
+  const came = useRef({ by: 0, from: 0 });
   useLayoutEffect(() => {
-    const el = box.current?.firstElementChild;
-    if (came.current && el) run(el, [{ transform: `translateX(${came.current * 70}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], 280);
-    came.current = 0;
+    const el = pic();
+    const { by, from } = came.current;
+    if (by && el) run(el, [{ transform: `translateX(${from + by * step()}px)` }, { transform: 'none' }], 300);
+    came.current = { by: 0, from: 0 };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [i]);
-  /** A copy of the picture goes on the way it was pushed, fading, while the next one comes in. */
+  /** A copy of the picture goes on out of the card, the way it was pushed, as the next one comes in. */
   const leave = (by: number) => {
-    const el = box.current?.firstElementChild;
+    const el = pic();
     if (!el || !canMove()) return;
     const from = pulled.current;
-    pull(0);
-    const b = box.current!.getBoundingClientRect();
-    const r = el.getBoundingClientRect();
     const copy = el.cloneNode(true) as HTMLElement;
     copy.classList.add('was');
     copy.setAttribute('aria-hidden', 'true');
-    Object.assign(copy.style, { left: `${r.left - b.left}px`, top: `${r.top - b.top}px`, width: `${r.width}px`, height: `${r.height}px` });
+    Object.assign(copy.style, place(el), { transform: '' });
+    pull(0);
     el.after(copy);
-    const a = run(copy, [{ transform: `translateX(${from}px)` }, { transform: `translateX(${from - by * 70}px)`, opacity: 0 }], 200);
+    const a = run(copy, [{ transform: `translateX(${from}px)` }, { transform: `translateX(${-by * step()}px)` }], 300);
     if (a) a.onfinish = a.oncancel = () => copy.remove();
     else copy.remove();
   };
   const go = (d: number) => {
     settle();
+    came.current = { by: d, from: pulled.current };
     leave(d);
-    came.current = d;
+    setSide(0);
     setI((j) => (j + d + n) % n);
     onMove?.();
   };
@@ -192,7 +219,12 @@ export function PicBrowser({ k, small, onMove, start = 0 }: { k: string; small?:
     const d = pulled.current;
     if (by) return go(by);
     pull(0);
-    if (d && box.current?.firstElementChild) run(box.current.firstElementChild, [{ transform: `translateX(${d}px)` }, { transform: 'none' }], 200);
+    const el = pic();
+    const back = [{ transform: `translateX(${d}px)` }, { transform: 'none' }];
+    if (d && near.current) run(near.current, back, 200);
+    const a = d && el ? run(el, back, 200) : undefined;
+    if (a) a.onfinish = () => setSide(0);
+    else setSide(0);
   };
   const latest = useRef({ end, pull, settle });
   latest.current = { end, pull, settle };
@@ -249,6 +281,11 @@ export function PicBrowser({ k, small, onMove, start = 0 }: { k: string; small?:
       onPointerLeave={() => drop(null)}
     >
       {VAR[k] ? <Vg k={k} v={i} /> : <Pic k={k} v={i} />}
+      {side !== 0 && (
+        <div className="near" ref={near} aria-hidden="true">
+          {VAR[k] ? <Vg k={k} v={(i + side + n) % n} /> : <Pic k={k} v={(i + side + n) % n} />}
+        </div>
+      )}
       <button className="pba l" aria-label="sitelen pini" onClick={() => go(-1)}>
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M15 5l-7 7 7 7" />

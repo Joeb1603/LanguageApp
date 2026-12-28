@@ -42,6 +42,23 @@ export function onSwipe(zone: HTMLElement, on: Swipe): () => void {
   let took: number | null = null;
   let trail: { x: number; t: number }[] = [];
 
+  /** What the finger came down on. Once that's taken off the page (an answered question's box and buttons), the rest of
+   * its touches no longer reach the zone, and the picture would stay where it was pulled to: so they're heard there too. */
+  let held: Element | null = null;
+  const off = (f: (e: TouchEvent) => void) => (e: Event) => {
+    if (!zone.contains(e.target as Element)) f(e as TouchEvent);
+  };
+  const [goOff, upOff, lostOff] = [off((e) => go(e)), off((e) => up(e)), off(() => lost())];
+  const hold = (el: Element | null) => {
+    held?.removeEventListener('touchmove', goOff);
+    held?.removeEventListener('touchend', upOff);
+    held?.removeEventListener('touchcancel', lostOff);
+    held = el;
+    el?.addEventListener('touchmove', goOff, { passive: false });
+    el?.addEventListener('touchend', upOff, { passive: false });
+    el?.addEventListener('touchcancel', lostOff);
+  };
+
   const drop = (by: -1 | 0 | 1) => {
     const was = took !== null;
     at = took = null;
@@ -59,6 +76,7 @@ export function onSwipe(zone: HTMLElement, on: Swipe): () => void {
     const stop = scrolls(el, zone);
     at = { id: t.identifier, x: t.clientX, y: t.clientY, slop: el.closest('button, [data-h], input') ? BUTTON_SLOP : SLOP, level: stop ? LEVEL_SCROLLS : LEVEL, stop };
     trail = [{ x: t.clientX, t: e.timeStamp }];
+    hold(el);
   };
   const go = (e: TouchEvent) => {
     const t = at && [...e.changedTouches].find((x) => x.identifier === at!.id);
@@ -108,6 +126,7 @@ export function onSwipe(zone: HTMLElement, on: Swipe): () => void {
   zone.addEventListener('touchcancel', lost);
   return () => {
     zone.removeEventListener('touchstart', down);
+    hold(null);
     zone.removeEventListener('touchmove', go);
     zone.removeEventListener('touchend', up);
     zone.removeEventListener('touchcancel', lost);
