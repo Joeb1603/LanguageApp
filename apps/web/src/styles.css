@@ -321,7 +321,7 @@ aside,aside.open{display:none}aside.open .x{display:grid;position:sticky;top:0;m
 .pbr>.pic{width:56cqw;max-width:240px;height:auto;aspect-ratio:1}
 .pbr>.vg{width:min(100%,300px)}
 /* The picture just swiped away, on its way out (Art.tsx PicBrowser). */
-.pbr>.was,.pbr>.near{position:absolute;pointer-events:none;max-width:none!important}.pbr>.was{margin:0}.pbr>.near>*{width:100%;height:auto;max-width:none}
+.pbr>.was,.pbr>.near{position:absolute;pointer-events:none;max-width:none!important}.pbr>.was{margin:0}.pbr>.near>:is(.pic,.vg){width:100%!important;height:auto!important;max-width:none}
 /* Pictures on their way in or out are cut off at the card's edge (Joe, 2026-12-28, with a screenshot of them outside it). clip, not hidden: that would let the card shrink. */
 :is(.card,.hv):has(>.pbr){overflow:clip}
 /* With the word's buttons shown under it, a collage is smaller, so they all fit above the bottom button on a phone. */

@@ -205,6 +205,25 @@ describe('swiping through pictures', () => {
     delete (Element.prototype as { animate?: unknown }).animate;
   });
 
+  it('a mouse drag taken up while the last one is still sliding ends that first', async () => {
+    let stopped = 0;
+    Element.prototype.animate = function () {
+      return { cancel: () => stopped++ } as never;
+    } as never;
+    await question(LEARN);
+    const send = (type: string, clientX: number) => ract(() => void $('.pbr').dispatchEvent(new MouseEvent(type, { bubbles: true, clientX, buttons: 1 })));
+    send('pointerdown', 200);
+    send('pointermove', 140);
+    send('pointerup', 140);
+    expect(at()).toBe(1);
+    stopped = 0;
+    send('pointerdown', 200);
+    send('pointermove', 195);
+    expect(stopped).toBeGreaterThan(0);
+    expect($('.pbr>.near').dataset.by).toBe('1');
+    delete (Element.prototype as { animate?: unknown }).animate;
+  });
+
   it("pictures on their way are cut off at the card's edge", () => {
     expect(readFileSync('src/styles.css', 'utf8')).toMatch(/:is\(\.card,\.hv\):has\(>\.pbr\)\{overflow:clip\}/);
   });

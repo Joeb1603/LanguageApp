@@ -161,6 +161,7 @@ export function PicBrowser({ k, small, onMove, start = 0 }: { k: string; small?:
     const w = step();
     pulled.current = w ? Math.max(-w, Math.min(w, d)) : d;
     put();
+    fit();
     if (d) setSide(d < 0 ? 1 : -1);
   };
   /** The picture's own place in the box, however far it's pulled. */
@@ -169,12 +170,16 @@ export function PicBrowser({ k, small, onMove, start = 0 }: { k: string; small?:
     const r = el.getBoundingClientRect();
     return { left: `${r.left - pulled.current - b.left}px`, top: `${r.top - b.top}px`, width: `${r.width}px`, height: `${r.height}px` };
   };
-  useLayoutEffect(() => {
+  /** The neighbour takes the picture's size and line. At every pull, since answering lays the card out again. */
+  const fit = () => {
     const el = pic();
-    if (!side || !el || !near.current) return;
-    Object.assign(near.current.style, place(el), { marginLeft: `${side * step()}px` });
+    const by = Number(near.current?.dataset.by);
+    if (el && near.current && by) Object.assign(near.current.style, place(el), { marginLeft: `${by * step()}px` });
+  };
+  useLayoutEffect(() => {
+    if (!side) return;
+    fit();
     put();
-    // Only what it's given when it appears: the rest is measured then.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [side]);
   const run = (el: Element, frames: Keyframe[], ms: number) => {
@@ -270,6 +275,8 @@ export function PicBrowser({ k, small, onMove, start = 0 }: { k: string; small?:
         if (e.pointerType === 'mouse' && !e.buttons) drop(null);
         else {
           const d = e.clientX - x0.current;
+          // Taken up while still sliding from the last one: that ends, or its place would be measured part way.
+          if (d && !pulled.current) settle();
           pull(d);
           // Far enough for a swipe: let go outside the box, it still ends here. Not sooner, or a tap on an arrow that slid
           // a little would lose its click.
@@ -282,7 +289,7 @@ export function PicBrowser({ k, small, onMove, start = 0 }: { k: string; small?:
     >
       {VAR[k] ? <Vg k={k} v={i} /> : <Pic k={k} v={i} />}
       {side !== 0 && (
-        <div className="near" ref={near} aria-hidden="true">
+        <div className="near" data-by={side} ref={near} aria-hidden="true">
           {VAR[k] ? <Vg k={k} v={(i + side + n) % n} /> : <Pic k={k} v={(i + side + n) % n} />}
         </div>
       )}
