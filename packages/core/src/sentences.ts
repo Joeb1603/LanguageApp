@@ -1,5 +1,5 @@
 /** Typing a whole sentence: which sentences are ready for it, and which answers count. */
-import { COLOURS, COUNTS, LESSONS, NOUN, NUMBERS, PH, coloursIn, countsIn } from './content';
+import { COLOURS, COUNTS, LESSONS, NOUN, NUMBERS, PH, PICTURED, coloursIn, countsIn } from './content';
 import { full, norm } from './text';
 
 /**
@@ -345,6 +345,23 @@ export function nearly(typed: string, right: string): boolean {
   if (off.length !== 1) return false;
   const [a, b] = [v[off[0]], w[off[0]]];
   return b.length >= 3 && !(a in PH) && !OTHER_WORDS.has(a) && oneSlip(a, b);
+}
+
+/**
+ * The word of `s` that a wrong answer has another word in place of, when that's all that's wrong: kasi, for "kili li
+ * laso" in place of "kasi li laso" (Joe, 2026-12-28). Null if more is wrong, as it isn't clear then which word isn't
+ * known. Measured against the sentence asked first, then the other true ones, but always a word of `s` with a picture.
+ */
+export function swappedWord(given: string, s: string): string | null {
+  const v = norm(given).split(' ');
+  const words = s.split(' ');
+  for (const x of sameSentences(s)) {
+    const w = x.split(' ');
+    if (w.length !== v.length) continue;
+    const off = w.filter((k, i) => k !== v[i]);
+    if (off.length === 1) return PICTURED.has(off[0]) && words.includes(off[0]) ? off[0] : null;
+  }
+  return null;
 }
 
 /** Whether it's two or more words of toki pona run together: "mimoku". Not a stray a, e or o on a word: "jano". */

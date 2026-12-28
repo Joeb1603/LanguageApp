@@ -4,7 +4,7 @@ import {
   ALL_WORDS, DAY, LEARN_FILL, LEARN_MIN_S, learnSentences, PATH_UNITS, LESSONS, LessonRun, LOOK_ID, START_LOOK, MIX_ID, NOUN, ORDER, PH, PICTURED, PRAC_ID, UNITS, WEAK_ID,
   applyEvent, barPercent, buildSteps, canReview, currentLesson, emptyProgress, fade, full, isLocked, isProgressEvent,
   clean, knownWords, lesson, lessonWords, mastered, norm, ph, recordAnswer, replay, sceneOf, seeded, shuffle, starsFor,
-  COLOURS, SHOWN_AS, countsIn, NUMBERS, coloursIn, hueOf, pickClash, PLACE_PASS, PARTICLES, sentenceKind, sentenceSaid, nearly, sameSentences, alsoTrue, clash, labelLearned, isQuestion, practiceOf, veryWeak, PATH_REVIEWS_SINCE, reviewOpenable, isSimplePath, STARTER_UNIT, isBakedReview, PATH_LEARN_SINCE, PLACE_STOP, strength, testOf, typeStep, unitOf, unitStars, weakestFirst, wordsUpTo, UNLOCK_STARS, REVIEW_MIN, DUE_ID, dueWords, reviewDue, type Progress, type ProgressEvent, type Step, type WordStat,
+  COLOURS, SHOWN_AS, countsIn, NUMBERS, coloursIn, hueOf, pickClash, PLACE_PASS, PARTICLES, sentenceKind, sentenceSaid, swappedWord, nearly, sameSentences, alsoTrue, clash, labelLearned, isQuestion, practiceOf, veryWeak, PATH_REVIEWS_SINCE, reviewOpenable, isSimplePath, STARTER_UNIT, isBakedReview, PATH_LEARN_SINCE, PLACE_STOP, strength, testOf, typeStep, unitOf, unitStars, weakestFirst, wordsUpTo, UNLOCK_STARS, REVIEW_MIN, DUE_ID, dueWords, reviewDue, type Progress, type ProgressEvent, type Step, type WordStat,
 } from '../src';
 
 const T0 = Date.UTC(2026, 0, 1);
@@ -2431,5 +2431,88 @@ describe('every word on the list', () => {
     expect(new Set(BOOK).size).toBe(120);
     const taught = new Set(ORDER.map((id) => lesson(id)).flatMap((l) => [...(l.w ?? []), ...(l.n ?? []), ...(l.p ? [l.p] : [])]));
     expect(BOOK.filter((w) => !taught.has(w))).toEqual(['unpa']);
+  });
+});
+
+// Joe, 2026-12-28: "with kasi li laso if i do kili li laso it will count that as against kasi". It counted against no word.
+describe('one word swapped for another', () => {
+  const S = 'kasi li laso';
+  const all = () => replay(ORDER.map((lesson): ProgressEvent => ({ type: 'lessonDone', t: 1, lesson, stars: 3 })));
+  const run = (steps: Step[], id = 'li') => {
+    const r = new LessonRun(lesson(id), all(), seeded(3), T0);
+    r.steps = steps;
+    return r;
+  };
+  const build: Step = { t: 'build', s: S, tiles: ['kili', 'laso', 'li', 'kasi'] };
+  const place = (r: LessonRun, words: string[]) => words.forEach((w) => r.placeTile((r.step as { tiles: string[] }).tiles.indexOf(w)));
+
+  it('is found only when nothing else is wrong', () => {
+    expect(swappedWord('kili li laso', S)).toBe('kasi');
+    expect(swappedWord('kasi li loje', S)).toBe('laso');
+    expect(swappedWord('kili li loje', S)).toBeNull();
+    expect(swappedWord('laso li kasi', S)).toBeNull();
+    expect(swappedWord('kasi laso', S)).toBeNull();
+    // A particle is never asked on its own.
+    expect(swappedWord('kasi e laso', S)).toBeNull();
+    // Beside another true sentence: the food is good, for an apple.
+    expect(swappedWord('moku li ike', 'kili li pona')).toBe('pona');
+    expect(swappedWord('telo li pona', 'kili li pona')).toBe('kili');
+  });
+  it('counts against the right word, typed or built, and not against the one given', () => {
+    const typed = run([{ t: 'typeS', s: S }]);
+    const built = run([build]);
+    place(built, ['kili', 'li', 'laso']);
+    for (const ev of [typed.answer('chk', 'kili li laso', T0), built.answer('chk', '', T0)]) {
+      expect(ev[0]).toMatchObject({ ok: false, word: null, swap: 'kasi' });
+      expect(isProgressEvent(ev[0])).toBe(true);
+      const p = replay([{ type: 'answer', t: T0 - DAY, lesson: 'li', step: 'type', word: 'kasi', ok: true, typed: true, expected: 'kasi', given: 'kasi' }, ...ev]);
+      expect(p.words.kasi).toMatchObject({ r: 1, w: 1, ty: 0 });
+      expect(Object.keys(p.words)).toEqual(['kasi']);
+    }
+  });
+  it('asks its picture next, then the sentence again, and practises that word', () => {
+    for (const first of [{ t: 'typeS', s: S } as Step, build]) {
+      const r = run([first, typeStep('jan'), typeStep('telo'), typeStep('moku')]);
+      if (first.t === 'build') place(r, ['kili', 'li', 'laso']);
+      const before = r.progress;
+      r.answer('chk', 'kili li laso', T0);
+      // The bar stays where it is (pitfall 133).
+      expect(r.progress).toBe(before);
+      expect(r.steps[1]).toMatchObject({ t: 'pick', k: 'kasi' });
+      expect(r.steps.slice(2).filter((x) => x.t === first.t && 's' in x && x.s === S)).toHaveLength(1);
+      expect(r.missed).toEqual(['kasi', S]);
+      expect(r.seen).toContain('kasi');
+      for (let n = 1; n < 10; n++) {
+        const types = buildSteps(practiceOf(r.missed), all(), seeded(n), T0).steps.filter((x) => x.t === 'type');
+        expect(types).toEqual([expect.objectContaining({ a: 'kasi' })]);
+      }
+    }
+  });
+  it('is one wrong answer in a test, which then practises the word', () => {
+    const r = new LessonRun(lesson(testOf(PATH_UNITS[4])!), all(), seeded(3), T0);
+    r.steps = [typeStep('kasi'), { t: 'typeS', s: S }];
+    r.answer('chk', 'kasi', T0);
+    r.next();
+    expect(r.answer('chk', 'kili li laso', T0)[0]).toMatchObject({ swap: 'kasi' });
+    expect([r.sc, r.tot, r.steps.length]).toEqual([1, 2, 2]);
+    expect(new Set(r.missed)).toEqual(new Set(['kasi', S]));
+  });
+  it('is never read into ?, letter hints or a slip of one letter', () => {
+    const idk = run([{ t: 'typeS', s: S }]);
+    expect(idk.answer('idk', 'kili li laso', T0)[0]).not.toHaveProperty('swap');
+    const near = run([{ t: 'typeS', s: 'mun li suli' }]);
+    expect(near.answer('chk', 'mum li suli', T0)[0]).not.toHaveProperty('swap');
+    expect(near.fb!.near).toBe(true);
+  });
+  it('leaves a word already given up on alone', () => {
+    const r = run([typeStep('kasi'), typeStep('kasi'), typeStep('kasi'), { t: 'typeS', s: S }, typeStep('jan')]);
+    for (let g = 0; g < 12 && r.step!.t !== 'typeS'; g++) {
+      if (r.step!.t === 'pick') r.answer('opt', (r.step as { k: string }).k, T0);
+      else r.answer('chk', r.step!.t === 'type' && (r.step as { a: string }).a === 'kasi' ? 'tomo' : 'jan', T0);
+      r.next();
+    }
+    expect(r.gaveUp).toBe(true);
+    r.answer('chk', 'kili li laso', T0);
+    expect(r.steps.slice(r.i + 1).some((x) => x.t === 'pick' && x.k === 'kasi')).toBe(false);
   });
 });

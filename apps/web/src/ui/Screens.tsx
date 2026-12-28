@@ -379,8 +379,8 @@ function TestDone() {
   const { run, act } = useApp();
   const r = run!;
   const ok = r.pass;
-  const mw = [...new Set(r.mw)];
-  const gw = [...new Set(r.okw)];
+  const mw = r.missed;
+  const gw = [...new Set(r.okw)].filter((w) => !mw.includes(w));
   const pct = Math.round((r.sc / r.tot) * 100);
   return (
     <>
