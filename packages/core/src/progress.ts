@@ -6,6 +6,7 @@
 import { DUE_ID, INTRO_ID, lesson, lessonWords, LESSONS, PLACED, UNITS } from './content';
 import { OLD_UNITS } from './shipped';
 import { isLook, safeLook, type Look } from './look';
+import { taughtWord } from './path';
 import { sentenceKind } from './sentences';
 import { recordAnswer, type WordStat } from './strength';
 
@@ -118,7 +119,8 @@ export function applyEvent(p: Progress, e: ProgressEvent): Progress {
     case 'answer':
       p.started = true;
       if (e.word) p.words[e.word] = recordAnswer(p.words[e.word], e.ok === true, e.typed, e.t);
-      if (e.swap) p.words[e.swap] = recordAnswer(p.words[e.swap], false, e.typed, e.t);
+      // Not a word never met, in a test passed to skip ahead: any stats make it count as known (pitfall 12).
+      if (e.swap && (p.words[e.swap] || taughtWord(p, e.swap))) p.words[e.swap] = recordAnswer(p.words[e.swap], false, e.typed, e.t);
       if ((e.step === 'build' || e.step === 'typeS') && e.ok === true) p.built.add(sentenceKind(e.expected));
       break;
     case 'lessonDone': {

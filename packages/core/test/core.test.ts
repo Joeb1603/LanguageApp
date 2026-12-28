@@ -2469,7 +2469,7 @@ describe('one word swapped for another', () => {
     // Never a word that was given, or only misspelled (code review).
     expect(swappedWord('jan li moku e kili', 'jan li moku')).toBeNull();
     expect(swappedWord('mo lukin e sina', 'mi lukin e sina')).toBeNull();
-    expect(swappedWord('jan lukin e sina', 'mi lukin e sina')).toBe('mi');
+    expect(swappedWord('ona li lukin e sina', 'mi lukin e sina')).toBe('mi');
     for (const l of LESSONS.values()) for (const s of l.s ?? []) for (const x of sameSentences(s)) {
       const w = x.split(' ');
       w.forEach((_, i) => {
@@ -2508,6 +2508,15 @@ describe('one word swapped for another', () => {
         expect(types).toEqual([expect.objectContaining({ a: 'kasi' })]);
       }
     }
+  });
+  it('is not counted for a word never met, which reviews must not ask (pitfall 12)', () => {
+    const unit = UNITS.findIndex((u) => u.ls.some((id) => lesson(id).w?.includes('kasi') && !lesson(id).mix));
+    const swap: ProgressEvent = { type: 'answer', t: T0, lesson: testOf(unit)!, step: 'typeS', word: null, ok: false, typed: true, expected: S, given: 'kili li laso', swap: 'kasi' };
+    const placed = replay([swap, { type: 'unitPassed', t: T0, unit, stars: {}, ls: [...UNITS[unit].ls] }]);
+    expect(placed.words.kasi).toBeUndefined();
+    expect(knownWords(placed)).not.toContain('kasi');
+    // Shown its card, though never asked it: that counts.
+    expect(applyEvent(all(), swap).words.kasi).toMatchObject({ w: 1 });
   });
   it('is not asked its picture twice in a row at the end of its practice', () => {
     for (let n = 1; n < 20; n++) {
