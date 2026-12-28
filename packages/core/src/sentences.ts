@@ -1,5 +1,6 @@
 /** Typing a whole sentence: which sentences are ready for it, and which answers count. */
 import { COLOURS, COUNTS, LESSONS, NOUN, NUMBERS, PH, PICTURED, coloursIn, countsIn } from './content';
+import { PARTICLES } from './path';
 import { full, norm } from './text';
 
 /**
@@ -347,17 +348,21 @@ export function nearly(typed: string, right: string): boolean {
   return b.length >= 3 && !(a in PH) && !OTHER_WORDS.has(a) && oneSlip(a, b);
 }
 
+/** Its words, with the li that mi and sina leave out put back, so "mi moku" lines up with "soweli li moku". */
+const withLi = (s: string): string[] =>
+  s.split(/(?<= (?:la|taso) )/).map((c) => (/ li /.test(c) ? c : c.replace(/^(mi|sina) (?!en |o |la |taso )/, '$1 li '))).join('').split(' ');
+
 /**
  * The word of `s` that a wrong answer has another word in place of, when that's all that's wrong: kasi, for "kili li
  * laso" in place of "kasi li laso" (Joe, 2026-12-28). Null if more is wrong, as it isn't clear then which word isn't
- * known. Measured against the sentence asked first, then the other true ones, but always a word of `s` with a picture,
- * and never one that was given, or that was only misspelled.
+ * known. Measured against the sentence asked first, then the other true ones, but always a word of `s` that's
+ * asked on its own, and never one that was given, or that was only misspelled.
  */
 export function swappedWord(given: string, s: string): string | null {
-  const v = norm(given).split(' ');
+  const v = withLi(norm(given));
   const words = s.split(' ');
   for (const x of sameSentences(s)) {
-    const w = x.split(' ');
+    const w = withLi(x);
     if (w.length !== v.length) continue;
     const off = w.flatMap((k, i) => (k === v[i] ? [] : [i]));
     if (off.length !== 1) continue;
@@ -366,7 +371,7 @@ export function swappedWord(given: string, s: string): string | null {
     if (!(a in PH) && !OTHER_WORDS.has(a) && oneSlip(a, b)) return null;
     // Another way to say it can have a word twice ("jan li moku e moku"): "jan li moku e kili" does say moku.
     const times = (l: string[]) => l.filter((x) => x === b).length;
-    if (PICTURED.has(b) && times(v) < times(words)) return b;
+    if (PICTURED.has(b) && !PARTICLES.has(b) && times(v) < times(words)) return b;
   }
   return null;
 }

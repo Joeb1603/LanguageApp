@@ -38,10 +38,13 @@ export interface Feedback {
 /** Stars for a lesson from first-try misses: 3 for none, 2 for one or two, 1 for more. */
 export const starsFor = (misses: number): number => (misses === 0 ? 3 : misses <= 2 ? 2 : 1);
 
-/** Stars for each lesson of a unit, judged from a checkpoint's right and wrong words. */
-export function unitStars(unit: number, right: string[], wrong: string[]): Record<string, number> {
+/**
+ * Stars for each lesson of a unit, judged from a checkpoint's right and wrong words. swapped: words missed inside a
+ * sentence, which is itself one of the wrong ones.
+ */
+export function unitStars(unit: number, right: string[], wrong: string[], swapped: Iterable<string> = []): Record<string, number> {
   const ok = new Set(right);
-  const bad = new Set(wrong);
+  const bad = new Set([...wrong, ...swapped]);
   const out: Record<string, number> = {};
   const score = (r: number, m: number) => (m === 0 && r > 0 ? 3 : r > m ? 2 : 1);
   for (const id of UNITS[unit].ls) {
@@ -515,7 +518,7 @@ export class LessonRun {
     this.pass = !L.chk || (!this.stoppedEarly && this.ratio >= this.passMark);
     // A partial score isn't a test score: keep it out of the record.
     if (L.chk && !this.stoppedEarly) ev.push({ type: 'testScore', t: now, lesson: this.id, sc: this.sc, tot: this.tot });
-    if (L.chk && this.pass) ev.push({ type: 'unitPassed', t: now, unit: L.unit!, stars: unitStars(L.unit!, this.okw, this.mw), ls: this.covers });
+    if (L.chk && this.pass) ev.push({ type: 'unitPassed', t: now, unit: L.unit!, stars: unitStars(L.unit!, this.okw, this.mw, this.badOwn), ls: this.covers });
     if (this.pass && !L.chk && !L.prac) {
       this.stars = this.asked && !this.gaveUp ? starsFor(this.nmiss) : 0;
       // No stars in the event means nothing to score, which opens the next lesson. Giving up is a 0, which doesn't.

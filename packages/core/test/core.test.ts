@@ -2452,8 +2452,17 @@ describe('one word swapped for another', () => {
     expect(swappedWord('kili li loje', S)).toBeNull();
     expect(swappedWord('laso li kasi', S)).toBeNull();
     expect(swappedWord('kasi laso', S)).toBeNull();
-    // A particle is never asked on its own.
+    // A particle isn't a word to practise.
     expect(swappedWord('kasi e laso', S)).toBeNull();
+    for (const [v, s] of [['mi lape', 'o lape'], ['mi e sina li moku', 'mi en sina li moku'], ['tenpo suno li mi pali', 'tenpo suno la mi pali'], ['ni li poki e kili suli', 'ni li poki pi kili suli']])
+      expect(swappedWord(v, s), v).toBeNull();
+    // mi and sina take no li: swapped with the li is still one swap, and a li left out isn't one.
+    expect(swappedWord('ona li jo e soweli', 'mi jo e soweli')).toBe('mi');
+    expect(swappedWord('soweli li moku', 'mi moku')).toBe('mi');
+    expect(swappedWord('mi lape', 'sina lape')).toBe('sina');
+    expect(swappedWord('mi moku', 'soweli li moku')).toBe('soweli');
+    expect(swappedWord('jan jo e soweli', 'mi jo e soweli')).toBeNull();
+    expect(swappedWord('jan lape', 'sina lape')).toBeNull();
     // Beside another true sentence: the food is good, for an apple.
     expect(swappedWord('moku li ike', 'kili li pona')).toBe('pona');
     expect(swappedWord('telo li pona', 'kili li pona')).toBe('kili');
@@ -2516,6 +2525,11 @@ describe('one word swapped for another', () => {
     expect(r.answer('chk', 'kili li laso', T0)[0]).toMatchObject({ swap: 'kasi' });
     expect([r.sc, r.tot, r.steps.length]).toEqual([1, 2, 2]);
     expect(new Set(r.missed)).toEqual(new Set(['kasi', S]));
+    // The word's own lesson doesn't get three stars from it.
+    const unit = UNITS.findIndex((u) => u.ls.some((id) => lesson(id).w?.includes('kasi') && !lesson(id).mix));
+    const id = UNITS[unit].ls.find((l) => lesson(l).w?.includes('kasi'))!;
+    expect(unitStars(unit, lesson(id).w!, [S])[id]).toBe(3);
+    expect(unitStars(unit, lesson(id).w!, [S], ['kasi'])[id]).toBeLessThan(3);
   });
   it('is never read into ?, letter hints or a slip of one letter', () => {
     const idk = run([{ t: 'typeS', s: S }]);
