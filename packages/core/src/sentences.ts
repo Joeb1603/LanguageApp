@@ -348,9 +348,10 @@ export function nearly(typed: string, right: string): boolean {
   return b.length >= 3 && !(a in PH) && !OTHER_WORDS.has(a) && oneSlip(a, b);
 }
 
-/** Its words, with the li that mi and sina leave out put back, so "mi moku" lines up with "soweli li moku". */
+/** Its words, with the li that mi and sina leave out put back, so "mi moku" lines up with "soweli li moku". (No regex
+ * lookbehind: iPhones before iOS 16.4 can't read a file with one.) */
 const withLi = (s: string): string[] =>
-  s.split(/(?<= (?:la|taso) )/).map((c) => (/ li /.test(c) ? c : c.replace(/^(mi|sina) (?!en |o |la |taso )/, '$1 li '))).join('').split(' ');
+  s.split(/( (?:la|taso) )/).map((c) => (/ li /.test(c) ? c : c.replace(/^(mi|sina) (?!en |o |la |taso )/, '$1 li '))).join('').split(' ');
 
 /**
  * The word of `s` that a wrong answer has another word in place of, when that's all that's wrong: kasi, for "kili li

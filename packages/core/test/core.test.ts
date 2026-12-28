@@ -2461,6 +2461,7 @@ describe('one word swapped for another', () => {
     expect(swappedWord('soweli li moku', 'mi moku')).toBe('mi');
     expect(swappedWord('mi lape', 'sina lape')).toBe('sina');
     expect(swappedWord('mi moku', 'soweli li moku')).toBe('soweli');
+    expect(swappedWord('tenpo suno la ona li pali', 'tenpo suno la mi pali')).toBe('mi');
     expect(swappedWord('jan jo e soweli', 'mi jo e soweli')).toBeNull();
     expect(swappedWord('jan lape', 'sina lape')).toBeNull();
     // Beside another true sentence: the food is good, for an apple.
