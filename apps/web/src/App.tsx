@@ -340,7 +340,12 @@ export function App({ ctl, updater = null }: { ctl: Controller; updater?: Update
   useEffect(() => {
     if (!typing) setKb(false);
   }, [typing]);
-  const cls = [p.mute && 'mu', kb && typing && 'kb', !canSpeak && 'nosay'].filter(Boolean).join(' ');
+  // Answered with the keyboard up: the picture keeps the size it had, instead of shrinking with the screen empty under it
+  // (Joe, 2026-12-28).
+  const fitted = useRef(false);
+  if (typing) fitted.current = kb;
+  else if (!fb) fitted.current = false;
+  const cls = [p.mute && 'mu', kb && typing && 'kb', fb && fitted.current && 'kept', !canSpeak && 'nosay'].filter(Boolean).join(' ');
   return (
     <AppContext.Provider value={ctl}>
       <div className="stage">
