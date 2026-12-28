@@ -2457,6 +2457,18 @@ describe('one word swapped for another', () => {
     // Beside another true sentence: the food is good, for an apple.
     expect(swappedWord('moku li ike', 'kili li pona')).toBe('pona');
     expect(swappedWord('telo li pona', 'kili li pona')).toBe('kili');
+    // Never a word that was given, or only misspelled (code review).
+    expect(swappedWord('jan li moku e kili', 'jan li moku')).toBeNull();
+    expect(swappedWord('mo lukin e sina', 'mi lukin e sina')).toBeNull();
+    expect(swappedWord('jan lukin e sina', 'mi lukin e sina')).toBe('mi');
+    for (const l of LESSONS.values()) for (const s of l.s ?? []) for (const x of sameSentences(s)) {
+      const w = x.split(' ');
+      w.forEach((_, i) => {
+        const v = w.map((k, j) => (i === j ? 'xxxxxx' : k));
+        const b = swappedWord(v.join(' '), s);
+        if (b) expect(s.split(' ').filter((k) => k === b).length, `${v.join(' ')} for ${s}`).toBeGreaterThan(v.filter((k) => k === b).length);
+      });
+    }
   });
   it('counts against the right word, typed or built, and not against the one given', () => {
     const typed = run([{ t: 'typeS', s: S }]);
@@ -2486,6 +2498,14 @@ describe('one word swapped for another', () => {
         const types = buildSteps(practiceOf(r.missed), all(), seeded(n), T0).steps.filter((x) => x.t === 'type');
         expect(types).toEqual([expect.objectContaining({ a: 'kasi' })]);
       }
+    }
+  });
+  it('is not asked its picture twice in a row at the end of its practice', () => {
+    for (let n = 1; n < 20; n++) {
+      const r = new LessonRun(practiceOf(['kasi', S]), all(), seeded(n), T0);
+      r.steps = [{ t: 'typeS', s: S }];
+      r.answer('chk', 'kili li laso', T0);
+      expect(r.steps.slice(1).map((x) => (x.t === 'pick' ? x.k : x.t))).toEqual(['kasi', expect.not.stringMatching(/^(kasi|typeS)$/), 'typeS']);
     }
   });
   it('is one wrong answer in a test, which then practises the word', () => {

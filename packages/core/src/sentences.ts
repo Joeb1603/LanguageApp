@@ -350,7 +350,8 @@ export function nearly(typed: string, right: string): boolean {
 /**
  * The word of `s` that a wrong answer has another word in place of, when that's all that's wrong: kasi, for "kili li
  * laso" in place of "kasi li laso" (Joe, 2026-12-28). Null if more is wrong, as it isn't clear then which word isn't
- * known. Measured against the sentence asked first, then the other true ones, but always a word of `s` with a picture.
+ * known. Measured against the sentence asked first, then the other true ones, but always a word of `s` with a picture,
+ * and never one that was given, or that was only misspelled.
  */
 export function swappedWord(given: string, s: string): string | null {
   const v = norm(given).split(' ');
@@ -358,8 +359,14 @@ export function swappedWord(given: string, s: string): string | null {
   for (const x of sameSentences(s)) {
     const w = x.split(' ');
     if (w.length !== v.length) continue;
-    const off = w.filter((k, i) => k !== v[i]);
-    if (off.length === 1) return PICTURED.has(off[0]) && words.includes(off[0]) ? off[0] : null;
+    const off = w.flatMap((k, i) => (k === v[i] ? [] : [i]));
+    if (off.length !== 1) continue;
+    const [a, b] = [v[off[0]], w[off[0]]];
+    // Short words too, which `nearly` leaves out: "mo" is still mi.
+    if (!(a in PH) && !OTHER_WORDS.has(a) && oneSlip(a, b)) return null;
+    // Another way to say it can have a word twice ("jan li moku e moku"): "jan li moku e kili" does say moku.
+    const times = (l: string[]) => l.filter((x) => x === b).length;
+    if (PICTURED.has(b) && times(v) < times(words)) return b;
   }
   return null;
 }

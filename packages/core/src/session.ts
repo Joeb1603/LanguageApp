@@ -390,7 +390,7 @@ export class LessonRun {
       this.extra.add(st);
       // Ask it again after a couple of other questions. If this was the last question,
       // add a quick extra one first so the repeat isn't immediate.
-      if (this.i === this.steps.length - 1) this.addFiller(st);
+      if (this.i === this.steps.length - 1) this.addFiller(st, word);
       if (pic) this.steps.splice(this.i + 1, 0, pic);
       this.steps.splice(Math.min(this.i + (pic ? 4 : 3), this.steps.length), 0, { ...st, re: true });
     }
@@ -406,11 +406,12 @@ export class LessonRun {
     return others.length ? { t: 'pick', k, o: shuffle([k, ...others], this.rng), re: true } : null;
   }
 
-  private addFiller(st: Step) {
+  /** word: the one missed, whose own picture question is coming anyway. */
+  private addFiller(st: Step, word: string | null | undefined) {
     const L = this.lesson;
     const sh = <T>(a: readonly T[]) => shuffle(a, this.rng);
     if (L.w && L.w.length) {
-      const skip = st.t === 'type' ? st.a : st.t === 'pick' ? st.k : '';
+      const skip = word ?? (st.t === 'pick' ? st.k : '');
       // Another word from the lesson, or an everyday noun if the lesson has only one word.
       const nouns = NOUN.filter((x) => this.allowed.has(x));
       const fits = (x: string) => x !== skip && (this.misses.get(x) ?? 0) < GIVE_UP;
