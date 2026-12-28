@@ -356,11 +356,13 @@ const withLi = (s: string): string[] =>
  * The word of `s` that a wrong answer has another word in place of, when that's all that's wrong: kasi, for "kili li
  * laso" in place of "kasi li laso" (Joe, 2026-12-28). Null if more is wrong, as it isn't clear then which word isn't
  * known. Measured against the sentence asked first, then the other true ones, but always a word of `s` that's
- * asked on its own, and never one that was given, or that was only misspelled.
+ * asked on its own, and never one that was given, or that was only misspelled. Nor when a word is missing or added, or
+ * what was given fits the picture too ("kili li loje" for a red apple that's pona).
  */
 export function swappedWord(given: string, s: string): string | null {
   const v = withLi(norm(given));
-  const words = s.split(' ');
+  const words = withLi(s);
+  if (v.length !== words.length || alsoTrue(norm(given), s)) return null;
   for (const x of sameSentences(s)) {
     const w = withLi(x);
     if (w.length !== v.length) continue;

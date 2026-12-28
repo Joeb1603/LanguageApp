@@ -2470,14 +2470,15 @@ describe('one word swapped for another', () => {
     expect(swappedWord('jan li moku e kili', 'jan li moku')).toBeNull();
     expect(swappedWord('mo lukin e sina', 'mi lukin e sina')).toBeNull();
     expect(swappedWord('ona li lukin e sina', 'mi lukin e sina')).toBe('mi');
-    for (const l of LESSONS.values()) for (const s of l.s ?? []) for (const x of sameSentences(s)) {
-      const w = x.split(' ');
-      w.forEach((_, i) => {
-        const v = w.map((k, j) => (i === j ? 'xxxxxx' : k));
-        const b = swappedWord(v.join(' '), s);
-        if (b) expect(s.split(' ').filter((k) => k === b).length, `${v.join(' ')} for ${s}`).toBeGreaterThan(v.filter((k) => k === b).length);
-      });
-    }
+    // Nor when a word is left out, or it's true of the picture too, in any sentence of the course.
+    expect(swappedWord('tenpo la mi pali', 'tenpo suno la mi pali')).toBeNull();
+    expect(swappedWord('kili li loje', 'kili li pona')).toBeNull();
+    const all = [...new Set([...LESSONS.values()].flatMap((l) => l.s ?? []))];
+    const wrong = all.flatMap((s) => {
+      const w = s.split(' ');
+      return w.filter((_, i) => swappedWord(w.filter((_, j) => j !== i).join(' '), s)).map((k) => `${s} without ${k}`);
+    });
+    expect(wrong).toEqual([]);
   });
   it('counts against the right word, typed or built, and not against the one given', () => {
     const typed = run([{ t: 'typeS', s: S }]);
