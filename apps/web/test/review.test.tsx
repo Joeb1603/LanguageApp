@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { act as ract, cleanup, render } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { ORDER, isQuestion, lesson, seeded, type ProgressEvent } from '@toki/core';
+import { ORDER, PATH_UNITS, isQuestion, lesson, seeded, testOf, typeStep, type ProgressEvent } from '@toki/core';
 import { App } from '../src/App';
 import { Controller } from '../src/controller';
 import { REVEAL_KEY, SEEN_KEY } from '../src/seen';
@@ -179,4 +179,48 @@ it('a lesson with a word given up on: no ↻ on its last panel, no stars, and th
   expect(document.querySelectorAll('.strs.big b.on')).toHaveLength(0);
   expect(document.querySelector('.need')).toBeTruthy();
   expect(document.querySelector('.grp.b')!.textContent).toContain(word);
+});
+
+// Joe, 2026-12-28: "kili li laso" for "kasi li laso" counts against kasi.
+it('one word swapped for another in a test: the word is with the missed ones only, and practised', async () => {
+  const ctl = await app([{ type: 'onboarded', t: T }, ...ORDER.map((lesson) => ({ type: 'lessonDone' as const, t: T, lesson, stars: 3 }))]);
+  ract(() => ctl.act({ type: 'les', id: testOf(PATH_UNITS[4])! }));
+  ctl.run!.steps = [typeStep('kasi'), { t: 'typeS', s: 'kasi li laso' }];
+  for (const v of ['kasi', 'kili li laso']) {
+    ract(() => ctl.act({ type: 'answer', kind: 'chk', value: v }));
+    ract(() => ctl.act({ type: 'go' }));
+  }
+  expect(ctl.scr).toBe('done');
+  expect(document.querySelector('.grp.g')).toBeNull();
+  expect(document.querySelector('.grp.b .chips')!.children).toHaveLength(2);
+  ract(() => (document.querySelector('.grpb') as HTMLElement).click());
+  expect(ctl.run!.lesson).toMatchObject({ w: ['kasi'], s: ['kasi li laso'] });
+});
+
+// The check on GitHub failed on it, 2026-12-28: the timers that keep a typing question in place ran after the app was gone.
+it('a typing question leaves no timers behind when the app closes', async () => {
+  const ctl = await app([{ type: 'onboarded', t: T }]);
+  ract(() => ctl.act({ type: 'les', id: ORDER[1] }));
+  vi.useFakeTimers();
+  try {
+    const top = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    ctl.run!.steps = [typeStep('kasi')];
+    ctl.run!.i = 0;
+    ract(() => ctl.refresh());
+    const box = document.querySelector<HTMLElement>('#ans')!;
+    ract(() => {
+      box.blur();
+      box.focus();
+      vi.advanceTimersByTime(100);
+    });
+    expect(top).toHaveBeenCalled();
+    cleanup();
+    top.mockClear();
+    vi.stubGlobal('document', undefined);
+    expect(() => vi.runAllTimers()).not.toThrow();
+    expect(top).not.toHaveBeenCalled();
+  } finally {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  }
 });

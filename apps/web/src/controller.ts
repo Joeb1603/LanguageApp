@@ -385,10 +385,10 @@ export class Controller {
         this.startLesson(lesson(DUE_ID));
         break;
       case 'prac':
-        if (r) this.startLesson(practiceOf([...r.badOwn, ...r.badS]));
+        if (r) this.startLesson(practiceOf(r.missed));
         break;
       case 'tprac':
-        if (r) this.startLesson(practiceOf(r.mw));
+        if (r) this.startLesson(practiceOf(r.missed));
         break;
       case 'retake':
         // A practice round or the faded-words review replays the same words (Codex, PR 28: replay did nothing).

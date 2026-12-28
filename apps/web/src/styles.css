@@ -707,7 +707,7 @@ aside.open{animation:asidein .32s var(--ease)}aside.open.bye{animation:asideout 
 .pbit{display:block;width:44px;height:10px;border-radius:5px;background:#fff;box-shadow:0 0 0 2px var(--plum);overflow:hidden;color:var(--plum)}.pbit i{display:block;height:100%;background:var(--sun);color:var(--plum);box-shadow:1px 0 0 1px var(--plum)}
 .go .pbit{margin:0 3px}.btn .pbit{width:96px;height:14px;border-radius:7px}.btn.gh .pbit{background:var(--bg);color:var(--ink);box-shadow:0 0 0 2px var(--ink)}
 span.go:has(.pbit){display:inline-flex;align-items:center;min-height:24px}
-.agb .ic{width:24px;height:24px}.agb.in{animation:popin .24s var(--spring) backwards}
+.agb .ic{width:24px;height:24px}.agb.popn{animation:popin .24s var(--spring) backwards}
 .askw{position:absolute;inset:0;z-index:4;background:rgba(20,10,40,.5);padding:66px 16px 16px;animation:fade .2s}
 .ask{max-width:360px;border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:22px;padding:14px 16px 18px;display:flex;flex-direction:column;gap:12px;animation:popin .24s var(--spring) backwards;transform-origin:64px 0}
 .ask h3{margin:0;display:flex;align-items:center;justify-content:center;gap:10px;font:600 24px/1.1 Fredoka,sans-serif}.ask h3 .ic{width:28px;height:28px}.ask .btn{flex:none}

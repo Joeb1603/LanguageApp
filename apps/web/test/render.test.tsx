@@ -2194,6 +2194,8 @@ describe('second batch of experience test fixes', () => {
     expect(redo()).toBeNull();
     right(ctl);
     expect(redo()!.previousElementSibling!.getAttribute('aria-label')).toBe('weka');
+    // As it comes in it has no class of the answer box's (`in`), which stretched it over the progress bar (pitfall 139).
+    expect([...redo()!.classList]).toEqual(['ib', 'agb', 'popn']);
     ract(() => ctl.act({ type: 'go' }));
     const { run } = ctl;
     const { i } = run!;

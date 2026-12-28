@@ -818,7 +818,7 @@ export function Lesson() {
           <SysIcon n="x" />
         </button>
         {ctl.canRestart && (
-          <button className={`ib agb${had.current ? '' : ' in'}`} aria-label="again" onClick={() => act({ type: 'ask' })}>
+          <button className={`ib agb${had.current ? '' : ' popn'}`} aria-label="again" onClick={() => act({ type: 'ask' })}>
             <Icon n="redo" />
           </button>
         )}
