@@ -196,3 +196,31 @@ it('one word swapped for another in a test: the word is with the missed ones onl
   ract(() => (document.querySelector('.grpb') as HTMLElement).click());
   expect(ctl.run!.lesson).toMatchObject({ w: ['kasi'], s: ['kasi li laso'] });
 });
+
+// The check on GitHub failed on it, 2026-12-28: the timers that keep a typing question in place ran after the app was gone.
+it('a typing question leaves no timers behind when the app closes', async () => {
+  const ctl = await app([{ type: 'onboarded', t: T }]);
+  ract(() => ctl.act({ type: 'les', id: ORDER[1] }));
+  vi.useFakeTimers();
+  try {
+    const top = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    ctl.run!.steps = [typeStep('kasi')];
+    ctl.run!.i = 0;
+    ract(() => ctl.refresh());
+    const box = document.querySelector<HTMLElement>('#ans')!;
+    ract(() => {
+      box.blur();
+      box.focus();
+      vi.advanceTimersByTime(100);
+    });
+    expect(top).toHaveBeenCalled();
+    cleanup();
+    top.mockClear();
+    vi.stubGlobal('document', undefined);
+    expect(() => vi.runAllTimers()).not.toThrow();
+    expect(top).not.toHaveBeenCalled();
+  } finally {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  }
+});

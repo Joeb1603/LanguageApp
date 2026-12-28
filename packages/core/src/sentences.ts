@@ -376,6 +376,7 @@ export function swappedWord(given: string, s: string): string | null {
       if (off.length !== 1) continue;
       const [a, b] = [v[off[0]], w[off[0]]];
       // `alsoTrue` is loose, for picking wrong choices: it lets any colour or number pass for the one that was asked.
+      // Where it's loose in other ways ("jan li laso" for "jan li moku"), that's left: in doubt, no word is blamed.
       if (fits && !kin(a, b)) return null;
       // Short words too, which `nearly` leaves out: "mo" is still mi. And "jan lape" for "mi lape" only lacks its li.
       if ((!(a in PH) && !OTHER_WORDS.has(a) && oneSlip(a, b)) || ALSO_TRUE[b]?.includes(a)) return null;
