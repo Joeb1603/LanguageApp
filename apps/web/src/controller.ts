@@ -208,8 +208,8 @@ export class Controller {
     return true;
   }
 
-  private startLesson(L: Lesson, place = -1) {
-    const run = new LessonRun(L, this.p, this.rng, this.now(), place);
+  private startLesson(L: Lesson, place = -1, again = false) {
+    const run = new LessonRun(L, this.p, this.rng, this.now(), place, again);
     // Nothing to ask (for example a practice run with no pictured words): stay put.
     if (!run.steps.length) return;
     this.runSerial++;
@@ -275,7 +275,7 @@ export class Controller {
         // Not `retake`: a review started again part way is still that review, with the same words.
         if (r && asking && this.canRestart) {
           const met = this.metAtRun;
-          this.startLesson(r.lesson);
+          this.startLesson(r.lesson, -1, true);
           if (this.run === r) break;
           // Words new in this lesson keep their main picture, though some have been answered by now.
           this.metAtRun = met;

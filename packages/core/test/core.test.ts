@@ -733,7 +733,8 @@ describe('lesson steps', () => {
     expect(steps[0].t).toBe('pick');
   });
   it('redoing a finished lesson skips the word screens', () => {
-    const p = replay([{ type: 'lessonDone', t: T0, lesson: 'moku', stars: 2 }]);
+    const p = emptyProgress();
+    play(new LessonRun(lesson('moku'), p, rng, T0), p, () => true);
     const { steps } = buildSteps(lesson('moku'), p, rng, T0);
     expect(steps.some((s) => s.t === 'learn')).toBe(false);
   });
@@ -1330,6 +1331,8 @@ describe('words in a lesson', () => {
     // waso was never answered right, so its card says it's new; kasi was.
     applyEvent(p, { type: 'answer', t: T0, lesson: 'test-3', step: 'type', word: 'kasi', ok: true, typed: true, expected: 'kasi', given: 'kasi' });
     expect(cards().map((c) => [c.k, c.kn])).toEqual([['tomo', false], ['waso', false], ['kasi', true]]);
+    for (const w of ['tomo', 'waso'])
+      applyEvent(p, { type: 'answer', t: T0, lesson: 'ma', step: 'type', word: w, ok: true, typed: true, expected: w, given: w });
     applyEvent(p, { type: 'lessonDone', t: T0, lesson: 'ma', stars: 3 });
     expect(cards()).toHaveLength(0);
   });
@@ -1480,6 +1483,102 @@ describe("a new word's card shows once", () => {
     const p = emptyProgress();
     applyEvent(p, { type: 'lessonDone', t: T0, lesson: 'o-open' });
     expect(cards('o-open', p)).toEqual(lesson('o-open').w);
+  });
+});
+
+// Joe, 2026-12-29: "if you're replaying the lesson, if you already know the word well maybe dont need to do the sona
+// questions ... do it if its still fairly unfamiliar or if you haven't seen the word in ages".
+describe('doing a lesson again teaches only what needs it', () => {
+  const teach = (id: string, p: Progress, now = T0, again = false) =>
+    buildSteps(lesson(id), p, seeded(1), now, false, again).steps
+      .filter((s) => !isQuestion(s) && s.t !== 'look')
+      .map((s) => (s.t === 'rule' ? `rule ${s.p}` : s.t === 'see' ? s.s : `${s.t} ${s.k}`));
+  const typed = (p: Progress, word: string, ok: boolean, t = T0) =>
+    applyEvent(p, { type: 'answer', t, lesson: 'x', step: 'type', word, ok, typed: true, expected: word, given: ok ? word : 'xx' });
+  /** Every lesson up to and including `last`, all right. */
+  const upTo = (last: string) => {
+    const p = emptyProgress();
+    for (const id of ORDER.slice(0, ORDER.indexOf(last) + 1)) {
+      if (lesson(id).chk || lesson(id).mix) continue;
+      play(new LessonRun(lesson(id), p, seeded(3), T0), p, () => true);
+    }
+    return p;
+  };
+
+  it('nothing is taught again straight after, in any lesson but the intro and the stories', () => {
+    const p = emptyProgress();
+    applyEvent(p, { type: 'look', t: T0, look: START_LOOK });
+    for (const id of ORDER) {
+      const L = lesson(id);
+      if (L.chk || L.mix) continue;
+      play(new LessonRun(L, p, seeded(3), T0), p, () => true);
+      if (L.look === 'words') continue;
+      const steps = buildSteps(L, p, seeded(1), T0).steps;
+      if (L.intro) expect(teach(id, p)).toHaveLength(L.w!.length);
+      else if (L.story) expect(teach(id, p)).toEqual(L.s);
+      else expect(teach(id, p), id).toEqual([]);
+      if (!L.intro) expect(steps.some(isQuestion), id).toBe(true);
+    }
+  });
+  // Joe, 2026-12-29: "if you get words wrong first time then next time it does the sona card again when you hit try
+  // again on the end screen, if you got them right before hitting try again maybe no need".
+  it('try again on the end screen: a card for each word missed, picking or typing, and none for the rest', () => {
+    for (const kind of ['pick', 'type'] as const) {
+      const p = emptyProgress();
+      play(new LessonRun(lesson('moku'), p, seeded(3), T0), p, (s) => !(s.t === kind && !s.re && (s.t === 'pick' ? s.k : s.a) === 'kili'));
+      expect(teach('moku', p), kind).toEqual(['learn kili']);
+    }
+  });
+  it('sentences missed the first time round come back, with the rule card', () => {
+    const p = upTo('suli-lili');
+    const S = lesson('li').s!;
+    const run = new LessonRun(lesson('li'), p, seeded(3), T0);
+    play(run, p, (s) => s.t === 'type' || s.t === 'pick' || !!('re' in s && s.re));
+    expect(run.badS.length).toBeGreaterThan(0);
+    const shown = teach('li', p);
+    expect(shown[0]).toBe('rule li');
+    expect(shown.slice(1)).toEqual(S.filter((s) => run.badS.includes(s)).slice(0, 3));
+    // Right the next time as well: known.
+    for (const s of run.badS)
+      applyEvent(p, { type: 'answer', t: T0, lesson: 'li', step: 'typeS', word: null, ok: true, typed: true, expected: s, given: s });
+    expect(teach('li', p)).toEqual([]);
+  });
+  it("the character is made after mi's card, however well mi is known", () => {
+    const p = replay([{ type: 'unitPassed', t: T0, unit: 5, stars: {} }]);
+    typed(p, 'mi', true);
+    typed(p, 'mi', true);
+    const { steps } = buildSteps(lesson('mi-sina'), p, seeded(1), T0);
+    expect(steps[steps.findIndex((s) => s.t === 'look') - 1]).toEqual({ t: 'learn', k: 'mi', kn: true });
+  });
+  it('a word missed since gets its card and the sentences with it, without the new-word tag', () => {
+    const p = upTo('suli-lili');
+    typed(p, 'lili', false);
+    expect(teach('suli-lili', p)).toEqual(['learn lili', 'soweli li lili', 'jan li lili']);
+    expect(buildSteps(lesson('suli-lili'), p, seeded(1), T0).steps[0]).toMatchObject({ t: 'learn', kn: true });
+    // Typed right twice since: known again.
+    typed(p, 'lili', true);
+    typed(p, 'lili', true);
+    expect(teach('suli-lili', p)).toEqual([]);
+  });
+  it('after a long break everything comes back, pairs of scenes and rules too', () => {
+    const p = upTo('wile');
+    const later = T0 + 60 * DAY;
+    expect(teach('moku', p, later)).toEqual(['learn moku', 'learn kili', 'learn soweli']);
+    expect(teach('li', p, later)).toContain('rule li');
+    expect(teach('wile', p, later)).toEqual(['pair wile', 'pair wile', 'pair wile', 'learn wile']);
+  });
+  it('started again part way, only the words not known yet come back', () => {
+    const p = emptyProgress();
+    expect(teach('nimi-open', p)).toHaveLength(3);
+    typed(p, 'telo', true);
+    expect(teach('nimi-open', p, T0, true)).toEqual(['learn suno', 'learn jan']);
+  });
+  it('a lesson only covered by a test: a word goes without its card once mastered', () => {
+    const p = replay([{ type: 'unitPassed', t: T0, unit: 3, stars: {} }]);
+    typed(p, 'kasi', true);
+    expect(teach('ma', p)).toContain('learn kasi');
+    typed(p, 'kasi', true);
+    expect(teach('ma', p)).toEqual(['learn tomo', 'learn waso']);
   });
 });
 
