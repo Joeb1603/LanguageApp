@@ -109,6 +109,19 @@ describe('thinking time', () => {
       cleanup();
     }
   });
+  it('is not kept for a question that came up with settings open beside it (code review)', async () => {
+    const ctl = await ask(PICK, TYPE());
+    act(() => ctl.act({ type: 'answer', kind: 'opt', value: 'kili' }));
+    act(() => ctl.act({ type: 'notes' }));
+    act(() => ctl.act({ type: 'go' }));
+    wait(9000);
+    act(() => ctl.act({ type: 'notes' }));
+    wait(1000);
+    type('kili');
+    check();
+    expect(last(ctl)).toMatchObject({ step: 'type', ok: true });
+    expect(last(ctl)).not.toHaveProperty('ms');
+  });
   it('is not kept for a question asked again after a miss, nor one only heard', async () => {
     const ctl = await ask(TYPE(true), { t: 'pickS', s: 'kili li pona', o: ['kili li pona', 'jan li moku'], ear: true });
     wait(1000);

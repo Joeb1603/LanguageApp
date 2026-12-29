@@ -164,13 +164,14 @@ export class Controller {
 
   /** Starts the clock on a new question, and stops it when something else is on screen. */
   private keepTime() {
-    const st = this.scr === 'les' && !this.asking && !this.notes ? this.run?.step : undefined;
-    if (!st || !isQuestion(st)) this.away();
-    else if (st !== this.clock.step) {
+    const st = this.scr === 'les' ? this.run?.step : undefined;
+    if (st && isQuestion(st) && st !== this.clock.step) {
       // Asked again after a miss, they were just shown the answer. By ear, it's as long as the sentence, and any replays.
       const plain = !st.re && !('ear' in st && st.ear);
       this.clock = { step: st, from: plain ? this.now() : null, first: null };
     }
+    // Settings can stay open beside a lesson on a computer: a question that came up then isn't new once it's closed.
+    if (!st || this.asking || this.notes) this.away();
   }
 
   /** The learner left the app or the lesson: how long this question takes now says nothing. A first letter already given still does. */
