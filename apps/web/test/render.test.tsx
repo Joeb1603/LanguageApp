@@ -2222,6 +2222,13 @@ describe('typing questions', () => {
     expect(app.classList.contains('kb')).toBe(false);
     expect(app.classList.contains('kept')).toBe(false);
     wide.mockRestore();
+    // Claude review, 2026-12-29: turned after the keyboard was put away, too.
+    ract(() => void view.dispatchEvent(new Event('resize')));
+    expect(app.classList.contains('kept')).toBe(true);
+    const again = vi.spyOn(window, 'matchMedia').mockImplementation((q) => ({ matches: q.includes('min-width:1000px'), addEventListener() {}, removeEventListener() {} }) as never);
+    ract(() => void view.dispatchEvent(new Event('resize')));
+    expect(app.classList.contains('kept')).toBe(false);
+    again.mockRestore();
     vi.unstubAllGlobals();
     notAPhone();
   });
