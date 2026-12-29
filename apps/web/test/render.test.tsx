@@ -2062,7 +2062,10 @@ describe('sentence pictures', () => {
     const row = (s: string, v = 0) =>
       [...render(<AltCtx.Provider value={() => v}><Scene items={sceneOf(s)} /></AltCtx.Provider>).container.querySelectorAll('.it svg')].map((e) => e.innerHTML);
     for (let v = 0; v < 5; v++) {
-      expect(row('jan li moku', v)[1]).toBe(art(eatingAct([sentPic('jan', v)])));
+      expect(row('jan li moku', v)[1]).toBe(art(eatingAct([sentPic('jan', v)], undefined, undefined, v)));
+      // The same food as in the picture of the whole sentence above it (code review).
+      const food = [D.moku, D.burger, D.pizza, D.sandwich][v % 4];
+      for (const b of [together('jan li moku', (k) => sentPic(k, v), v)!, eatingAct([sentPic('jan', v)], undefined, undefined, v)]) expect(b, `${v}`).toContain(food.slice(-120));
       expect(row('soweli li moku e telo', v)[1]).toBe(art(eatingAct([sentPic('soweli', v)], sentPic('telo', v))));
       // In a colour, the bird is always the main one.
       expect(row('waso pimeja li moku e kili', v)[1]).toBe(art(eatingAct(['waso'], sentPic('kili', v), 'pimeja')));

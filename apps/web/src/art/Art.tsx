@@ -125,9 +125,10 @@ export function Pic({ k, v, sent, c, tag, n, d, me, className = 'pic' }: { k: st
 /** Someone eating, for moku as what they do: the same one, and the same food, as in the row it's in. */
 export function EatPic({ eat, v, me }: { eat: Eating; v?: number; me?: boolean }) {
   const ver = useContext(AltCtx);
-  const pic = (k: string) => sentPic(k, v ?? ver?.(k) ?? 0);
+  const at = (k: string) => v ?? ver?.(k) ?? 0;
+  const pic = (k: string) => sentPic(k, at(k));
   // (Given a colour, it's always the word's main picture: see Pic.)
-  const b = eatingAct(eat.c ? eat.by : eat.by.map(pic), eat.e && pic(eat.e), eat.c);
+  const b = eatingAct(eat.c ? eat.by : eat.by.map(pic), eat.e && pic(eat.e), eat.c, at(eat.by[0]));
   return <Svg100 className="pic" body={me ? mine(b) : b} />;
 }
 

@@ -802,7 +802,7 @@ export const NOT_FOR: Record<string, string[]> = {
   kiwen: ['mountains'],
   ko: ['soil', 'dirt', 'desert'],
   jaki: ['rotten', 'dirt', 'soil'],
-  poki: ['openbox', 'lonBox', 'gift', 'delivery', 'bucket', 'bathtub', 'ijoShelf'],
+  poki: ['drinkCat', 'eating', 'openbox', 'lonBox', 'gift', 'delivery', 'bucket', 'bathtub', 'ijoShelf'],
   supa: ['lonTable'],
   sike: ['globe', 'joPalm', 'ijoBall', 'suliBall', 'liliBall'],
   palisa: ['pencil', 'write', 'brush', 'crayons'],
