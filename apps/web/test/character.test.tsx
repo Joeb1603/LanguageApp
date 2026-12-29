@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act as ract, cleanup, fireEvent, render } from '@testing-library/react';
-import { FACES, LOOK_ID, MI_ID, ORDER, START_LOOK, STYLES, SCENED, lesson, lookSays, randomLook, sceneOf, seeded, type Look, type ProgressEvent } from '@toki/core';
+import { FACES, LOOK_ID, MI_ID, ORDER, START_LOOK, STYLES, SCENED, lesson, lookSays, randomLook, sceneOf, seeded, wordsOf, type Look, type ProgressEvent } from '@toki/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
 import { Pic, Scene, altCount, drawing, sentPic } from '../src/art/Art';
@@ -93,6 +93,20 @@ describe("the learner's character stands for mi", () => {
         }
       for (const k in MEANT) expect(mine(MEANT[k]), k).toContain(person({ ...LOOK, top }).slice(0, 200));
     }
+  });
+  it('is the one eating in every sentence where mi eats, also after la (code review)', () => {
+    const top = { ...LOOK, top: 3 };
+    wear(top);
+    const inner = (b: string) => render(<svg dangerouslySetInnerHTML={{ __html: b }} />).container.querySelector('svg')!.innerHTML;
+    const me = inner(person(top)).slice(0, 200);
+    const eats = (s: string) =>
+      [...render(<Scene items={wordsOf(s)} v={0} />).container.querySelectorAll('.it svg')].map((x) => x.innerHTML).filter((_, i) => wordsOf(s)[i].eat);
+    for (const s of ['mi moku', 'tenpo kama la mi moku', 'mi wile moku taso moku li weka']) {
+      expect(eats(s), s).toHaveLength(1);
+      expect(eats(s)[0], s).toContain(me);
+    }
+    // Someone else eating isn't the learner.
+    expect(eats('jan li moku')[0]).not.toContain(me);
   });
   it('everyone wears the same in the picture of a whole sentence as in the row under it', () => {
     // Code review: the fruit's colour decided what the others changed to, so ona was in green in one and purple in the other.

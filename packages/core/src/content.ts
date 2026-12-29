@@ -357,7 +357,35 @@ export interface SceneItem {
   tag?: boolean;
   /** The one drawing it always takes here (SHOWN_AS), in place of the word's own pictures. */
   d?: string;
+  /** moku as what someone does (eatingIn): they're shown eating, not the food. */
+  eat?: Eating;
 }
+
+/** Who eats (or drinks), what if it's said, and the colour said of the one eating. */
+export interface Eating {
+  by: string[];
+  e?: string;
+  c?: string;
+}
+/** Those who can eat: "ni li moku" says it's food, and "jan li moku" that someone eats. */
+const EATERS = ['jan', 'mi', 'sina', 'ona', 'soweli', 'waso', 'kala', 'pipi', 'akesi', 'mama', 'meli', 'mije', 'kulupu'];
+/**
+ * Whether word i is moku as what someone does, not the food (Joe, 2026-12-29: "in the context of eating it should show
+ * eating pictures"). A word with a meaning for the thing and one for the action takes the picture of the one it has here.
+ */
+export const eatingIn = (ws: readonly string[], i: number): Eating | undefined => {
+  if (ws[i] !== 'moku') return undefined;
+  // What's before it in its own part of the sentence, leaving out wanting to and being able to.
+  let who = ws.slice(Math.max(ws.lastIndexOf('la', i), ws.lastIndexOf('taso', i)) + 1, i);
+  while (['wile', 'ken', 'ala'].includes(who[who.length - 1])) who = who.slice(0, -1);
+  if (who[who.length - 1] === 'li') who = who.slice(0, -1);
+  else if (who.length !== 1 || (who[0] !== 'mi' && who[0] !== 'sina')) return undefined;
+  const by = who.filter((w) => EATERS.includes(w));
+  if (!by.length || !EATERS.includes(who[0])) return undefined;
+  const e = ws[i + 1] === 'e' ? ws[i + 2] : undefined;
+  const c = who.find((w) => COLOURS.includes(w));
+  return { by, ...(e ? { e } : {}), ...(c ? { c } : {}) };
+};
 
 /** Things that are green when they're laso; anything else is blue. */
 const GREEN = new Set(['kasi', 'kili']);
@@ -417,7 +445,8 @@ export function wordsOf(sentence: string): SceneItem[] {
       return;
     }
     const d = SHOWN_AS[sentence]?.[w];
-    it.push({ k: w, ...(p ? { p } : {}), ...(hue[i] ? { c: hue[i] } : {}), ...(many[i] ? { n: many[i] } : {}), ...(d ? { d } : {}) });
+    const eat = eatingIn(ws, i);
+    it.push({ k: w, ...(p ? { p } : {}), ...(hue[i] ? { c: hue[i] } : {}), ...(many[i] ? { n: many[i] } : {}), ...(d ? { d } : {}), ...(eat ? { eat } : {}) });
     p = undefined;
   });
   return it;
@@ -477,7 +506,8 @@ export function sceneOf(sentence: string): SceneItem[] {
     // Its thing already shows how many.
     if (COUNTS.includes(w) && it.length && !p) continue;
     const d = SHOWN_AS[sentence]?.[w];
-    it.push({ k: w, ...(p ? { p } : {}), ...(many[i] ? { n: many[i] } : {}), ...(d ? { d } : {}) });
+    const eat = eatingIn(ws, i);
+    it.push({ k: w, ...(p ? { p } : {}), ...(many[i] ? { n: many[i] } : {}), ...(d ? { d } : {}), ...(eat ? { eat } : {}) });
     p = undefined;
   }
   return it;

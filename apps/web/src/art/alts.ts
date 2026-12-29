@@ -537,6 +537,8 @@ Object.assign(VAR, {
   telo: ['telo', 'wave', 'rain', 'faucet'],
   suli: ['suli', 'suliTree', 'suliTomo', 'suliBall'],
   lili: ['lili', 'liliTree', 'liliTomo', 'liliBall'],
+  // Eating and drinking beside food and a drink: four kinds of food only said "food" (Joe, 2026-12-29).
+  moku: ['moku', 'eating', 'glass', 'drinking'],
 });
 
 /**
@@ -628,10 +630,11 @@ export const ALT: Record<string, string[]> = {
   jan2: ['jan2', 'jan6', 'janCurly', 'janScarf'],
   jan3: ['jan3', 'jan7', 'janPig', 'janBaby'],
   jan4: ['jan4', 'jan8', 'janGran', 'janGramps'],
-  moku: ['moku', 'fish', 'pizza', 'burger', 'eating'],
-  bread: ['bread', 'cheese', 'sandwich', 'cake'],
-  glass: ['glass', 'mug', 'tea', 'juice', 'drinking'],
-  egg: ['egg', 'carrot', 'iceCream'],
+  moku: ['moku', 'fish', 'pizza', 'burger', 'egg', 'sandwich', 'carrot'],
+  glass: ['glass', 'bread', 'mug', 'cheese', 'tea', 'cake', 'juice', 'iceCream'],
+  // The third of each is an animal, so beside a question for jan, jo and the like moku can have no person in it.
+  eating: ['eating', 'eatBurger', 'eatRabbit'],
+  drinking: ['drinking', 'drinkMug', 'drinkCat'],
   kili: ['kili', 'pear', 'tomato', 'kiwi'],
   banana: ['banana', 'cherry', 'lemon', 'pineapple'],
   orange: ['orange', 'melon', 'eggplant'],
@@ -740,7 +743,7 @@ export const SENT_ALT: Record<string, string[]> = {
  * A new picture needs adding under every other word it shows.
  */
 const PEOPLE = [
-  'eating', 'drinking', 'shower', 'grownUp', 'young', 'lonThere', 'lonYes', 'armsX', 'kidDraw', 'photos', 'paintings', 'friends', 'shout',
+  'eating', 'eatBurger', 'drinking', 'drinkMug', 'shower', 'grownUp', 'young', 'lonThere', 'lonYes', 'armsX', 'kidDraw', 'photos', 'paintings', 'friends', 'shout',
   'aha', 'headBrain', 'twoTalk', 'phoneCall', 'hello', 'comeHome', 'kamaDoor', 'realGhost', 'yesOffer', 'devil', 'aStars',
   'laptop', 'cook', 'pali', 'watchTv', 'reading', 'bed', 'hammock', 'walk', 'run', 'steps', 'leave', 'pana', 'giveFlower', 'delivery', 'nametag', 'jo', 'joPalm', 'joBook', 'joHouse', 'joUp',
   'semePuzzled', 'semeWho', 'oJan', 'niPoint',
@@ -757,7 +760,7 @@ export const NOT_FOR: Record<string, string[]> = {
   mije: PEOPLE,
   moku: ['cook', 'soil', 'method', 'emptyPlate', 'rotten', 'bit', 'enPlus', 'yesOffer', 'ijoShelf', 'nimi'],
   kili: ['rotten', 'emptyPlate', 'semeWhich', 'ijoShelf', 'enPlus', 'nimi'],
-  soweli: ['suliEle', 'liliEle', 'photos', 'realDino', 'lonBox', 'lonThere', 'enPets', 'ijoToys', 'nimi'],
+  soweli: ['eatRabbit', 'drinkCat', 'suliEle', 'liliEle', 'photos', 'realDino', 'lonBox', 'lonThere', 'enPets', 'ijoToys', 'nimi'],
   waso: ['tawaBird'],
   tomo: ['joHouse', 'suliTomo', 'liliTomo', 'suliTall', 'photos', 'kidDraw', 'comeHome', 'nimi'],
   kasi: ['suliTree', 'liliTree', 'sunHills', 'river', 'fieldRoad', 'giveFlower', 'paintings', 'photos', 'watchTv'],
@@ -776,10 +779,13 @@ export const NOT_FOR: Record<string, string[]> = {
   pona: ['check', 'lonReal', 'realGhost', 'realDino', 'yesOffer', 'yesBubbles'],
   open: ['leave', 'kamaDoor', 'replay', 'film'],
   sin: ['fixed'],
-  jo: ['eating', 'drinking'],
+  jo: ['eating', 'eatBurger', 'drinking', 'drinkMug'],
+  ilo: ['eating'],
+  kepeken: ['eating'],
   ijo: ['binoc', 'reading', 'seek', 'watchTv', 'magnify'],
   ni: ['miArrow', 'country', 'region'],
   a: ['aha'],
+  len: ['eating', 'eatBurger', 'drinking', 'drinkMug'],
   lipu: ['reading', 'write', 'quill', 'paintings', 'photos', 'languages', 'kidDraw', 'method'],
   seli: ['cook', 'candle'],
   olin: ['friends', 'weTwo'],
@@ -797,7 +803,7 @@ export const NOT_FOR: Record<string, string[]> = {
   kiwen: ['mountains'],
   ko: ['soil', 'dirt', 'desert'],
   jaki: ['rotten', 'dirt', 'soil'],
-  poki: ['openbox', 'lonBox', 'gift', 'delivery', 'bucket', 'bathtub', 'ijoShelf'],
+  poki: ['drinkCat', 'eating', 'openbox', 'lonBox', 'gift', 'delivery', 'bucket', 'bathtub', 'ijoShelf'],
   supa: ['lonTable'],
   sike: ['globe', 'joPalm', 'ijoBall', 'suliBall', 'liliBall'],
   palisa: ['pencil', 'write', 'brush', 'crayons'],

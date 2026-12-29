@@ -144,6 +144,14 @@ describe('artwork', () => {
   });
   // Joe, 2026-12-24: one bird beside soweli's four animals "seems really inconsistent". A collage is the rule for every
   // word, and one picture the exception. A new word needs a collage, or a reason in SINGLE.
+  // Joe, 2026-12-29: "is it obvious enough that moku can be eat and not just food?" Its four pictures were all food.
+  it('moku shows eating and drinking, whichever of its pictures come up', () => {
+    expect(VAR.moku).toEqual(['moku', 'eating', 'glass', 'drinking']);
+    for (let v = 0; v < 60; v++) {
+      const s = shownAt('moku', v);
+      expect(s.some((x) => ALT.eating.includes(x)) && s.some((x) => ALT.drinking.includes(x)), `${v}`).toBe(true);
+    }
+  });
   it('every word is a collage, except the few listed', () => {
     for (const k of PICTURED) expect(!!VAR[k], k).toBe(!SINGLE.includes(k));
     for (const k of ['waso', 'kala', 'pipi', 'akesi', 'suno', 'telo', 'suli', 'lili', 'uta']) expect(VAR[k], k).toHaveLength(4);

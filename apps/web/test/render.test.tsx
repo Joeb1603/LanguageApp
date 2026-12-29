@@ -4,7 +4,7 @@ import appSrc from '../src/App.tsx?raw';
 import tourSrc from '../src/ui/Tour.tsx?raw';
 import { act as ract, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { START_LOOK, ALL_WORDS, LESSONS, MIX_ID, PATH_UNITS, LOCKED_UNIT, ORDER, SCENED, SHOWN_AS, STARTER_UNIT, UNITS, coloursIn, countsIn, currentLesson, emptyProgress, sceneOf, seeded, type Step } from '@toki/core';
+import { START_LOOK, ALL_WORDS, LESSONS, MIX_ID, PATH_UNITS, LOCKED_UNIT, ORDER, SCENED, SHOWN_AS, STARTER_UNIT, UNITS, coloursIn, countsIn, eatingIn, currentLesson, emptyProgress, sceneOf, seeded, type Step } from '@toki/core';
 import { App } from '../src/App';
 import { KB_KEY } from '../src/keyboard';
 import { Gl, IDK_SETTLE_MS, canSwap } from '../src/ui/Lesson';
@@ -14,7 +14,8 @@ import { ALT } from '../src/art/alts';
 import { hasTogether, AltCtx, Scene, Svg100, Together, altCount, altPic, hasAlts, sentPic, shownAt } from '../src/art/Art';
 import { TOGETHER, nounsOf, together } from '../src/art/together';
 import { mine, wear } from '../src/art/me';
-import { D, HP } from '../src/art/pictures';
+import { eatingAct } from '../src/art/acts';
+import { D, HP, HPAT } from '../src/art/pictures';
 import { holdAudio, say, stopSpeaking } from '../src/speech';
 
 vi.mock('../src/speech', async (orig) => ({ ...(await orig<typeof import('../src/speech')>()), say: vi.fn(), stopSpeaking: vi.fn(), holdAudio: vi.fn() }));
@@ -2049,9 +2050,31 @@ describe('sentence pictures', () => {
     );
     const art = (body: string) => render(<Svg100 body={body} />).container.querySelector('svg')!.innerHTML;
     const shown = [...container.querySelectorAll('.it svg')].map((e) => e.innerHTML);
-    expect(shown[1]).toBe(art(D.moku));
-    expect(shown[1]).not.toBe(art(D.fish));
+    // Joe, 2026-12-29: moku there is the same person, eating the same fruit.
+    expect(shown[1]).toBe(art(eatingAct(['jan5'], 'pear')));
+    expect(shown[1]).not.toBe(art(D.moku));
     expect(shown[2]).toBe(art(D.pear)); // kili still takes its other pictures
+  });
+
+  // Joe, 2026-12-29: "in the context of eating it should show eating pictures".
+  it('moku is someone eating or drinking as the action, and food as the thing', () => {
+    const art = (body: string) => render(<Svg100 body={body} />).container.querySelector('svg')!.innerHTML;
+    const row = (s: string, v = 0) =>
+      [...render(<AltCtx.Provider value={() => v}><Scene items={sceneOf(s)} /></AltCtx.Provider>).container.querySelectorAll('.it svg')].map((e) => e.innerHTML);
+    for (let v = 0; v < 5; v++) {
+      expect(row('jan li moku', v)[1]).toBe(art(eatingAct([sentPic('jan', v)], undefined, undefined, v)));
+      // The same food as in the picture of the whole sentence above it (code review).
+      const food = [D.moku, D.burger, D.pizza, D.sandwich][v % 4];
+      for (const b of [together('jan li moku', (k) => sentPic(k, v), v)!, eatingAct([sentPic('jan', v)], undefined, undefined, v)]) expect(b, `${v}`).toContain(food.slice(-120));
+      expect(row('soweli li moku e telo', v)[1]).toBe(art(eatingAct([sentPic('soweli', v)], sentPic('telo', v))));
+      // In a colour, the bird is always the main one.
+      expect(row('waso pimeja li moku e kili', v)[1]).toBe(art(eatingAct(['waso'], sentPic('kili', v), 'pimeja')));
+      expect(row('moku li seli', v)[0]).toBe(art(D.moku));
+    }
+    expect(eatingAct(['jan'])).not.toMatch(/undefined|NaN/);
+    // The li and e cards too: "jan li moku" is someone eating.
+    expect(HPAT.li).toEqual(['jan', 'li', 'eating']);
+    expect(HPAT.e).toEqual(['eating', 'e', 'kili']);
   });
 
   it('a word on its own still shows all its pictures', () => {
@@ -2087,7 +2110,7 @@ describe('stories', () => {
   });
   // Check, 2026-12-23: under a scene with an orange cat, soweli was a cow, a fox or a panda.
   it('the words under a scene show what is in it, whatever pictures the lesson is on', () => {
-    const art = (k: string) => render(<Svg100 body={D[k]} />).container.querySelector('svg')!.innerHTML;
+    const art = (k: string, body = D[k]) => render(<Svg100 body={body} />).container.querySelector('svg')!.innerHTML;
     for (const s of new Set(ORDER.flatMap((id) => LESSONS.get(id)!.s ?? []).filter((x) => SCENED.has(x)))) {
       const { container, unmount } = render(
         <AppContext.Provider value={{ p: emptyProgress() } as never}>
@@ -2101,7 +2124,10 @@ describe('stories', () => {
       for (const [i, g] of [...container.querySelectorAll('.gw')].entries()) {
         const w = g.getAttribute('data-say')!;
         const pic = g.querySelector('svg.pic')?.innerHTML;
-        if (pic && D[w] && plain(i)) expect(pic, `${w} in ${s}`).toBe(art(SHOWN_AS[s]?.[w] ?? sentPic(w, 0)));
+        // moku as the action is whoever does it, in their main picture too, eating.
+        const eat = eatingIn(s.split(' '), i);
+        if (eat) expect(pic, `${w} in ${s}`).toBe(art('', eatingAct(eat.by.map((k) => sentPic(k, 0)), eat.e && sentPic(eat.e, 0), eat.c)));
+        else if (pic && D[w] && plain(i)) expect(pic, `${w} in ${s}`).toBe(art(SHOWN_AS[s]?.[w] ?? sentPic(w, 0)));
       }
       unmount();
     }

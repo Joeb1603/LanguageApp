@@ -47,6 +47,7 @@ new word does too, or it goes in `SINGLE` (`art/alts.ts`) with a reason; a test 
 | suli, lili | a big apple, a small apple |
 | kute, noka | an ear on its own (it's hearing too), a person's bare leg |
 | uta | lips, or a smile |
+| moku (29 December) | food only: four things to eat or drink |
 | ona (29 December) | jan, sina, or "any living thing" |
 
 | Still one picture | Why |
@@ -66,6 +67,7 @@ A word whose collage always shows another word's thing can't be a wrong choice f
 | suno | sun with cloud, sun over hills, lamp, torch | |
 | telo | tap, bucket, river, someone in swimming trunks in the shower, bath | |
 | jan | many kinds of people, from babies to grandparents | someone doing an action |
+| moku | someone eating and someone drinking beside food and a drink (Joe, 29 December: "is it obvious enough that moku can be eat and not just food?"); in a sentence, whoever does it, eating or drinking ("in the context of eating it should show eating pictures"), and food where it's the thing | four kinds of food as the whole card |
 | lape | hammock, a coloured pillow, a sleeping face | a white pillow |
 | tomo | house, flats, shop, room, castle, tent, igloo, hut: any building or place inside, not only a home | flats like an office |
 | pona | OK hand, rosette, mended cup, friends with an arm round a shoulder and a thumbs up | heart with a face, anything that looks like love |
@@ -168,6 +170,8 @@ It stands for mi in every picture of mi. Joe asked for the idea ("create your ow
 - The words under a scene show what's in the scene: the same cat, the same tank, the same tent (`SHOWN_AS` in the core's `content.ts` when a word's main picture isn't it).
 - Joe picks from what they can see. Show new ideas as a pick list first; what's left unticked is a no.
 - A note on a ticked picture is a change to make before it goes in.
+
+- **A word that's a thing in one sentence and an action in another shows the one it is there.** Joe, 29 December, of moku: "this is an example of words with different meanings context dependent right?" The action is drawn as the same person or animal as in the row, doing it, so nobody is added (`eatingAct`).
 
 ## Before a picture goes in
 
