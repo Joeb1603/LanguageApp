@@ -20,6 +20,9 @@ export const PASS_MARK = 0.8;
  */
 export const GIVE_UP = 3;
 
+/** How full the progress bar is once a lesson is under way with nothing settled yet, in percent: short, but not a dot. */
+export const BAR_START = 14;
+
 export interface Feedback {
   /** true right, false wrong, null helped, "I don't know" or close (`near`). */
   ok: boolean | null;
@@ -158,10 +161,13 @@ export class LessonRun {
   /**
    * The progress bar, in percent: how many of the lesson's questions are settled. A miss leaves it where it is, since
    * that question is still to come, so it never goes backwards (Joe, 2026-12-22) and is only full once nothing is left
-   * (Joe, 2026-12-25: it crept so close to the end that it looked full with questions still to come).
+   * (Joe, 2026-12-25: it crept so close to the end that it looked full with questions still to come). The first step
+   * always gives it a head start, so it isn't empty after a wrong first answer (Joe, 2026-12-29).
    */
   get progress(): number {
-    return (1 - this.steps.slice(this.i).filter((x) => !this.extra.has(x)).length / this.total) * 100;
+    if (this.i === 0) return 0;
+    const settled = 1 - this.steps.slice(this.i).filter((x) => !this.extra.has(x)).length / this.total;
+    return BAR_START + (100 - BAR_START) * settled;
   }
   /** Steps the bar doesn't count: help added after a miss, and a missed question, which its repeat stands for. */
   private extra = new Set<Step>();

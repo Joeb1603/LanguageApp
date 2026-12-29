@@ -190,24 +190,26 @@ function listen(L: Lesson, st: Step[], p: Progress, rng: Rng, now: number): Step
   const upto = wordsUpTo(p, L.id);
   const own = L.mix === 6 ? new Set(UNITS[L.unit!].ls.flatMap((id) => lesson(id).s ?? [])) : null;
   const pool = shuffle(sentencesFrom(upto).filter((s) => !there.has(s) && (!own || own.has(s)) && can(s, EAR_PICK)), rng);
-  const others = pool.length ? sentencesFrom(new Set([...upto].filter(sure))) : [];
-  for (let typed = b !== undefined; room > 0 && spare.length && pool.length && words.length - (EAR_MAX - room) > 2; room--) {
-    // One to pick, then one to type. If a sentence has one of the words making room, that word is still heard.
+  // Wrong pictures come from the sentence's own lesson: they're about the same things, so catching one word isn't enough,
+  // and they're the pairs known to be told apart. From the whole path, "fruit is in the box" sat beside a crate of fruit.
+  const wrong = (s: string) => {
+    const near = [...LESSONS.values()].find((l) => !l.mix && !l.prac && l.s?.includes(s))?.s ?? [];
+    return shuffle(near.filter((x) => x !== s && !alsoTrue(s, x) && x.split(' ').every((w) => upto.has(w))), rng).slice(0, 2);
+  };
+  let typed = b !== undefined;
+  while (room > 0 && spare.length && pool.length && words.length - (EAR_MAX - room) > 2) {
+    // One to type, then one to pick. If a sentence has one of the words making room, that word is still heard.
     const fits = (s: string) => typed || types(s) || !pool.some(types);
     const s = pool.find((x) => fits(x) && x.split(' ').some((w) => spare.includes(w))) ?? pool.find(fits)!;
-    const k = spare.find((w) => s.split(' ').includes(w)) ?? spare[0];
-    const i = words.find((x) => word(x) === k)!;
-    // Wrong pictures that share words with it, so it takes more than catching one word.
-    const its = s.split(' ').filter((w) => PICTURED.has(w));
-    const like = (x: string) => x.split(' ').filter((w) => its.includes(w)).length;
-    const o: string[] = [];
-    for (const { x } of shuffle(others, rng).map((x) => ({ x, n: like(x) })).sort((x, y) => y.n - x.n)) if (o.length < 2 && x !== s && !alsoTrue(s, x)) o.push(x);
-    const type = !typed && types(s);
-    if (!type && !o.length) break;
-    out[i] = type ? { t: 'typeS', s, ear: true } : { t: 'pickS', s, o: shuffle([s, ...o], rng), ear: true };
-    typed = true;
-    spare.splice(spare.indexOf(k), 1);
     pool.splice(pool.indexOf(s), 1);
+    const type = !typed && types(s);
+    const o = type ? [] : wrong(s);
+    if (!type && !o.length) continue;
+    const k = spare.find((w) => s.split(' ').includes(w)) ?? spare[0];
+    spare.splice(spare.indexOf(k), 1);
+    out[words.find((i) => word(i) === k)!] = type ? { t: 'typeS', s, ear: true } : { t: 'pickS', s, o: shuffle([s, ...o], rng), ear: true };
+    typed = true;
+    room--;
   }
   return out;
 }

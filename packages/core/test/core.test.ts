@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { gapAlso } from '../src/sentences';
 import {
-  ALL_WORDS, canPractiseUnit, unitPracticeId, DAY, EAR_MAX, EAR_PICK, EAR_TYPE,
+  ALL_WORDS, BAR_START, canPractiseUnit, unitPracticeId, DAY, EAR_MAX, EAR_PICK, EAR_TYPE,
   familiar, needsPicture, sentencesFrom, LEARN_FILL, LEARN_MIN_S, learnSentences, PATH_UNITS, LESSONS, LessonRun, LOOK_ID, START_LOOK, MIX_ID, NOUN, ORDER, PH, PICTURED, PRAC_ID, UNITS, WEAK_ID,
   applyEvent, barPercent, buildSteps, canReview, currentLesson, emptyProgress, fade, full, isLocked, isProgressEvent,
   clean, knownWords, lesson, lessonWords, mastered, norm, ph, recordAnswer, replay, sceneOf, seeded, shuffle, starsFor,
@@ -1097,23 +1097,32 @@ describe('lesson run', () => {
           if (run.fb!.over) expect(run.progress).toBeGreaterThanOrEqual(out.at(-1)!);
           else expect(run.progress).toBe(out.at(-1));
         }
-        // With anything still to come, there's a whole question's worth of room at the end.
-        expect(run.progress).toBeLessThanOrEqual((1 - 1 / total) * 100 + 1e-9);
+        // With anything still to come, there's a question's worth of room at the end.
+        expect(run.progress).toBeLessThanOrEqual(100 - (100 - BAR_START) / total + 1e-9);
         run.next();
         out.push(run.progress);
       }
       expect(out[0]).toBe(0);
+      // The first step always shows, right or wrong (Joe, 2026-12-29: "If you get the first question wrong progress bar is empty").
+      expect(out[1]).toBeGreaterThanOrEqual(BAR_START);
       expect(out.at(-1)).toBe(100);
       out.slice(1).forEach((x, i) => expect(x).toBeGreaterThanOrEqual(out[i]));
       return out;
     };
-    it('moves in even steps with nothing missed, and stays put on a miss', () => {
+    it('moves in even steps after its head start with nothing missed, and stays put on a miss', () => {
       const run = () => new LessonRun(lesson('nimi-open'), emptyProgress(), seeded(6), T0);
       const clean = bars(run(), () => false);
-      clean.forEach((x, i) => expect(x).toBeCloseTo((i / (clean.length - 1)) * 100));
+      clean.slice(1).forEach((x, i) => expect(x).toBeCloseTo(BAR_START + ((i + 1) / (clean.length - 1)) * (100 - BAR_START)));
       const last = clean.length - 2;
       const b = bars(run(), (_, i) => i === last);
       expect(b[last + 1]).toBe(b[last]);
+    });
+    it('is never empty after a wrong first answer (Joe, 2026-12-29)', () => {
+      const p = emptyProgress();
+      for (const id of ORDER.slice(0, 6)) applyEvent(p, { type: 'lessonDone', t: T0, lesson: id, stars: 3 });
+      const run = new LessonRun({ ...lesson(PRAC_ID), w: ['telo', 'kili'] }, p, seeded(3), T0);
+      expect(isQuestion(run.step!)).toBe(true);
+      expect(bars(run, (_, i) => i === 0)[1]).toBe(BAR_START);
     });
     it('never goes backwards, and is only full with nothing left, in every kind of lesson (Joe, 2026-12-22 and 25)', () => {
       const p = emptyProgress();
@@ -2962,6 +2971,8 @@ describe('listening questions', () => {
             expect(s.o.length).toBeGreaterThan(1);
             expect(s.o).toContain(s.s);
             for (const x of s.o) if (x !== s.s) expect(alsoTrue(s.s, x), `${s.s} / ${x}`).toBe(false);
+            // From its own lesson: over the whole path, "kili li lon insa poki" sat beside a crate of fruit (code review).
+            expect([...LESSONS.values()].some((l) => s.o.every((x) => l.s?.includes(x))), s.o.join(' / ')).toBe(true);
           }
           n[s.t === 'pickS' ? 'picked' : 'typed']++;
           return s.s;
