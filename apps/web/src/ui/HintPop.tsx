@@ -10,6 +10,8 @@ export interface Hint {
   s?: string;
   /** The tapped word's box, relative to the viewport. */
   rect: DOMRect;
+  /** Opened from this word's row in a list: a second tap on the row puts it away. */
+  row?: string;
 }
 
 /** The picture hint that pops up over a tapped word. */
@@ -31,6 +33,13 @@ export function HintPop({ hint, app, onMove }: { hint: Hint; app: HTMLElement; o
     if (under) {
       const seen = app.classList.contains('kb') ? parseFloat(app.style.getPropertyValue('--kbh')) || a.height : a.height;
       y = Math.max(8, Math.min(r.bottom - a.top + 10, seen - h - 8));
+    }
+    // No room over or under it (a phone on its side): beside it, so a second tap still reaches it (code review, 2026-12-29).
+    if (y < r.bottom - a.top && y + h > r.top - a.top) {
+      const right = r.right - a.left + 10;
+      const left = r.left - a.left - d.offsetWidth - 10;
+      if (right + d.offsetWidth + 8 <= a.width) x = right;
+      else if (left >= 8) x = left;
     }
     // It grows out of the word.
     d.style.transformOrigin = `${r.left + r.width / 2 - a.left - x}px ${under ? Math.max(0, r.bottom - a.top - y) : h}px`;

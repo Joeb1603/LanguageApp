@@ -264,6 +264,18 @@ export function App({ ctl, updater = null }: { ctl: Controller; updater?: Update
         e.stopPropagation();
         return;
       }
+      // In a list of words the whole row is the word, its picture included, and a second tap puts it away (Joe, 2026-12-29:
+      // the underlined word alone was a small thing to hit).
+      const row = t.closest('button') ? null : t.closest<HTMLElement>('[data-row]');
+      if (row) {
+        const k = row.dataset.row!;
+        const pic = row.firstElementChild!;
+        const from = pic.contains(t) ? pic : (row.querySelector('[data-h]') ?? pic);
+        const rect = from.getBoundingClientRect();
+        setHint((h) => (h?.row === k ? null : { k, rect, row: k }));
+        e.stopPropagation();
+        return;
+      }
       const inPop = t.closest('#pop');
       if (!inPop) setHint(null);
       const hh = t.closest<HTMLElement>('[data-h]');
