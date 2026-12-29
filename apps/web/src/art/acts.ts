@@ -3,9 +3,10 @@
  * Sentences about doing something, each in one picture (Joe, 2026-12-29, of the ones with jo: "yes please do this it's really good"):
  * eating, looking, sleeping, hearing, giving, and having more than one. See together.ts for how they're used.
  */
+import { SENT_ALT } from './alts';
 import { tagged } from './colours';
 import { sh, sleeve } from './kit';
-import { wearing } from './me';
+import { EYES as IRIS, wearing } from './me';
 import './more';
 import { B, G, INK, O, P, R, S1, S3, Y, arr, box, bub, c, el, f, g, head, noSh, note, st, txt, who } from './pen';
 import { D } from './pictures';
@@ -17,9 +18,13 @@ const JAN: Record<string, Who> = { jan: [R, S1], jan5: [O, S3, INK, 1], janBeard
 const whoIs = (k: string): Who => JAN[k] ?? (k === 'mi' ? person(k) : theirs(person(k)));
 const drawn = (k: string) => (JAN[k] ? noSh(D[k]) : body(whoIs(k)));
 const BITE = '<path d="M43.5 38h13a6.5 7 0 0 1-13 0z" fill="#7a2230"/>';
-/** Eyes turned to the right. Not over the learner's own sunglasses. */
-const looking = (k: string) =>
-  drawn(k) + (k === 'mi' && wearing()?.spec === 'sun' ? '' : [44.5, 55.5].map((x) => el(x, 33.8, 3.5, 3.2, '#fff') + c(x + 1.4, 33.8, 2, INK)).join(''));
+/** Eyes turned to the right, the learner's in their own colour. Not over their sunglasses. */
+const looking = (k: string) => {
+  const l = k === 'mi' ? wearing() : null;
+  if (l?.spec === 'sun') return drawn(k);
+  const iris = (x: number) => (l?.eyes ? c(x + 1.2, 33.8, 2.3, IRIS[l.eyes]) + c(x + 1.4, 33.8, 1.1, INK) : c(x + 1.4, 33.8, 2, INK));
+  return drawn(k) + [44.5, 55.5].map((x) => el(x, 33.8, 3.5, 3.2, '#fff') + iris(x)).join('');
+};
 
 /** Someone eating what's in their hand. */
 const biting = (k: string, food: string, x: number, s: number) => {
@@ -183,15 +188,16 @@ add('mi lukin e waso laso', (p, n) => {
     return at(46, 1, drawn(p.mi) + g(33, 17, 0.36, D.binoc) + sleeve('M28 72L20 60L33 44', t[0], t[1], 9) + sleeve('M72 72L80 60L67 44', t[0], t[1], 9) + c(35, 40, 5, s[0]) + c(65, 40, 5, s[1])) + sight(76, 38, 104, 48) + target('waso', bird);
   return sees(p.mi, target('waso', bird));
 }, 'mi waso 0', 'mi waso 1', 'mi waso 2', 'mi waso 3');
-const RAINBOW = [R, O, Y, G, B, P].map((a, i) => `<path d="M${106 + i * 6} 92a${44 - i * 6} ${50 - i * 6} 0 0 1 ${88 - i * 12} 0" fill="none" stroke="${a[0]}" stroke-width="6.4"/>`).join('') + el(110, 93, 14, 8, '#e6eef7') + el(190, 93, 9, 8, '#e6eef7');
-add('mi lukin e kule', (p, n) => sees(p.mi, n % 2 ? RAINBOW : g(106, 10, 0.9, D[p.kule])), 'mi kule 0', 'mi palette 0', 'mi kule 1', 'mi crayons 0');
+D.rainbow = g(0, 8, 1, [R, O, Y, G, B, P].map((a, i) => `<path d="M${10 + i * 5.6} 78a${40 - i * 5.6} ${46 - i * 5.6} 0 0 1 ${80 - i * 11.2} 0" fill="none" stroke="${a[0]}" stroke-width="6"/>`).join('') + el(20, 79, 16, 8, '#e6eef7') + el(80, 79, 16, 8, '#e6eef7'));
+SENT_ALT.kule = ['kule', 'palette', 'rainbow'];
+add('mi lukin e kule', (p) => sees(p.mi, g(106, 10, 0.9, D[p.kule])), 'mi kule 0', 'mi palette 0', 'mi rainbow 0', 'mi crayons 0');
 add('mi lukin e waso mute', (p) => sees(p.mi, flock(noSh(D[p.waso]))), 'mi waso 0', 'mi duck 0', 'mi penguin 0', 'mi flamingo 0');
 add('jan en soweli li lukin e waso', (p) => at(30, 0.9, looking(p.jan)) + beast(p.soweli, 86, 0.6).b + sight(52, 40, 122, 40) + sight(116, 64, 128, 58) + beast(p.waso, 163, 0.72, 1).b, 'jan soweli waso 0', 'jan5 fox owl 0', 'janBeard panda duck 0', 'janGlasses cow parrot 0');
 add('soweli li lukin e kala', (p) => beastSees(p.soweli, sh(152, 30, 101) + g(107, 17, 0.92, bowled(g(20, 28, 0.6, D[p.kala])))), 'soweli kala 0', 'fox kalaBlue 0', 'panda kala 0', 'cow kalaBlue 0');
 
 /* Hearing. */
 add('mi kute e waso', (p) => at(46, 1, hears(p.mi)) + beast(p.waso, 158, 0.84, 1).b + song(100, 40), 'mi waso 0', 'mi chicken 0', 'mi duck 0', 'mi parrot 0');
-add('sina kute e kalama', (p, n) => g(-15, 0, 1, pointing(p.sina)) + at(112, 0.92, hears(p.sina)) + (n % 2 ? g(147, 44, 0.5, noSh(D.drum)) + st('M160 40l-4-9M172 38v-10M184 40l4-9', B[0], 4) : `<g transform="translate(200 24) scale(-.56 .56)">${D.kalama}</g>`), 'sina 0', 'sina2 1', 'sina 1', 'sina2 0');
+add('sina kute e kalama', (p) => g(-15, 0, 1, pointing(p.sina)) + at(112, 0.92, hears(p.sina)) + (p.kalama === 'drum' ? g(147, 44, 0.5, noSh(D.drum)) + st('M160 40l-4-9M172 38v-10M184 40l4-9', B[0], 4) : `<g transform="translate(200 24) scale(-.56 .56)">${D.kalama}</g>`), 'sina kalama 0', 'sina2 drum 0', 'sina drum 0', 'sina2 kalama 0');
 
 /* Having more than one. */
 /** One on each open hand, arms held out. */

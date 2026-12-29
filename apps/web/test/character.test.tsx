@@ -4,7 +4,7 @@ import { FACES, LOOK_ID, MI_ID, ORDER, START_LOOK, STYLES, SCENED, lesson, lookS
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
 import { Pic, Scene, altCount, drawing, sentPic } from '../src/art/Art';
-import { HAIR, SKIN, TOP, beardOf, mine, person, wear } from '../src/art/me';
+import { EYES, HAIR, SKIN, TOP, beardOf, mine, person, wear } from '../src/art/me';
 import { bust } from '../src/art/kit';
 import { D } from '../src/art/pictures';
 import { SCENES } from '../src/art/scenes';
@@ -112,6 +112,12 @@ describe("the learner's character stands for mi", () => {
           }
       }
     }
+  });
+  it('keeps their eye colour when they look at something', () => {
+    // Code review: every "mi lukin" picture gave the learner black eyes.
+    wear({ ...LOOK, spec: 'none', eyes: 2 });
+    const b = mine(together('mi lukin e sina', (k) => k, 0)!);
+    expect(b.split(EYES[2]).length - b.split(person({ ...LOOK, spec: 'none', eyes: 2 })).length).toBeGreaterThanOrEqual(2);
   });
   it('leaves everyone else, and jan, as they were', () => {
     const jan = html(<Pic k="jan" v={0} />);

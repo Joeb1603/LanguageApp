@@ -2784,6 +2784,13 @@ describe('a sentence in one picture', () => {
       expect(seen.size, s).toBeGreaterThan(1);
     }
   });
+  it('has the same thing as the row when its picture is not the main one', () => {
+    // Code review: a rainbow over a row with a palette, and a drum over a row with a loudspeaker.
+    for (let n = 0; n < 4; n++) {
+      for (const k of ['kule', 'palette', 'rainbow']) expect(together('mi lukin e kule', (w) => (w === 'mi' ? w : k), n)).toContain(D[k]);
+      expect(together('sina kute e kalama', (w) => w, n)).toContain(D.kalama);
+    }
+  });
   it('the person in red is only the learner when the sentence is about mi, sina or ona', async () => {
     wear(START_LOOK);
     await at({ t: 'typeS', s: 'jan li moku e kili' });
