@@ -752,11 +752,55 @@ describe('lesson steps', () => {
     const rv = steps.filter((s) => s.t === 'type' && s.rv);
     expect(rv).toHaveLength(2);
   });
-  it('checkpoints are typing only, two sentences included', () => {
-    const { steps } = buildSteps(lesson('test-4'), emptyProgress(), rng, T0);
-    expect(steps.filter((s) => s.t === 'type')).toHaveLength(lesson('test-4').w2!.length);
-    expect(steps.filter((s) => s.t === 'typeS')).toHaveLength(2);
-    expect(steps.some((s) => s.t === 'build' || s.t === 'pick' || s.t === 'learn')).toBe(false);
+  // Joe, 2026-12-29: "Should end of module quizzes maybe just be fully typed out questions?" ("soweli li ___" gave
+  // most of the sentence away.)
+  it('tests and the placement quiz type whole sentences, with no gaps, and still ask every word', () => {
+    for (const j of PATH_UNITS) {
+      const id = testOf(j);
+      if (!id) continue;
+      const L = lesson(id);
+      for (const place of [false, true])
+        for (let n = 1; n < 30; n++) {
+          const { steps } = buildSteps(L, emptyProgress(), seeded(n), T0, place);
+          const words = steps.flatMap((s) => (s.t === 'type' ? [s] : []));
+          const lines = steps.flatMap((s) => (s.t === 'typeS' ? [s.s] : []));
+          expect(words.length + lines.length, id).toBe(steps.length);
+          // A word on its own only where no sentence of the unit has it.
+          for (const s of words) {
+            expect(s.q, id).toBe('_');
+            expect(L.s2!.some((x) => x.split(' ').includes(s.a)), s.a).toBe(false);
+          }
+          expect(new Set(lines).size, id).toBe(lines.length);
+          for (const w of L.w2!) expect(words.some((s) => s.a === w) || lines.some((x) => x.split(' ').includes(w)), `${id} ${w}`).toBe(true);
+          expect(steps.length, id).toBeGreaterThanOrEqual(5);
+        }
+    }
+  });
+  it("a sentence typed right in a test credits the unit's words said in it; a missed one credits none", () => {
+    const ask = (id: string, s: string, v: string) => {
+      const p = emptyProgress();
+      const run = new LessonRun(lesson(id), p, seeded(1), T0);
+      run.steps = [{ t: 'typeS', s }];
+      const ev = run.answer('chk', v, T0);
+      ev.forEach((e) => expect(isProgressEvent(JSON.parse(JSON.stringify(e)))).toBe(true));
+      ev.forEach((e) => applyEvent(p, e));
+      return Object.keys(p.words).filter((w) => p.words[w].r > 0);
+    };
+    expect(ask('test-6', 'soweli pimeja li lape', 'soweli pimeja li lape')).toEqual(['pimeja']);
+    expect(ask('test-5', 'mi lukin e sina', 'mi lukin e sina').sort()).toEqual(['lukin', 'mi', 'sina']);
+    // One of a thing needn't be counted, but then wan wasn't shown to be known.
+    expect(ask('test-8', 'jan wan li jo e kili mute', 'jan li jo e kili mute')).toEqual(['mute']);
+    expect(ask('test-6', 'soweli pimeja li lape', 'soweli li lape')).toEqual([]);
+    // Lessons ask their words on their own too, so there a sentence credits none.
+    expect(ask('pimeja', 'soweli li pimeja', 'soweli li pimeja')).toEqual([]);
+    expect(isProgressEvent({ type: 'answer', t: 1, lesson: 'x', step: 'typeS', word: null, ok: true, typed: true, expected: '', given: '', knew: [1] })).toBe(false);
+  });
+  it("a missed sentence in a test costs its word's lesson a star, unless the word was right elsewhere", () => {
+    const S = ['kili li loje', 'waso li laso', 'kili li jelo'];
+    const all = unitStars(6, S, [], [], ['loje', 'laso', 'jelo', 'pimeja', 'walo', 'kule']);
+    expect(all.loje).toBe(3);
+    expect(unitStars(6, S.slice(1), [S[0]], [], ['laso', 'jelo', 'pimeja', 'walo', 'kule']).loje).toBeLessThan(3);
+    expect(unitStars(6, S, ['kili li loje'], [], ['loje', 'laso', 'jelo', 'pimeja', 'walo', 'kule']).loje).toBe(3);
   });
 });
 

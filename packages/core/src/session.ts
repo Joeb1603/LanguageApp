@@ -40,10 +40,12 @@ export const starsFor = (misses: number): number => (misses === 0 ? 3 : misses <
 
 /**
  * Stars for each lesson of a unit, judged from a checkpoint's right and wrong words. swapped: words missed inside a
- * sentence, which is itself one of the wrong ones.
+ * sentence, which is itself one of the wrong ones. knew: words shown known in a sentence typed right. A word only asked
+ * in a missed sentence counts as missed.
  */
-export function unitStars(unit: number, right: string[], wrong: string[], swapped: Iterable<string> = []): Record<string, number> {
-  const ok = new Set(right);
+export function unitStars(unit: number, right: string[], wrong: string[], swapped: Iterable<string> = [], knew: Iterable<string> = []): Record<string, number> {
+  const ok = new Set([...right, ...knew]);
+  const lost = new Set(wrong.filter((x) => x.includes(' ')).flatMap((s) => s.split(' ')).filter((w) => !ok.has(w)));
   const bad = new Set([...wrong, ...swapped]);
   const out: Record<string, number> = {};
   const score = (r: number, m: number) => (m === 0 && r > 0 ? 3 : r > m ? 2 : 1);
@@ -54,7 +56,7 @@ export function unitStars(unit: number, right: string[], wrong: string[], swappe
     // lesson teaches a particle) is judged on the whole checkpoint instead.
     const W = [...(L.w || []), ...(L.n || [])];
     out[id] = W.length
-      ? score(W.filter((w) => ok.has(w) && !bad.has(w)).length, W.filter((w) => bad.has(w)).length)
+      ? score(W.filter((w) => ok.has(w) && !bad.has(w)).length, W.filter((w) => bad.has(w) || lost.has(w)).length)
       : score(right.length, wrong.length);
   }
   return out;
@@ -115,6 +117,8 @@ export class LessonRun {
   sc = 0;
   okw: string[] = [];
   mw: string[] = [];
+  /** The unit's words in the sentences typed right: a test asks most words only that way (Joe, 2026-12-29). */
+  knew = new Set<string>();
   /** "I don't know" (?) answers in a row. */
   missRun = 0;
   /** Placement stopped early: the learner had clearly reached their level. */
@@ -324,9 +328,13 @@ export class LessonRun {
     const wk = st.t === 'pick' ? st.k : st.t === 'type' ? ((ok === true && gw) || st.a) : st.t === 'me' && !st.a.includes(' ') ? st.a : null;
     // Not after a letter hint: some of the answer was shown (Codex).
     const swap = ok === false && !this.hinted && (st.t === 'typeS' || st.t === 'build') ? swappedWord(v, st.s) : null;
+    // The words said, so "moku li pona" for an apple credits moku, as in a sentence's gap.
+    const knew = this.lesson.chk && st.t === 'typeS' && ok === true && said ? (this.lesson.w2 ?? []).filter((w) => said.split(' ').includes(w)) : [];
+    knew.forEach((w) => this.knew.add(w));
     const ev: ProgressEvent = {
       type: 'answer', t: now, lesson: this.id, step: st.t, word: wk, ok, typed: st.t === 'type' || st.t === 'typeS', expected: txt, given: v,
       ...(swap ? { swap } : {}),
+      ...(knew.length ? { knew } : {}),
     };
     this.asked = true;
     if (ok !== true && !st.re) this.nmiss++;
@@ -519,7 +527,7 @@ export class LessonRun {
     this.pass = !L.chk || (!this.stoppedEarly && this.ratio >= this.passMark);
     // A partial score isn't a test score: keep it out of the record.
     if (L.chk && !this.stoppedEarly) ev.push({ type: 'testScore', t: now, lesson: this.id, sc: this.sc, tot: this.tot });
-    if (L.chk && this.pass) ev.push({ type: 'unitPassed', t: now, unit: L.unit!, stars: unitStars(L.unit!, this.okw, this.mw, this.badOwn), ls: this.covers });
+    if (L.chk && this.pass) ev.push({ type: 'unitPassed', t: now, unit: L.unit!, stars: unitStars(L.unit!, this.okw, this.mw, this.badOwn, this.knew), ls: this.covers });
     if (this.pass && !L.chk && !L.prac) {
       this.stars = this.asked && !this.gaveUp ? starsFor(this.nmiss) : 0;
       // No stars in the event means nothing to score, which opens the next lesson. Giving up is a 0, which doesn't.
