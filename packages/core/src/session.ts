@@ -118,7 +118,7 @@ export class LessonRun {
   mw: string[] = [];
   /** The unit's words in the sentences typed right: a test asks most words only that way (Joe, 2026-12-29). */
   knew = new Set<string>();
-  /** Those not given in a sentence missed. */
+  /** Those not given in a sentence missed, and any other word swapped in one. */
   lost = new Set<string>();
   /** The words given whole before the first ? in this sentence. */
   private own: string[] | null = null;
@@ -341,11 +341,14 @@ export class LessonRun {
     const given = this.own ?? v.split(' ');
     const knew = ok === true && said ? mine.filter((w) => said.split(' ').includes(w) && !this.knew.has(w)) : [];
     const lost = ok === true ? [] : mine.filter((w) => txt.split(' ').includes(w) && !given.includes(w) && !this.lost.has(w));
+    // A word swapped in two of a test's sentences is one miss as well (Codex).
+    const again = !!swap && !!this.lesson.chk && this.lost.has(swap);
+    if (swap && this.lesson.chk) this.lost.add(swap);
     knew.forEach((w) => this.knew.add(w));
     lost.forEach((w) => this.lost.add(w));
     const ev: ProgressEvent = {
       type: 'answer', t: now, lesson: this.id, step: st.t, word: wk, ok, typed: st.t === 'type' || st.t === 'typeS', expected: txt, given: v,
-      ...(swap ? { swap } : {}),
+      ...(swap && !again ? { swap } : {}),
       ...(knew.length ? { knew } : {}),
       ...(lost.length ? { lost } : {}),
     };

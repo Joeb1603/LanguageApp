@@ -823,6 +823,24 @@ describe('lesson steps', () => {
     applyEvent(p, e);
     expect(p.words.loje).toMatchObject({ r: 0, w: 1 });
   });
+  // Codex, 2026-12-29: the second swap still counted.
+  it('a word swapped in two sentences of a test is one miss, the unit\'s own or an older one', () => {
+    for (const [w, S, V] of [
+      ['lape', ['waso li lape', 'jan li lape'], ['waso li suno', 'jan li suno']],
+      ['soweli', ['soweli li lape', 'soweli li lili'], ['tomo li lape', 'tomo li lili']],
+    ] as const) {
+      const p = emptyProgress();
+      for (const id of ORDER.slice(0, ORDER.indexOf('test-4'))) applyEvent(p, { type: 'lessonDone', t: T0, lesson: id, stars: 3 });
+      const run = new LessonRun(lesson('test-4'), p, seeded(1), T0);
+      run.steps = S.map((s) => ({ t: 'typeS', s }));
+      for (const v of V) {
+        run.answer('chk', v, T0).forEach((e) => applyEvent(p, e));
+        expect(run.fb!.ok).toBe(false);
+        run.next();
+      }
+      expect(p.words[w].w, w).toBe(1);
+    }
+  });
   it('a test credits a word once, however many of its sentences have it', () => {
     for (let n = 1; n < 10; n++) {
       const p = emptyProgress();
