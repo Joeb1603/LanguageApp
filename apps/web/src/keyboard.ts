@@ -49,19 +49,22 @@ function remember(key: string, px: number) {
 
 /**
  * Keeps --kbh on the app right. `typing`: the answer box is in use. `unscroll`: puts the page back at its top, so any
- * pan iOS made to show the box doesn't count as room. `lay`: fits the question to --kbh, or lays it out as usual.
+ * pan iOS made to show the box doesn't count as room. `lay`: fits the question to --kbh, or lays it out as usual;
+ * `came`: a keyboard has been up over this question.
  *
  * With no keyboard on screen the usual layout is right (fitted, the box would be at the very bottom of the page), unless
  * the page is short: split screen, say, or a browser that makes the page itself shorter for its keyboard. So those two
  * needn't be told apart (code review).
  */
-export function keyboardRoom(app: HTMLElement, { typing, unscroll, lay }: { typing: () => boolean; unscroll: () => void; lay: (fitted: boolean) => void }) {
+export function keyboardRoom(app: HTMLElement, { typing, unscroll, lay }: { typing: () => boolean; unscroll: () => void; lay: (fitted: boolean, came: boolean) => void }) {
   /** The page as this question opened. */
   let at = page();
   /** This question's room has been measured: a keyboard came, or none did. */
   let measured = false;
   /** Questions in a row that no keyboard came for. One may just be slow; after two, there isn't one. */
   let missed = 0;
+  /** One has been up over this question. */
+  let came = false;
   /** What was in view when a question was last fitted. */
   let fitted: string | null = null;
   /** What was in view when a keyboard was last up. */
@@ -92,9 +95,10 @@ export function keyboardRoom(app: HTMLElement, { typing, unscroll, lay }: { typi
     // A page that gets shorter later in a question is split screen, not the size of a keyboard.
     if (on && keyboard && !(own && measured)) remember(key, px);
     if (keyboard) over = view;
+    came ||= view === over;
     if (on) show(px);
     fitted = on ? view : null;
-    lay(on);
+    lay(on, came);
   };
   const measure = (late: boolean) => {
     if (!typing() || !window.visualViewport) return;
@@ -111,14 +115,14 @@ export function keyboardRoom(app: HTMLElement, { typing, unscroll, lay }: { typi
     /** The answer box has just been given the focus: lay the question out for the keyboard that's about to open. */
     opening() {
       at = page();
-      measured = false;
+      measured = came = false;
       const { key, view } = seen();
       if (!touch() || missed > 1) fit();
       else {
         // No guess while the last one hasn't gone: ? gives the box the focus back, and → can be quicker than the keyboard.
         const px = remembered(key) ?? (view === fitted ? null : guess(at));
         if (px) show(px);
-        lay(true);
+        lay(true, came);
       }
       clearTimeout(none);
       none = setTimeout(() => measure(true), NONE_MS);
