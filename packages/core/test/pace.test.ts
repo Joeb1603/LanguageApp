@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DAY, PACE_KEEP, PACE_MIN, TOO_LONG, dueWords, emptyProgress, fade, isProgressEvent, isSlow, mastered, replay, strength, type ProgressEvent } from '../src';
+import { DAY, FADE_DUE, PACE_KEEP, PACE_MIN, TOO_LONG, emptyProgress, fade, isProgressEvent, isSlow, mastered, replay, strength, type ProgressEvent } from '../src';
 
 const T0 = 1_700_000_000_000;
 type Ans = Extract<ProgressEvent, { type: 'answer' }>;
@@ -24,7 +24,12 @@ describe('a slow right answer', () => {
     const p = replay([...usual, ans('telo', 2000), ans('kili', 9000)]);
     expect(p.words.kili).toEqual({ ...p.words.telo, sl: 1 });
     expect(strength(p.words.kili, T0)).toBe(strength(p.words.telo, T0));
-    const due = (w: string) => { let d = 0; while (!dueWords({ ...p, known: new Set([w]) }, T0 + d * DAY).includes(w) && d < 100) d += 0.1; return d; };
+    const due = (w: string) => {
+      let d = 0;
+      while (fade(p.words[w], T0 + d * DAY) >= FADE_DUE) d += 0.01;
+      return d;
+    };
+    expect(due('telo')).toBeGreaterThan(3);
     expect(due('kili') / due('telo')).toBeCloseTo(0.8, 1);
   });
   it('counts towards mastering a word like any other', () => {
