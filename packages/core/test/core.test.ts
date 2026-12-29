@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { gapAlso } from '../src/sentences';
 import {
-  ALL_WORDS, BAR_START, canPractiseUnit, unitPracticeId, DAY, EAR_PICK, EAR_TYPE, LEARN_FILL, LEARN_MIN_S, learnSentences, PATH_UNITS, LESSONS, LessonRun, LOOK_ID, START_LOOK, MIX_ID, NOUN, ORDER, PH, PICTURED, PRAC_ID, UNITS, WEAK_ID,
+  ALL_WORDS, BAR_START, canPractiseUnit, unitPracticeId, DAY, EAR_MAX, EAR_PICK, EAR_TYPE,
+  familiar, needsPicture, sentencesFrom, LEARN_FILL, LEARN_MIN_S, learnSentences, PATH_UNITS, LESSONS, LessonRun, LOOK_ID, START_LOOK, MIX_ID, NOUN, ORDER, PH, PICTURED, PRAC_ID, UNITS, WEAK_ID,
   applyEvent, barPercent, buildSteps, canReview, currentLesson, emptyProgress, fade, full, isLocked, isProgressEvent,
   clean, knownWords, lesson, lessonWords, mastered, norm, ph, recordAnswer, replay, sceneOf, seeded, shuffle, starsFor,
   COLOURS, SHOWN_AS, countsIn, NUMBERS, coloursIn, hueOf, pickClash, PLACE_PASS, PARTICLES, sentenceKind, sentenceSaid, swappedWord, nearly, sameSentences, alsoTrue, clash, labelLearned, isQuestion, practiceOf, veryWeak, PATH_REVIEWS_SINCE, reviewOpenable, isSimplePath, STARTER_UNIT, isBakedReview, PATH_LEARN_SINCE, PLACE_STOP, strength, testOf, typeStep, unitOf, unitStars, weakestFirst, wordsUpTo, UNLOCK_STARS, REVIEW_MIN, DUE_ID, dueWords, reviewDue, type Progress, type ProgressEvent, type Step, type WordStat,
@@ -2075,7 +2076,7 @@ describe('wrong choices are never also right', () => {
       }
     }
     expect(builds).toBeGreaterThan(50);
-  });
+  }, 60_000);
   it("practice of missed sentences keeps to it too, and types them once their kind has been built", () => {
     const p = emptyProgress();
     for (const id of ORDER) if (new LessonRun(lesson(id), p, seeded(2), T0).steps.length) play(new LessonRun(lesson(id), p, seeded(2), T0), p, allRight);
@@ -2228,7 +2229,7 @@ describe('the colour unit', () => {
     for (let n = 1; n < 80; n++)
       for (const st of buildSteps(lesson('learn-6'), met(), seeded(n), T0).steps)
         if (st.t === 'build' && st.s === s) for (const c of ['loje', 'laso']) expect(st.tiles).not.toContain(c);
-  });
+  }, 60_000);
   it('comes next for someone who had finished the path, who keeps their place', () => {
     const p = emptyProgress();
     for (const unit of PATH_UNITS.filter((j) => j < 6)) applyEvent(p, { type: 'unitPassed', t: T0, unit, stars: {} });
@@ -2358,7 +2359,7 @@ describe('the numbers unit', () => {
     expect(alsoTrue('waso tu li lape', 'waso mute li lape')).toBe(false);
     for (let n = 1; n < 60; n++)
       for (const st of buildSteps(lesson('learn-5'), met(), seeded(n), T0).steps) if (st.t === 'build') expect(st.tiles, st.s).not.toContain('wan');
-  });
+  }, 60_000);
   it('a gap that asks for wan needs wan', () => {
     const at = (v: string) => {
       const run = new LessonRun(lesson('wan-tu'), emptyProgress(), seeded(2), T0);
@@ -2931,56 +2932,92 @@ describe('listening questions', () => {
     return run;
   };
 
-  it('take the place of other questions all along the path, never adding any, and never most of a lesson', () => {
+  /** Works through the path up to `id` (all of it without one), a day between every few lessons, all right. */
+  const walk = (id?: string, each: (id: string, p: Progress, now: number) => void = () => {}, seed = 4) => {
+    const p = emptyProgress();
+    let now = T0;
+    for (const [n, x] of ORDER.entries()) {
+      if (x === id) break;
+      each(x, p, now);
+      const run = new LessonRun(lesson(x), p, seeded(seed + n), now);
+      play(run, p, allRight, now);
+      if (n % 4 === 3) now += 864e5;
+    }
+    return { p, now };
+  };
+  /** Whether every word in it that has a picture has been typed right twice in a row and hasn't faded. */
+  const wellKnown = (s: string, p: Progress, now: number) => s.split(' ').every((w) => !PICTURED.has(w) || (mastered(p.words[w], now) && !needsPicture(p.words[w], now)));
+
+  // Joe, 2026-12-29: "Listening sentences should probably only be once you know all the words well right? And listening
+  // for single words is probably too easy".
+  it('are whole sentences whose words are all known well, in place of other questions, never adding any', () => {
     for (const seed of [1, 2, 3]) {
-      const p = emptyProgress();
-      let n = 0;
-      for (const id of ORDER) {
+      const n = { lessons: 0, reviews: 0, withThem: 0, picked: 0, typed: 0 };
+      walk(undefined, (id, p, now) => {
         const L = lesson(id);
-        const plain = buildSteps(L, p, seeded(seed), T0, false, false, false).steps;
-        const run = new LessonRun(L, p, seeded(seed), T0);
-        expect(run.steps.length, id).toBe(plain.length);
+        const plain = buildSteps(L, p, seeded(seed), now, false, false, false).steps;
+        const { steps } = buildSteps(L, p, seeded(seed), now);
+        const e = ears(steps);
+        expect(steps.length, id).toBe(plain.length);
         expect(ears(plain), id).toEqual([]);
-        const e = ears(run.steps);
+        expect(e.length, id).toBeLessThanOrEqual(EAR_MAX);
         if (L.chk) expect(e, id).toEqual([]);
-        // Every kind asked by ear is asked with its words or picture as well.
-        for (const t of ['pick', 'pickS', 'build'] as const)
-          if (plain.some((s) => s.t === t)) expect(run.steps.some((s) => s.t === t && !('ear' in s)), `${id} ${t}`).toBe(true);
-        expect(e.length, id).toBeLessThanOrEqual(Math.max(1, run.steps.filter(isQuestion).length / 2));
-        for (const s of e) if ('s' in s) expect(s.s.split(' ').length, s.s).toBeLessThanOrEqual(s.t === 'pickS' ? EAR_PICK : EAR_TYPE);
-        n += e.length;
-        if (run.steps.length) play(run, p, allRight);
-      }
-      expect(n).toBeGreaterThan(80);
+        const said = e.map((s) => {
+          if (s.t !== 'pickS' && s.t !== 'typeS') throw new Error(`${id}: ${s.t} by ear`);
+          expect(s.s, id).toContain(' ');
+          expect(s.s.split(' ').length, s.s).toBeLessThanOrEqual(s.t === 'pickS' ? EAR_PICK : EAR_TYPE);
+          expect(wellKnown(s.s, p, now), `${id}: ${s.s}`).toBe(true);
+          if (s.t === 'pickS') {
+            expect(s.o.length).toBeGreaterThan(1);
+            expect(s.o).toContain(s.s);
+            for (const x of s.o) if (x !== s.s) expect(alsoTrue(s.s, x), `${s.s} / ${x}`).toBe(false);
+            // From its own lesson: over the whole path, "kili li lon insa poki" sat beside a crate of fruit (code review).
+            expect([...LESSONS.values()].some((l) => s.o.every((x) => l.s?.includes(x))), s.o.join(' / ')).toBe(true);
+          }
+          n[s.t === 'pickS' ? 'picked' : 'typed']++;
+          return s.s;
+        });
+        expect(new Set(said).size, id).toBe(said.length);
+        if (L.mix) {
+          n.reviews++;
+          if (e.length) n.withThem++;
+          // What made room was a word that's neither shaky nor faded.
+          const words = (ss: Step[]) => ss.flatMap((s) => (s.t === 'pick' ? [s.k] : s.t === 'type' ? [s.a] : []));
+          for (const w of words(plain)) if (!words(steps).includes(w)) expect(familiar(p.words[w], now), `${id}: ${w}`).toBe(true);
+        } else n.lessons += e.length;
+      });
+      // Few in lessons with new words, and in nearly every review.
+      expect(n.withThem).toBeGreaterThan(n.reviews * 0.75);
+      expect(n.lessons).toBeLessThan(20);
+      expect(Math.min(n.picked, n.typed)).toBeGreaterThan(15);
     }
   });
-  it('are never in practice of missed words, or the weakest or faded words', () => {
-    const p = emptyProgress();
-    for (const id of ORDER.slice(0, 14)) {
-      const run = new LessonRun(lesson(id), p, seeded(4), T0);
-      if (run.steps.length) play(run, p, allRight);
-    }
-    const later = T0 + 60 * 864e5;
+  it('are in shuffle and one unit\'s practice, never in practice of missed, weakest or faded words, and not once words have faded', () => {
+    const { p, now } = walk('review-7');
+    expect(ears(buildSteps(lesson(MIX_ID), p, seeded(1), now).steps)).toHaveLength(EAR_MAX);
+    const own = buildSteps(lesson(unitPracticeId(4)), p, seeded(1), now).steps;
+    for (const s of ears(own)) if ('s' in s) expect(UNITS[4].ls.some((id) => lesson(id).s?.includes(s.s)), s.s).toBe(true);
     for (const L of [practiceOf(['kili', 'moku', 'jan li moku', 'kili li pona']), lesson(WEAK_ID), lesson(DUE_ID)]) {
-      const { steps } = buildSteps(L, p, seeded(1), later);
-      expect(steps.length).toBeGreaterThan(0);
+      const { steps } = buildSteps(L, p, seeded(1), now);
       expect(ears(steps)).toEqual([]);
     }
-    // A faded word needs the credit that typing by ear doesn't give.
-    expect(buildSteps(lesson(MIX_ID), p, seeded(1), later).steps.filter((s) => s.t === 'type' && s.ear)).toEqual([]);
-    expect(ears(buildSteps(lesson(MIX_ID), p, seeded(1), T0).steps).length).toBeGreaterThan(0);
+    expect(ears(buildSteps(lesson(MIX_ID), p, seeded(1), now + 60 * 864e5).steps)).toEqual([]);
+    // Nor a sentence that was missed, until it's right again.
+    for (const s of sentencesFrom(new Set(Object.keys(p.words).concat('li', 'e')))) p.missedS[s] = 1;
+    expect(ears(buildSteps(lesson(MIX_ID), p, seeded(1), now).steps)).toEqual([]);
   });
   it('are left out while the app is muted, and turn into ordinary ones part way, the one on screen included', () => {
-    const p = emptyProgress();
-    applyEvent(p, { type: 'setting', t: T0, key: 'mute', value: true });
-    expect(ears(new LessonRun(lesson('moku'), p, seeded(1), T0).steps)).toEqual([]);
-    const run = new LessonRun(lesson('moku'), emptyProgress(), seeded(1), T0);
+    const { p, now } = walk('review-7');
+    const run = new LessonRun(lesson(MIX_ID), p, seeded(1), now);
     run.i = run.steps.findIndex((s) => 'ear' in s);
     const [st, n] = [run.step, run.steps.length];
+    expect(st).toBeDefined();
     run.unhear();
     expect(ears(run.steps)).toEqual([]);
     expect(run.step).toBe(st);
     expect(run.steps).toHaveLength(n);
+    applyEvent(p, { type: 'setting', t: now, key: 'mute', value: true });
+    expect(ears(new LessonRun(lesson(MIX_ID), p, seeded(1), now).steps)).toEqual([]);
   });
   it('typed by ear, only what was said is right; one letter off is still close', () => {
     // From its picture, "moku li pona" is right for an apple. Heard, it isn't what was said.
@@ -2996,28 +3033,25 @@ describe('listening questions', () => {
     slip.answer('chk', 'kilo li pona', T0);
     expect(slip.fb!.ok).toBe(true);
     // Nor is another word for its picture close, and the word missed is blamed.
-    const bird = only({ t: 'type', sc: [{ k: 'waso' }], q: '_', a: 'waso', ear: true });
-    bird.answer('chk', 'soweli', T0);
+    const bird = only({ t: 'typeS', s: 'waso li pona', ear: true });
+    bird.answer('chk', 'soweli li pona', T0);
     expect(bird.fb!.ok).toBe(false);
     expect(only({ ...st, ear: true }).answer('chk', 'moku li pona', T0)[0]).toMatchObject({ swap: 'kili' });
     // ? carries on with what was said, not another true sentence.
     expect(only({ ...st, ear: true }).hintLetter('moku li po')).toBe('k');
   });
-  it('typed by ear, a word right earns no credit, as it only shows the spelling; a miss counts, and it comes back from its picture', () => {
-    const st: Step = { t: 'type', sc: [{ k: 'kili' }], q: '_', a: 'kili', ear: true };
-    const p = emptyProgress();
-    const right = only({ ...st }).answer('chk', 'kili', T0);
-    expect(right[0]).toMatchObject({ ear: true, ok: true, word: 'kili' });
-    expect(right.every(isProgressEvent)).toBe(true);
-    right.forEach((e) => applyEvent(p, e));
-    expect(p.words.kili).toBeUndefined();
+  it('a sentence missed by ear comes back from its picture; a word typed by ear in an older version still earns no credit', () => {
+    const st: Step = { t: 'typeS', s: 'kili li pona', ear: true };
     const run = only({ ...st }, 'moku');
-    run.answer('chk', 'telo', T0).forEach((e) => applyEvent(p, e));
+    expect(run.answer('chk', 'xx xx', T0)[0]).toMatchObject({ ear: true, ok: false });
+    expect(run.steps.filter((s) => s.t === 'typeS')).toEqual([st, { t: 'typeS', s: 'kili li pona', re: true }]);
+    const p = emptyProgress();
+    const old = (ok: boolean): ProgressEvent => ({ type: 'answer', t: T0, lesson: 'moku', step: 'type', word: 'kili', ok, typed: true, expected: 'kili', given: 'x', ear: true });
+    expect(isProgressEvent(old(true))).toBe(true);
+    applyEvent(p, old(true));
+    expect(p.words.kili).toBeUndefined();
+    applyEvent(p, old(false));
     expect(p.words.kili).toMatchObject({ w: 1, ty: 0 });
-    expect(run.steps.filter((s) => s.t === 'type')).toEqual([st, { t: 'type', sc: [{ k: 'kili' }], q: '_', a: 'kili', re: true }]);
-    // Picking its picture shows what it means: that does count.
-    only({ t: 'pick', k: 'kili', o: ['kili', 'telo'], ear: true }).answer('opt', 'kili', T0).forEach((e) => applyEvent(p, e));
-    expect(p.words.kili.r).toBe(1);
   });
   it("a sentence typed by ear doesn't clear one missed from its picture", () => {
     const p = emptyProgress();

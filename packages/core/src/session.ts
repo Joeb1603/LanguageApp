@@ -215,7 +215,7 @@ export class LessonRun {
   /** What the answer was close to (`nearly`, `broader`): the sentence asked, or another that's true of the picture. */
   private nearTo(typed: string): string | null {
     const st = this.step;
-    // By ear it's what was said that counts, and waso doesn't sound like soweli.
+    // By ear it's what was said that counts, not another sentence true of its picture.
     const heard = !!st && 'ear' in st && st.ear;
     const close = (x: string) => nearly(typed, x) || (!heard && broader(typed, x));
     if (st?.t === 'typeS') return this.rightS(st).find(close) ?? null;
@@ -445,7 +445,7 @@ export class LessonRun {
       if (pic) this.steps.splice(this.i + 1, 0, pic);
       // Missed typing by ear, it comes back from its picture: right by ear earns nothing, so the miss would stay.
       const back: Step = { ...st, re: true };
-      if (back.t === 'type' || back.t === 'typeS') delete back.ear;
+      if (back.t === 'typeS') delete back.ear;
       this.steps.splice(Math.min(this.i + (pic ? 4 : 3), this.steps.length), 0, back);
     }
     return [ev];

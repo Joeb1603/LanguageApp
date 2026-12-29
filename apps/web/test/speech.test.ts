@@ -496,3 +496,57 @@ describe('live sound', () => {
     expect(pauses.length).toBe(n + 1);
   });
 });
+
+// Joe, 2026-12-29: "Have a slower button for speaking lessons. Speaker with tortoise or something".
+describe('the tortoise', () => {
+  it('slows a recording down without lowering its voice', async () => {
+    const { stretch } = await import('../src/slow');
+    const rate = 8000;
+    const hz = 150;
+    const d = Float32Array.from({ length: rate / 2 }, (_, i) => Math.sin((2 * Math.PI * hz * i) / rate));
+    const out = stretch(d, rate, 1.6);
+    expect(out.length).toBe(d.length * 1.6);
+    // Same number of waves a second, and no jump bigger than the wave's own steps, which would click.
+    const mid = out.subarray(400, out.length - 400);
+    let ups = 0;
+    let jump = 0;
+    for (let i = 1; i < mid.length; i++) {
+      if (mid[i - 1] < 0 && mid[i] >= 0) ups++;
+      jump = Math.max(jump, Math.abs(mid[i] - mid[i - 1]));
+    }
+    expect(Math.abs(ups / (mid.length / rate) - hz)).toBeLessThan(5);
+    expect(jump).toBeLessThan(((2 * Math.PI * hz) / rate) * 1.5);
+    expect(Math.max(...mid)).toBeLessThan(1.1);
+  });
+
+  it('plays a sentence and a single word as one slow clip, with a pause between words', async () => {
+    FakeAudio.played = [];
+    vi.stubGlobal('Audio', FakeAudio);
+    const blobs = fakeDecoder();
+    const { say, prepareClips } = await import('../src/speech');
+    await prepareClips();
+    say('jan li moku', false, undefined, true);
+    // Each word is 440 samples at 1000 Hz (as above), 1.6 times as long, with 120 ms between two of them.
+    expect(blobs[0].size).toBe(44 + (3 * 704 + 2 * 120) * 2);
+    // The same sentence at its own speed isn't mixed up with it.
+    say('jan li moku', false);
+    expect(blobs[1].size).toBe(44 + 3 * 440 * 2);
+    say('jan', false, undefined, true);
+    expect(blobs[2].size).toBe(44 + 704 * 2);
+  });
+
+  it('slows the clips themselves until the words are decoded, and goes back to normal after', async () => {
+    let last: { defaultPlaybackRate?: number } | null = null;
+    vi.stubGlobal('Audio', class extends FakeAudio {
+      constructor() {
+        super();
+        last = this as object;
+      }
+    });
+    const { say } = await import('../src/speech');
+    say('jan li moku', false, undefined, true);
+    expect(last!.defaultPlaybackRate).toBeCloseTo(1 / 1.6);
+    say('jan li moku', false);
+    expect(last!.defaultPlaybackRate).toBe(1);
+  });
+});

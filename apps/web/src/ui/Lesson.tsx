@@ -211,11 +211,11 @@ export function Sheet({
 }
 
 /**
- * A listening question (Joe, 2026-12-29): the speaker stands where the word or picture would be. The crossed-out ear is
+ * A listening question (Joe, 2026-12-29), always a whole sentence: the speaker stands where it or its picture would be. The crossed-out ear is
  * for when you can't listen: the question then shows its words, and so do the ones after it (`quiet` in controller.ts).
- * onPlay: the tour's speaker plays by itself.
+ * The tortoise says it slowly (Joe, 2026-12-29). onPlay: the tour's speakers play by themselves.
  */
-export function Ear({ t, onQuiet, onPlay, children }: { t: string; onQuiet: () => void; onPlay?: () => void; children?: ReactNode }) {
+export function Ear({ t, onQuiet, onPlay, children }: { t: string; onQuiet: () => void; onPlay?: (slow: boolean) => void; children?: ReactNode }) {
   // Back to the answer box, if there is one, so the keyboard stays up.
   const back = () => document.getElementById('ans')?.focus({ preventScroll: true });
   return (
@@ -223,8 +223,11 @@ export function Ear({ t, onQuiet, onPlay, children }: { t: string; onQuiet: () =
       <button type="button" className="noear" aria-label="mi kute ala" onClick={() => (stopSpeaking(), onQuiet(), back())}>
         <Icon n="noear" />
       </button>
-      <button type="button" className="spk" data-say={onPlay ? undefined : t} aria-label="kalama" onClick={() => (onPlay?.(), back())}>
+      <button type="button" className="spk" data-say={onPlay ? undefined : t} aria-label="kalama" onClick={() => (onPlay?.(false), back())}>
         <SysIcon n="spk" />
+      </button>
+      <button type="button" className="slow" data-say={onPlay ? undefined : t} data-slow="" aria-label="kalama pi tenpo suli" onClick={() => (onPlay?.(true), back())}>
+        <Icon n="slow" />
       </button>
       {children}
     </div>
@@ -312,9 +315,9 @@ export function TypeCard({ k, start = 0 }: { k: string; start?: number }) {
 }
 
 /** Typed by ear: the speaker is where the picture goes, and the picture comes with the answer. */
-const EarCard = ({ s, t, onQuiet }: { s?: boolean; t: string; onQuiet: () => void }) => (
+const EarCard = ({ t, onQuiet }: { t: string; onQuiet: () => void }) => (
   <>
-    <TypePrompt s={s} />
+    <TypePrompt s />
     <div className="card tc earc">
       <Ear t={t} onQuiet={onQuiet} />
     </div>
@@ -508,7 +511,7 @@ const SwapBtn = ({ onSwap }: { onSwap: () => void }) => (
 /** Whether the swap button has another picture to show. */
 export function canSwap(st: Step): boolean {
   // Typed by ear, there's no picture until it's answered.
-  if ((st.t === 'type' || st.t === 'typeS') && st.ear) return false;
+  if (st.t === 'typeS' && st.ear) return false;
   if (st.t === 'pick') return st.o.some(hasAlts);
   const it = pictured(st);
   // A painted picture has no other versions, nor has one its sentence needs (SHOWN_AS).
@@ -768,7 +771,7 @@ export function Lesson() {
           fb={FB ?? null}
           swap={swap}
           onPick={(k) => act({ type: 'answer', kind: 'opt', value: k })}
-          ear={st.ear && quiet}
+          ear={isS && st.ear ? quiet : undefined}
         />
       );
       if (!FB)
@@ -792,9 +795,7 @@ export function Lesson() {
           )}
           {/* One picture: browse that word's pictures, like an intro or hint card (Joe, 2026-12-18).
               A scene of several keeps the swap button. */}
-          {st.ear && !FB ? (
-            <EarCard t={st.a} {...quiet} />
-          ) : st.sc.length === 1 && hasAlts(st.sc[0].k) ? (
+          {st.sc.length === 1 && hasAlts(st.sc[0].k) ? (
             <TypeCard k={st.sc[0].k} start={alt ? alt(st.sc[0].k) : 0} />
           ) : (
             <>
@@ -814,7 +815,7 @@ export function Lesson() {
       b = (
         <>
           {st.ear && !FB ? (
-            <EarCard s t={st.s} {...quiet} />
+            <EarCard t={st.s} {...quiet} />
           ) : (
             <>
               <TypePrompt s />
