@@ -13,7 +13,8 @@ import './objects';
 import './people';
 import './stories';
 import './time';
-import { MEANT, TOGETHER, together } from './together';
+import './acts';
+import { MEANT, TOGETHER, fourOf, nounsOf, together } from './together';
 import { SCENES } from './scenes';
 import { bust } from './kit';
 import { B, INK, P, S3 } from './pen';
@@ -379,7 +380,9 @@ export function Scene({ items }: { items: SceneItem[] }) {
   );
 }
 
-const Wide = ({ body }: { body: string }) => <svg className="whole" viewBox="0 0 200 108" aria-hidden="true" dangerouslySetInnerHTML={{ __html: mine(body) }} />;
+/** me: the person in red is the learner, as in every sentence with mi, sina or ona. In the rest they're just someone. */
+const Wide = ({ body, me = true }: { body: string; me?: boolean }) => <svg className="whole" viewBox="0 0 200 108" aria-hidden="true" dangerouslySetInnerHTML={{ __html: me ? mine(body) : body }} />;
+const aboutUs = (s: string) => /\b(mi|sina|ona)\b/.test(s);
 
 /** One of mi, sina and ona: the same three people, with who's meant picked out. */
 export const Meant = ({ k }: { k: string }) => <Wide body={MEANT[k]} />;
@@ -391,11 +394,12 @@ export const hasTogether = (s: string): boolean => !!TOGETHER[s];
 export function Together({ s, items }: { s: string; items: SceneItem[] }) {
   const ver = useContext(AltCtx);
   const v = (k: string) => ver?.(k) ?? 0;
-  const one = together(s, (k) => sentPic(k, v(k)), v('jo'));
+  // The way it's drawn moves on with the pictures.
+  const one = together(s, (k) => sentPic(k, v(k)), v(/\bjo\b/.test(s) ? 'jo' : (nounsOf(s)[0] ?? s)));
   if (!one) return <Scene items={items} />;
   return (
     <div className="both">
-      <Wide body={one} />
+      <Wide body={one} me={aboutUs(s)} />
       <Scene items={items} />
     </div>
   );
@@ -403,11 +407,10 @@ export function Together({ s, items }: { s: string; items: SceneItem[] }) {
 
 /** A sentence when it's first met: four pictures of it at once, the first of them like the row of words under it. */
 export function Four({ s }: { s: string }) {
-  const [a, ...rest] = s.split(' ');
   return (
     <div className="four">
-      {TOGETHER[s].map(([who, thing, pose], i) => (
-        <Wide key={i} body={together(s, (k) => (k === a ? who : rest.includes(k) ? thing : k), pose)!} />
+      {fourOf(s).map((b, i) => (
+        <Wide key={i} body={b} me={aboutUs(s)} />
       ))}
     </div>
   );
