@@ -15,6 +15,8 @@ export type Step =
   /** Two scenes that differ in one thing, to show what word k means. */
   | { t: 'pair'; k: string; a: [string, string]; kn: boolean }
   /** Show a sentence with its picture and word glosses. */
+  /** a: words told apart, k the new one of them. */
+  | { t: 'among'; k: string; a: string[] }
   | { t: 'see'; s: string }
   /** Tap the picture for a word. */
   | { t: 'pick'; k: string; o: string[]; re?: boolean }
@@ -304,6 +306,8 @@ export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number, place
     // A word no single picture shows: its pairs first, then its card.
     for (const a of L.pr?.[k] ?? []) st.push({ t: 'pair', k, a, kn: met(k) });
     st.push({ t: 'learn', k, kn: met(k) });
+    // ona was easy to take for sina or jan (Joe, 2026-12-29).
+    if (L.among?.[k]) st.push({ t: 'among', k, a: L.among[k] });
   });
   // Straight after the card for mi (always shown for this), once: doing the lesson again keeps the character (the path's
   // button changes it).

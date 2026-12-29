@@ -11,7 +11,8 @@ import { Gl, IDK_SETTLE_MS, canSwap } from '../src/ui/Lesson';
 import { UCOL, uink } from '../src/ui/Path';
 import { STEPS, wrongHint, BrowseStep, LetterStep, PinStep, SwapStep, TilesStep } from '../src/ui/Tour';
 import { ALT } from '../src/art/alts';
-import { AltCtx, Scene, Svg100, altCount, altPic, hasAlts, sentPic, shownAt } from '../src/art/Art';
+import { hasTogether, AltCtx, Scene, Svg100, altCount, altPic, hasAlts, sentPic, shownAt } from '../src/art/Art';
+import { together } from '../src/art/together';
 import { D, HP } from '../src/art/pictures';
 import { holdAudio, say, stopSpeaking } from '../src/speech';
 
@@ -2703,5 +2704,78 @@ describe('the path just after it opens', () => {
     expect(ctl.scr).toBe('path');
     tapSettled(q);
     expect(ctl.scr).not.toBe('path');
+  });
+});
+
+// Joe, 2026-12-29, of "ona li jo e kili" as three pictures: "you could show the person holding the fruit".
+describe('a sentence in one picture', () => {
+  const at = async (step: Step) => {
+    const ctl = await setup();
+    ract(() => ctl.act({ type: 'les', id: 'jo' }));
+    ctl.run!.steps = [step];
+    ract(() => ctl.refresh());
+    return ctl;
+  };
+  const S = 'ona li jo e kili';
+  const whole = () => document.querySelector('.both > .whole');
+  const row = () => [...document.querySelectorAll('.both .scene .pic')].map((e) => e.innerHTML);
+  const drawn = (b: string) => render(<svg dangerouslySetInnerHTML={{ __html: b }} />).container.firstElementChild!.innerHTML;
+
+  it('every sentence of the jo lesson has one', () => {
+    expect(LESSONS.get('jo')!.s!.every(hasTogether)).toBe(true);
+  });
+  it('sits above the row, in every question that shows the sentence', async () => {
+    const steps: Step[] = [
+      { t: 'type', sc: sceneOf(S), q: '_ li jo e kili', a: 'ona' },
+      { t: 'typeS', s: S },
+      { t: 'build', s: S, tiles: S.split(' ') },
+    ];
+    for (const st of steps) {
+      await at(st);
+      expect(whole(), st.t).toBeTruthy();
+      expect(whole()!.nextElementSibling!.className, st.t).toBe('scene');
+      expect(row(), st.t).toHaveLength(3);
+      cleanup();
+    }
+  });
+  it('has the same person and thing as the row, and the swap button moves both on', async () => {
+    await at({ t: 'typeS', s: S });
+    const seen = new Set<string>();
+    for (let v = 0; v < 4; v++) {
+      const [who, , fruit] = row();
+      const w = ['ona', 'ona2', 'ona3', 'ona4'].find((k) => drawn(D[k]) === who)!;
+      const f = ['kili', 'pear', 'tomato', 'kiwi'].find((k) => drawn(D[k]) === fruit)!;
+      const fits = [0, 1, 2].some((pose) => drawn(together(S, (k) => (k === 'ona' ? w : f), pose)!) === whole()!.innerHTML);
+      expect(fits, `${w} ${f}`).toBe(true);
+      seen.add(whole()!.innerHTML);
+      fireEvent.click(document.querySelector('.swp')!);
+    }
+    expect(seen.size).toBe(4);
+  });
+  it('gives the word blocks its room on a short screen', () => {
+    const css = readFileSync('src/styles.css', 'utf8');
+    expect(css).toMatch(/@media \(max-height:600px\) and \(orientation:portrait\)\{\.body:has\(>\.tiles\) \.both>\.scene\{display:none\}\}/);
+  });
+  // "and maybe there should be a few different combined pics to help with the context"
+  it('is four pictures when the sentence is first met, the first one like the words under it', async () => {
+    for (const s of LESSONS.get('jo')!.s!) {
+      await at({ t: 'see', s });
+      const four = [...document.querySelectorAll('.four > .whole')].map((e) => e.innerHTML);
+      expect(new Set(four).size, s).toBe(4);
+      const [a] = s.split(' ');
+      expect([0, 1].map((pose) => drawn(together(s, (k) => k, pose)!)), s).toContain(four[0]);
+      expect(document.querySelector(`.gl [data-say=${a}] .pic`)!.innerHTML, s).toBe(drawn(D[a]));
+      cleanup();
+    }
+  });
+  // "maybe this could be made more clear so it doesn't get confused with jan or sina"
+  it('mi, sina and ona side by side come straight after the card for ona', async () => {
+    const ctl = await setup();
+    ract(() => ctl.act({ type: 'les', id: 'jo' }));
+    const i = ctl.run!.steps.findIndex((s) => s.t === 'learn' && s.k === 'ona');
+    expect(ctl.run!.steps[i + 1]).toEqual({ t: 'among', k: 'ona', a: ['mi', 'sina', 'ona'] });
+    await at(ctl.run!.steps[i + 1]);
+    expect([...document.querySelectorAll('.among .card')].map((e) => e.querySelector('mark, .pl > :first-child')!.textContent)).toEqual(['mi', 'sina', 'ona']);
+    expect(document.querySelector('.among mark')!.textContent).toBe('ona');
   });
 });

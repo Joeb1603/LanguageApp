@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { PLACED, SCENED, START_LOOK, SHOWN_AS, UNITS, coloursIn, countsIn, labelLearned, lesson, norm, ph, sceneOf, weakestFirst, type LookPart, type SceneItem, type Step } from '@toki/core';
 import { NOT_FOR } from '../art/alts';
-import { AltCtx, Pic, PicBrowser, Ppk, Scene, Sign, Vg, hasAlts, hasSentAlts, drawing, shownAt } from '../art/Art';
+import { AltCtx, Four, Meant, Pic, PicBrowser, Together, hasTogether, Ppk, Scene, Sign, Vg, hasAlts, hasSentAlts, drawing, shownAt } from '../art/Art';
 import { D, HP, VAR } from '../art/pictures';
 import { Bl, HideContext, Hw, Icon, Lbl, MuteBtn, PartBar, PinB, Spk, SysIcon, Tp, phWord, type DemoPin } from './common';
 import { useApp } from './context';
@@ -23,7 +23,8 @@ export function Gl({ s }: { s: string }) {
   const many = countsIn(ws);
   // A sentence drawn as one scene always has the same cat in it, so the words under it take their main pictures:
   // other ones put a cow under an orange cat (check, 2026-12-23).
-  const v = SCENED.has(s) ? 0 : undefined;
+  // (Nor may the words under a sentence's four pictures change: they go with the first.)
+  const v = SCENED.has(s) || hasTogether(s) ? 0 : undefined;
   return (
     <div className={`gl${ws.length > 6 ? ' two' : ''}`}>
       {ws.map((w, i) => (
@@ -681,11 +682,27 @@ export function Lesson() {
       );
       f = <NextBtn t="sona!" />;
       break;
+    case 'among':
+      b = (
+        <div className="pair among">
+          {st.a.map((w) => (
+            <div className="card" key={w}>
+              <Meant k={w} />
+              <p className="pl">
+                {w === st.k ? <mark>{w}</mark> : <Hw t={w} />}
+                <Spk t={w} />
+              </p>
+            </div>
+          ))}
+        </div>
+      );
+      f = <NextBtn t="sona!" />;
+      break;
     case 'see':
       b = (
         <>
           <div className="card">
-            <Scene items={sceneOf(st.s)} />
+            {hasTogether(st.s) ? <Four s={st.s} /> : <Scene items={sceneOf(st.s)} />}
           </div>
           <Gl s={st.s} />
           <div className="big" style={{ fontSize: 16 }}>
@@ -736,7 +753,7 @@ export function Lesson() {
             <>
             <TypePrompt />
             <div className={`card tc ${swc}`}>
-              <Scene items={st.sc} />
+              <Together s={st.q.replace('_', st.a)} items={st.sc} />
               {swap}
             </div>
             </>
@@ -751,7 +768,7 @@ export function Lesson() {
         <>
           <TypePrompt s />
           <div className={`card tc ${swc}`}>
-            <Scene items={sceneOf(st.s)} />
+            <Together s={st.s} items={sceneOf(st.s)} />
             {swap}
           </div>
           {!FB && <TypeFoot hide={hide} typed={typed} setTyped={setTyped} />}
@@ -766,7 +783,7 @@ export function Lesson() {
             <Lbl t="o pali e toki" />
           </p>
           <div className={`card ${swc}`}>
-            <Scene items={sceneOf(st.s)} />
+            <Together s={st.s} items={sceneOf(st.s)} />
             {swap}
           </div>
           <BuildTiles tiles={st.tiles} arr={r.arr} onTile={(i) => act({ type: 'tile', i })} onUntile={(i) => act({ type: 'untile', i })} short={r.short} />

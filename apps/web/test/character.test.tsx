@@ -3,11 +3,12 @@ import { act as ract, cleanup, fireEvent, render } from '@testing-library/react'
 import { FACES, LOOK_ID, MI_ID, ORDER, START_LOOK, STYLES, SCENED, lesson, lookSays, randomLook, sceneOf, seeded, type Look, type ProgressEvent } from '@toki/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
-import { Pic, Scene, altCount } from '../src/art/Art';
+import { Pic, Scene, altCount, drawing, sentPic } from '../src/art/Art';
 import { HAIR, SKIN, TOP, beardOf, mine, person, wear } from '../src/art/me';
 import { bust } from '../src/art/kit';
 import { D } from '../src/art/pictures';
 import { SCENES } from '../src/art/scenes';
+import { MEANT, TOGETHER, together } from '../src/art/together';
 import { Controller } from '../src/controller';
 import * as speech from '../src/speech';
 import { MemoryStorage } from '../src/storage/memory';
@@ -65,7 +66,7 @@ describe("the learner's character stands for mi", () => {
     });
     expect(heads).toEqual(Array(n).fill(true));
   });
-  it('in every sentence about mi, scenes included, and in none about someone else', () => {
+  it('in every sentence about mi, scenes included, talking about ona, and in none about someone else', () => {
     wear(LOOK);
     const all = [...new Set(ORDER.flatMap((id) => [...(lesson(id).s ?? []), ...Object.values(lesson(id).pr ?? {}).flat(2)]))];
     const body = person(LOOK).slice(0, 400);
@@ -75,8 +76,39 @@ describe("the learner's character stands for mi", () => {
       const ws = s.split(' ');
       const face = h.includes(norm(body).slice(0, 200));
       if (ws.includes('mi') && !(SCENED.has(s) && !SCENES[s].includes(red)) && !/ mi( |$)/.test(s.replace(/^mi /, ''))) expect(face, s).toBe(true);
-      if (!ws.includes('mi') && !ws.includes('sina')) expect(face, s).toBe(false);
+      if (ws.includes('ona') && !SCENED.has(s)) expect(face, s).toBe(true);
+      if (!ws.some((w) => ['mi', 'sina', 'ona'].includes(w))) expect(face, s).toBe(false);
       cleanup();
+    }
+  });
+  it('in the pictures of a whole sentence, whatever colour the learner wears', () => {
+    // An orange top left nobody else a colour to change to, and the screen went blank.
+    for (let top = 0; top < TOP.length; top++) {
+      wear({ ...LOOK, top });
+      for (const [s, four] of Object.entries(TOGETHER))
+        for (const [who, thing, pose] of four) {
+          const h = mine(together(s, (k) => (k === s.split(' ')[0] ? who : thing), pose)!);
+          expect(h, `${s} ${top}`).toContain(person({ ...LOOK, top }).slice(0, 200));
+          expect(h, `${s} ${top}`).not.toMatch(/undefined|NaN|[\u0001-\u0004]/);
+        }
+      for (const k in MEANT) expect(mine(MEANT[k]), k).toContain(person({ ...LOOK, top }).slice(0, 200));
+    }
+  });
+  it('everyone wears the same in the picture of a whole sentence as in the row under it', () => {
+    // Code review: the fruit's colour decided what the others changed to, so ona was in green in one and purple in the other.
+    const tops = (h: string) => [...new Set([...h.matchAll(/<path d="M24 88V77C24 63[^>]*fill="([^"]*)"/g)].map((m) => m[1]))].sort();
+    for (let top = 0; top < TOP.length; top++) {
+      wear({ ...LOOK, top });
+      for (const s of Object.keys(TOGETHER)) {
+        const [a] = s.split(' ');
+        const thing = s.includes('kili') ? 'kili' : s.includes('soweli') ? 'soweli' : 'waso';
+        if (a === 'mi') continue;
+        for (let v = 0; v < 8; v++)
+          for (let pose = 0; pose < 3; pose++) {
+            const who = sentPic(a, v);
+            expect(tops(mine(together(s, (k) => (k === a ? who : sentPic(thing, v)), pose)!)), `${s} ${who} ${top}`).toEqual(tops(drawing(who)));
+          }
+      }
     }
   });
   it('leaves everyone else, and jan, as they were', () => {

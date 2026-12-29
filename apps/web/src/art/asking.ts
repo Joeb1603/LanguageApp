@@ -1,5 +1,5 @@
 /* eslint-disable */
-/* Asking and having: ni, seme, ona, ijo, jo, o and a. */
+/* Asking and having: ni, seme, ijo, jo in a sentence, o and a. ona and jo's card are in together.ts. */
 import { ball, bust, point, sh, sleeve } from './kit';
 import { ALT, SENT_ALT } from './alts';
 import { D, HP, KILI, VAR } from './pictures';
@@ -48,26 +48,11 @@ D.semeWhich = g(2, 48, 0.46, KILI) + g(52, 48, 0.46, D.banana) + txt(50, 45, 46,
 D.semeWho = sh(50, 27, 93) + f('M50 12C38 12 32 20 32 33C32 42 37 49 43 51V54C32 56 24 63 24 77V88a4 4 0 0 0 4 4H72a4 4 0 0 0 4-4V77C76 63 68 56 57 54V51C63 49 68 42 68 33C68 20 62 12 50 12z', '#8f7fa3') + txt(50, 81, 36, '?', '#fff');
 D.semeWhere = sh(50, 13, 93) + f('M50 92C30 65 19 54 19 38a31 31 0 0 1 62 0c0 16-11 27-31 54z', '#5bb8ff') + f('M50 7a31 31 0 0 1 31 31c0 16-11 27-31 54C62 65 69 53 69 38C69 24 62 12 50 7z', '#3f9fea') + txt(50, 58, 54, '?', '#fff');
 
-/* ona: two people talking about a third */
-const third = (who: string) =>
-  sh(20, 14) + sh(40, 14) + sh(80, 18) +
-  g(-5, 46, 0.5, bust('#ff5a5f', '#d63f48')) + g(15, 46, 0.5, bust('#3aa0ff', '#1f78d6')) +
-  `<ellipse cx="79" cy="60" rx="20" ry="36" fill="#ffc93c" opacity=".4"/>` + g(46, 31, 0.66, who) +
-  `<path d="M22 38Q36 10 60 24" stroke="${INK}" stroke-width="4.5" fill="none" stroke-linecap="round"/><path d="M68 29L63 16.5L54 28z" fill="${INK}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>`;
-D.ona = third(bust('#3cb371', '#2a9157', '#c68a5e', '#a86f47'));
-D.ona2 = third(bust('#ffc93c', '#e3a417', '#f6c9a6', '#e0a880', '#8a5a3b', 1));
-
-/* jo: arms round something; the same arms round an empty space in a sentence */
+/* jo in a sentence: arms round an empty space, since a thing there would be one more. Its card is in together.ts. */
 const arms = (what: string) =>
   what +
   sleeve('M11 90L15 72L30 62', '#ff5a5f', '#d63f48', 13) + sleeve('M89 90L85 72L70 62', '#ff5a5f', '#d63f48', 13) +
   '<ellipse cx="35" cy="59" rx="8.5" ry="7.5" fill="#f2b38a"/><ellipse cx="65" cy="59" rx="8.5" ry="7.5" fill="#dd9468"/>';
-D.jo = arms(g(15, 2, 0.7, BOX));
-D.joBall = arms(ball(50, 38, 25, '#3aa0ff', '#1f78d6') + st('M27 30Q50 44 73 30', '#fff', 5));
-D.joStar = arms(f('M50 8l9 18.5 20.5 2.5-15 14 4 20.5L50 54l-18.5 9.5 4-20.5-15-14L41 26.5z', '#ffd23f') + f('M50 8l9 18.5 20.5 2.5-15 14 4 20.5L50 54z', '#f4b400'));
-D.joJan =
-  sh(50, 27, 93) + bust('#8e5bd0', '#6f3fb3', '#8d5a3b', '#6e4429', INK, 1) + g(28, 48, 0.44, BOX) +
-  sleeve('M27 68L26 84L42 82', '#8e5bd0', '#6f3fb3', 9) + sleeve('M73 68L74 84L58 82', '#8e5bd0', '#6f3fb3', 9) + '<circle cx="44" cy="81" r="5.5" fill="#8d5a3b"/><circle cx="56" cy="81" r="5.5" fill="#6e4429"/>';
 D.joHold = arms('<rect x="27" y="14" width="46" height="46" rx="8" fill="none" stroke="#8f7fa3" stroke-width="4" stroke-dasharray="9 7" stroke-linecap="round"/>');
 
 /* o: do it! */
@@ -103,7 +88,6 @@ D.ijoChair =
 Object.assign(VAR, {
   ni: ['ni', 'niRing', 'niPoint'],
   seme: ['seme', 'semeWhich', 'semeWho', 'semeWhere'],
-  jo: ['jo', 'joBall', 'joStar', 'joJan'],
   // Someone giving an order comes first (Joe).
   o: ['oJan', 'o'],
   ijo: ['ijo', 'ijoBall', 'ijoKey', 'ijoChair'],
@@ -111,8 +95,6 @@ Object.assign(VAR, {
 Object.assign(ALT, {
   ni: ['ni'], niRing: ['niRing'], niPoint: ['niPoint'],
   seme: ['seme', 'semePuzzled'], semeWhich: ['semeWhich'], semeWho: ['semeWho'], semeWhere: ['semeWhere'],
-  ona: ['ona', 'ona2'],
-  jo: ['jo'], joBall: ['joBall'], joStar: ['joStar'], joJan: ['joJan'],
   o: ['o'], oJan: ['oJan'],
   a: ['a', 'aStars'],
   ijo: ['ijo', 'ijoShapes'], ijoBall: ['ijoBall', 'things'], ijoKey: ['ijoKey', 'ijoShelf'], ijoChair: ['ijoChair', 'ijoToys'],
