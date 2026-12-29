@@ -21,7 +21,7 @@ export const PASS_MARK = 0.8;
 export const GIVE_UP = 3;
 
 /** How full the progress bar is once a lesson is under way with nothing settled yet, in percent: short, but not a dot. */
-export const BAR_START = 8;
+export const BAR_START = 14;
 
 export interface Feedback {
   /** true right, false wrong, null helped, "I don't know" or close (`near`). */
