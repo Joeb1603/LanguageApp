@@ -362,12 +362,13 @@ export function App({ ctl, updater = null }: { ctl: Controller; updater?: Update
   useEffect(() => {
     if (!typing) setKb(false);
   }, [typing]);
-  // Answered with the keyboard up: the picture keeps the size it had, instead of shrinking with the screen empty under it
-  // (Joe, 2026-12-28).
-  const fitted = useRef(false);
-  if (typing) fitted.current = kb;
-  else if (ctl.scr !== 'les' || !fb) fitted.current = false; // ✕ leaves an answered question as it was
-  const cls = [p.mute && 'mu', kb && typing && 'kb', fitted.current && !typing && 'kept', !canSpeak && 'nosay'].filter(Boolean).join(' ');
+  // Once a question has been laid out over the keyboard, its picture keeps that size: when it's answered, and when the
+  // keyboard is put away before that ("Why has this image shrunk so much after I answered it", "Goes smol"; Joe,
+  // 2026-12-28 and 29). Not on a page as wide as a computer (an iPad turned on its side).
+  const fitted = useRef<unknown>(null);
+  if (kb && typing) fitted.current = step;
+  const kept = ctl.scr === 'les' && !!step && fitted.current === step && !(kb && typing) && !WIDE();
+  const cls = [p.mute && 'mu', kb && typing && 'kb', kept && 'kept', !canSpeak && 'nosay'].filter(Boolean).join(' ');
   return (
     <AppContext.Provider value={ctl}>
       <div className="stage">
