@@ -236,6 +236,17 @@ export function App({ ctl, updater = null }: { ctl: Controller; updater?: Update
     };
   }, [ctl]);
 
+  // A question left on screen while they're doing something else isn't a hard one.
+  useEffect(() => {
+    const away = () => ctl.away();
+    document.addEventListener('visibilitychange', away);
+    addEventListener('blur', away);
+    return () => {
+      document.removeEventListener('visibilitychange', away);
+      removeEventListener('blur', away);
+    };
+  }, [ctl]);
+
   // Browsing a hint's pictures restarts its timer, and a hint that can be browsed stays longer.
   const [hintMoves, setHintMoves] = useState(0);
   useEffect(() => {

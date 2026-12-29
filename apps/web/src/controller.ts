@@ -1,5 +1,5 @@
 import {
-  DUE_ID, LOOK_ID, LessonRun, applyEvent, replay, knownWords, MIX_ID, ORDER, PATH_UNITS, PLACED, isSimplePath, currentLesson, reviewDue, PRAC_ID, practiceOf, UNITS, WEAK_ID, isQuestion, lesson, testOf, unitPracticeId, type Lesson, type Look, type Progress, type ProgressEvent, type Rng,
+  DUE_ID, LOOK_ID, LessonRun, applyEvent, replay, knownWords, MIX_ID, ORDER, PATH_UNITS, PLACED, isSimplePath, currentLesson, reviewDue, PRAC_ID, practiceOf, UNITS, WEAK_ID, isQuestion, lesson, testOf, unitPracticeId, type Lesson, type Look, type Progress, type ProgressEvent, type Rng, type Step,
 } from '@toki/core';
 import { forgetSeen, forgetTourAt, noteQuiet, quietSince } from './seen';
 import type { ProgressStore } from './store';
@@ -156,7 +156,46 @@ export class Controller {
     this.emit();
   }
 
+  /**
+   * Thinking time for the question on screen (Joe, 2026-12-29: a slow right answer says the word is harder). from: when it
+   * came up, or null once that says nothing. first: ms until its first letter or block, so slow typing doesn't count.
+   */
+  private clock: { step: Step | null; from: number | null; first: number | null } = { step: null, from: null, first: null };
+
+  /** Starts the clock on a new question, and stops it when something else is on screen. */
+  private keepTime() {
+    const st = this.scr === 'les' ? this.run?.step : undefined;
+    if (st && isQuestion(st) && st !== this.clock.step) {
+      // Asked again after a miss, they were just shown the answer. By ear, it's as long as the sentence, and any replays.
+      const plain = !st.re && !('ear' in st && st.ear);
+      this.clock = { step: st, from: plain ? this.now() : null, first: null };
+    }
+    // Settings can stay open beside a lesson on a computer: a question that came up then isn't new once it's closed.
+    if (!st || this.asking || this.notes) this.away();
+  }
+
+  /** The learner left the app or the lesson: how long this question takes now says nothing. A first letter already given still does. */
+  away() {
+    this.clock.from = null;
+  }
+
+  /** The answer has something in it, or is empty again: thinking goes on until there's a first letter or block that stays. */
+  begun(any: boolean) {
+    const c = this.clock;
+    if (!any) c.first = null;
+    else if (c.first === null && c.from !== null) c.first = this.now() - c.from;
+  }
+
+  private thought(now: number): number | undefined {
+    const { step, from, first } = this.clock;
+    if (step !== this.run?.step) return undefined;
+    const ms = first ?? (from === null ? -1 : now - from);
+    // Below zero: not known, or the phone's clock was changed.
+    return ms >= 0 ? Math.round(ms) : undefined;
+  }
+
   private emit() {
+    this.keepTime();
     this.version++;
     this.subs.forEach((f) => f());
   }
@@ -219,6 +258,8 @@ export class Controller {
     this.run = w.run;
     if (!this.hears) w.run.unhear();
     this.metAtRun = w.met;
+    // Seen before it was left, so it can't be timed.
+    this.clock = { step: w.run.step ?? null, from: null, first: null };
     this.resumedAt = w.run.asked || w.run.i > 0 ? w.run.step : null;
     this.scr = 'les';
     return true;
@@ -415,19 +456,21 @@ export class Controller {
         else if (r) this.startLesson(lesson(r.id));
         break;
       case 'answer':
-        if (r) this.log(r.answer(a.kind, a.value, now));
+        if (r) this.log(r.answer(a.kind, a.value, now, this.thought(now)));
         break;
       case 'letter':
         // Already typed right: ? just checks it, no hint and no miss (Joe, 2026-12-18).
         // (After a hint it's still checked as typed, and the hint makes it a miss.)
-        if (r && r.typedRight(a.typed ?? '')) this.log(r.answer('chk', a.typed ?? '', now));
-        else if (r && r.hintLetter(a.typed) === null) this.log(r.answer('idk', '', now));
+        if (r && r.typedRight(a.typed ?? '')) this.log(r.answer('chk', a.typed ?? '', now, this.thought(now)));
+        else if (r && r.hintLetter(a.typed) === null) this.log(r.answer('idk', '', now, this.thought(now)));
         break;
       case 'tile':
         r?.placeTile(a.i);
+        this.begun(!!r?.arr.length);
         break;
       case 'untile':
         r?.removeTile(a.i);
+        this.begun(!!r?.arr.length);
         break;
       case 'go': {
         // Ignore repeats (a fast double tap) and skipping an unanswered question.
