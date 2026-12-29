@@ -110,7 +110,7 @@ export function Sheet({
   }, []);
   // Three looks: green (right), coral (wrong), purple (helped by ?: Joe, 2026-12-18, red read as "you did
   // something wrong"). Purple has a ? badge, the answer, and ↻: it counts as a miss and the word comes back.
-  // Typed one letter off is purple too (Joe, 2026-12-27), with ≈ for the badge and both spellings, as in the coral one.
+  // Typed one letter off is purple too (Joe, 2026-12-27), and so is soweli for a bird (Joe, 2026-12-29), with ≈ for the badge and both spellings, as in the coral one.
   // No ↻ once it's been missed too often to be asked again (GIVE_UP).
   const helped = f.ok === null;
   const h = f.ok === true ? 'pona!' : 'ala!';
