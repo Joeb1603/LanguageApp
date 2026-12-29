@@ -47,12 +47,18 @@ const underArm: Pose = (w, thing) => {
   return body(w) + g(39, 53.5, 0.42, noSh(thing)) + sleeve('M74 67L84 77L81 87', t[0], t[1], 9) + st('M79 91H64', s[1], 6);
 };
 
-/* jo's card: four people, four things, four ways to have one. */
+/* jo's card: people with things, each having theirs in a different way. */
 const BOOK = box(22, 14, 56, 70, 5, '#fff', '#e2dce9', 0.2) + box(18, 12, 54, 74, 6, B[0]) + f('M24 12h8v74h-8a6 6 0 0 1-6-6V18a6 6 0 0 1 6-6z', B[1]) + box(40, 26, 24, 14, 3, '#fff');
 D.jo = sh(50, 27, 93) + inHands(0.5, 44)([R, S1], HP.ijo);
 D.joPalm = sh(33, 23, 93) + onPalm(0.4)([B, S3, INK, 1], D.sike);
 D.joBook = sh(43, 27, 93) + g(-7, 0, 1, underArm([Y, S1, '#8a4a22', 1], BOOK));
 D.joUp = sh(33, 23, 93) + heldUp(0.56, 54, 78)([P, S2], D.flower);
+/* Having isn't only holding: someone outside their house, with its keys (Joe, 2026-12-29: "someone with keys to a house would
+   be good outside a house"). */
+const key = (a: number, x: number, col: string) =>
+  `<g transform="rotate(${a} 83 62)"><circle cx="83" cy="53" r="5" fill="none" stroke="${col}" stroke-width="4"/>${st(`M83 47V29M83 31h${x}M83 38h${x * 0.8}`, col, 4)}</g>`;
+D.joHouse = sh(29, 28, 93) + sh(58, 20, 93) + g(-8, 18.5, 0.8, noSh(D.tomo)) + g(26, 35, 0.63, body([G, S1, '#6b4226'])) +
+  sleeve('M70 80L80 81L83 70', G[0], G[1], 6.5) + key(-24, -6, '#d99a00') + key(10, 6, '#f4b400') + c(83, 61, 5, S1[0]) + st('M80 59.7h6M80.3 63h5.4', S1[1], 1.4);
 
 /* ona: two people talking, and whoever or whatever they mean, in the bubble and off to the side in the glow. Someone, a cat, a
    house: anything that isn't mi or sina (Joe, 2026-12-29: it was easy to take for jan or sina). */
@@ -75,9 +81,9 @@ D.onaDog = about(D.dog, tiny(D.dog), 0.5);
 D.onaHouse = about(D.tomo, tiny(D.tomo, 0.3), 0.56);
 D.onaHut = about(D.hut, tiny(D.hut, 0.3), 0.5);
 
-Object.assign(VAR, { jo: ['jo', 'joPalm', 'joBook', 'joUp'], ona: ['ona', 'onaCat', 'ona2', 'onaHouse'] });
+Object.assign(VAR, { jo: ['jo', 'joPalm', 'joHouse', 'joUp'], ona: ['ona', 'onaCat', 'ona2', 'onaHouse'] });
 Object.assign(ALT, {
-  jo: ['jo'], joPalm: ['joPalm'], joBook: ['joBook'], joUp: ['joUp'],
+  jo: ['jo', 'joBook'], joPalm: ['joPalm'], joHouse: ['joHouse'], joUp: ['joUp'],
   ona: ['ona', 'ona3'], ona2: ['ona2', 'ona4'], onaCat: ['onaCat', 'onaDog'], onaHouse: ['onaHouse', 'onaHut'],
 });
 // In a sentence ona is a person: a cat there would be one more thing.
