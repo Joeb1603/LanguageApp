@@ -194,6 +194,8 @@ describe('lesson screens keep their parts apart', () => {
     const pad = (at: RegExp) => css.match(at)!.slice(1).reduce((a, x) => a + Number(x), 0);
     expect(css).toMatch(/#app\.kb \.card\{[^}]*padding:6px\}/);
     expect(css).toMatch(/#app\.kept \.body>\.card\{padding:6px\}/);
+    // Not answered yet, the swap button is still there, in its own column.
+    expect(css).toMatch(/#app\.kept \.body>\.card\.swc\.sw\{padding-right:58px\}/);
     expect(pad(/#app\.kept \.body\.fb>\.card\.swc\.sw\{padding-left:(\d+)px;padding-right:(\d+)px\}/)).toBe(6 + pad(/#app\.kb \.card\.swc\.sw\{padding-right:(\d+)px\}/));
   });
   // Joe, 2026-12-24: "Images a bit small?" iOS already leaves its keyboard's bar out of what's in view.

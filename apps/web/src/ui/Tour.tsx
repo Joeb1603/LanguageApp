@@ -312,6 +312,67 @@ export function SwapStep({ done, ok }: { done: Done; ok: boolean }) {
   );
 }
 
+/** A listening question: the word is only heard, and the crossed-out ear shows it instead. */
+export function ListenStep({ done, ok }: { done: Done; ok: boolean }) {
+  const { p } = useApp();
+  const speak = useSpeak();
+  const [quiet, setQuiet] = useState(false);
+  const [wrong, setWrong] = useState<string>();
+  // It plays by itself, as in a lesson. After the tour has stopped the last page's sound.
+  useEffect(() => {
+    if (ok) return;
+    const t = setTimeout(() => say('telo', p.mute), 0);
+    return () => clearTimeout(t);
+    // Once, on showing the step.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return (
+    <>
+      <p>Some questions only say the word. This one says <b>telo</b>: tap the glowing picture, the <b>water</b>.</p>
+      <div className="tpick tsm">
+        <PickCard
+          target="telo"
+          opts={['kili', 'telo', 'suno', 'tomo']}
+          fb={ok ? { v: 'telo' } : null}
+          wrong={wrong}
+          mark={ok ? undefined : 'telo'}
+          // The demo plays even if the app is muted, like the speaker's own page.
+          ear={quiet ? undefined : { onQuiet: () => setQuiet(true), onPlay: () => say('telo', false) }}
+          onPick={(k) => {
+            setWrong(k === 'telo' ? undefined : k);
+            if (k !== 'telo') return;
+            speak('telo', true);
+            done();
+          }}
+        />
+      </div>
+      {!ok && (
+        <Callout dir="up" ok={wrong ? false : undefined}>
+          {wrong ? (
+            "That's not the water. Tap the glowing picture."
+          ) : quiet ? (
+            'Now the word is shown. Lessons do this for the next hour. Tap the water.'
+          ) : (
+            <>
+              Can't listen right now? Tap{' '}
+              <span className="tinl" aria-hidden="true">
+                <Icon n="noear" />
+              </span>{' '}
+              to see the word instead.
+            </>
+          )}
+        </Callout>
+      )}
+      {ok && (
+        <>
+          <DockSheet st={{ t: 'pick', k: 'telo', o: [] }} f={{ ok: true, txt: 'telo', v: 'telo' }} />
+          <Callout ok>Right! Later on, you'll type some of what you hear too.</Callout>
+        </>
+      )}
+    </>
+  );
+}
+
 /** The first card of the lesson just tapped: the real picture browser, and the card's own button to move on. */
 export function BrowseStep({ done, ok }: { done: Done; ok: boolean }) {
   const next = useNext();
@@ -1145,6 +1206,7 @@ export const STEPS: Step[] = [
   { h: 'A new word', task: (d, ok) => <BrowseStep done={d} ok={ok} /> },
   { h: 'Choosing a picture', task: (d, ok) => <PickStep done={d} ok={ok} /> },
   { h: 'Different pictures', task: (d, ok) => <SwapStep done={d} ok={ok} /> },
+  { h: 'Only hearing a word', task: (d, ok) => <ListenStep done={d} ok={ok} />, skip: () => !canSpeak },
   { h: "When you don't know", task: (d, ok) => <IdkStep done={d} ok={ok} /> },
   { h: 'Typing an answer', task: (d, ok) => <TypeStep done={d} ok={ok} /> },
   { h: 'One letter at a time', task: (d, ok) => <LetterStep done={d} ok={ok} /> },

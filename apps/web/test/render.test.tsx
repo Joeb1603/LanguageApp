@@ -4,7 +4,7 @@ import appSrc from '../src/App.tsx?raw';
 import tourSrc from '../src/ui/Tour.tsx?raw';
 import { act as ract, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { ALL_WORDS, LESSONS, MIX_ID, PATH_UNITS, LOCKED_UNIT, ORDER, SCENED, SHOWN_AS, STARTER_UNIT, UNITS, coloursIn, countsIn, currentLesson, emptyProgress, sceneOf, seeded, type Step } from '@toki/core';
+import { START_LOOK, ALL_WORDS, LESSONS, MIX_ID, PATH_UNITS, LOCKED_UNIT, ORDER, SCENED, SHOWN_AS, STARTER_UNIT, UNITS, coloursIn, countsIn, currentLesson, emptyProgress, sceneOf, seeded, type Step } from '@toki/core';
 import { App } from '../src/App';
 import { KB_KEY } from '../src/keyboard';
 import { Gl, IDK_SETTLE_MS, canSwap } from '../src/ui/Lesson';
@@ -12,7 +12,8 @@ import { UCOL, UnitBanner, uink } from '../src/ui/Path';
 import { STEPS, wrongHint, BrowseStep, LetterStep, PinStep, SwapStep, TilesStep } from '../src/ui/Tour';
 import { ALT } from '../src/art/alts';
 import { hasTogether, AltCtx, Scene, Svg100, altCount, altPic, hasAlts, sentPic, shownAt } from '../src/art/Art';
-import { together } from '../src/art/together';
+import { TOGETHER, nounsOf, together } from '../src/art/together';
+import { mine, wear } from '../src/art/me';
 import { D, HP } from '../src/art/pictures';
 import { holdAudio, say, stopSpeaking } from '../src/speech';
 
@@ -1038,6 +1039,7 @@ describe('the tour goes through a lesson with its own buttons', () => {
       ['A new word', () => tap('.pbr [aria-label="sitelen kama"]')],
       ['Choosing a picture', () => tap('.opt[aria-label=suno]')],
       ['Different pictures', () => (tap('.swp'), tap('.opt[aria-label=waso]'))],
+      ['Only hearing a word', () => tap('.opt[aria-label=telo]')],
       ["When you don't know", () => tap('.tact .q')],
       ['Typing an answer', () => type('suno')],
       ['One letter at a time', () => (tap('.tact .q'), type('kili'))],
@@ -1636,6 +1638,7 @@ describe('every hands-on tour step uses the real lesson parts', () => {
     'How to say it': '.tg',
     // Laid out as in a lesson: instruction, the word, then the pictures (Joe, 2026-12-18).
     'Choosing a picture': '.prompt + .big + .opts .opt.tmark[aria-label=suno]',
+    'Only hearing a word': '.prompt + .big.earq:has(.noear):has(.spk) + .opts .opt.tmark[aria-label=telo]',
     'Typing an answer': '.prompt + .card.tc .pbr',
     'One letter at a time': '.prompt + .card.tc .pbr',
     "When you don't know": '.tpick:has(.prompt + .big + .opts) ~ .act .btn.q.wide',
@@ -2197,6 +2200,9 @@ describe('typing questions', () => {
     notAPhone();
   });
   it('keep their usual layout once answered if no keyboard was up', async () => {
+    // A tall page and no touch screen: no keyboard comes up.
+    vi.stubGlobal('visualViewport', Object.assign(new EventTarget(), { height: 900, scale: 1 }));
+    const tall = vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(900);
     const ctl = new Controller(await ProgressStore.open(new MemoryStorage()), seeded(1));
     render(<App ctl={ctl} />);
     ract(() => ctl.act({ type: 'les', id: 'nimi-open' }));
@@ -2205,12 +2211,40 @@ describe('typing questions', () => {
       if (st.t === 'pick') ract(() => ctl.act({ type: 'answer', kind: 'opt', value: st.k }));
       ract(() => ctl.act({ type: 'go' }));
     }
-    // As when the keyboard has been put away, or a real one is connected.
-    ract(() => document.getElementById('ans')!.blur());
-    await ract(() => new Promise((r) => setTimeout(r, 300)));
+    expect(document.getElementById('app')!.classList.contains('kb')).toBe(false);
     ract(() => ctl.act({ type: 'answer', kind: 'chk', value: (ctl.run!.step as { a: string }).a }));
     expect(ctl.run!.fb?.ok).toBe(true);
     expect(document.getElementById('app')!.classList.contains('kept')).toBe(false);
+    tall.mockRestore();
+    vi.unstubAllGlobals();
+  });
+  // Joe, 2026-12-29: "Goes smol". With the keyboard put away before answering, the picture's card shrank to its pictures.
+  it('keep the picture its size when the keyboard is put away', async () => {
+    aPhone();
+    const ctl = new Controller(await ProgressStore.open(new MemoryStorage()), seeded(1));
+    render(<App ctl={ctl} />);
+    const app = document.getElementById('app')!;
+    ract(() => ctl.act({ type: 'les', id: 'nimi-open' }));
+    ctl.run!.steps.splice(1, 0, { t: 'type', sc: [{ k: 'kili' }], q: '_', a: 'kili' }, { t: 'pick', k: 'kili', o: ['kili', 'telo', 'suno', 'soweli'] });
+    ract(() => ctl.act({ type: 'go' }));
+    expect(app.classList.contains('kb')).toBe(true);
+    ract(() => document.getElementById('ans')!.blur());
+    await ract(() => new Promise((r) => setTimeout(r, 300)));
+    expect(app.classList.contains('kb')).toBe(false);
+    expect(app.classList.contains('kept')).toBe(true);
+    // Back in the box: over the keyboard again.
+    ract(() => document.getElementById('ans')!.focus());
+    expect(app.classList.contains('kb')).toBe(true);
+    expect(app.classList.contains('kept')).toBe(false);
+    ract(() => document.getElementById('ans')!.blur());
+    await ract(() => new Promise((r) => setTimeout(r, 300)));
+    // Answered after that, it's still the same size, and the next question starts afresh.
+    ract(() => ctl.act({ type: 'answer', kind: 'chk', value: 'kili' }));
+    expect(app.classList.contains('kept')).toBe(true);
+    ract(() => ctl.act({ type: 'go' }));
+    expect(ctl.run!.step!.t).toBe('pick');
+    expect(app.classList.contains('kept')).toBe(false);
+    notAPhone();
   });
   // Code review, 2026-12-24: turned on its side with the keyboard up, an iPad kept the upright layout.
   it('drop the keyboard layout on a page as wide as a computer', async () => {
@@ -2230,7 +2264,15 @@ describe('typing questions', () => {
     const wide = vi.spyOn(window, 'matchMedia').mockImplementation((q) => ({ matches: q.includes('min-width:1000px'), addEventListener() {}, removeEventListener() {} }) as never);
     ract(() => void view.dispatchEvent(new Event('resize')));
     expect(app.classList.contains('kb')).toBe(false);
+    expect(app.classList.contains('kept')).toBe(false);
     wide.mockRestore();
+    // Claude review, 2026-12-29: turned after the keyboard was put away, too.
+    ract(() => void view.dispatchEvent(new Event('resize')));
+    expect(app.classList.contains('kept')).toBe(true);
+    const again = vi.spyOn(window, 'matchMedia').mockImplementation((q) => ({ matches: q.includes('min-width:1000px'), addEventListener() {}, removeEventListener() {} }) as never);
+    ract(() => void view.dispatchEvent(new Event('resize')));
+    expect(app.classList.contains('kept')).toBe(false);
+    again.mockRestore();
     vi.unstubAllGlobals();
     notAPhone();
   });
@@ -2682,7 +2724,6 @@ describe('signs for li and e', () => {
 
   it('show on an example sentence, above its li and e too', async () => {
     await at({ t: 'see', s: S });
-    expect(signs(document.querySelector('.scene')!)).toEqual(['li', 'e']);
     expect([...document.querySelectorAll('.gl .gw')].filter((g) => g.querySelector('[data-sign]')).map((g) => g.getAttribute('data-say'))).toEqual(['li', 'e']);
   });
 
@@ -2799,14 +2840,66 @@ describe('a sentence in one picture', () => {
   });
   // "and maybe there should be a few different combined pics to help with the context"
   it('is four pictures when the sentence is first met, the first one like the words under it', async () => {
-    for (const s of LESSONS.get('jo')!.s!) {
+    for (const s of Object.keys(TOGETHER)) {
       await at({ t: 'see', s });
       const four = [...document.querySelectorAll('.four > .whole')].map((e) => e.innerHTML);
       expect(new Set(four).size, s).toBe(4);
-      const [a] = s.split(' ');
-      expect([0, 1].map((pose) => drawn(together(s, (k) => k, pose)!)), s).toContain(four[0]);
-      expect(document.querySelector(`.gl [data-say=${a}] .pic`)!.innerHTML, s).toBe(drawn(D[a]));
+      expect(four.join(''), s).not.toMatch(/undefined|NaN/);
+      expect([0, 1].map((n) => drawn(together(s, (k) => sentPic(k, 0), n)!)), s).toContain(four[0]);
       cleanup();
+    }
+  }, 30000);
+  // "Did you do these combined images everywhere suitable?"
+  it('every sentence has one, apart from those a row of pictures already says', () => {
+    // What something is or is like, orders and questions, wanting (its scenes are its own), and what a thing itself has.
+    const row = /^(ni|kili|telo|tomo|kasi|akesi|kiwen|kon|len|ilo|poki|sike|moku|esun|nasin|sijelo|lawa|uta|pipi li (jo|kalama)|o |a |pona a|mi pu|jan mute li pu|mi en sina li (sama|ante|pu)|ona li sama|ona li jo e ijo|sina jo e seme|sina pilin|mi pilin|sina nanpa|mi nanpa|jan nanpa|jan nasa|mi wile|soweli li (wile|mu$|awen|nasa|ike|lili|pimeja|walo)|waso li (laso|pimeja)|jan (li (lili|pona)|ale li pona)|mi jo e noka tu|mi moku e kili anu pan)/;
+    const none = PATH_UNITS.flatMap((u) => UNITS[u].ls).flatMap((id) => LESSONS.get(id)?.s ?? []).filter((s) => !SCENED.has(s) && !hasTogether(s) && !row.test(s));
+    expect(none).toEqual([]);
+  });
+  it('is drawn for every picture its words can have in the row', () => {
+    for (const s of Object.keys(TOGETHER)) {
+      const seen = new Set<string>();
+      for (let v = 0; v < 8; v++) {
+        const b = together(s, (k) => sentPic(k, v), v)!;
+        expect(b, `${s} ${v}`).toBeTruthy();
+        expect(b, `${s} ${v}`).not.toMatch(/undefined|NaN/);
+        seen.add(b);
+      }
+      if (nounsOf(s).some((k) => sentPic(k, 1) !== sentPic(k, 0))) expect(seen.size, s).toBeGreaterThan(1);
+    }
+  });
+  it('has the same thing as the row when its picture is not the main one', () => {
+    // Code review: a rainbow over a row with a palette, and a drum over a row with a loudspeaker.
+    for (let n = 0; n < 4; n++) {
+      for (const k of ['kule', 'palette', 'rainbow']) expect(together('mi lukin e kule', (w) => (w === 'mi' ? w : k), n)).toContain(D[k]);
+      expect(together('sina kute e kalama', (w) => w, n)).toContain(D.kalama);
+    }
+  });
+  it('has the same mama as the row', () => {
+    // Code review: a brown-skinned mum over a light-skinned one, who changed her top when the learner wore purple.
+    for (let top = 0; top < 9; top++) {
+      wear({ ...START_LOOK, top });
+      const b = mine(together('mi olin e mama mi', (k) => k, 0)!);
+      expect(b).toContain('#8a4a22');
+      expect(b).toContain('#8e5bd1');
+    }
+    wear(null);
+  });
+  it('never has an animal alone that could be another kind', () => {
+    // Joe, 2026-12-29, of a lone chicken for waso: "easily confused right?"
+    for (const [s, { four }] of Object.entries(TOGETHER)) expect(four.join(' '), s).not.toMatch(/chicken|penguin|turtle|snake|spider/);
+  });
+  it('the person in red is only the learner when the sentence is about mi, sina or ona', async () => {
+    wear(START_LOOK);
+    await at({ t: 'typeS', s: 'jan li moku e kili' });
+    expect(whole()!.innerHTML).toBe(drawn(together('jan li moku e kili', (k) => k, 0)!));
+    wear(null);
+  });
+  it('someone asleep, in a picture of animals too, has their eyes closed', () => {
+    for (const k of ['owl', 'panda', 'soweli']) {
+      const b = together(k === 'owl' ? 'waso li lape' : 'soweli li lape', () => k, 0)!;
+      const eyes = D[k].match(/<circle cx="(39|40|41|41\.5)" cy="(31|35\.5|40)" r="(1\.4|2\.5|6)" fill="#2a1636"\s*\/>/)![0];
+      expect(b, k).not.toContain(eyes);
     }
   });
   // "maybe this could be made more clear so it doesn't get confused with jan or sina"

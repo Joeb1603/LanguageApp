@@ -4,7 +4,6 @@
  * "ona li jo e kili": "you could show the person holding the fruit"). It goes above the sentence's row of pictures, never in
  * place of it. The cards for jo and ona are here too, as they're the same people.
  */
-import { COLOURS } from '@toki/core';
 import { ALT, SENT_ALT } from './alts';
 import { tagged } from './colours';
 import { sh, sleeve } from './kit';
@@ -15,28 +14,28 @@ import './asking';
 
 type C = string[];
 /** Someone's top, skin, hair and whether it's long. */
-type Who = [C, C, string?, 1?];
-const body = ([t, s, h, l]: Who, m?: string) => who(t, s, h, l, m);
+export type Who = [C, C, string?, 1?];
+export const body = ([t, s, h, l]: Who, m?: string) => who(t, s, h, l, m);
 
 /* Three ways to hold a thing, so having isn't one pose (Joe, 2026-12-29: "make it more general"). */
-type Pose = (w: Who, thing: string) => string;
+export type Pose = (w: Who, thing: string) => string;
 /** The hands of someone who isn't mi: a hair off S1, which `mine` turns into the learner's own skin. */
-const theirs = (w: Who): Who => (w[1] === S1 ? [w[0], ['#f2b38b', '#dd9469'], w[2], w[3]] : w);
+export const theirs = (w: Who): Who => (w[1] === S1 ? [w[0], ['#f2b38b', '#dd9469'], w[2], w[3]] : w);
 /** In front of them, both hands under it. */
-const inHands = (k: number, y: number): Pose => (w, thing) => {
+export const inHands = (k: number, y: number): Pose => (w, thing) => {
   const [t, s] = w;
   return body(w) + g(50 - 50 * k, y, k, noSh(thing)) +
     sleeve(`M27 69L24 86L${50 - 42 * k + 4} ${y + 88 * k - 2}`, t[0], t[1], 9) + sleeve(`M73 69L76 86L${50 + 42 * k - 4} ${y + 88 * k - 2}`, t[0], t[1], 9) +
     c(50 - 42 * k + 6, y + 88 * k - 3, 5.8, s[0]) + c(50 + 42 * k - 6, y + 88 * k - 3, 5.8, s[1]);
 };
 /** On an open hand held out to the side. */
-const onPalm = (k: number): Pose => (w, thing) => {
+export const onPalm = (k: number): Pose => (w, thing) => {
   const [t, s] = w;
   return g(-13, 9, 0.9, body(w)) + g(79 - 50 * k, 65 - 91 * k, k, noSh(thing)) + sleeve('M50 74L56 82L66 74', t[0], t[1], 8.5) +
     st('M71 69.5H87', s[0], 6) + st('M72 66.5L69 62', s[0], 4) + c(71, 70, 5, s[0]);
 };
 /** Held up in one hand, which is dy below the thing's top. */
-const heldUp = (k: number, y: number, dy: number): Pose => (w, thing) => {
+export const heldUp = (k: number, y: number, dy: number): Pose => (w, thing) => {
   const [t, s] = w;
   return g(-13, 9, 0.9, body(w)) + sleeve(`M50 74L66 78L76 ${y + 10}`, t[0], t[1], 8.5) + g(78 - 50 * k, y - dy * k, k, noSh(thing)) +
     c(77.5, y + 3, 5.4, s[0]) + st(`M74 ${y + 1}h7M74.3 ${y + 4.5}h6.6`, s[1], 1.6);
@@ -91,7 +90,7 @@ Object.assign(SENT_ALT, { ona: ['ona', 'ona2', 'ona3', 'ona4'] });
 
 /* mi, sina, ona: the same three people, and only who's meant changes. */
 /** Someone k times the usual size, standing at x; off: how far their shadow is from there. */
-const at = (x: number, k: number, b: string, off = 0) => sh(x + off * k, 27 * k, 101) + g(x - 50 * k, 101 - 92 * k, k, b);
+export const at = (x: number, k: number, b: string, off = 0) => sh(x + off * k, 27 * k, 101) + g(x - 50 * k, 101 - 92 * k, k, b);
 const YOU: Who = [B, S4, '#d8602a', 1];
 const X = { mi: 48, sina: 100, ona: 168 };
 const three = (w: keyof typeof X) => {
@@ -117,36 +116,54 @@ const holding = (who: string, b: string, pose: number): string => {
   if (who === 'mi' || who === 'mi2') return at(100, 1.08, b, i ? -18 : 0);
   if (who === 'sina' || who === 'sina2') {
     // sina2 is pointed at by someone else, until the learner has a character: then it's them (see SINA2 in Art.tsx).
-    const p: Who = who === 'sina2' && !wearing() ? [P, S3] : [R, S1];
-    const by = at(44, 0.68, body(p)) + sleeve('M56 87L78 76', p[0][0], p[0][1], 7.5) + st('M82 73L99 65', p[1][0], 4.6) + c(81, 74, 5.4, p[1][0]);
-    return g(i ? -15 : 0, 0, 1, by) + at(i ? 139 : 136, 1.06, b, i ? -18 : 0);
+    return g(i ? -15 : 0, 0, 1, pointing(who)) + at(i ? 139 : 136, 1.06, b, i ? -18 : 0);
   }
   return at(26, 0.56, talker) + at(56, 0.56, blue) + '<ellipse cx="146" cy="56" rx="45" ry="52" fill="#ffc93c" opacity=".38"/>' + sh(146 - (i ? 19 : 0), 28.6, 101) + g(93, 3.5, 1.06, b) +
     bub(8, 3, 44, 36, 26, '#fff', INK, face(body(PERSON[who]), 13, 5.5, 34)) + st('M61 21Q82 8 103 17', INK, 4.5) + f('M112 21L101 9.5L98 23z', INK, `stroke="${INK}" stroke-width="2" stroke-linejoin="round"`);
 };
+/** Who's who for sina, in a sentence about what they do: whoever points at them, and them. */
+export const pointing = (who: string): string => {
+  const p: Who = who === 'sina2' && !wearing() ? [P, S3] : [R, S1];
+  return at(44, 0.68, body(p)) + sleeve('M56 87L78 76', p[0][0], p[0][1], 7.5) + st('M82 73L99 65', p[1][0], 4.6) + c(81, 74, 5.4, p[1][0]);
+};
+/** The person in a picture of mi, sina or ona, as the row under it draws them. */
+export const person = (who: string): Who => (who === 'sina2' && wearing() ? [P, S3, INK, 1] : PERSON[who]);
+
+/** jo: someone with their thing. */
+const having = (thing: string, hue?: string): Draw => (p, pose) => {
+  const who = p.mi ?? p.sina ?? p.ona;
+  // The blue bird couldn't be made out against sina's blue top.
+  const n = who === 'sina' && p[thing] === 'waso' ? 1 : pose % (SMALL.has(thing) ? 3 : 2);
+  const w = person(who);
+  return holding(who, (hue && !n ? LOW : POSES[n])(p.mi ? w : theirs(w), hue ? tagged(thing, hue) : D[p[thing]]), n);
+};
+
+/** Draws a sentence from the picture each of its nouns has in the row under it (p, by word), in one of a few ways (n). */
+export type Draw = (p: Record<string, string>, n: number) => string;
+/**
+ * Every sentence with one: how it's drawn, and what its four pictures show when it's first met, as the picture of each noun in
+ * order, then which way it's drawn. They have different people, things and poses, so it's what's said that they share (Joe,
+ * 2026-12-29: "a few different combined pics to help with the context"). The first is what the row under it shows.
+ * The ones about doing something are in acts.ts.
+ */
+export const TOGETHER: Record<string, { draw: Draw; four: string[] }> = {
+  'mi jo e soweli': { draw: having('soweli'), four: ['mi soweli 0', 'mi fox 1', 'mi panda 0', 'mi rabbit 1'] },
+  'ona li jo e kili': { draw: having('kili'), four: ['ona kili 0', 'ona2 pear 1', 'ona3 banana 2', 'ona4 grapes 0'] },
+  'sina jo e waso': { draw: having('waso'), four: ['sina waso 1', 'sina2 owl 0', 'sina duck 0', 'sina2 parrot 1'] },
+  'ona li jo e waso laso': { draw: having('waso', 'laso'), four: ['ona waso 0', 'ona2 waso 1', 'ona3 waso 0', 'ona4 waso 1'] },
+};
+const NOUNS = new Set(['jan', 'mi', 'sina', 'ona', 'soweli', 'waso', 'kili', 'kasi', 'telo', 'kala', 'pipi', 'kule', 'kalama', 'tomo', 'ma', 'poki', 'supa', 'lupa', 'nena', 'mun', 'lipu', 'sike', 'ilo', 'ko', 'mani', 'esun', 'mama', 'moku', 'meli', 'mije']);
+/** The words of a sentence that are drawn as someone or something. */
+export const nounsOf = (s: string): string[] => s.split(' ').filter((w, i, a) => NOUNS.has(w) && (w !== 'moku' || a[i - 1] === 'e' || !i));
 /**
  * The sentence in one 200 × 108 picture, or undefined if it hasn't one. pic says which picture each of its words has in the row, so
- * the two always match; pose picks how the thing is held.
+ * the two always match; n picks which way it's drawn.
  */
-export function together(s: string, pic: (k: string) => string, pose = 0): string | undefined {
-  if (!TOGETHER[s]) return;
-  const [a, ...rest] = s.split(' ');
-  const [thing, hue] = rest.slice(rest.indexOf('e') + 1);
-  const who = pic(a);
-  // The blue bird couldn't be made out against sina's blue top.
-  const n = who === 'sina' && pic(thing) === 'waso' ? 1 : pose % (SMALL.has(thing) ? 3 : 2);
-  const w: Who = who === 'sina2' && wearing() ? [P, S3, INK, 1] : PERSON[who];
-  const painted = COLOURS.includes(hue);
-  return holding(who, (painted && !n ? LOW : POSES[n])(a === 'mi' ? w : theirs(w), painted ? tagged(thing, hue) : D[pic(thing)]), n);
-}
-/**
- * Every sentence with one, and what its four pictures show when it's first met: different people, things and poses, so it's
- * what's said that they share (Joe, 2026-12-29: "a few different combined pics to help with the context"). The first
- * is what the row under it shows.
- */
-export const TOGETHER: Record<string, [string, string, number][]> = {
-  'mi jo e soweli': [['mi', 'soweli', 0], ['mi', 'fox', 1], ['mi', 'panda', 0], ['mi', 'rabbit', 1]],
-  'ona li jo e kili': [['ona', 'kili', 0], ['ona2', 'pear', 1], ['ona3', 'banana', 2], ['ona4', 'grapes', 0]],
-  'sina jo e waso': [['sina', 'waso', 1], ['sina2', 'owl', 0], ['sina', 'duck', 0], ['sina2', 'parrot', 1]],
-  'ona li jo e waso laso': [['ona', 'waso', 0], ['ona2', 'waso', 1], ['ona3', 'waso', 0], ['ona4', 'waso', 1]],
-};
+export const together = (s: string, pic: (k: string) => string, n = 0): string | undefined =>
+  TOGETHER[s]?.draw(Object.fromEntries(nounsOf(s).map((k) => [k, pic(k)])), n);
+/** Its four pictures for when it's first met. */
+export const fourOf = (s: string): string[] =>
+  TOGETHER[s].four.map((x) => {
+    const a = x.split(' ');
+    return together(s, (k) => a[nounsOf(s).indexOf(k)], +a[a.length - 1])!;
+  });

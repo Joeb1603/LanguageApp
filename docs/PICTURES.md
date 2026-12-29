@@ -159,7 +159,7 @@ It stands for mi in every picture of mi. Joe asked for the idea ("create your ow
 
 - Say what a picture shows in one word before drawing it. If someone would say another word the app teaches, change the picture.
 - One thing to look at. An arrow helps when it adds the meaning (coming, giving, this one), and is clutter otherwise.
-- A row of pictures leaves the learner to join them up. "You could show the person holding the fruit" (29 December): one picture of the whole sentence goes above the row, never in place of it, with the same person and thing in both, and four different ones when the sentence is first met (`art/together.ts`). For sentences where someone does something or something is somewhere, not for "kili li loje". So far only the jo lesson's.
+- A row of pictures leaves the learner to join them up. "You could show the person holding the fruit" (29 December): one picture of the whole sentence goes above the row, never in place of it, with the same person and thing in both, and four different ones when the sentence is first met (`art/together.ts`). For sentences where someone does something or something is somewhere, not for "kili li loje". They're in `art/acts.ts`, `art/where.ts` and `art/events.ts`. Joe on jo's: "it's really good".
 - An object that isn't in the sentence reads as part of it, so most alternatives stay out of sentences.
 - An example that's fine in a collage can be wrong alone. A chicken among birds is a bird; by itself it's a farm animal, so soweli. In a sentence, waso leaves out the chicken and the penguin, and akesi the turtle.
 - Someone in a picture reads as one more person in the sentence. pali's builder made "mi pali kepeken ilo" two people, so in a sentence pali is only the hammer.

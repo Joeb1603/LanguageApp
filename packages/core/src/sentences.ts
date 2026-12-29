@@ -375,19 +375,20 @@ const withLi = (s: string): string[] =>
  * known. Measured against the sentence asked first, then the other true ones, but always a word of `s` that's
  * asked on its own, and never one that was given, or that was only misspelled. Nor when a word is missing or added, or
  * what was given fits the picture too ("kili li loje" for a red apple that's pona).
+ * heard: the sentence was said, not shown, so what fits its picture is no excuse.
  */
-export function swappedWord(given: string, s: string): string | null {
+export function swappedWord(given: string, s: string, heard = false): string | null {
   const said = norm(given);
   // A li after mi or sina is a word too many.
   if (/(^| la | taso )(mi|sina) li /.test(said)) return null;
-  const fits = alsoTrue(said, s);
+  const fits = !heard && alsoTrue(said, s);
   const kin = (a: string, b: string) => [COLOURS, NUMBERS].some((l) => l.includes(a) && l.includes(b));
   // Word for word first: with taso swapped, say, it isn't clear where the li would go.
   for (const words of [(x: string) => x.split(' '), withLi]) {
     const v = words(said);
     const asked = words(s);
     if (v.length !== asked.length) continue;
-    for (const x of sameSentences(s)) {
+    for (const x of heard ? [s] : sameSentences(s)) {
       const w = words(x);
       if (w.length !== v.length) continue;
       const off = w.flatMap((k, i) => (k === v[i] ? [] : [i]));
@@ -400,7 +401,7 @@ export function swappedWord(given: string, s: string): string | null {
       // Where it's loose in other ways ("jan li laso" for "jan li moku"), that's left: in doubt, no word is blamed.
       if (fits && !kin(a, b)) return null;
       // Short words too, which `nearly` leaves out: "mo" is still mi. And "jan lape" for "mi lape" only lacks its li.
-      if ((!(a in PH) && !OTHER_WORDS.has(a) && oneSlip(a, b)) || ALSO_TRUE[b]?.includes(a)) return null;
+      if ((!(a in PH) && !OTHER_WORDS.has(a) && oneSlip(a, b)) || (!heard && ALSO_TRUE[b]?.includes(a))) return null;
       // Another way to say it can have a word twice ("jan li moku e moku"): "jan li moku e kili" does say moku.
       const times = (l: string[]) => l.filter((y) => y === b).length;
       if (PICTURED.has(b) && !PARTICLES.has(b) && times(v) < times(asked)) return b;
@@ -430,13 +431,13 @@ export function oneWord(typed: string, s: string): boolean {
  * The sentence that what's typed says, if it's true of the picture for `s`: `s` itself, or one of `sameSentences`.
  * Null if it's wrong. The sentence is what's asked, and its words' spelling has its own questions, so one slip is let
  * off: a typo in one word (`isTypo`), or a space missing or in the wrong place. Short words, li and e among them,
- * have to be right.
+ * have to be right. right: what counts, if not all of those.
  */
-export function sentenceSaid(typed: string, s: string): string | null {
+export function sentenceSaid(typed: string, s: string, right = sameSentences(s)): string | null {
   const v = norm(typed);
   if (!v) return null;
   const vw = v.split(' ');
-  const said = sameSentences(s).find((x) => {
+  const said = right.find((x) => {
     if (v.replace(/ /g, '') === x.replace(/ /g, '')) return true;
     const w = x.split(' ');
     if (w.length !== vw.length) return false;

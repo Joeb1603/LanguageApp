@@ -14,7 +14,12 @@ describe('the room a keyboard leaves', () => {
   let typing = true;
   /** Whether the question is laid out for a keyboard. */
   let laid = false;
-  const lay = (on: boolean) => (laid = on);
+  /** Whether one was up over this question. */
+  let came = false;
+  const lay = (on: boolean, c: boolean) => {
+    laid = on;
+    came = c;
+  };
   const size = (w: number, h: number) => {
     Object.defineProperty(document.documentElement, 'clientWidth', { configurable: true, value: w });
     Object.defineProperty(document.documentElement, 'clientHeight', { configurable: true, value: h });
@@ -319,5 +324,18 @@ describe('the room a keyboard leaves', () => {
     vi.advanceTimersByTime(STILL_MS);
     expect(kbh()).toBe('475px');
     vi.restoreAllMocks();
+  });
+
+  // Joe, 2026-12-29, and Claude review: only a question that had a keyboard over it keeps its picture that size.
+  it('says whether a keyboard was up when it lays a question out as usual', () => {
+    room.opening();
+    slide(475);
+    vi.advanceTimersByTime(NONE_MS);
+    slide(853); // put away, with the box still in use
+    vi.advanceTimersByTime(STILL_MS);
+    expect([laid, came]).toEqual([false, true]);
+    room.opening();
+    vi.advanceTimersByTime(NONE_MS); // a real keyboard
+    expect([laid, came]).toEqual([false, false]);
   });
 });

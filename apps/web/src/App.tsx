@@ -61,6 +61,7 @@ function autoSayText(ctl: Controller): { key: unknown; t: string; bell?: boolean
   if (fb?.ok === true) return { key: fb, t: fb.txt, bell: true };
   const st = ctl.scr === 'les' && ctl.run && !ctl.run.fb ? ctl.run.step : undefined;
   if (!st) return null;
+  if (st.t === 'type' || st.t === 'typeS') return st.ear ? { key: st, t: st.t === 'type' ? st.a : st.s } : null;
   const t = st.t === 'learn' || st.t === 'pick' ? st.k : st.t === 'rule' ? st.p : st.t === 'pair' ? st.a[1] : st.t === 'among' ? st.k : st.t === 'see' || st.t === 'pickS' ? st.s : null;
   return t ? { key: st, t } : null;
 }
@@ -70,6 +71,13 @@ export function App({ ctl, updater = null }: { ctl: Controller; updater?: Update
   const app = useRef<HTMLDivElement>(null);
   const [hint, setHint] = useState<Hint | null>(null);
   const [kb, setKb] = useState(false);
+  /**
+   * The question that has been laid out over the keyboard. Its picture keeps that size (.kept) when it's answered, and when
+   * the keyboard is put away before that ("Why has this image shrunk so much after I answered it", "Goes smol"; Joe,
+   * 2026-12-28 and 29). Not on a page as wide as a computer (an iPad turned on its side), or if no keyboard ever came.
+   */
+  const fitted = useRef<unknown>(null);
+  const [wide, setWide] = useState(WIDE);
   const lastSaid = useRef<unknown>(null);
   const lastAnswer = useRef<unknown>(null);
   // Where the lesson last was, and whether that was a new word's card.
@@ -323,9 +331,14 @@ export function App({ ctl, updater = null }: { ctl: Controller; updater?: Update
       }, ms);
       timers.add(id);
     };
-    const room = keyboardRoom(el, { typing: inUse, unscroll, lay: setKb });
+    const lay = (on: boolean, came: boolean) => {
+      if (!on && !came) fitted.current = null;
+      setKb(on);
+    };
+    const room = keyboardRoom(el, { typing: inUse, unscroll, lay });
     const resized = () => {
       // An iPad turned on its side is laid out like a computer (code review, 2026-12-24).
+      setWide(WIDE());
       if (WIDE()) return setKb(false);
       unscroll();
       room.changed();
@@ -362,12 +375,10 @@ export function App({ ctl, updater = null }: { ctl: Controller; updater?: Update
   useEffect(() => {
     if (!typing) setKb(false);
   }, [typing]);
-  // Answered with the keyboard up: the picture keeps the size it had, instead of shrinking with the screen empty under it
-  // (Joe, 2026-12-28).
-  const fitted = useRef(false);
-  if (typing) fitted.current = kb;
-  else if (ctl.scr !== 'les' || !fb) fitted.current = false; // ✕ leaves an answered question as it was
-  const cls = [p.mute && 'mu', kb && typing && 'kb', fitted.current && !typing && 'kept', !canSpeak && 'nosay'].filter(Boolean).join(' ');
+  // Its picture keeps the size it had over the keyboard.
+  if (kb && typing) fitted.current = step;
+  const kept = ctl.scr === 'les' && !!step && fitted.current === step && !(kb && typing) && !wide;
+  const cls = [p.mute && 'mu', kb && typing && 'kb', kept && 'kept', !canSpeak && 'nosay'].filter(Boolean).join(' ');
   return (
     <AppContext.Provider value={ctl}>
       <div className="stage">
