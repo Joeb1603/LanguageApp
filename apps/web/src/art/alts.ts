@@ -527,7 +527,8 @@ Object.assign(VAR, {
   nasin: ['nasin', 'signpost', 'method', 'compass'],
   sin: ['newer', 'newShoes', 'again', 'plusOne'],
   kama: ['kama', 'comeHome', 'butterfly', 'nextDay'],
-  kalama: ['kalama', 'drum', 'bell', 'notes'],
+  // A sound, and someone making one: four things that sound said only the first (the rule for moku below).
+  kalama: ['kalama', 'shout', 'bell', 'drum'],
 });
 // A word for a kind of thing is a collage of different ones, even when one alone would be clear (Joe, 2026-12-24: one
 // bird beside soweli's four animals "seems really inconsistent"). The words still on one picture are in SINGLE.
@@ -687,8 +688,9 @@ ALT.lonAt = ['lonAt', 'lonBox', 'lonTable', 'mapPin'];
 ALT.lonReal = ['lonReal', 'lonThere', 'realGhost', 'realDino'];
 ALT.lonYes = ['lonYes', 'lonForm', 'yesBubbles', 'yesOffer'];
 D.kalama = HP.kalama;
-ALT.kalama = ['kalama', 'shout'];
-Object.assign(ALT, { drum: ['drum', 'trumpet'], bell: ['bell', 'alarm'], notes: ['notes', 'guitar'] });
+ALT.kalama = ['kalama', 'notes', 'guitar'];
+// The third has no person in it, as for eating.
+Object.assign(ALT, { drum: ['drum', 'trumpet'], bell: ['bell', 'alarm'], shout: ['shout', 'sing', 'beeLoud'] });
 ALT.mute = ['mute', 'manydots', 'ball99'];
 ALT.ijo = ['ijo', 'things'];
 // (kule's are in colours.ts.)
@@ -743,7 +745,7 @@ export const SENT_ALT: Record<string, string[]> = {
  * A new picture needs adding under every other word it shows.
  */
 const PEOPLE = [
-  'eating', 'eatBurger', 'drinking', 'drinkMug', 'shower', 'grownUp', 'young', 'lonThere', 'lonYes', 'armsX', 'kidDraw', 'photos', 'paintings', 'friends', 'shout',
+  'eating', 'eatBurger', 'drinking', 'drinkMug', 'shower', 'grownUp', 'young', 'lonThere', 'lonYes', 'armsX', 'kidDraw', 'photos', 'paintings', 'friends', 'shout', 'sing',
   'aha', 'headBrain', 'twoTalk', 'phoneCall', 'hello', 'comeHome', 'kamaDoor', 'realGhost', 'yesOffer', 'devil', 'aStars',
   'laptop', 'cook', 'pali', 'watchTv', 'reading', 'bed', 'hammock', 'walk', 'run', 'steps', 'leave', 'pana', 'giveFlower', 'delivery', 'nametag', 'jo', 'joPalm', 'joBook', 'joHouse', 'joUp',
   'semePuzzled', 'semeWho', 'oJan', 'niPoint',
@@ -785,7 +787,7 @@ export const NOT_FOR: Record<string, string[]> = {
   ijo: ['binoc', 'reading', 'seek', 'watchTv', 'magnify'],
   ni: ['miArrow', 'country', 'region'],
   a: ['aha'],
-  len: ['eating', 'eatBurger', 'drinking', 'drinkMug'],
+  len: ['shout', 'sing', 'eating', 'eatBurger', 'drinking', 'drinkMug'],
   lipu: ['reading', 'write', 'quill', 'paintings', 'photos', 'languages', 'kidDraw', 'method'],
   seli: ['cook', 'candle'],
   olin: ['friends', 'weTwo'],
@@ -795,7 +797,7 @@ export const NOT_FOR: Record<string, string[]> = {
   kulupu: ['friends', 'weTwo', 'youTwo', 'photos'],
   mani: ['coinHand', 'gold'],
   esun: ['shop'],
-  musi: ['guitar', 'ijoToys', 'things', 'symbols'],
+  musi: ['guitar', 'sing', 'ijoToys', 'things', 'symbols'],
   wawa: ['power'],
   pakala: ['broken', 'rotten', 'fixed'],
   moli: ['poison', 'rotten', 'devil'],

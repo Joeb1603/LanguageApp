@@ -153,7 +153,7 @@ Object.assign(SENT_ALT, {
 });
 NOT_FOR.jan.push('kuteHand', 'headphones', 'nokaJan', 'nokaBird');
 Object.assign(NOT_FOR, {
-  kala: ['fish'], pipi: ['butterfly'],
+  kala: ['fish'], pipi: ['butterfly', 'beeLoud'],
   kalama: ['headphones', 'phoneCall'],
   // Anyone shown has a head and a body.
   lawa: [...NOT_FOR.jan, 'headBrain', 'sona'], sijelo: NOT_FOR.jan,

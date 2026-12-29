@@ -8,7 +8,7 @@ import { tagged } from './colours';
 import { sh, sleeve } from './kit';
 import { EYES as IRIS, wearing } from './me';
 import './more';
-import { B, G, INK, O, P, R, S1, S3, Y, arr, box, bub, c, el, f, g, head, noSh, note, st, txt, who } from './pen';
+import { B, G, INK, O, P, R, S1, S3, Y, arr, box, bub, c, el, f, g, head, noSh, note, st, txt, waves, who } from './pen';
 import { D } from './pictures';
 import { TOGETHER, at, body, onPalm, inHands, person, pointing, theirs, type Draw, type Who } from './together';
 
@@ -187,6 +187,14 @@ export const eatingAct = (by: string[], food?: string, tint?: string, n = 0): st
   };
   return by.length > 1 ? by.slice(0, 2).map((k, i) => g(i * 50, 24, 0.52, one(k, n % 2 ? FOOD[i + 1] : ''))).join('') : one(by[0]);
 };
+
+/** kalama as what someone does: the same one as in the row, with the sound they make (the rule is Joe's, of moku: see `eatingAct`). */
+export const loudAct = (k: string, tint?: string): string => {
+  if (!MOUTH[k]) return sh(32, 24) + g(-13, 10, 0.89, drawn(k) + BITE) + waves(66, 47, 1);
+  return beast(k, 40, 0.76, 0, tint ? tagged(k, tint) : undefined, 92).b + waves(80, 44, 0.85);
+};
+D.sing = sh(32, 24) + g(-13, 10, 0.89, who(P, S3, INK, 1) + BITE) + note(66, 48, 1, B[0]) + note(82, 76, 0.85, O[0]);
+D.beeLoud = loudAct('bee');
 
 /** Gives a sentence its picture. */
 export const add = (s: string, draw: Draw, ...four: string[]) => (TOGETHER[s] = { draw, four });
