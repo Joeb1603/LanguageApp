@@ -47,10 +47,11 @@ new word does too, or it goes in `SINGLE` (`art/alts.ts`) with a reason; a test 
 | suli, lili | a big apple, a small apple |
 | kute, noka | an ear on its own (it's hearing too), a person's bare leg |
 | uta | lips, or a smile |
+| ona (29 December) | jan, sina, or "any living thing" |
 
 | Still one picture | Why |
 |---|---|
-| mi, sina, ona | they point at someone; four people would say jan |
+| mi, sina | they point at someone; four people would say jan |
 | loje, jelo, walo, pimeja | the same splash each time, so only the colour changes (laso has two, blue and green) |
 | a | one feeling; four faces are pilin |
 | nimi | its one picture already has four named things in it |
@@ -80,6 +81,8 @@ A word whose collage always shows another word's thing can't be a wrong choice f
 | sin | play again, repeat; new shoes and "one more" only just | sprout, new phone (reads as fixed) |
 | open | window, key in a lock, power button | curtains, rocket, start line, queue |
 | pali | sawing, cooking, painting, laptop | gears, toolbox |
+| ona | two people talking about a man, a cat, a woman or a house, each in their speech bubble too; beside mi and sina with the same three people ("so it doesn't get confused with jan or sina", 29 December) | people only, since it's anything that isn't mi or sina |
+| jo | whole people having things, each in a different pose: a box in two hands, a ball on an open hand, a book under one arm, a flower held up ("so they're not all the same pose? make it more general", 29 December) | loose arms round a thing; an arm drawn across the book ("clipping though the book") |
 | nimi | a collage of things with their real toki pona names under them, the things faded and an arrow to each name ("maybe need arrows to the words?", 24 December), name tag on a person | dog tag, name on a jar, signature, "abc" in a bubble (reads as talking) |
 | luka | light switch, tap, press | handprint, high five, holding hands, flexed arm (reads as strong) |
 | nasin | road through a field, compass, steps 1 2 3, maze | stepping stones, fork in the road |
@@ -156,6 +159,7 @@ It stands for mi in every picture of mi. Joe asked for the idea ("create your ow
 
 - Say what a picture shows in one word before drawing it. If someone would say another word the app teaches, change the picture.
 - One thing to look at. An arrow helps when it adds the meaning (coming, giving, this one), and is clutter otherwise.
+- A row of pictures leaves the learner to join them up. "You could show the person holding the fruit" (29 December): one picture of the whole sentence goes above the row, never in place of it, with the same person and thing in both, and four different ones when the sentence is first met (`art/together.ts`). For sentences where someone does something or something is somewhere, not for "kili li loje". So far only the jo lesson's.
 - An object that isn't in the sentence reads as part of it, so most alternatives stay out of sentences.
 - Someone in a picture reads as one more person in the sentence. pali's builder made "mi pali kepeken ilo" two people, so in a sentence pali is only the hammer.
 - Two hearts are olin's own picture, so nothing else has them. Feeling good is pona's smile.

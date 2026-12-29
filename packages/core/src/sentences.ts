@@ -281,6 +281,8 @@ const SOMEONE = ['pali', 'sona', 'toki', 'pana', 'lape', 'tawa', 'ni', 'seme', '
 /** Other words whose collage always has a picture that shows the second one too (ala's empty plate had an apple on it, nanpa's dice are two of a thing). */
 const IN_COLLAGE: Record<string, string[]> = {
   ala: ['moku', 'kili', 'ike'], nasin: ['moku', 'open'], tawa: ['waso', 'pana'], toki: ['sitelen', 'nimi'], kule: ['sitelen'], sona: ['a', 'pona'], pona: ['sin', 'telo', 'moku'], lili: ['jan'], ma: ['ni'], nanpa: ['tu'],
+  // Held by the people on jo's card; what the people on ona's are talking about.
+  jo: ['sike', 'lipu', 'kasi', 'ijo'], ona: ['soweli', 'tomo'],
   mu: ['soweli', 'waso', 'akesi'], lawa: ['soweli', 'lape', 'a', 'pona', 'ike'], sijelo: ['soweli'], noka: ['tawa', 'sin', 'waso', 'len'], kute: ['ilo', 'luka', 'musi'], suno: ['ilo'],
   insa: ['tomo', 'soweli', 'kili', 'moku'], poka: ['soweli'], sewi: ['ma', 'suli'], anpa: ['soweli', 'kasi', 'tomo', 'ma'], sinpin: ['soweli', 'kasi'], monsi: ['soweli', 'kasi'],
   // Anywhere is somewhere, and lon's yes and no have a tick and a cross.
@@ -309,8 +311,8 @@ const IN_COLLAGE: Record<string, string[]> = {
 
 /** For ijo, which every thing is: words that aren't things, for the spare blocks beside it. */
 export const NOT_THINGS = ['lukin', 'lape', 'pona', 'tawa', 'sona'];
-/** And words with a picture that has no thing in it (the others' collages do: lape's bed, tawa's bird). */
-export const NO_THING_SHOWN = ['lukin', 'mi', 'sina', 'ona', 'a'];
+/** And words with a picture that has no thing in it (the others' collages do: lape's bed, tawa's bird, ona's house). */
+export const NO_THING_SHOWN = ['lukin', 'mi', 'sina', 'a'];
 
 /** toki pona words the course doesn't use: typing one is a different word, not a typo (tawa / lawa, suli / suwi). */
 export const OTHER_WORDS = new Set(

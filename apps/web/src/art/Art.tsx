@@ -13,6 +13,7 @@ import './objects';
 import './people';
 import './stories';
 import './time';
+import { MEANT, TOGETHER, together } from './together';
 import { SCENES } from './scenes';
 import { bust } from './kit';
 import { B, INK, P, S3 } from './pen';
@@ -56,8 +57,8 @@ export const Svg100 = memo(function Svg100({ body, className, w = 100 }: { body:
 
 /* Alternative pictures: see ALT in alts.ts. */
 
-/** Pictures where the person in red is the learner: their own character takes the place, once they've made one. */
-const MINE = new Set(['mi', 'miArrow', 'weTwo', 'sina', 'sina2', 'youNotMe', 'youTwo', 'laPali', 'laLili', 'laMoku', 'tasoLape', 'tasoMoku']);
+/** Pictures where the person in red is the learner (in ona's, the one talking): their own character takes the place, once they've made one. */
+const MINE = new Set(['mi', 'miArrow', 'weTwo', 'sina', 'sina2', 'youNotMe', 'youTwo', 'laPali', 'laLili', 'laMoku', 'tasoLape', 'tasoMoku', 'ona', 'ona2', 'ona3', 'ona4', 'onaCat', 'onaDog', 'onaHouse', 'onaHut']);
 /** What mi does in a sentence, drawn as arms alone: they're the learner's too. */
 const ACTS = new Set(['jo', 'pana']);
 const pics = (all: Record<string, string[]>, k: string): string[] | undefined => {
@@ -373,6 +374,40 @@ export function Scene({ items }: { items: SceneItem[] }) {
             </svg>
           )}
         </Fragment>
+      ))}
+    </div>
+  );
+}
+
+const Wide = ({ body }: { body: string }) => <svg className="whole" viewBox="0 0 200 108" aria-hidden="true" dangerouslySetInnerHTML={{ __html: mine(body) }} />;
+
+/** One of mi, sina and ona: the same three people, with who's meant picked out. */
+export const Meant = ({ k }: { k: string }) => <Wide body={MEANT[k]} />;
+
+/** Whether a sentence has one picture of all of it, to go above its row. */
+export const hasTogether = (s: string): boolean => !!TOGETHER[s];
+
+/** What a sentence says in one picture, with its row of pictures under it: the same person and thing in both. */
+export function Together({ s, items }: { s: string; items: SceneItem[] }) {
+  const ver = useContext(AltCtx);
+  const v = (k: string) => ver?.(k) ?? 0;
+  const one = together(s, (k) => sentPic(k, v(k)), v('jo'));
+  if (!one) return <Scene items={items} />;
+  return (
+    <div className="both">
+      <Wide body={one} />
+      <Scene items={items} />
+    </div>
+  );
+}
+
+/** A sentence when it's first met: four pictures of it at once, the first of them like the row of words under it. */
+export function Four({ s }: { s: string }) {
+  const [a, ...rest] = s.split(' ');
+  return (
+    <div className="four">
+      {TOGETHER[s].map(([who, thing, pose], i) => (
+        <Wide key={i} body={together(s, (k) => (k === a ? who : rest.includes(k) ? thing : k), pose)!} />
       ))}
     </div>
   );

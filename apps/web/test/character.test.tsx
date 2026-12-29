@@ -8,6 +8,7 @@ import { HAIR, SKIN, TOP, beardOf, mine, person, wear } from '../src/art/me';
 import { bust } from '../src/art/kit';
 import { D } from '../src/art/pictures';
 import { SCENES } from '../src/art/scenes';
+import { MEANT, TOGETHER, together } from '../src/art/together';
 import { Controller } from '../src/controller';
 import * as speech from '../src/speech';
 import { MemoryStorage } from '../src/storage/memory';
@@ -65,7 +66,7 @@ describe("the learner's character stands for mi", () => {
     });
     expect(heads).toEqual(Array(n).fill(true));
   });
-  it('in every sentence about mi, scenes included, and in none about someone else', () => {
+  it('in every sentence about mi, scenes included, talking about ona, and in none about someone else', () => {
     wear(LOOK);
     const all = [...new Set(ORDER.flatMap((id) => [...(lesson(id).s ?? []), ...Object.values(lesson(id).pr ?? {}).flat(2)]))];
     const body = person(LOOK).slice(0, 400);
@@ -75,8 +76,22 @@ describe("the learner's character stands for mi", () => {
       const ws = s.split(' ');
       const face = h.includes(norm(body).slice(0, 200));
       if (ws.includes('mi') && !(SCENED.has(s) && !SCENES[s].includes(red)) && !/ mi( |$)/.test(s.replace(/^mi /, ''))) expect(face, s).toBe(true);
-      if (!ws.includes('mi') && !ws.includes('sina')) expect(face, s).toBe(false);
+      if (ws.includes('ona') && !SCENED.has(s)) expect(face, s).toBe(true);
+      if (!ws.some((w) => ['mi', 'sina', 'ona'].includes(w))) expect(face, s).toBe(false);
       cleanup();
+    }
+  });
+  it('in the pictures of a whole sentence, whatever colour the learner wears', () => {
+    // An orange top left nobody else a colour to change to, and the screen went blank.
+    for (let top = 0; top < TOP.length; top++) {
+      wear({ ...LOOK, top });
+      for (const [s, four] of Object.entries(TOGETHER))
+        for (const [who, thing, pose] of four) {
+          const h = mine(together(s, (k) => (k === s.split(' ')[0] ? who : thing), pose)!);
+          expect(h, `${s} ${top}`).toContain(person({ ...LOOK, top }).slice(0, 200));
+          expect(h, `${s} ${top}`).not.toMatch(/undefined|NaN|[\u0001-\u0004]/);
+        }
+      for (const k in MEANT) expect(mine(MEANT[k]), k).toContain(person({ ...LOOK, top }).slice(0, 200));
     }
   });
   it('leaves everyone else, and jan, as they were', () => {

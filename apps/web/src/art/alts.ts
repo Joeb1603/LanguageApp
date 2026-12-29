@@ -540,11 +540,11 @@ Object.assign(VAR, {
 });
 
 /**
- * The only words shown as one picture, because four would say no more: mi, sina and ona point at someone, a colour is
+ * The only words shown as one picture, because four would say no more: mi and sina point at someone, a colour is
  * the same splash each time so only the colour changes, a is one feeling (four faces are pilin), and nimi's picture
  * already has four things in it. Every other word with a picture is a collage (a test checks).
  */
-export const SINGLE = ['mi', 'sina', 'ona', 'a', 'nimi', 'loje', 'jelo', 'walo', 'pimeja'];
+export const SINGLE = ['mi', 'sina', 'a', 'nimi', 'loje', 'jelo', 'walo', 'pimeja'];
 
 /**
  * Alternative pictures, keyed by picture: the first entry is the picture itself (the one a word
@@ -741,7 +741,7 @@ export const SENT_ALT: Record<string, string[]> = {
 const PEOPLE = [
   'eating', 'drinking', 'shower', 'grownUp', 'young', 'lonThere', 'lonYes', 'armsX', 'kidDraw', 'photos', 'paintings', 'friends', 'shout',
   'aha', 'headBrain', 'twoTalk', 'phoneCall', 'hello', 'comeHome', 'kamaDoor', 'realGhost', 'yesOffer', 'devil', 'aStars',
-  'laptop', 'cook', 'pali', 'watchTv', 'reading', 'bed', 'hammock', 'walk', 'run', 'steps', 'leave', 'pana', 'giveFlower', 'delivery', 'nametag', 'joJan',
+  'laptop', 'cook', 'pali', 'watchTv', 'reading', 'bed', 'hammock', 'walk', 'run', 'steps', 'leave', 'pana', 'giveFlower', 'delivery', 'nametag', 'jo', 'joPalm', 'joBook', 'joUp',
   'semePuzzled', 'semeWho', 'oJan', 'niPoint',
 ];
 export const NOT_FOR: Record<string, string[]> = {
@@ -798,7 +798,7 @@ export const NOT_FOR: Record<string, string[]> = {
   jaki: ['rotten', 'dirt', 'soil'],
   poki: ['openbox', 'lonBox', 'gift', 'delivery', 'bucket', 'bathtub', 'ijoShelf'],
   supa: ['lonTable'],
-  sike: ['globe', 'joBall', 'ijoBall', 'suliBall', 'liliBall'],
+  sike: ['globe', 'joPalm', 'ijoBall', 'suliBall', 'liliBall'],
   palisa: ['pencil', 'write', 'brush', 'crayons'],
   tu: ['enPlus', 'enPets'],
 };

@@ -81,17 +81,21 @@ aside .x{display:none}
 #app.kb::after{content:'';flex:none;height:calc(100% - var(--kbh,55%))}
 #app.kb .body{flex:1 1 0;min-height:0;padding-bottom:12px}
 #app:is(.kb,.kept) .body>.card{flex:1 1 0;min-height:72px;max-height:264px;container-type:size;display:grid;align-items:center;justify-items:center}
-#app:is(.kb,.kept) .body>.card:has(>.scene){max-height:200px}#app.kb .tf{margin-top:auto}
+#app:is(.kb,.kept) .body>.card:has(>.scene,>.both){max-height:200px}#app.kb .tf{margin-top:auto}
 #app:is(.kb,.kept) .body .pbr{height:100%;align-items:center;--room:calc(100cqh - 22px)}#app:is(.kb,.kept) .body .tc>.vg{--room:calc(100cqh - 4px)}
 #app:is(.kb,.kept) .body :is(.pbr,.tc)>.vg:not(.two,.three){width:min(100%,300px,var(--room))}#app:is(.kb,.kept) .body .pbr>.pic{width:min(56cqw,240px,var(--room))}
 #app:is(.kb,.kept) .body :is(.pbr,.tc)>.vg.two{width:min(100%,300px,calc(2*var(--room)))}#app:is(.kb,.kept) .body :is(.pbr,.tc)>.vg.three{width:min(100%,340px,calc(3*var(--room)))}
 #app:is(.kb,.kept) .swc .scene{--su:min(1cqw,calc(96cqh/var(--mw)))}
+/* The whole sentence and its row share the card. On the smallest screens only the whole one fits. */
+#app:is(.kb,.kept) .both{height:100%;gap:3cqh;justify-content:center}#app:is(.kb,.kept) .both>.whole{height:64cqh;width:auto;max-width:100%}
+#app:is(.kb,.kept) .swc .both .scene{--su:min(.8cqw,calc(31cqh/var(--mw)))}
+@container (max-height:90px){#app:is(.kb,.kept) .both>.scene{display:none}#app:is(.kb,.kept) .both>.whole{height:92cqh}}
 /* .kept: answered from that layout, so the keyboard has gone and the panel is there instead. The card went from 200px to 96
    on Joe's iPhone, with the screen empty under it (Joe, 2026-12-28: "Why has this image shrunk so much after I answered it"). It now
    fills its room in the same way as before the answer, so it only shrinks where the panel needs that. The swap button's
    column is shared between the two sides, so the pictures stay as wide as they were. A word's collage is never
    under the 96px it has in .body.fb: with the arrows' dots that's a 130px card, and the page scrolls if it must. */
-#app.kept .body>.card{padding:6px}#app.kept .body>.card:not(:has(>.scene)){min-height:130px}#app.kept .body.fb>.card.swc.sw{padding-left:32px;padding-right:32px}
+#app.kept .body>.card{padding:6px}#app.kept .body>.card:not(:has(>.scene,>.both)){min-height:130px}#app.kept .body.fb>.card.swc.sw{padding-left:32px;padding-right:32px}
 }
 [data-h]{cursor:help;text-decoration:underline dotted 2px;text-decoration-color:color-mix(in srgb,currentColor 35%,transparent);text-underline-offset:5px}button [data-h]{text-decoration:none}
 button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
@@ -523,6 +527,8 @@ aside,aside.open{display:none}aside.open .x{display:grid;position:sticky;top:0;m
 #app[data-scr=les] .body>*{grid-column:2}
 /* Two scenes to compare sit side by side. */
 #app[data-scr=les] .body>.pair{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+/* mi, sina and ona side by side, each word under its picture. */
+#app[data-scr=les] .body>.among{grid-template-columns:repeat(3,1fr)}#app[data-scr=les] .among .card{display:block}#app[data-scr=les] .among .whole{width:100%}#app[data-scr=les] .among .pl{flex-direction:row}
 #app[data-scr=les] .body>.card,#app[data-scr=les] .body>.prompt,#app[data-scr=les] .body>.tag,#app[data-scr=les] .body:has(>.opts)>.big,#app[data-scr=les] .body:has(>.pat)>*{grid-column:1}
 #app[data-scr=les] .body>.card{width:100%;grid-row:auto/span 6}
 #app[data-scr=les] .body:has(>.pat)>.card{grid-column:2;grid-row:3/span 2}#app[data-scr=les] .body>.pat+.card{grid-row:1/span 2}
@@ -536,6 +542,7 @@ aside,aside.open{display:none}aside.open .x{display:grid;position:sticky;top:0;m
 #app[data-scr=les] .body>.gl.two{grid-row:1/span 5}#app[data-scr=les] .body>.gl.two .gw{padding:0 1px}#app[data-scr=les] .body>.gl.two .gw .pic,#app[data-scr=les] .body>.gl.two .gw .sp{height:36px}#app[data-scr=les] .body>.gl.two .gw .pic{width:36px}
 /* With the keyboard up there's room for little more than the box: top-aligned, the picture small beside it. */
 #app[data-scr=les].kb .body{align-content:start}#app[data-scr=les].kb .body>.card{align-self:start}#app.kb .prompt.ps{display:none}#app[data-scr=les].kb .body :is(.pbr,.tc)>.vg:not(.two,.three),#app[data-scr=les].kb .body :is(.pbr,.tc)>.pic{width:clamp(56px,calc(var(--kbh,100vh) - 90px),38vh)}#app[data-scr=les].kb .body :is(.pbr,.tc)>.vg.two{width:clamp(110px,calc((var(--kbh,100vh) - 90px)*2),190px)}#app[data-scr=les].kb .swc .scene{--su:min(1cqw,calc(clamp(48px,calc(var(--kbh,100vh) - 90px),38vh)/var(--mw)))}#app.kb .bar{padding:4px 16px 0}
+#app[data-scr=les].kb .both>.scene{display:none}#app[data-scr=les].kb .both>.whole{width:auto;max-width:100%;height:clamp(48px,calc(var(--kbh,100vh) - 90px),38vh)}
 .hero .land,.hero>.sun{display:none}.hero:not(.mini){padding:10px 20px;flex-direction:row;align-items:center;justify-content:center;gap:16px}.hero h2{font-size:32px;margin:0}.hero .strs.big{font-size:30px;margin:0}.hero .need{margin:0}.hero .res{margin:0}.hero .res .bdg .ic,.hero .res .lk{width:48px;height:48px}.hero .sbar{width:160px;margin:0}.hero .score{font-size:28px;margin:0}
 #app[data-scr=les]:has(>.sheet){display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,44%);grid-template-rows:auto minmax(0,1fr)}
 #app[data-scr=les]:has(>.sheet)>.sheet{grid-column:2;grid-row:1/3;overflow-y:auto;justify-content:center;padding-bottom:max(12px,env(safe-area-inset-bottom))}#app .sheet .btn:not(.pin){flex:none}
@@ -592,6 +599,12 @@ button.ver.up{position:relative;flex-direction:row;align-items:center;gap:6px;te
 .scene .whole{display:block;width:calc(90 * var(--su,1cqw));height:auto;aspect-ratio:200/108}
 .pair{display:flex;flex-direction:column;gap:12px}.pair .card{container-type:inline-size;margin:0;padding:8px;color:#2a1636}.pair .scene{--su:min(1cqw,calc(24vh / 49))}
 .pair .pl{display:flex;align-items:center;justify-content:center;gap:8px;margin:4px 0 0;font:600 22px/1.25 Fredoka,sans-serif}.pair mark{background:#ffc93c;color:#2a1636;border-radius:8px;padding:0 6px}
+/* One picture of the whole sentence above its row (Together in Art.tsx), and four of them when it's first met. */
+.both{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%}.both>.whole{display:block;width:min(76cqw,300px);height:auto;aspect-ratio:200/108}.both .scene{--su:.62cqw}
+.four{display:grid;grid-template-columns:1fr 1fr;gap:14px 16px;position:relative}.four>.whole{display:block;width:100%;height:auto;aspect-ratio:200/108}
+.four::before,.four::after{content:'';position:absolute;background:#c3d3e4;border-radius:2px}.four::before{left:50%;top:0;bottom:0;width:3px;margin-left:-1.5px}.four::after{top:50%;left:0;right:0;height:3px;margin-top:-1.5px}
+/* mi, sina, ona: three on one screen, each with its word beside it. */
+.among{gap:8px}.among .card{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:4px 10px}.among .whole{display:block;width:min(100%,32vh);margin:0 auto;height:auto;aspect-ratio:200/108}.among .pl{margin:0;flex-direction:column;min-width:76px}
 /* The placement quiz: which unit it's on, one part of the bar per unit, and a screen between units (Joe, 2026-12-24). */
 .plu{gap:6px}.plu>span{white-space:nowrap}.plu>span:first-of-type{flex:none}
 @media (max-width:399px){.plu{gap:5px}.plu>.w{padding:1px 5px;font-size:13px}.plu>.w i{display:none}}

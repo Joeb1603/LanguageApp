@@ -89,6 +89,8 @@ export interface Lesson {
   s?: string[];
   /** Pairs of sentences that differ in one thing, for a new word a single picture can't show. */
   pr?: Record<string, [string, string][]>;
+  /** Words told apart on one screen, straight after a new word's card: the same people, and only who's meant changes. */
+  among?: Record<string, string[]>;
   /** A short story: no new words, and its sentences are shown in order, each as one scene. */
   story?: boolean;
   /** Interface-word lesson: 1 = words on buttons, 2 = instruction words. */
@@ -139,7 +141,7 @@ const BASE: Lesson[] = [
   { id: 'pimeja', t: 'walo, pimeja', ic: 'pimeja', n: ['walo', 'pimeja'], s: ['soweli li pimeja', 'soweli li walo', 'waso li pimeja', 'tomo li walo'] },
   { id: 'waso-laso', t: 'waso laso', ic: 'waso', n: ['kule'], s: ['soweli pimeja li lape', 'mi lukin e waso laso', 'waso pimeja li moku e kili', 'mi lukin e kule'] },
   // Asking and having (Joe's plan, 2026-12-23): what someone has, what a thing is, and asking for it.
-  { id: 'jo', t: 'mi jo', ic: 'jo', n: ['jo', 'ona'], s: ['mi jo e soweli', 'ona li jo e kili', 'sina jo e waso', 'ona li jo e waso laso'] },
+  { id: 'jo', t: 'mi jo', ic: 'jo', n: ['jo', 'ona'], among: { ona: ['mi', 'sina', 'ona'] }, s: ['mi jo e soweli', 'ona li jo e kili', 'sina jo e waso', 'ona li jo e waso laso'] },
   { id: 'ni-seme', t: 'ni li seme', ic: 'seme', n: ['ni', 'seme', 'ijo'], s: ['ni li seme', 'ni li waso', 'sina jo e seme', 'ona li jo e ijo'] },
   { id: 'o-a', t: 'pona a', ic: 'a', n: ['o', 'a'], s: ['o pana e kili', 'o lukin e ni', 'pona a', 'o lape'] },
   // Numbers (Joe's plan, 2026-12-23): how many of a thing, who's together, and who's first. en only joins who does it:

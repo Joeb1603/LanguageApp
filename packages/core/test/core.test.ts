@@ -2184,6 +2184,21 @@ describe('the colour unit', () => {
 });
 
 describe('the asking and having unit', () => {
+  it('mi, sina and ona are told apart after the card for ona, and not again once it is known', () => {
+    const p = emptyProgress();
+    const t = buildSteps(lesson('jo'), p, seeded(1), T0).steps;
+    expect(t[t.findIndex((s) => s.t === 'learn' && s.k === 'ona') + 1]).toEqual({ t: 'among', k: 'ona', a: ['mi', 'sina', 'ona'] });
+    // Its example sentences are still shown.
+    expect(t.filter((s) => s.t === 'see')).toHaveLength(3);
+    play(new LessonRun(lesson('jo'), p, seeded(1), T0), p, () => true);
+    expect(buildSteps(lesson('jo'), p, seeded(1), T0).steps.some((s) => s.t === 'among')).toBe(false);
+  });
+  it('ona can be a cat or a house, and jo a ball, a book or a flower, so none is a wrong choice for the other', () => {
+    for (const [a, b] of [['ona', 'soweli'], ['ona', 'tomo'], ['jo', 'sike'], ['jo', 'lipu'], ['jo', 'kasi']]) {
+      expect(pickClash(a, b), `${a} ${b}`).toBe(true);
+      expect(pickClash(b, a), `${b} ${a}`).toBe(true);
+    }
+  });
   it('another way to say what the picture shows is right', () => {
     for (const [typed, s] of [
       ['jan li jo e kili', 'ona li jo e kili'],
