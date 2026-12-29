@@ -416,13 +416,13 @@ export function oneWord(typed: string, s: string): boolean {
  * The sentence that what's typed says, if it's true of the picture for `s`: `s` itself, or one of `sameSentences`.
  * Null if it's wrong. The sentence is what's asked, and its words' spelling has its own questions, so one slip is let
  * off: a typo in one word (`isTypo`), or a space missing or in the wrong place. Short words, li and e among them,
- * have to be right.
+ * have to be right. right: what counts, if not all of those.
  */
-export function sentenceSaid(typed: string, s: string): string | null {
+export function sentenceSaid(typed: string, s: string, right = sameSentences(s)): string | null {
   const v = norm(typed);
   if (!v) return null;
   const vw = v.split(' ');
-  const said = sameSentences(s).find((x) => {
+  const said = right.find((x) => {
     if (v.replace(/ /g, '') === x.replace(/ /g, '')) return true;
     const w = x.split(' ');
     if (w.length !== vw.length) return false;

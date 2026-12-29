@@ -131,8 +131,8 @@ export class LessonRun {
   stars = 0;
   private rng: Rng;
 
-  constructor(lesson: Lesson, p: Progress, rng: Rng, now: number, place = -1, again = false) {
-    const b = buildSteps(lesson, p, rng, now, place >= 0, again);
+  constructor(lesson: Lesson, p: Progress, rng: Rng, now: number, place = -1, again = false, heard = !p.mute) {
+    const b = buildSteps(lesson, p, rng, now, place >= 0, again, heard);
     this.id = lesson.id;
     this.lesson = b.lesson;
     this.steps = b.steps;
@@ -176,11 +176,22 @@ export class LessonRun {
    * It builds on what's typed (Joe): the right start of it stays, plus the next letter, so "te" for
    * telo becomes "tel", and "tx" goes back to "te".
    */
+  /** What's right for a whole sentence: any that's true of its picture, but only itself when it was heard, not shown. */
+  private rightS(st: { s: string; ear?: true }): readonly string[] {
+    return st.ear ? [st.s] : sameSentences(st.s);
+  }
+
+  /** The sound is off, or can't be listened to now: the listening questions still to answer show their words or pictures. */
+  unhear() {
+    // Changed in place, so the question on screen is still the same one.
+    for (const s of this.steps.slice(this.fb ? this.i + 1 : this.i)) if ('ear' in s) delete s.ear;
+  }
+
   /** Whether this is a right answer to the current typing question (before any hint counts against it). */
   typedRight(typed: string): boolean {
     const st = this.step;
     // To the letter: ? on "... e tel" gives the o, though ✓ would let that slip off.
-    if (st?.t === 'typeS') return sameSentences(st.s).includes(norm(typed));
+    if (st?.t === 'typeS') return this.rightS(st).includes(norm(typed));
     if (!st || st.t !== 'type') return false;
     const v = norm(typed);
     return !!v && (v === st.a || v === norm(full(st)) || (st.q === '_' && v === norm(`ni li ${st.a}`)) || this.gapWord(v) !== null || this.saidWhole(v) !== null);
@@ -198,7 +209,7 @@ export class LessonRun {
   /** What was typed but for one letter (`nearly`): the sentence asked, or another that's true of the picture. */
   private nearTo(typed: string): string | null {
     const st = this.step;
-    if (st?.t === 'typeS') return sameSentences(st.s).find((x) => nearly(typed, x)) ?? null;
+    if (st?.t === 'typeS') return this.rightS(st).find((x) => nearly(typed, x)) ?? null;
     if (st?.t !== 'type') return null;
     const is = (a: string, whole: string) => nearly(typed, a) || nearly(typed, whole);
     if (is(st.a, full(st)) || (st.q === '_' && nearly(typed, `ni li ${st.a}`))) return full(st);
@@ -240,7 +251,7 @@ export class LessonRun {
       return n;
     };
     // Part way through another true sentence ("moku li po" for an apple), the hint carries on with that one.
-    const a = (st.t === 'type' ? [st.a, ...gapAlso(st)] : sameSentences(st.s)).reduce((best, x) => (same(x) > same(best) ? x : best));
+    const a = (st.t === 'type' ? [st.a, ...gapAlso(st)] : this.rightS(st)).reduce((best, x) => (same(x) > same(best) ? x : best));
     let ok = same(a);
     // The next letter, not a space: spaces come free.
     while (ok < a.length && a[ok] === ' ') ok++;
@@ -268,7 +279,7 @@ export class LessonRun {
     let other: string | null = null;
     // The sentence typed, if it's true of the picture: the one asked, or another.
     const gw = idk ? null : this.gapWord(norm(value));
-    const said = idk ? null : st.t === 'typeS' ? sentenceSaid(value, st.s) : st.t === 'type' && gw ? full({ q: st.q, a: gw }) : this.saidWhole(norm(value));
+    const said = idk ? null : st.t === 'typeS' ? sentenceSaid(value, st.s, this.rightS(st)) : st.t === 'type' && gw ? full({ q: st.q, a: gw }) : this.saidWhole(norm(value));
     switch (st.t) {
       case 'type': {
         v = norm(value);
@@ -349,6 +360,7 @@ export class LessonRun {
     const ev: ProgressEvent = {
       type: 'answer', t: now, lesson: this.id, step: st.t, word: wk, ok, typed: st.t === 'type' || st.t === 'typeS', expected: txt, given: v,
       ...(swap && !again ? { swap } : {}),
+      ...('ear' in st && st.ear ? { ear: true as const } : {}),
       ...(knew.length ? { knew } : {}),
       ...(lost.length ? { lost } : {}),
     };

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { gapAlso } from '../src/sentences';
 import {
-  ALL_WORDS, DAY, LEARN_FILL, LEARN_MIN_S, learnSentences, PATH_UNITS, LESSONS, LessonRun, LOOK_ID, START_LOOK, MIX_ID, NOUN, ORDER, PH, PICTURED, PRAC_ID, UNITS, WEAK_ID,
+  ALL_WORDS, DAY, EAR_PICK, EAR_TYPE, LEARN_FILL, LEARN_MIN_S, learnSentences, PATH_UNITS, LESSONS, LessonRun, LOOK_ID, START_LOOK, MIX_ID, NOUN, ORDER, PH, PICTURED, PRAC_ID, UNITS, WEAK_ID,
   applyEvent, barPercent, buildSteps, canReview, currentLesson, emptyProgress, fade, full, isLocked, isProgressEvent,
   clean, knownWords, lesson, lessonWords, mastered, norm, ph, recordAnswer, replay, sceneOf, seeded, shuffle, starsFor,
   COLOURS, SHOWN_AS, countsIn, NUMBERS, coloursIn, hueOf, pickClash, PLACE_PASS, PARTICLES, sentenceKind, sentenceSaid, swappedWord, nearly, sameSentences, alsoTrue, clash, labelLearned, isQuestion, practiceOf, veryWeak, PATH_REVIEWS_SINCE, reviewOpenable, isSimplePath, STARTER_UNIT, isBakedReview, PATH_LEARN_SINCE, PLACE_STOP, strength, testOf, typeStep, unitOf, unitStars, weakestFirst, wordsUpTo, UNLOCK_STARS, REVIEW_MIN, DUE_ID, dueWords, reviewDue, type Progress, type ProgressEvent, type Step, type WordStat,
@@ -1642,7 +1642,7 @@ describe('doing a lesson again teaches only what needs it', () => {
   it('sentences missed the first time round come back, with the rule card', () => {
     const p = upTo('suli-lili');
     const S = lesson('li').s!;
-    const run = new LessonRun(lesson('li'), p, seeded(3), T0);
+    const run = new LessonRun(lesson('li'), p, seeded(3), T0, -1, false, false);
     play(run, p, (s) => s.t === 'type' || s.t === 'pick' || !!('re' in s && s.re));
     expect(run.badS.length).toBeGreaterThan(0);
     const shown = teach('li', p);
@@ -1760,7 +1760,7 @@ describe('typing whole sentences', () => {
     return p;
   };
   const steps = (id: string, p: Progress, seed = 1) => buildSteps(lesson(id), p, seeded(seed), T0).steps;
-  const typedOf = (id: string, p: Progress, seed = 1) => steps(id, p, seed).flatMap((s) => (s.t === 'typeS' ? [s.s] : []));
+  const typedOf = (id: string, p: Progress, seed = 1) => steps(id, p, seed).flatMap((s) => (s.t === 'typeS' && !s.ear ? [s.s] : []));
   const ask = (s: string, place = -1) => {
     const run = new LessonRun(lesson('li'), emptyProgress(), seeded(2), T0, place);
     run.steps = [{ t: 'typeS', s }];
@@ -1840,7 +1840,7 @@ describe('typing whole sentences', () => {
     const got: Record<string, number> = {};
     for (const id of ORDER) {
       const run = new LessonRun(lesson(id), p, seeded(4), T0);
-      got[id] = run.steps.filter((s) => s.t === 'typeS').length;
+      got[id] = run.steps.filter((s) => s.t === 'typeS' && !s.ear).length;
       if (run.steps.length) play(run, p, allRight);
     }
     const typed = Object.keys(got).filter((id) => got[id] === 1 && unitOf(id) >= 9);
@@ -1946,7 +1946,7 @@ describe('typing whole sentences', () => {
     expect(sentenceRight('jan li lukin', 'jan li lukin e waso')).toBe(false);
   });
   it('are logged as typed, name no single word, and come back until right', () => {
-    const run = new LessonRun(lesson('suli-lili'), built('jan li moku'), seeded(3), T0);
+    const run = new LessonRun(lesson('suli-lili'), built('jan li moku'), seeded(3), T0, -1, false, false);
     while (run.step!.t !== 'typeS') run.next();
     const s = (run.step as { s: string }).s;
     const [e] = run.answer('chk', 'mi li', T0);
@@ -2805,5 +2805,106 @@ describe('one word swapped for another', () => {
     expect(r.gaveUp).toBe(true);
     r.answer('chk', 'kili li laso', T0);
     expect(r.steps.slice(r.i + 1).some((x) => x.t === 'pick' && x.k === 'kasi')).toBe(false);
+  });
+});
+
+// Joe, 2026-12-29: "just add this, I think its going to be useful. we just need to be careful not to have lessons be too long".
+describe('listening questions', () => {
+  const ears = (steps: Step[]) => steps.filter((s) => 'ear' in s && s.ear);
+  const only = (st: Step, id = 'li') => {
+    const run = new LessonRun(lesson(id), emptyProgress(), seeded(2), T0);
+    run.steps = [st];
+    return run;
+  };
+
+  it('take the place of other questions all along the path, never adding any, and never most of a lesson', () => {
+    for (const seed of [1, 2, 3]) {
+      const p = emptyProgress();
+      let n = 0;
+      for (const id of ORDER) {
+        const L = lesson(id);
+        const plain = buildSteps(L, p, seeded(seed), T0, false, false, false).steps;
+        const run = new LessonRun(L, p, seeded(seed), T0);
+        expect(run.steps.length, id).toBe(plain.length);
+        expect(ears(plain), id).toEqual([]);
+        const e = ears(run.steps);
+        if (L.chk) expect(e, id).toEqual([]);
+        // Every kind asked by ear is asked with its words or picture as well.
+        for (const t of ['pick', 'pickS', 'build'] as const)
+          if (plain.some((s) => s.t === t)) expect(run.steps.some((s) => s.t === t && !('ear' in s)), `${id} ${t}`).toBe(true);
+        expect(e.length, id).toBeLessThanOrEqual(Math.max(1, run.steps.filter(isQuestion).length / 2));
+        for (const s of e) if ('s' in s) expect(s.s.split(' ').length, s.s).toBeLessThanOrEqual(s.t === 'pickS' ? EAR_PICK : EAR_TYPE);
+        n += e.length;
+        if (run.steps.length) play(run, p, allRight);
+      }
+      expect(n).toBeGreaterThan(80);
+    }
+  });
+  it('are never in practice of missed words, or the weakest or faded words', () => {
+    const p = emptyProgress();
+    for (const id of ORDER.slice(0, 14)) {
+      const run = new LessonRun(lesson(id), p, seeded(4), T0);
+      if (run.steps.length) play(run, p, allRight);
+    }
+    const later = T0 + 60 * 864e5;
+    for (const L of [practiceOf(['kili', 'moku', 'jan li moku', 'kili li pona']), lesson(WEAK_ID), lesson(DUE_ID)]) {
+      const { steps } = buildSteps(L, p, seeded(1), later);
+      expect(steps.length).toBeGreaterThan(0);
+      expect(ears(steps)).toEqual([]);
+    }
+    expect(ears(buildSteps(lesson(MIX_ID), p, seeded(1), T0).steps).length).toBeGreaterThan(0);
+  });
+  it('are left out while the app is muted, and turn into ordinary ones part way, the one on screen included', () => {
+    const p = emptyProgress();
+    applyEvent(p, { type: 'setting', t: T0, key: 'mute', value: true });
+    expect(ears(new LessonRun(lesson('moku'), p, seeded(1), T0).steps)).toEqual([]);
+    const run = new LessonRun(lesson('moku'), emptyProgress(), seeded(1), T0);
+    run.i = run.steps.findIndex((s) => 'ear' in s);
+    const [st, n] = [run.step, run.steps.length];
+    run.unhear();
+    expect(ears(run.steps)).toEqual([]);
+    expect(run.step).toBe(st);
+    expect(run.steps).toHaveLength(n);
+  });
+  it('typed by ear, only what was said is right; one letter off is still close', () => {
+    // From its picture, "moku li pona" is right for an apple. Heard, it isn't what was said.
+    const st: Step = { t: 'typeS', s: 'kili li pona' };
+    const seen = only({ ...st });
+    seen.answer('chk', 'moku li pona', T0);
+    expect(seen.fb!.ok).toBe(true);
+    const heard = only({ ...st, ear: true });
+    expect(heard.typedRight('moku li pona')).toBe(false);
+    heard.answer('chk', 'moku li pona', T0);
+    expect(heard.fb!.ok).toBe(false);
+    const slip = only({ ...st, ear: true });
+    slip.answer('chk', 'kilo li pona', T0);
+    expect(slip.fb!.ok).toBe(true);
+    // ? carries on with what was said, not another true sentence.
+    expect(only({ ...st, ear: true }).hintLetter('moku li po')).toBe('k');
+  });
+  it('typed by ear, a word right earns no credit, as it only shows the spelling; a miss counts, and it comes back by ear', () => {
+    const st: Step = { t: 'type', sc: [{ k: 'kili' }], q: '_', a: 'kili', ear: true };
+    const p = emptyProgress();
+    const right = only({ ...st }).answer('chk', 'kili', T0);
+    expect(right[0]).toMatchObject({ ear: true, ok: true, word: 'kili' });
+    expect(right.every(isProgressEvent)).toBe(true);
+    right.forEach((e) => applyEvent(p, e));
+    expect(p.words.kili).toBeUndefined();
+    const run = only({ ...st }, 'moku');
+    run.answer('chk', 'telo', T0).forEach((e) => applyEvent(p, e));
+    expect(p.words.kili).toMatchObject({ w: 1, ty: 0 });
+    expect(run.steps.filter((s) => s.t === 'type')).toEqual([st, { ...st, re: true }]);
+    // Picking its picture shows what it means: that does count.
+    only({ t: 'pick', k: 'kili', o: ['kili', 'telo'], ear: true }).answer('opt', 'kili', T0).forEach((e) => applyEvent(p, e));
+    expect(p.words.kili.r).toBe(1);
+  });
+  it("a sentence typed by ear doesn't clear one missed from its picture", () => {
+    const p = emptyProgress();
+    const ev = (ok: boolean, ear?: true): ProgressEvent => ({ type: 'answer', t: T0, lesson: 'x', step: 'typeS', word: null, ok, typed: true, expected: 'jan li moku', given: 'x', ...(ear && { ear }) });
+    applyEvent(p, ev(false));
+    applyEvent(p, ev(true, true));
+    applyEvent(p, ev(true, true));
+    expect(p.missedS['jan li moku']).toBe(2);
+    expect(p.built.size).toBe(0);
   });
 });

@@ -13,6 +13,7 @@ import { Controller } from './controller';
 import { noteSaved, openStore, savedBefore } from './open';
 import { IdbStorage } from './storage/idb';
 import { MemoryStorage } from './storage/memory';
+import { canSpeak } from './speech';
 import { ProgressStore } from './store';
 import { LoadFailed } from './ui/LoadFailed';
 import { Updater } from './update';
@@ -58,6 +59,7 @@ async function main() {
     ));
   noteSaved(store);
   const ctl = new Controller(store, Math.random, Date.now, {
+    canHear: canSpeak,
     onTourDone: () => {
       try {
         localStorage.setItem(TOUR_KEY, '1');
