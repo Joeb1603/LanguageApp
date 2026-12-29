@@ -1,7 +1,7 @@
 import {
   DUE_ID, LOOK_ID, LessonRun, applyEvent, replay, knownWords, MIX_ID, ORDER, PATH_UNITS, PLACED, isSimplePath, currentLesson, reviewDue, PRAC_ID, practiceOf, UNITS, WEAK_ID, isQuestion, lesson, testOf, type Lesson, type Look, type Progress, type ProgressEvent, type Rng,
 } from '@toki/core';
-import { forgetSeen, forgetTourAt } from './seen';
+import { forgetSeen, forgetTourAt, noteQuiet, quietSince } from './seen';
 import type { ProgressStore } from './store';
 
 /** mile: between units of the placement quiz, or stopped part way with ✕: carry on, or finish there. me: the learner's character, to change. */
@@ -202,7 +202,7 @@ export class Controller {
   }
 
   /** When "can't listen now" was tapped. */
-  private quietAt = -Infinity;
+  private quietAt = quietSince();
 
   /** Whether lessons may ask listening questions. */
   private get hears(): boolean {
@@ -450,6 +450,7 @@ export class Controller {
       }
       case 'quiet':
         this.quietAt = now;
+        noteQuiet(now);
         r?.unhear();
         break;
       case 'mute':
@@ -457,8 +458,10 @@ export class Controller {
         this.log([{ type: 'setting', t: now, key: a.type, value: !this.p[a.type] }]);
         if (a.type === 'phon') break;
         // Turned back on: they can listen again.
-        if (!this.p.mute) this.quietAt = -Infinity;
-        else r?.unhear();
+        if (!this.p.mute) {
+          this.quietAt = -Infinity;
+          noteQuiet(null);
+        } else r?.unhear();
         break;
       case 'pin':
         this.log([{ type: 'pin', t: now, word: a.word, on: !this.p.pins.has(a.word) }]);
@@ -473,6 +476,7 @@ export class Controller {
         this.tourAtEnd = false;
         this.tourBack = 'path';
         forgetSeen();
+        this.quietAt = -Infinity;
         this.snapshotKnown();
         this.scr = 'tour';
         break;

@@ -147,7 +147,7 @@ Object.assign(ALT, {
   ...own('muDog', 'muCow', 'muBird', 'muFrog', 'lawaCat', 'lawaKing', 'lawaCaptain', 'sijeloXray', 'sijeloHer', 'sijeloCat'),
 });
 Object.assign(SENT_ALT, {
-  kala: ['kala', 'kalaBlue'], pipi: ['pipi', 'bee', 'ant'], akesi: ['akesi', 'turtle', 'frog'],
+  kala: ['kala', 'kalaBlue'], pipi: ['pipi', 'bee', 'ant'], akesi: ['akesi', 'frog'], // not the turtle, which walks about like a soweli
   // The rest of these show an animal or someone, who would be one more in the sentence.
   ...own('mu', 'kalama', 'kute', 'uta', 'noka', 'sijelo'), lawa: ['lawaHead'],
 });

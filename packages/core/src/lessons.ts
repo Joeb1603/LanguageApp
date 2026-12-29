@@ -150,7 +150,7 @@ export const EAR_TYPE = 5;
  * Turns a few of a lesson's questions into listening ones (Joe, 2026-12-29), in place, so it gets no longer: a picture
  * question for a word and one for a sentence, where another still shows its words; a sentence to build, typed by ear
  * instead, once that kind has been built before and if another is still built; and in recaps, learn lessons and shuffle a
- * word or two known well enough to skip its picture question. Never in tests, or in practice of missed or faded words.
+ * word or two that's neither shaky nor faded: typed right by ear, a word earns no credit, so a faded one would stay so. Never in tests, or in practice of missed or faded words.
  */
 function listen(L: Lesson, st: Step[], p: Progress, now: number): Step[] {
   if (L.chk || (L.prac && !L.mix) || L.mix === 2 || L.mix === 3) return st;
@@ -166,7 +166,7 @@ function listen(L: Lesson, st: Step[], p: Progress, now: number): Step[] {
   if (pick.length > 1) ear(pick[pick.length - 1]);
   const pickS = at((s) => s.t === 'pickS');
   if (pickS.length > 1) ear(pickS.slice(1).find((i) => len(said(i)) <= EAR_PICK));
-  if (L.mix) at((s) => s.t === 'type' && !needsPicture(p.words[s.a], now)).slice(L.mix === 5 ? -1 : -2).forEach((i) => ear(i));
+  if (L.mix) at((s) => s.t === 'type' && familiar(p.words[s.a], now)).slice(L.mix === 5 ? -1 : -2).forEach((i) => ear(i));
   const build = at((s) => s.t === 'build');
   const i = build.length > 1 ? build.filter((j) => len(said(j)) <= EAR_TYPE && p.built.has(sentenceKind(said(j)))).pop() : undefined;
   if (i !== undefined) ear(i, { t: 'typeS', s: said(i) });

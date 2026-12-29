@@ -19,6 +19,7 @@ beforeAll(() => {
 });
 afterEach(() => {
   cleanup();
+  localStorage.clear();
   vi.mocked(say).mockClear();
 });
 
@@ -85,6 +86,10 @@ describe('listening questions', () => {
     expect([ctl.run!.fb, ctl.run!.i, ctl.run!.nmiss, ears(ctl)]).toEqual([null, 0, 0, 0]);
     // It isn't read out again.
     expect(vi.mocked(say).mock.calls.length).toBe(said);
+    // Not even after the page is reloaded.
+    const again = await open();
+    act(() => again.act({ type: 'les', id: ORDER[1] }));
+    expect(ears(again)).toBe(0);
     at += QUIET_MS - 1000;
     act(() => ctl.act({ type: 'retake' }));
     expect(ears(ctl)).toBe(0);

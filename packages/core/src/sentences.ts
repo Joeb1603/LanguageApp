@@ -35,7 +35,7 @@ const ALSO_TRUE: Record<string, string[]> = { kili: ['moku'], mi: ['jan'], sina:
  * Saying that colour too is right: "waso pimeja li moku e kili loje" beside a red apple.
  */
 const DRAWN: Record<string, string[]> = {
-  kili: ['loje', 'laso'], kasi: ['laso'], telo: ['laso'], waso: ['laso', 'jelo', 'loje', 'walo', 'pimeja'],
+  kili: ['loje', 'laso'], kasi: ['laso'], telo: ['laso'], waso: ['laso', 'jelo', 'loje'],
   soweli: ['loje', 'jelo', 'walo', 'pimeja'], tomo: ['loje', 'jelo', 'walo'],
   kala: ['loje', 'jelo', 'laso', 'walo'], pipi: ['loje', 'jelo', 'pimeja'], akesi: ['laso'],
   len: ['loje'], sike: ['loje'], lipu: ['walo', 'laso'], mun: ['jelo'], mani: ['laso'],
@@ -350,6 +350,20 @@ export function nearly(typed: string, right: string): boolean {
   return b.length >= 3 && !(a in PH) && !OTHER_WORDS.has(a) && oneSlip(a, b);
 }
 
+/** Kinds of animal with a word of their own: soweli, animals in general, is close for these, but never the other way round. */
+const ANIMALS = ['waso', 'kala', 'pipi', 'akesi'];
+
+/**
+ * Whether a wrong answer only says soweli for an animal with a better word: "ni li soweli" for "ni li waso". Still a
+ * miss, but purple, with the better word (Joe, 2026-12-29: "is a waso a type of soweli").
+ */
+export function broader(given: string, right: string): boolean {
+  const v = norm(given).split(' ');
+  const w = right.split(' ');
+  const off = w.filter((k, i) => k !== v[i]);
+  return v.length === w.length && off.length > 0 && w.every((k, i) => k === v[i] || (v[i] === 'soweli' && ANIMALS.includes(k)));
+}
+
 /** Its words, with the li that mi and sina leave out put back, so "mi moku" lines up with "soweli li moku". (No regex
  * lookbehind: iPhones before iOS 16.4 can't read a file with one.) */
 const withLi = (s: string): string[] =>
@@ -361,19 +375,20 @@ const withLi = (s: string): string[] =>
  * known. Measured against the sentence asked first, then the other true ones, but always a word of `s` that's
  * asked on its own, and never one that was given, or that was only misspelled. Nor when a word is missing or added, or
  * what was given fits the picture too ("kili li loje" for a red apple that's pona).
+ * heard: the sentence was said, not shown, so what fits its picture is no excuse.
  */
-export function swappedWord(given: string, s: string): string | null {
+export function swappedWord(given: string, s: string, heard = false): string | null {
   const said = norm(given);
   // A li after mi or sina is a word too many.
   if (/(^| la | taso )(mi|sina) li /.test(said)) return null;
-  const fits = alsoTrue(said, s);
+  const fits = !heard && alsoTrue(said, s);
   const kin = (a: string, b: string) => [COLOURS, NUMBERS].some((l) => l.includes(a) && l.includes(b));
   // Word for word first: with taso swapped, say, it isn't clear where the li would go.
   for (const words of [(x: string) => x.split(' '), withLi]) {
     const v = words(said);
     const asked = words(s);
     if (v.length !== asked.length) continue;
-    for (const x of sameSentences(s)) {
+    for (const x of heard ? [s] : sameSentences(s)) {
       const w = words(x);
       if (w.length !== v.length) continue;
       const off = w.flatMap((k, i) => (k === v[i] ? [] : [i]));
@@ -386,7 +401,7 @@ export function swappedWord(given: string, s: string): string | null {
       // Where it's loose in other ways ("jan li laso" for "jan li moku"), that's left: in doubt, no word is blamed.
       if (fits && !kin(a, b)) return null;
       // Short words too, which `nearly` leaves out: "mo" is still mi. And "jan lape" for "mi lape" only lacks its li.
-      if ((!(a in PH) && !OTHER_WORDS.has(a) && oneSlip(a, b)) || ALSO_TRUE[b]?.includes(a)) return null;
+      if ((!(a in PH) && !OTHER_WORDS.has(a) && oneSlip(a, b)) || (!heard && ALSO_TRUE[b]?.includes(a))) return null;
       // Another way to say it can have a word twice ("jan li moku e moku"): "jan li moku e kili" does say moku.
       const times = (l: string[]) => l.filter((y) => y === b).length;
       if (PICTURED.has(b) && !PARTICLES.has(b) && times(v) < times(asked)) return b;

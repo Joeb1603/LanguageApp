@@ -34,9 +34,31 @@ export function forgetTourAt() {
   }
 }
 
+/** When "can't listen now" was tapped (`QUIET_MS`). Kept here, since iPhones reload the page by themselves. */
+export const QUIET_KEY = 'toki-pona-quiet';
+
+export function quietSince(): number {
+  try {
+    return Number(localStorage.getItem(QUIET_KEY)) || -Infinity;
+  } catch {
+    return -Infinity;
+  }
+}
+
+/** null: they can listen again. */
+export function noteQuiet(at: number | null) {
+  try {
+    if (at === null) localStorage.removeItem(QUIET_KEY);
+    else localStorage.setItem(QUIET_KEY, String(at));
+  } catch {
+    /* storage blocked: until the page is reloaded */
+  }
+}
+
 /** After a full reset, the ✨ sin! labels, the path opening up and the tour are new again (review, 2026-12-22). */
 export function forgetSeen() {
   forgetTourAt();
+  noteQuiet(null);
   try {
     localStorage.removeItem(SEEN_KEY);
     localStorage.removeItem(REVEAL_KEY);

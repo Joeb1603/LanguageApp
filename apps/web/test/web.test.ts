@@ -6,7 +6,7 @@ import { COLOURS, PICTURED, ALL_WORDS, LESSONS, UNITS, SCENED, SHOWN_AS, sceneOf
 import { D, HP, VAR, IC } from '../src/art/pictures';
 import { ALT, NOT_FOR, SENT_ALT, SINGLE } from '../src/art/alts';
 import { PAINTED, inColour, tagged } from '../src/art/colours';
-import { altCount, sentPic, shownAt } from '../src/art/Art';
+import { altCount, hasSentAlts, sentPic, shownAt } from '../src/art/Art';
 import { SCENES } from '../src/art/scenes';
 import { SEN } from '../src/ui/common';
 import { Controller } from '../src/controller';
@@ -155,6 +155,16 @@ describe('artwork', () => {
     for (let v = 0; v < 8; v++) expect(sentPic('ona', v)).toMatch(/^ona\d?$/);
     // In a sentence, still one simple picture.
     expect(sentPic('waso', 0)).toBe('waso');
+  });
+  // Joe, 2026-12-29, of "ni li waso" with a lone chicken, answered with soweli: "easily confused right?"
+  it('an animal alone in a sentence is never one that could be another kind', () => {
+    for (const [k, l] of [['waso', ['chicken', 'penguin']], ['akesi', ['turtle', 'snake']], ['pipi', ['spider']]] as const) {
+      for (let v = 0; v < 60; v++) expect(l, k).not.toContain(sentPic(k, v));
+      expect(hasSentAlts(k), k).toBe(true);
+    }
+    // Among other birds it's clear, so it stays there.
+    expect(VAR.waso).toContain('chicken');
+    expect(ALT.chicken).toContain('penguin');
   });
   it('the swap button always has another version, whatever word is asked', () => {
     for (const x of ['waso', 'suno', 'telo', 'suli', 'lili'])
