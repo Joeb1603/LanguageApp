@@ -272,7 +272,7 @@ export function App({ ctl, updater = null }: { ctl: Controller; updater?: Update
         const pic = row.firstElementChild!;
         const from = pic.contains(t) ? pic : (row.querySelector('[data-h]') ?? pic);
         const rect = from.getBoundingClientRect();
-        setHint((h) => (h?.k === k ? null : { k, rect }));
+        setHint((h) => (h?.row === k ? null : { k, rect, row: k }));
         e.stopPropagation();
         return;
       }

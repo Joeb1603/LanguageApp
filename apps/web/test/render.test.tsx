@@ -893,6 +893,35 @@ describe('tapping a word in a list', () => {
     expect(pop()!.querySelector('.w b')!.textContent).toBe('suno');
   });
 
+  it('a card for the same word opened from the title is not taken for the row\'s', async () => {
+    const store = await ProgressStore.open(new MemoryStorage());
+    const t = Date.now();
+    store.append([{ type: 'onboarded', t }, { type: 'answer', t, lesson: 'x', step: 'type', word: 'sona', ok: true, typed: true, expected: 'sona', given: 'sona' }]);
+    const ctl = new Controller(store, seeded(1));
+    render(<App ctl={ctl} />);
+    ract(() => ctl.act({ type: 'stats' }));
+    fireEvent.click(document.querySelector('.bar h1 [data-h=sona]')!);
+    expect(pop()).toBeTruthy();
+    fireEvent.click(row('sona').querySelector('.pic')!);
+    expect(pop()).toBeTruthy();
+  });
+
+  // Code review, 2026-12-29: on a phone on its side the card covered the picture, so a second tap landed on the card.
+  it('with no room over or under the picture, the card goes beside it', async () => {
+    await open({ type: 'stats' });
+    const box = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      return this.id === 'app' ? new DOMRect(0, 0, 812, 355) : new DOMRect(34, 150, 50, 50);
+    });
+    const size = (k: 'offsetHeight' | 'offsetWidth', n: number) => vi.spyOn(HTMLElement.prototype, k, 'get').mockReturnValue(n);
+    const spies = [box, size('offsetHeight', 240), size('offsetWidth', 170)];
+    try {
+      fireEvent.click(row('telo').querySelector('.pic')!);
+      expect((pop() as HTMLElement).style.left).toBe('94px');
+    } finally {
+      spies.forEach((s) => s.mockRestore());
+    }
+  });
+
   it('its 🎯 and speaker still do only their own job', async () => {
     const ctl = await open({ type: 'ov', id: 'loje' });
     fireEvent.click(row('jelo').querySelector('.pin')!);
