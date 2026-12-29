@@ -177,7 +177,10 @@ export function mine(html: string): string {
   // Everyone's own drawing is set aside first, so changing the hands doesn't change someone else's face.
   const people: string[] = [];
   // Someone else in the learner's colour changes their top (sleeves too) to one nobody in the picture has.
-  const other = TOP[[4, 3, 5, 1, 6, 8].find((i) => i !== l.top && !html.includes(TOP[i][0]))!];
+  // Only what people wear counts, not what they hold: the same people keep their colours in a sentence's row and in its one
+  // picture (code review).
+  const clothes = (html.match(ANYONE) ?? []).join('');
+  const other = TOP[[4, 3, 5, 1, 6, 8].find((i) => i !== l.top && !clothes.includes(TOP[i][0]))!];
   const change = (b: string) => (l.top ? b.replaceAll(T, other[0]).replaceAll(t, other[1]) : b);
   out = html
     .replace(SLEEVE, change)

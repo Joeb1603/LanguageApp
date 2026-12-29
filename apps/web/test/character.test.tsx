@@ -3,7 +3,7 @@ import { act as ract, cleanup, fireEvent, render } from '@testing-library/react'
 import { FACES, LOOK_ID, MI_ID, ORDER, START_LOOK, STYLES, SCENED, lesson, lookSays, randomLook, sceneOf, seeded, type Look, type ProgressEvent } from '@toki/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
-import { Pic, Scene, altCount } from '../src/art/Art';
+import { Pic, Scene, altCount, drawing, sentPic } from '../src/art/Art';
 import { HAIR, SKIN, TOP, beardOf, mine, person, wear } from '../src/art/me';
 import { bust } from '../src/art/kit';
 import { D } from '../src/art/pictures';
@@ -92,6 +92,23 @@ describe("the learner's character stands for mi", () => {
           expect(h, `${s} ${top}`).not.toMatch(/undefined|NaN|[\u0001-\u0004]/);
         }
       for (const k in MEANT) expect(mine(MEANT[k]), k).toContain(person({ ...LOOK, top }).slice(0, 200));
+    }
+  });
+  it('everyone wears the same in the picture of a whole sentence as in the row under it', () => {
+    // Code review: the fruit's colour decided what the others changed to, so ona was in green in one and purple in the other.
+    const tops = (h: string) => [...new Set([...h.matchAll(/<path d="M24 88V77C24 63[^>]*fill="([^"]*)"/g)].map((m) => m[1]))].sort();
+    for (let top = 0; top < TOP.length; top++) {
+      wear({ ...LOOK, top });
+      for (const s of Object.keys(TOGETHER)) {
+        const [a] = s.split(' ');
+        const thing = s.includes('kili') ? 'kili' : s.includes('soweli') ? 'soweli' : 'waso';
+        if (a === 'mi') continue;
+        for (let v = 0; v < 8; v++)
+          for (let pose = 0; pose < 3; pose++) {
+            const who = sentPic(a, v);
+            expect(tops(mine(together(s, (k) => (k === a ? who : sentPic(thing, v)), pose)!)), `${s} ${who} ${top}`).toEqual(tops(drawing(who)));
+          }
+      }
     }
   });
   it('leaves everyone else, and jan, as they were', () => {

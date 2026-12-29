@@ -2752,6 +2752,10 @@ describe('a sentence in one picture', () => {
     }
     expect(seen.size).toBe(4);
   });
+  it('gives the word blocks its room on a short screen', () => {
+    const css = readFileSync('src/styles.css', 'utf8');
+    expect(css).toMatch(/@media \(max-height:600px\) and \(orientation:portrait\)\{\.body:has\(>\.tiles\) \.both>\.scene\{display:none\}\}/);
+  });
   // "and maybe there should be a few different combined pics to help with the context"
   it('is four pictures when the sentence is first met, the first one like the words under it', async () => {
     for (const s of LESSONS.get('jo')!.s!) {

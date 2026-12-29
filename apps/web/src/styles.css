@@ -603,6 +603,8 @@ button.ver.up{position:relative;flex-direction:row;align-items:center;gap:6px;te
 .both{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%}.both>.whole{display:block;width:min(76cqw,300px);height:auto;aspect-ratio:200/108}.both .scene{--su:.62cqw}
 .four{display:grid;grid-template-columns:1fr 1fr;gap:14px 16px;position:relative}.four>.whole{display:block;width:100%;height:auto;aspect-ratio:200/108}
 .four::before,.four::after{content:'';position:absolute;background:#c3d3e4;border-radius:2px}.four::before{left:50%;top:0;bottom:0;width:3px;margin-left:-1.5px}.four::after{top:50%;left:0;right:0;height:3px;margin-top:-1.5px}
+/* On a short screen the word blocks need the row's room. */
+@media (max-height:600px) and (orientation:portrait){.body:has(>.tiles) .both>.scene{display:none}}
 /* mi, sina, ona: three on one screen, each with its word beside it. */
 .among{gap:8px}.among .card{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:4px 10px}.among .whole{display:block;width:min(100%,32vh);margin:0 auto;height:auto;aspect-ratio:200/108}.among .pl{margin:0;flex-direction:column;min-width:76px}
 /* The placement quiz: which unit it's on, one part of the bar per unit, and a screen between units (Joe, 2026-12-24). */
