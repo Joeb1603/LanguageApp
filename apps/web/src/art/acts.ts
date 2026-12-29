@@ -165,7 +165,7 @@ add('jan li moku e kili', (p) => biting(p.jan, D[p.kili], 96, 1.04), 'jan kili 0
 add('soweli li moku e telo', (p) => drinks(p.soweli), 'soweli telo 0', 'fox telo 0', 'cow telo 0', 'panda telo 0');
 add('waso li moku e kasi', (p) => { const a = beast(p.waso, 56, 0.94), side = MOUTH[p.waso][2]; return a.b + sh(148, 20, 101) + g(104, 14, 0.94, noSh(D[p.kasi])) + LEAF(a.x - (side ? 0 : 7), a.y + (side ? 0 : 5)) + crumbs(a.x + (side ? 6 : 30), a.y + 14, '#3cb371'); },
   'waso kasi 0', 'duck monstera 0', 'owl bush 0', 'flamingo kasi 0');
-add('waso li moku e pipi', (p) => { const a = beast(p.waso, 74, 1); const side = MOUTH[p.waso][2]; return a.b + g(a.x - (side ? 8 : 20), a.y - (side ? 16 : 1), 0.4, noSh(D[p.pipi])); }, 'waso pipi 0', 'chicken ant 0', 'owl bee 0', 'duck pipi 0');
+add('waso li moku e pipi', (p) => { const a = beast(p.waso, 74, 1); const side = MOUTH[p.waso][2]; return a.b + g(a.x - (side ? 8 : 20), a.y - (side ? 16 : 1), 0.4, noSh(D[p.pipi])); }, 'waso pipi 0', 'flamingo ant 0', 'owl bee 0', 'duck pipi 0');
 add('waso pimeja li moku e kili', (p) => { const a = beast('waso', 62, 0.96, 0, tagged('waso', 'pimeja')); return sh(136, 20, 101) + g(94, 34, 0.73, noSh(D[p.kili])) + a.b + crumbs(a.x - 4, 84, '#e6c98a'); }, 'waso kili 0', 'waso pear 0', 'waso tomato 0', 'waso kiwi 0');
 
 /* Looking at something. */
