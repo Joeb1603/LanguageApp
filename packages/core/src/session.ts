@@ -8,7 +8,7 @@ import { testCovers, wordsUpTo } from './path';
 import { lookQuestions, type Look } from './look';
 import type { Progress, ProgressEvent } from './progress';
 import { shuffle, type Rng } from './rng';
-import { alsoTrue, gapAlso, pickClash, isTypo, nearly, sameSentences, oneWord, sentenceSaid, swappedWord } from './sentences';
+import { alsoTrue, broader, gapAlso, pickClash, isTypo, nearly, sameSentences, oneWord, sentenceSaid, swappedWord } from './sentences';
 import { full, norm } from './text';
 
 /** Share of a checkpoint that must be right to pass. */
@@ -21,7 +21,7 @@ export const PASS_MARK = 0.8;
 export const GIVE_UP = 3;
 
 export interface Feedback {
-  /** true right, false wrong, null helped, "I don't know" or one letter off (`near`). */
+  /** true right, false wrong, null helped, "I don't know" or close (`near`). */
   ok: boolean | null;
   /** The right answer. */
   txt: string;
@@ -29,7 +29,7 @@ export interface Feedback {
   v: string;
   /** Right, but not the sentence asked: the other true sentence given, shown with the more exact one (Joe, 2026-12-23). */
   also?: string;
-  /** Typed one letter off (`nearly`): a miss, but purple. If it was nearly another true sentence, `also` is that one. */
+  /** One letter off (`nearly`), or soweli for a bird (`broader`): a miss, but purple. If it was close to another true sentence, `also` is that one. */
   near?: boolean;
   /** Missed GIVE_UP times: the lesson moves on, and won't ask it again. */
   over?: boolean;
@@ -195,13 +195,16 @@ export class LessonRun {
     return this.place >= 0 && st?.t === 'type' && isTypo(norm(typed), st.a);
   }
 
-  /** What was typed but for one letter (`nearly`): the sentence asked, or another that's true of the picture. */
+  /** What the answer was close to (`nearly`, `broader`): the sentence asked, or another that's true of the picture. */
   private nearTo(typed: string): string | null {
     const st = this.step;
-    if (st?.t === 'typeS') return sameSentences(st.s).find((x) => nearly(typed, x)) ?? null;
+    const close = (x: string) => nearly(typed, x) || broader(typed, x);
+    if (st?.t === 'typeS') return sameSentences(st.s).find(close) ?? null;
+    // Blocks have no typos.
+    if (st?.t === 'build') return sameSentences(st.s).find((x) => broader(typed, x)) ?? null;
     if (st?.t !== 'type') return null;
-    const is = (a: string, whole: string) => nearly(typed, a) || nearly(typed, whole);
-    if (is(st.a, full(st)) || (st.q === '_' && nearly(typed, `ni li ${st.a}`))) return full(st);
+    const is = (a: string, whole: string) => close(a) || close(whole);
+    if (is(st.a, full(st)) || (st.q === '_' && close(`ni li ${st.a}`))) return full(st);
     const w = gapAlso(st).find((x) => is(x, full({ q: st.q, a: x })));
     return w ? full({ q: st.q, a: w }) : null;
   }
@@ -327,12 +330,12 @@ export class LessonRun {
         ok = idk ? null : v === st.s;
         break;
     }
-    // One letter off is a miss like a hint: no credit, and it comes back, but it isn't shown as wrong.
-    const near = ok === false ? this.nearTo(value) : null;
-    if (near) ok = null;
-    const wk = st.t === 'pick' ? st.k : st.t === 'type' ? ((ok === true && gw) || st.a) : st.t === 'me' && !st.a.includes(' ') ? st.a : null;
     // Not after a letter hint: some of the answer was shown (Codex).
     const swap = ok === false && !this.hinted && (st.t === 'typeS' || st.t === 'build') ? swappedWord(v, st.s) : null;
+    // One letter off, or soweli for a bird, is a miss like a hint: no credit, and it comes back, but it isn't shown as wrong.
+    const near = ok === false ? this.nearTo(v) : null;
+    if (near) ok = null;
+    const wk = st.t === 'pick' ? st.k : st.t === 'type' ? ((ok === true && gw) || st.a) : st.t === 'me' && !st.a.includes(' ') ? st.a : null;
     // A test asks most words only inside a sentence, so it says which of the unit's words were given. Right, it's the
     // words said: "moku li pona" for an apple credits moku, as in a sentence's gap. Missed, only words that weren't
     // given: with them all there and the order wrong, none is. Each counts once a test, however many sentences have it:

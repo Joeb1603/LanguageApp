@@ -2659,6 +2659,56 @@ describe('every word on the list', () => {
 });
 
 // Joe, 2026-12-28: "with kasi li laso if i do kili li laso it will count that as against kasi". It counted against no word.
+// Joe, 2026-12-29, of soweli typed for a bird: "could we do a purple thing [...] is a waso a type of soweli".
+describe('soweli for another animal is purple', () => {
+  const all = () => replay(ORDER.map((lesson): ProgressEvent => ({ type: 'lessonDone', t: 1, lesson, stars: 3 })));
+  const answer = (st: Step, v: string) => {
+    const r = new LessonRun(lesson('ni-seme'), all(), seeded(3), T0);
+    r.steps = [st];
+    if (st.t === 'build') v.split(' ').forEach((w) => r.placeTile(st.tiles.indexOf(w)));
+    return { r, ev: r.answer('chk', v, T0)[0] };
+  };
+  const word = (a: string, q = '_'): Step => ({ t: 'type', a, q }) as Step;
+
+  it('typed or built, whole or alone, showing the better word', () => {
+    for (const [st, v, txt] of [
+      [{ t: 'typeS', s: 'ni li waso' }, 'ni li soweli', 'ni li waso'],
+      [{ t: 'typeS', s: 'jan li lukin e waso' }, 'jan li lukin e soweli', 'jan li lukin e waso'],
+      [{ t: 'build', s: 'ni li waso', tiles: ['soweli', 'li', 'ni', 'waso'] }, 'ni li soweli', 'ni li waso'],
+      [word('waso'), 'soweli', 'waso'],
+      [word('waso'), 'ni li soweli', 'waso'],
+      [word('waso', '_ li lape'), 'soweli', 'waso li lape'],
+      // The same for the other kinds with a word of their own.
+      [{ t: 'typeS', s: 'soweli li lukin e kala' }, 'soweli li lukin e soweli', 'soweli li lukin e kala'],
+      [word('pipi'), 'soweli', 'pipi'],
+      [word('akesi'), 'soweli', 'akesi'],
+    ] as [Step, string, string][]) {
+      const { r, ev } = answer(st, v);
+      expect(r.fb, `${v} for ${txt}`).toMatchObject({ ok: null, near: true, txt, v });
+      expect(ev).toMatchObject({ ok: null });
+    }
+  });
+  it('is still a miss of waso, so its picture comes next and then the question again', () => {
+    const { r, ev } = answer({ t: 'typeS', s: 'ni li waso' }, 'ni li soweli');
+    expect(ev).toMatchObject({ swap: 'waso' });
+    expect(r.steps[1]).toMatchObject({ t: 'pick', k: 'waso' });
+    expect(r.steps.slice(2)).toContainEqual(expect.objectContaining({ t: 'typeS', s: 'ni li waso', re: true }));
+  });
+  it('only that way round, and only if the rest is right', () => {
+    for (const [st, v] of [
+      [{ t: 'typeS', s: 'ni li soweli' }, 'ni li waso'],
+      [word('soweli'), 'waso'],
+      [word('kili'), 'soweli'],
+      [{ t: 'typeS', s: 'jan li lukin e waso' }, 'mi li lukin e soweli'],
+      [{ t: 'typeS', s: 'ni li waso' }, 'li ni soweli'],
+    ] as [Step, string][]) {
+      const { r } = answer(st, v);
+      expect(r.fb, v).toMatchObject({ ok: false });
+      expect(r.fb!.near, v).toBeUndefined();
+    }
+  });
+});
+
 describe('one word swapped for another', () => {
   const S = 'kasi li laso';
   const all = () => replay(ORDER.map((lesson): ProgressEvent => ({ type: 'lessonDone', t: 1, lesson, stars: 3 })));

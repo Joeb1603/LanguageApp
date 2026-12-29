@@ -35,7 +35,7 @@ const ALSO_TRUE: Record<string, string[]> = { kili: ['moku'], mi: ['jan'], sina:
  * Saying that colour too is right: "waso pimeja li moku e kili loje" beside a red apple.
  */
 const DRAWN: Record<string, string[]> = {
-  kili: ['loje', 'laso'], kasi: ['laso'], telo: ['laso'], waso: ['laso', 'jelo', 'loje', 'walo', 'pimeja'],
+  kili: ['loje', 'laso'], kasi: ['laso'], telo: ['laso'], waso: ['laso', 'jelo', 'loje', 'pimeja'],
   soweli: ['loje', 'jelo', 'walo', 'pimeja'], tomo: ['loje', 'jelo', 'walo'],
   kala: ['loje', 'jelo', 'laso', 'walo'], pipi: ['loje', 'jelo', 'pimeja'], akesi: ['laso'],
   len: ['loje'], sike: ['loje'], lipu: ['walo', 'laso'], mun: ['jelo'], mani: ['laso'],
@@ -348,6 +348,20 @@ export function nearly(typed: string, right: string): boolean {
   if (off.length !== 1) return false;
   const [a, b] = [v[off[0]], w[off[0]]];
   return b.length >= 3 && !(a in PH) && !OTHER_WORDS.has(a) && oneSlip(a, b);
+}
+
+/** Kinds of animal with a word of their own: soweli, animals in general, is close for these, but never the other way round. */
+const ANIMALS = ['waso', 'kala', 'pipi', 'akesi'];
+
+/**
+ * Whether a wrong answer only says soweli for an animal with a better word: "ni li soweli" for "ni li waso". Still a
+ * miss, but purple, with the better word (Joe, 2026-12-29: "is a waso a type of soweli").
+ */
+export function broader(given: string, right: string): boolean {
+  const v = norm(given).split(' ');
+  const w = right.split(' ');
+  const off = w.filter((k, i) => k !== v[i]);
+  return v.length === w.length && off.length > 0 && w.every((k, i) => k === v[i] || (v[i] === 'soweli' && ANIMALS.includes(k)));
 }
 
 /** Its words, with the li that mi and sina leave out put back, so "mi moku" lines up with "soweli li moku". (No regex
