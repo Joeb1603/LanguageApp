@@ -32,7 +32,7 @@ export function Gl({ s }: { s: string }) {
         const eat = eatingIn(ws, i);
         return (
           <button key={i} className={`gw${D[w] ? '' : ' pt'}`} data-say={w}>
-            {eat ? <EatPic eat={eat} v={v} me={ws[0] === 'mi'} /> : D[w] ? <Pic k={w} v={v} c={hue[i]} n={many[i]} d={SHOWN_AS[s]?.[w]} me={ws[0] === 'mi'} sent /> : <span className="sp">{(w === 'li' || w === 'e') && <Sign w={w} />}</span>}
+            {eat ? <EatPic eat={eat} v={v} /> : D[w] ? <Pic k={w} v={v} c={hue[i]} n={many[i]} d={SHOWN_AS[s]?.[w]} me={ws[0] === 'mi'} sent /> : <span className="sp">{(w === 'li' || w === 'e') && <Sign w={w} />}</span>}
             <b>{w}</b>
             {p.phon && <i>{phWord(w)}</i>}
           </button>

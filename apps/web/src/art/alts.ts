@@ -785,6 +785,7 @@ export const NOT_FOR: Record<string, string[]> = {
   ijo: ['binoc', 'reading', 'seek', 'watchTv', 'magnify'],
   ni: ['miArrow', 'country', 'region'],
   a: ['aha'],
+  len: ['eating', 'eatBurger', 'drinking', 'drinkMug'],
   lipu: ['reading', 'write', 'quill', 'paintings', 'photos', 'languages', 'kidDraw', 'method'],
   seli: ['cook', 'candle'],
   olin: ['friends', 'weTwo'],
