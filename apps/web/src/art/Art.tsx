@@ -14,6 +14,8 @@ import './people';
 import './stories';
 import './time';
 import './acts';
+import './where';
+import './events';
 import { MEANT, TOGETHER, fourOf, nounsOf, together } from './together';
 import { SCENES } from './scenes';
 import { bust } from './kit';

@@ -152,9 +152,9 @@ export const TOGETHER: Record<string, { draw: Draw; four: string[] }> = {
   'sina jo e waso': { draw: having('waso'), four: ['sina waso 1', 'sina2 owl 0', 'sina duck 0', 'sina2 parrot 1'] },
   'ona li jo e waso laso': { draw: having('waso', 'laso'), four: ['ona waso 0', 'ona2 waso 1', 'ona3 waso 0', 'ona4 waso 1'] },
 };
-const NOUNS = new Set(['jan', 'mi', 'sina', 'ona', 'soweli', 'waso', 'kili', 'kasi', 'telo', 'kala', 'pipi', 'kule', 'kalama']);
+const NOUNS = new Set(['jan', 'mi', 'sina', 'ona', 'soweli', 'waso', 'kili', 'kasi', 'telo', 'kala', 'pipi', 'kule', 'kalama', 'tomo', 'ma', 'poki', 'supa', 'lupa', 'nena', 'mun', 'lipu', 'sike', 'ilo', 'ko', 'mani', 'esun', 'mama', 'moku', 'meli', 'mije']);
 /** The words of a sentence that are drawn as someone or something. */
-export const nounsOf = (s: string): string[] => s.split(' ').filter((w) => NOUNS.has(w));
+export const nounsOf = (s: string): string[] => s.split(' ').filter((w, i, a) => NOUNS.has(w) && (w !== 'moku' || a[i - 1] === 'e' || !i));
 /**
  * The sentence in one 200 × 108 picture, or undefined if it hasn't one. pic says which picture each of its words has in the row, so
  * the two always match; n picks which way it's drawn.
