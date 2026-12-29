@@ -87,8 +87,10 @@ export const LEARN_FILL = 10;
 /** and always asks at least this many of them, if there are any: the test after it does. */
 export const LEARN_MIN_S = 2;
 
-/** A test with sentences has at least this many questions. */
+/** A test with sentences has at least this many questions, so one miss can still pass in a unit with few new words, */
 export const TEST_MIN = 5;
+/** and in the placement quiz this many, so two can (at PLACE_PASS). */
+export const PLACE_MIN = 7;
 
 /**
  * Particles met: the card was shown, or a sentence with it built. A test passed to skip ahead may have asked none
@@ -225,8 +227,7 @@ export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number, place
       if (s) asked.add(s);
       else st.push(typeStep(k));
     }
-    // At least five questions, so one miss can still pass in a unit with few new words, and two of them sentences.
-    for (const s of S) if (asked.size < 2 || st.length + asked.size < TEST_MIN) asked.add(s);
+    for (const s of S) if (asked.size < 2 || st.length + asked.size < (place ? PLACE_MIN : TEST_MIN)) asked.add(s);
     sh([...asked]).forEach((s) => st.push({ t: 'typeS', s }));
     return { lesson: L, steps: st };
   }

@@ -24,6 +24,8 @@ export type ProgressEvent =
       swap?: string;
       /** A whole sentence typed right in a test: the unit's words in it, which get the credit (Joe, 2026-12-29). */
       knew?: string[];
+      /** One missed there: the unit's words that weren't given, which get the miss. */
+      lost?: string[];
       /** true right, false wrong, null "I don't know" (counts as wrong). */
       ok: boolean | null;
       typed: boolean;
@@ -122,8 +124,9 @@ export function applyEvent(p: Progress, e: ProgressEvent): Progress {
       p.started = true;
       if (e.word) p.words[e.word] = recordAnswer(p.words[e.word], e.ok === true, e.typed, e.t);
       for (const w of e.knew ?? []) p.words[w] = recordAnswer(p.words[w], true, e.typed, e.t);
+      for (const w of e.lost ?? []) p.words[w] = recordAnswer(p.words[w], false, e.typed, e.t);
       // Not a word never met, in a test passed to skip ahead: any stats make it count as known (pitfall 12).
-      if (e.swap && (p.words[e.swap] || taughtWord(p, e.swap))) p.words[e.swap] = recordAnswer(p.words[e.swap], false, e.typed, e.t);
+      if (e.swap && !e.lost?.includes(e.swap) && (p.words[e.swap] || taughtWord(p, e.swap))) p.words[e.swap] = recordAnswer(p.words[e.swap], false, e.typed, e.t);
       if ((e.step === 'build' || e.step === 'typeS') && e.ok === true) p.built.add(sentenceKind(e.expected));
       break;
     case 'lessonDone': {
@@ -213,7 +216,7 @@ export function isProgressEvent(x: unknown): x is ProgressEvent {
       return typeof e.lesson === 'string' && STEP_KINDS.includes(e.step as StepKind) && (e.word === null || typeof e.word === 'string') &&
         (e.ok === null || typeof e.ok === 'boolean') && typeof e.typed === 'boolean' &&
         typeof e.expected === 'string' && typeof e.given === 'string' && (e.swap === undefined || typeof e.swap === 'string') &&
-        (e.knew === undefined || (Array.isArray(e.knew) && e.knew.every((x) => typeof x === 'string')));
+        [e.knew, e.lost].every((a) => a === undefined || (Array.isArray(a) && a.every((x) => typeof x === 'string')));
     case 'lessonDone':
       return typeof e.lesson === 'string' && (e.stars === undefined || e.stars === 0 || isStar(e.stars));
     case 'testScore':
