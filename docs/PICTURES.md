@@ -99,14 +99,14 @@ A word whose collage always shows another word's thing can't be a wrong choice f
 | kili li jelo | a fruit that's yellow anyway, a banana (26 December) | an apple painted yellow |
 | waso laso, soweli pimeja | the thing in its colour with a small splash of that colour in the same picture (Claude's answer to Joe, 28 December; not yet seen by Joe) | a blue bird alone: it "doesn't make it clear enough that the waso is laso", as waso's own picture is blue |
 | lon | pin on a map, a real animal beside a made-up one, question then ✓ | goldfish bowl, apple in a thought bubble, nodding |
-| kalama | bell, alarm clock, notes, guitar, trumpet | |
+| kalama | someone making a sound beside things that sound, and in a sentence whoever makes it (Claude's, from Joe's rule for moku, 29 December; not yet seen by Joe); bell, alarm clock, notes, guitar, trumpet | |
 
 **Drawn by Claude, not yet seen by Joe** (from the units after numbers; change them when Joe says):
 
 | Word | Shown as |
 |---|---|
 | kala, pipi, akesi | fish; insects and a spider; reptiles and a frog |
-| mu, kalama, kute | animals with sound coming out; speaker, drum, bell, notes; an ear, a hand behind an ear, headphones |
+| mu, kalama, kute | animals with sound coming out; speaker, someone shouting, bell, drum; an ear, a hand behind an ear, headphones |
 | lawa | a person's head and a cat's (bodies faded), a king, a captain |
 | uta, noka | four mouths; a leg down to its foot, a person's legs, a flamingo's |
 | sijelo | whole bodies with one line round them, an X-ray |
@@ -171,7 +171,7 @@ It stands for mi in every picture of mi. Joe asked for the idea ("create your ow
 - Joe picks from what they can see. Show new ideas as a pick list first; what's left unticked is a no.
 - A note on a ticked picture is a change to make before it goes in.
 
-- **A word that's a thing in one sentence and an action in another shows the one it is there.** Joe, 29 December, of moku: "this is an example of words with different meanings context dependent right?" The action is drawn as the same person or animal as in the row, doing it, so nobody is added (`eatingAct`).
+- **A word that's a thing in one sentence and an action in another shows the one it is there.** Joe, 29 December, of moku: "this is an example of words with different meanings context dependent right?" The action is drawn as the same person or animal as in the row, doing it, so nobody is added (`eatingAct`, `loudAct`).
 
 ## Before a picture goes in
 

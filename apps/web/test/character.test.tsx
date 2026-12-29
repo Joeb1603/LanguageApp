@@ -100,7 +100,7 @@ describe("the learner's character stands for mi", () => {
     const inner = (b: string) => render(<svg dangerouslySetInnerHTML={{ __html: b }} />).container.querySelector('svg')!.innerHTML;
     const me = inner(person(top)).slice(0, 200);
     const eats = (s: string) =>
-      [...render(<Scene items={wordsOf(s)} v={0} />).container.querySelectorAll('.it svg')].map((x) => x.innerHTML).filter((_, i) => wordsOf(s)[i].eat);
+      [...render(<Scene items={wordsOf(s)} v={0} />).container.querySelectorAll('.it svg')].map((x) => x.innerHTML).filter((_, i) => wordsOf(s)[i].does);
     for (const s of ['mi moku', 'tenpo kama la mi moku', 'mi wile moku taso moku li weka']) {
       expect(eats(s), s).toHaveLength(1);
       expect(eats(s)[0], s).toContain(me);

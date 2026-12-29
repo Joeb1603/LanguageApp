@@ -152,6 +152,9 @@ describe('artwork', () => {
       expect(s.some((x) => ALT.eating.includes(x)) && s.some((x) => ALT.drinking.includes(x)), `${v}`).toBe(true);
     }
   });
+  it('kalama shows someone making a sound, whichever of its pictures come up', () => {
+    for (let v = 0; v < 60; v++) expect(shownAt('kalama', v).some((x) => ALT.shout.includes(x)), `${v}`).toBe(true);
+  });
   it('every word is a collage, except the few listed', () => {
     for (const k of PICTURED) expect(!!VAR[k], k).toBe(!SINGLE.includes(k));
     for (const k of ['waso', 'kala', 'pipi', 'akesi', 'suno', 'telo', 'suli', 'lili', 'uta']) expect(VAR[k], k).toHaveLength(4);

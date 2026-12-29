@@ -2,7 +2,7 @@ import { Fragment, createContext, memo, useContext, useEffect, useLayoutEffect, 
 import type { CSSProperties } from 'react';
 import { canMove, move } from '../ui/motion';
 import { onSwipe } from '../ui/swipe';
-import { wordsOf, type Count, type Eating, type SceneItem } from '@toki/core';
+import { wordsOf, type Count, type Doing, type SceneItem } from '@toki/core';
 import { ALT, SENT_ALT } from './alts';
 import './asking';
 import './animals';
@@ -13,7 +13,7 @@ import './objects';
 import './people';
 import './stories';
 import './time';
-import { eatingAct } from './acts';
+import { eatingAct, loudAct } from './acts';
 import './where';
 import './events';
 import { MEANT, TOGETHER, fourOf, nounsOf, together } from './together';
@@ -122,14 +122,15 @@ export function Pic({ k, v, sent, c, tag, n, d, me, className = 'pic' }: { k: st
   return <Svg100 className={className} body={body} />;
 }
 
-/** Someone eating, for moku as what they do: the same one, and the same food, as in the row it's in. */
-export function EatPic({ eat, v }: { eat: Eating; v?: number }) {
+/** Someone doing it, for a word that's what they do: the same one, and the same food, as in the row it's in. */
+export function DoPic({ k, does, v }: { k: string; does: Doing; v?: number }) {
   const ver = useContext(AltCtx);
   const at = (k: string) => v ?? ver?.(k) ?? 0;
   const pic = (k: string) => sentPic(k, at(k));
   // (Given a colour, it's always the word's main picture: see Pic.)
-  const b = eatingAct(eat.c ? eat.by : eat.by.map(pic), eat.e && pic(eat.e), eat.c, at(eat.by[0]));
-  return <Svg100 className="pic" body={eat.by.includes('mi') ? mine(b) : b} />;
+  const by = does.c ? does.by : does.by.map(pic);
+  const b = k === 'kalama' ? loudAct(by[0], does.c) : eatingAct(by, does.e && pic(does.e), does.c, at(does.by[0]));
+  return <Svg100 className="pic" body={does.by.includes('mi') ? mine(b) : b} />;
 }
 
 /** Picture grid showing several examples of a broad word (soweli: cat, dog, rabbit, pig). */
@@ -380,7 +381,7 @@ export function Scene({ items, v }: { items: SceneItem[]; v?: number }) {
           {i.p && <Sign w={i.p} style={{ width: `calc(${(SIGN_W[i.p] * u).toFixed(1)} * var(--su, 1cqw))` }} />}
           <div className={`it${i.f ? ' ref' : ''}`} style={{ width: `calc(${(wide(i) * u).toFixed(1)} * var(--su, 1cqw))` }}>
             {/* The faded copy (for suli and lili) is the same thing, so it shows the same version. */}
-            {i.eat ? <EatPic eat={i.eat} v={v} /> : <Pic k={i.k} v={v} c={i.c} tag={i.tag} n={i.n} d={i.d} me={items[0].k === 'mi'} sent={items.length > 1} />}
+            {i.does ? <DoPic k={i.k} does={i.does} v={v} /> : <Pic k={i.k} v={v} c={i.c} tag={i.tag} n={i.n} d={i.d} me={items[0].k === 'mi'} sent={items.length > 1} />}
           </div>
           {up(j) && (
             <svg className="sup" viewBox="0 0 24 40" style={{ width: `calc(${(UP * u).toFixed(1)} * var(--su, 1cqw))` }} aria-hidden="true">

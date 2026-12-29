@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { PLACED, SCENED, START_LOOK, SHOWN_AS, UNITS, coloursIn, countsIn, eatingIn, labelLearned, lesson, norm, ph, sceneOf, weakestFirst, wordsOf, type LookPart, type SceneItem, type Step } from '@toki/core';
+import { PLACED, SCENED, START_LOOK, SHOWN_AS, UNITS, coloursIn, countsIn, doingIn, labelLearned, lesson, norm, ph, sceneOf, weakestFirst, wordsOf, type LookPart, type SceneItem, type Step } from '@toki/core';
 import { NOT_FOR } from '../art/alts';
-import { AltCtx, EatPic, Four, Meant, Pic, PicBrowser, Together, hasTogether, Ppk, Scene, Sign, Vg, hasAlts, hasSentAlts, drawing, shownAt } from '../art/Art';
+import { AltCtx, DoPic, Four, Meant, Pic, PicBrowser, Together, hasTogether, Ppk, Scene, Sign, Vg, hasAlts, hasSentAlts, drawing, shownAt } from '../art/Art';
 import { D, HP, VAR } from '../art/pictures';
 import { Bl, HideContext, Hw, Icon, Lbl, MuteBtn, PartBar, PinB, Spk, SysIcon, Tp, phWord, type DemoPin } from './common';
 import { stopSpeaking } from '../speech';
@@ -29,10 +29,10 @@ export function Gl({ s }: { s: string }) {
   return (
     <div className={`gl${ws.length > 6 ? ' two' : ''}`}>
       {ws.map((w, i) => {
-        const eat = eatingIn(ws, i);
+        const does = doingIn(ws, i);
         return (
           <button key={i} className={`gw${D[w] ? '' : ' pt'}`} data-say={w}>
-            {eat ? <EatPic eat={eat} v={v} /> : D[w] ? <Pic k={w} v={v} c={hue[i]} n={many[i]} d={SHOWN_AS[s]?.[w]} me={ws[0] === 'mi'} sent /> : <span className="sp">{(w === 'li' || w === 'e') && <Sign w={w} />}</span>}
+            {does ? <DoPic k={w} does={does} v={v} /> : D[w] ? <Pic k={w} v={v} c={hue[i]} n={many[i]} d={SHOWN_AS[s]?.[w]} me={ws[0] === 'mi'} sent /> : <span className="sp">{(w === 'li' || w === 'e') && <Sign w={w} />}</span>}
             <b>{w}</b>
             {p.phon && <i>{phWord(w)}</i>}
           </button>

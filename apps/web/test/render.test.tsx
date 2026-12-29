@@ -4,7 +4,7 @@ import appSrc from '../src/App.tsx?raw';
 import tourSrc from '../src/ui/Tour.tsx?raw';
 import { act as ract, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { START_LOOK, ALL_WORDS, LESSONS, MIX_ID, PATH_UNITS, LOCKED_UNIT, ORDER, SCENED, SHOWN_AS, STARTER_UNIT, UNITS, coloursIn, countsIn, eatingIn, currentLesson, emptyProgress, sceneOf, seeded, type Step } from '@toki/core';
+import { START_LOOK, ALL_WORDS, LESSONS, MIX_ID, PATH_UNITS, LOCKED_UNIT, ORDER, SCENED, SHOWN_AS, STARTER_UNIT, UNITS, coloursIn, countsIn, doingIn, currentLesson, emptyProgress, sceneOf, seeded, type Step } from '@toki/core';
 import { App } from '../src/App';
 import { KB_KEY } from '../src/keyboard';
 import { Gl, IDK_SETTLE_MS, canSwap } from '../src/ui/Lesson';
@@ -14,7 +14,7 @@ import { ALT } from '../src/art/alts';
 import { hasTogether, AltCtx, Scene, Svg100, Together, altCount, altPic, hasAlts, sentPic, shownAt } from '../src/art/Art';
 import { TOGETHER, nounsOf, together } from '../src/art/together';
 import { mine, wear } from '../src/art/me';
-import { eatingAct } from '../src/art/acts';
+import { eatingAct, loudAct } from '../src/art/acts';
 import { D, HP, HPAT } from '../src/art/pictures';
 import { holdAudio, say, stopSpeaking } from '../src/speech';
 
@@ -2077,6 +2077,16 @@ describe('sentence pictures', () => {
     expect(HPAT.e).toEqual(['eating', 'e', 'kili']);
   });
 
+  it('kalama is whoever makes the sound as the action, and a sound as the thing', () => {
+    const art = (body: string) => render(<Svg100 body={body} />).container.querySelector('svg')!.innerHTML;
+    for (let v = 0; v < 5; v++) {
+      const row = (s: string) =>
+        [...render(<AltCtx.Provider value={() => v}><Scene items={sceneOf(s)} /></AltCtx.Provider>).container.querySelectorAll('.it svg')].map((e) => e.innerHTML);
+      expect(row('pipi li kalama')[1]).toBe(art(loudAct(sentPic('pipi', v))));
+      expect(row('sina kute e kalama')[2]).toBe(art(D.kalama));
+    }
+  });
+
   it('a word on its own still shows all its pictures', () => {
     expect([0, 1].map((v) => altPic('moku', v))).toEqual(['moku', 'fish']);
   });
@@ -2125,7 +2135,7 @@ describe('stories', () => {
         const w = g.getAttribute('data-say')!;
         const pic = g.querySelector('svg.pic')?.innerHTML;
         // moku as the action is whoever does it, in their main picture too, eating.
-        const eat = eatingIn(s.split(' '), i);
+        const eat = doingIn(s.split(' '), i);
         if (eat) expect(pic, `${w} in ${s}`).toBe(art('', eatingAct(eat.by.map((k) => sentPic(k, 0)), eat.e && sentPic(eat.e, 0), eat.c)));
         else if (pic && D[w] && plain(i)) expect(pic, `${w} in ${s}`).toBe(art(SHOWN_AS[s]?.[w] ?? sentPic(w, 0)));
       }
