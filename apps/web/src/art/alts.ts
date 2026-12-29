@@ -703,8 +703,8 @@ export const SENT_ALT: Record<string, string[]> = {
   lape: ['lape'],
   ike: ['ike', 'thumbdown'],
   telo: ['telo', 'wave'],
-  // The same birds as in the collage: any of them is just a bird.
-  waso: ['waso', 'owl', 'duck', 'flyer', 'chicken', 'penguin', 'parrot', 'flamingo'],
+  // The same birds as in the collage: any of them is just a bird. Not the flying one, which can't also eat or sleep.
+  waso: ['waso', 'owl', 'duck', 'chicken', 'penguin', 'parrot', 'flamingo'],
   // Of the 2026-12-23 pictures, only other examples of the same thing go in sentences (people, animals, birds, fruit,
   // plants). The rest add a person or a thing, or show another of the word's meanings.
   suno: ['suno', 'sunset'],

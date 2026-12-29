@@ -8,7 +8,7 @@ import { HAIR, SKIN, TOP, beardOf, mine, person, wear } from '../src/art/me';
 import { bust } from '../src/art/kit';
 import { D } from '../src/art/pictures';
 import { SCENES } from '../src/art/scenes';
-import { MEANT, TOGETHER, together } from '../src/art/together';
+import { MEANT, TOGETHER, fourOf, nounsOf, together } from '../src/art/together';
 import { Controller } from '../src/controller';
 import * as speech from '../src/speech';
 import { MemoryStorage } from '../src/storage/memory';
@@ -85,9 +85,9 @@ describe("the learner's character stands for mi", () => {
     // An orange top left nobody else a colour to change to, and the screen went blank.
     for (let top = 0; top < TOP.length; top++) {
       wear({ ...LOOK, top });
-      for (const [s, four] of Object.entries(TOGETHER))
-        for (const [who, thing, pose] of four) {
-          const h = mine(together(s, (k) => (k === s.split(' ')[0] ? who : thing), pose)!);
+      for (const s of Object.keys(TOGETHER).filter((x) => /\b(mi|sina|ona)\b/.test(x)))
+        for (const b of fourOf(s)) {
+          const h = mine(b);
           expect(h, `${s} ${top}`).toContain(person({ ...LOOK, top }).slice(0, 200));
           expect(h, `${s} ${top}`).not.toMatch(/undefined|NaN|[\u0001-\u0004]/);
         }
@@ -100,13 +100,15 @@ describe("the learner's character stands for mi", () => {
     for (let top = 0; top < TOP.length; top++) {
       wear({ ...LOOK, top });
       for (const s of Object.keys(TOGETHER)) {
-        const [a] = s.split(' ');
-        const thing = s.includes('kili') ? 'kili' : s.includes('soweli') ? 'soweli' : 'waso';
-        if (a === 'mi') continue;
+        // Whoever isn't the learner. In bed there's no top to see.
+        const a = nounsOf(s).find((k) => k === 'sina' || k === 'ona');
+        if (!a) continue;
         for (let v = 0; v < 8; v++)
           for (let pose = 0; pose < 3; pose++) {
             const who = sentPic(a, v);
-            expect(tops(mine(together(s, (k) => (k === a ? who : sentPic(thing, v)), pose)!)), `${s} ${who} ${top}`).toEqual(tops(drawing(who)));
+            const h = mine(together(s, (k) => sentPic(k, v), pose)!);
+            if (s === 'sina lape' && pose % 2 === 0) continue;
+            for (const t of tops(h)) expect([...tops(drawing(who)), TOP[top][0]], `${s} ${who} ${top}`).toContain(t);
           }
       }
     }

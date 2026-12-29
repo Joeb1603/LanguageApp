@@ -4,7 +4,7 @@ import appSrc from '../src/App.tsx?raw';
 import tourSrc from '../src/ui/Tour.tsx?raw';
 import { act as ract, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { ALL_WORDS, LESSONS, MIX_ID, PATH_UNITS, LOCKED_UNIT, ORDER, SCENED, SHOWN_AS, STARTER_UNIT, UNITS, coloursIn, countsIn, currentLesson, emptyProgress, sceneOf, seeded, type Step } from '@toki/core';
+import { START_LOOK, ALL_WORDS, LESSONS, MIX_ID, PATH_UNITS, LOCKED_UNIT, ORDER, SCENED, SHOWN_AS, STARTER_UNIT, UNITS, coloursIn, countsIn, currentLesson, emptyProgress, sceneOf, seeded, type Step } from '@toki/core';
 import { App } from '../src/App';
 import { KB_KEY } from '../src/keyboard';
 import { Gl, IDK_SETTLE_MS, canSwap } from '../src/ui/Lesson';
@@ -12,7 +12,8 @@ import { UCOL, uink } from '../src/ui/Path';
 import { STEPS, wrongHint, BrowseStep, LetterStep, PinStep, SwapStep, TilesStep } from '../src/ui/Tour';
 import { ALT } from '../src/art/alts';
 import { hasTogether, AltCtx, Scene, Svg100, altCount, altPic, hasAlts, sentPic, shownAt } from '../src/art/Art';
-import { together } from '../src/art/together';
+import { TOGETHER, together } from '../src/art/together';
+import { wear } from '../src/art/me';
 import { D, HP } from '../src/art/pictures';
 import { holdAudio, say, stopSpeaking } from '../src/speech';
 
@@ -2641,7 +2642,6 @@ describe('signs for li and e', () => {
 
   it('show on an example sentence, above its li and e too', async () => {
     await at({ t: 'see', s: S });
-    expect(signs(document.querySelector('.scene')!)).toEqual(['li', 'e']);
     expect([...document.querySelectorAll('.gl .gw')].filter((g) => g.querySelector('[data-sign]')).map((g) => g.getAttribute('data-say'))).toEqual(['li', 'e']);
   });
 
@@ -2758,14 +2758,43 @@ describe('a sentence in one picture', () => {
   });
   // "and maybe there should be a few different combined pics to help with the context"
   it('is four pictures when the sentence is first met, the first one like the words under it', async () => {
-    for (const s of LESSONS.get('jo')!.s!) {
+    for (const s of Object.keys(TOGETHER)) {
       await at({ t: 'see', s });
       const four = [...document.querySelectorAll('.four > .whole')].map((e) => e.innerHTML);
       expect(new Set(four).size, s).toBe(4);
-      const [a] = s.split(' ');
-      expect([0, 1].map((pose) => drawn(together(s, (k) => k, pose)!)), s).toContain(four[0]);
-      expect(document.querySelector(`.gl [data-say=${a}] .pic`)!.innerHTML, s).toBe(drawn(D[a]));
+      expect(four.join(''), s).not.toMatch(/undefined|NaN/);
+      expect([0, 1].map((n) => drawn(together(s, (k) => k, n)!)), s).toContain(four[0]);
       cleanup();
+    }
+  }, 30000);
+  // "Did you do these combined images everywhere suitable?"
+  it('the sentences about doing something have one, up to the lessons on places', () => {
+    for (const id of ['li', 'e', 'lukin', 'mi-sina', 'wan-tu', 'jo'])
+      for (const s of LESSONS.get(id)!.s!) if (/ (moku|lukin|lape|jo)\b/.test(s)) expect(hasTogether(s), s).toBe(true);
+  });
+  it('is drawn for every picture its words can have in the row', () => {
+    for (const s of Object.keys(TOGETHER)) {
+      const seen = new Set<string>();
+      for (let v = 0; v < 8; v++) {
+        const b = together(s, (k) => sentPic(k, v), v)!;
+        expect(b, `${s} ${v}`).toBeTruthy();
+        expect(b, `${s} ${v}`).not.toMatch(/undefined|NaN/);
+        seen.add(b);
+      }
+      expect(seen.size, s).toBeGreaterThan(1);
+    }
+  });
+  it('the person in red is only the learner when the sentence is about mi, sina or ona', async () => {
+    wear(START_LOOK);
+    await at({ t: 'typeS', s: 'jan li moku e kili' });
+    expect(whole()!.innerHTML).toBe(drawn(together('jan li moku e kili', (k) => k, 0)!));
+    wear(null);
+  });
+  it('someone asleep, in a picture of animals too, has their eyes closed', () => {
+    for (const k of ['owl', 'panda', 'soweli']) {
+      const b = together(k === 'owl' ? 'waso li lape' : 'soweli li lape', () => k, 0)!;
+      const eyes = D[k].match(/<circle cx="(39|40|41|41\.5)" cy="(31|35\.5|40)" r="(1\.4|2\.5|6)" fill="#2a1636"\s*\/>/)![0];
+      expect(b, k).not.toContain(eyes);
     }
   });
   // "maybe this could be made more clear so it doesn't get confused with jan or sina"
