@@ -15,11 +15,11 @@ import { TOGETHER, at, body, onPalm, inHands, person, pointing, theirs, type Dra
 /* People. */
 const JAN: Record<string, Who> = { jan: [R, S1], jan5: [O, S3, INK, 1], janBeard: [G, S1, '#8a4a22'], janGlasses: [Y, S3] };
 /** Someone by their picture's name: what they wear, and how they're drawn. */
-const whoIs = (k: string): Who => JAN[k] ?? (k === 'mi' ? person(k) : theirs(person(k)));
-const drawn = (k: string) => (JAN[k] ? noSh(D[k]) : body(whoIs(k)));
+export const whoIs = (k: string): Who => JAN[k] ?? (k === 'mi' ? person(k) : theirs(person(k)));
+export const drawn = (k: string) => (JAN[k] ? noSh(D[k]) : body(whoIs(k)));
 const BITE = '<path d="M43.5 38h13a6.5 7 0 0 1-13 0z" fill="#7a2230"/>';
 /** Eyes turned to the right, the learner's in their own colour. Not over their sunglasses. */
-const looking = (k: string) => {
+export const looking = (k: string) => {
   const l = k === 'mi' ? wearing() : null;
   if (l?.spec === 'sun') return drawn(k);
   const iris = (x: number) => (l?.eyes ? c(x + 1.2, 33.8, 2.3, IRIS[l.eyes]) + c(x + 1.4, 33.8, 1.1, INK) : c(x + 1.4, 33.8, 2, INK));
@@ -43,10 +43,10 @@ const eats = (k: string, n: number) => (n % 4 ? biting(k, D[FOOD[n % 4]], 96, 1.
 
 /* Animals. */
 /** Where its mouth is, and whether it's drawn from the side: those face left. */
-const MOUTH: Record<string, [number, number, 1?]> = {
+export const MOUTH: Record<string, [number, number, 1?]> = {
   soweli: [50, 43], cow: [27, 58, 1], fox: [49, 55], panda: [50, 45], dog: [30, 40, 1], rabbit: [50, 45],
-  waso: [8, 43, 1], owl: [50, 51], duck: [8, 42, 1], chicken: [8, 34, 1], penguin: [50, 46], parrot: [23, 38, 1], flamingo: [15, 29, 1],
-  kala: [9, 58, 1], kalaBlue: [7, 50, 1], pipi: [50, 24], bee: [15, 60, 1], ant: [17, 58, 1],
+  waso: [8, 43, 1], owl: [50, 51], duck: [8, 42, 1], chicken: [8, 34, 1], penguin: [50, 46], parrot: [23, 38, 1], flamingo: [15, 29, 1], flyer: [8, 51, 1],
+  kala: [9, 58, 1], kalaBlue: [7, 50, 1], pipi: [50, 24], bee: [15, 60, 1], ant: [17, 58, 1], shark: [10, 58, 1], puffer: [10, 58, 1],
 };
 const EYES: Record<string, [number, number][]> = {
   soweli: [[41.5, 35.5], [58.5, 35.5]], cow: [[19, 39], [33.5, 38]], panda: [[41, 31], [59, 31]], owl: [[39, 39], [59, 39]],
@@ -64,7 +64,7 @@ const shut = (k: string, b: string, col = k === 'panda' ? '#fff' : INK) => {
   });
 };
 /** An animal s times the usual size, standing at x, facing right (or left), and where its mouth is then. */
-const beast = (k: string, x: number, s: number, left = 0, b = noSh(D[k]), y = 101) => {
+export const beast = (k: string, x: number, s: number, left = 0, b = noSh(D[k]), y = 101) => {
   const [mx, my, side] = MOUTH[k];
   const turn = !!side && !left;
   const top = y - 92 * s;
@@ -75,16 +75,16 @@ const beast = (k: string, x: number, s: number, left = 0, b = noSh(D[k]), y = 10
   };
 };
 const Z = (x: number, y: number, k: number) => st(`M${x} ${y}h${9 * k}l${-9 * k} ${11 * k}h${9 * k}`, INK, 3.4 * k);
-const zz = (x: number, y: number) => Z(x, y, 0.8) + Z(x + 12, y - 16, 1.15);
+export const zz = (x: number, y: number) => Z(x, y, 0.8) + Z(x + 12, y - 16, 1.15);
 /** Where an animal sleeps, in one of four ways, w wide. */
-const bedding = (n: number, x: number, w: number) =>
+export const bedding = (n: number, x: number, w: number) =>
   [
     () => box(x - w / 2, 88, w, 14, 7, B[0], B[1]),
     () => `<g transform="translate(${x} 0) scale(${w / 86} 1)">${box(-46, 44, 92, 50, 12, O[0], O[1], 0.2)}${box(-50, 66, 100, 30, 9, '#ffb547', O[0], 0.2)}${st('M-38 97v4M38 97v4', '#6b4226', 6)}</g>`,
     () => el(x, 95, w * 0.52, 8, '#5cc46d') + f(`M${x - w * 0.48} 95l3 -9 4 8zM${x + w * 0.4} 94l5 -9 3 9z`, '#3cb371'),
     () => box(x - w / 2, 87, w, 14, 7, P[0], P[1]) + [-0.42, 0, 0.42].map((d) => c(x + w * d, 94, 2.4, Y[0])).join(''),
   ][n % 4]();
-const asleep = (k: string, x: number, s: number, n = 0, b = noSh(D[k]), col?: string) => {
+export const asleep = (k: string, x: number, s: number, n = 0, b = noSh(D[k]), col?: string) => {
   const a = beast(k, x, s, 1, shut(k, b, col), 97);
   // Beside its head, clear of its ears and of the splash of a colour.
   return bedding(n, x, 104 * s) + a.b.replace(/^<ellipse[^>]*>/, '') + (col ? zz(x + 50 * s, 44) : zz(x + 32 * s, 97 - 74 * s));
@@ -109,10 +109,13 @@ const nodding = (k: string) => {
   return drawn(k) + [44.5, 55.5].map((x) => c(x, 34, 2.7, s[0]) + st(`M${x - 3} 34q3 2.6 6 0`, INK, 2)).join('');
 };
 
+/** A drawing of something in the air. */
+export const noShadow = (b: string) => b.replace(/^<ellipse[^>]*>/, '');
+
 /* Looking: from someone's eyes to what they see. */
-const sight = (x1: number, y1: number, x2: number, y2: number) => st(`M${x1} ${y1}L${x2} ${y2}`, '#3aa0ff', 4.4, 'stroke-dasharray=".5 9"');
-const sees = (k: string, thing: string) => at(46, 1, looking(k)) + sight(70, 42, 104, 48) + thing;
-const target = (k: string, b = noSh(D[k])) => beast(k, 150, 0.92, 1, b).b;
+export const sight = (x1: number, y1: number, x2: number, y2: number) => st(`M${x1} ${y1}L${x2} ${y2}`, '#3aa0ff', 4.4, 'stroke-dasharray=".5 9"');
+export const sees = (k: string, thing: string) => at(46, 1, looking(k)) + sight(70, 42, 104, 48) + thing;
+export const target = (k: string, b = noSh(D[k])) => beast(k, 150, 0.92, 1, b).b;
 const beastSees = (k: string, thing: string) => {
   const a = beast(k, 48, 0.94);
   const side = MOUTH[k][2];
@@ -123,7 +126,7 @@ const beastSees = (k: string, thing: string) => {
 const flock = (b: string) => [[106, 4], [136, 1], [166, 6], [112, 36], [142, 34], [170, 39], [104, 70], [135, 68], [165, 71]].map(([x, y]) => g(x, y, 0.3, b)).join('');
 /** A fish in a bowl of water. */
 const GLASS = '<path d="M18 22C2 40 2 74 24 90H76C98 74 98 40 82 22z" fill="#cdeaff" stroke="#8fb9d6" stroke-width="3.5"/>';
-const bowled = (fish: string) => GLASS + '<path d="M12 34C2 52 6 76 25 88.500H75C94 76 98 52 88 34z" fill="#8fd0ff"/>' + fish + st('M14 22H86', '#8fb9d6', 5);
+export const bowled = (fish: string) => GLASS + '<path d="M12 34C2 52 6 76 25 88.500H75C94 76 98 52 88 34z" fill="#8fd0ff"/>' + fish + st('M14 22H86', '#8fb9d6', 5);
 
 /* Listening: a hand behind the ear. */
 const hears = (k: string) => {
@@ -133,7 +136,7 @@ const hears = (k: string) => {
 const song = (x: number, y: number) => note(x, y, 0.8, '#8e5bd0') + note(x + 17, y - 9, 0.7, '#ff5a5f');
 
 const LEAF = (x: number, y: number) => f(`M${x - 5} ${y}q8 -11 20 -5q-7 12 -20 5z`, '#3cb371') + st(`M${x - 2} ${y}q8 -3 14 -4`, '#2a9157', 1.6);
-const crumbs = (x: number, y: number, col: string) => c(x, y, 2.2, col) + c(x + 8, y + 7, 1.8, col) + c(x - 6, y + 9, 1.7, col);
+export const crumbs = (x: number, y: number, col: string) => c(x, y, 2.2, col) + c(x + 8, y + 7, 1.8, col) + c(x - 6, y + 9, 1.7, col);
 /** A trough of water with its rim just under the mouth. */
 const drinks = (k: string) => {
   const a = beast(k, 92, 1);
@@ -141,7 +144,8 @@ const drinks = (k: string) => {
   return a.b + f(`M${a.x - w} ${y}L${a.x - w + 7} 102H${a.x + w - 7}L${a.x + w} ${y}z`, '#a99ab8') + f(`M${a.x + w * 0.4} ${y}L${a.x + w * 0.3} 102H${a.x + w - 7}L${a.x + w} ${y}z`, '#8f7fa3') +
     el(a.x, y, w, 7, '#8f7fa3') + el(a.x, y, w - 4, 5, '#5bb8ff') + st(`M${a.x} ${a.y}v8`, '#ff7f96', 5) + `<ellipse cx="${a.x}" cy="${y + 0.5}" rx="10" ry="2.200" fill="none" stroke="#d5efff" stroke-width="1.6"/>`;
 };
-const add = (s: string, draw: Draw, ...four: string[]) => (TOGETHER[s] = { draw, four });
+/** Gives a sentence its picture. */
+export const add = (s: string, draw: Draw, ...four: string[]) => (TOGETHER[s] = { draw, four });
 const people4 = (rest: (i: number) => string) => ['jan', 'jan5', 'janBeard', 'janGlasses'].map((k, i) => `${k} ${rest(i)}${i}`);
 
 /* li, mi and sina. */
@@ -209,7 +213,8 @@ const twoPalms = (k: string, thing: string) => {
 };
 add('mi jo e soweli tu', (p) => twoPalms(p.mi, noSh(D[p.soweli])), 'mi soweli 0', 'mi fox 0', 'mi panda 0', 'mi rabbit 0');
 add('mi jo e kala tu', (p) => at(100, 1.08, inHands(0.5, 44)(whoIs(p.mi), bowled(g(12, 30, 0.42, D[p.kala]) + g(46, 50, 0.42, D[p.kala])))), 'mi kala 0', 'mi kalaBlue 0', 'mi puffer 0', 'mi shark 0');
-const pile = (b: string) => [[26, 4], [50, 4], [14, 28], [38, 27], [62, 28], [2, 52], [26, 53], [50, 53], [74, 52]].map(([x, y]) => g(x - 6, y, 0.38, b)).join('');
+/** Too many of a thing to count, heaped up. */
+export const pile = (b: string) => [[26, 4], [50, 4], [14, 28], [38, 27], [62, 28], [2, 52], [26, 53], [50, 53], [74, 52]].map(([x, y]) => g(x - 6, y, 0.38, b)).join('');
 add('jan wan li jo e kili mute', (p) => at(100, 1.08, inHands(0.5, 46)(whoIs(p.jan), pile(noSh(D[p.kili]))).replace(body(whoIs(p.jan)), drawn(p.jan))), 'jan kili 0', 'jan5 pear 0', 'janBeard kiwi 0', 'janGlasses tomato 0');
 
 /* Telling someone to. */

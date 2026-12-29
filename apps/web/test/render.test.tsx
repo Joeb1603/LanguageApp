@@ -12,8 +12,8 @@ import { UCOL, uink } from '../src/ui/Path';
 import { STEPS, wrongHint, BrowseStep, LetterStep, PinStep, SwapStep, TilesStep } from '../src/ui/Tour';
 import { ALT } from '../src/art/alts';
 import { hasTogether, AltCtx, Scene, Svg100, altCount, altPic, hasAlts, sentPic, shownAt } from '../src/art/Art';
-import { TOGETHER, together } from '../src/art/together';
-import { wear } from '../src/art/me';
+import { TOGETHER, nounsOf, together } from '../src/art/together';
+import { mine, wear } from '../src/art/me';
 import { D, HP } from '../src/art/pictures';
 import { holdAudio, say, stopSpeaking } from '../src/speech';
 
@@ -2804,14 +2804,16 @@ describe('a sentence in one picture', () => {
       const four = [...document.querySelectorAll('.four > .whole')].map((e) => e.innerHTML);
       expect(new Set(four).size, s).toBe(4);
       expect(four.join(''), s).not.toMatch(/undefined|NaN/);
-      expect([0, 1].map((n) => drawn(together(s, (k) => k, n)!)), s).toContain(four[0]);
+      expect([0, 1].map((n) => drawn(together(s, (k) => sentPic(k, 0), n)!)), s).toContain(four[0]);
       cleanup();
     }
   }, 30000);
   // "Did you do these combined images everywhere suitable?"
-  it('the sentences about doing something have one, up to the lessons on places', () => {
-    for (const id of ['li', 'e', 'lukin', 'mi-sina', 'wan-tu', 'jo'])
-      for (const s of LESSONS.get(id)!.s!) if (/ (moku|lukin|lape|jo)\b/.test(s)) expect(hasTogether(s), s).toBe(true);
+  it('every sentence has one, apart from those a row of pictures already says', () => {
+    // What something is or is like, orders and questions, wanting (its scenes are its own), and what a thing itself has.
+    const row = /^(ni|kili|telo|tomo|kasi|akesi|kiwen|kon|len|ilo|poki|sike|moku|esun|nasin|sijelo|lawa|uta|pipi li (jo|kalama)|o |a |pona a|mi pu|jan mute li pu|mi en sina li (sama|ante|pu)|ona li sama|ona li jo e ijo|sina jo e seme|sina pilin|mi pilin|sina nanpa|mi nanpa|jan nanpa|jan nasa|mi wile|soweli li (wile|mu$|awen|nasa|ike|lili|pimeja|walo)|waso li (laso|pimeja)|jan (li (lili|pona)|ale li pona)|mi jo e noka tu|mi moku e kili anu pan)/;
+    const none = PATH_UNITS.flatMap((u) => UNITS[u].ls).flatMap((id) => LESSONS.get(id)?.s ?? []).filter((s) => !SCENED.has(s) && !hasTogether(s) && !row.test(s));
+    expect(none).toEqual([]);
   });
   it('is drawn for every picture its words can have in the row', () => {
     for (const s of Object.keys(TOGETHER)) {
@@ -2822,7 +2824,7 @@ describe('a sentence in one picture', () => {
         expect(b, `${s} ${v}`).not.toMatch(/undefined|NaN/);
         seen.add(b);
       }
-      expect(seen.size, s).toBeGreaterThan(1);
+      if (nounsOf(s).some((k) => sentPic(k, 1) !== sentPic(k, 0))) expect(seen.size, s).toBeGreaterThan(1);
     }
   });
   it('has the same thing as the row when its picture is not the main one', () => {
@@ -2831,6 +2833,16 @@ describe('a sentence in one picture', () => {
       for (const k of ['kule', 'palette', 'rainbow']) expect(together('mi lukin e kule', (w) => (w === 'mi' ? w : k), n)).toContain(D[k]);
       expect(together('sina kute e kalama', (w) => w, n)).toContain(D.kalama);
     }
+  });
+  it('has the same mama as the row', () => {
+    // Code review: a brown-skinned mum over a light-skinned one, who changed her top when the learner wore purple.
+    for (let top = 0; top < 9; top++) {
+      wear({ ...START_LOOK, top });
+      const b = mine(together('mi olin e mama mi', (k) => k, 0)!);
+      expect(b).toContain('#8a4a22');
+      expect(b).toContain('#8e5bd1');
+    }
+    wear(null);
   });
   it('never has an animal alone that could be another kind', () => {
     // Joe, 2026-12-29, of a lone chicken for waso: "easily confused right?"
