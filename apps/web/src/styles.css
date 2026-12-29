@@ -515,7 +515,7 @@ aside,aside.open{display:none}aside.open .x{display:grid;position:sticky;top:0;m
 .unm .w b{white-space:nowrap}.unm .w i{white-space:nowrap;font-size:11px}
 /* Room for the longest name ("mi lukin e sina", with how it's said) beside the practice button at 375px. */
 @media(max-width:560px){.ubar{gap:8px;padding:12px 10px}.ubar .unum{width:30px;height:30px}.ubar .uic{width:32px}.ubar .uprog{width:36px}.unm{font-size:18px}}
-@media(max-width:350px){.ubar .uic{display:none}.unm{font-size:16px}.unm .w i{font-size:10px}}
+@media(max-width:374px){.ubar .uic{display:none}.unm{font-size:16px}.unm .w i{font-size:10px}}
 .pendc .btn.mixc{position:static;margin:0;box-shadow:0 4px 0 #155a9f}.pendc .btn.mixc.wk{box-shadow:0 4px 0 #5a35ad}
 @media(max-width:350px){.mixrow .btn.mixc{font-size:16px;padding:10px 4px}.mixrow .w i{font-size:10px;white-space:normal;text-align:center}.mixrow .w b{text-align:center}}
 /* Settings */

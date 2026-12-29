@@ -588,6 +588,13 @@ describe('path', () => {
       expect(S.length).toBeGreaterThanOrEqual(LEARN_MIN_S);
       S.forEach((s) => expect(lines).toContain(s));
     }
+    // The stories unit asks the words in its stories too, but the ones it teaches come first (code review).
+    for (const l of ORDER) if (!p.done.has(l)) doAll(l);
+    const K = UNITS.findIndex((u) => u.ls.includes('pi'));
+    const taught = UNITS[K].ls.flatMap((l) => lessonWords(lesson(l))).filter((w) => PICTURED.has(w));
+    expect(taught.length).toBeGreaterThan(0);
+    const got = buildSteps(lesson(unitPracticeId(K)), p, seeded(1), T0 + 30 * DAY).lesson.w!;
+    taught.forEach((w) => expect(got).toContain(w));
     // It's extra: nothing is logged as done, and no stars.
     const run = new LessonRun(lesson(id), p, seeded(1), T0);
     expect(run.complete(T0)).toEqual([]);

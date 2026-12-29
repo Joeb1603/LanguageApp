@@ -166,10 +166,15 @@ export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number, place
     else if (L.mix === 3) ws = dueWords(p, now).filter(ok).slice(0, 12);
     // A review on the path: words met in earlier lessons, weakest first.
     // (Opened with too few met for the path to wait on it: any known words instead.)
-    // (A unit's own practice never falls back on other units' words.)
-    else if (L.mix === 4 || L.mix === 5 || L.mix === 6) {
+    else if (L.mix === 4 || L.mix === 5) {
       const pool = reviewPool(p, L.id).filter(ok);
-      ws = weakestFirst(p.words, L.mix === 6 || pool.length >= PATH_REVIEW_MIN ? pool : kw, now).slice(0, 8);
+      ws = weakestFirst(p.words, pool.length >= PATH_REVIEW_MIN ? pool : kw, now).slice(0, 8);
+    }
+    // A unit's own practice: never other units' words, except those in its stories, after the ones it teaches.
+    else if (L.mix === 6) {
+      const pool = weakestFirst(p.words, reviewPool(p, L.id).filter(ok), now);
+      const own = new Set(UNITS[L.unit!].ls.flatMap((id) => lessonWords(lesson(id))));
+      ws = [...pool.filter((w) => own.has(w)), ...pool.filter((w) => !own.has(w))].slice(0, 8);
     }
     else {
       const sc = (k: string) => strength(p.words[k], now) ?? 0;
