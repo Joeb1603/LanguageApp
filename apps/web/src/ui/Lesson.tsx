@@ -444,8 +444,9 @@ const NewTag = () => (
 const NextBtn = ({ t }: { t: string }) => {
   const { act, run } = useApp();
   const settled = useSettled(GO_SETTLE_MS);
-  // After the character's ✓, which sat in the same place, a second tap mustn't skip this card.
-  const after = run?.steps[run.i - 1]?.t === 'look';
+  // After the character's ✓, or the button that opened the lesson (↻ on an end screen, ▶ on an overview), which sat in
+  // the same place, a second tap mustn't skip this card.
+  const after = !run?.i || run.steps[run.i - 1]?.t === 'look';
   return (
     <div className="act">
       <button className="btn" onClick={() => (!after || settled()) && act({ type: 'go' })}>
