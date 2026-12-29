@@ -155,10 +155,10 @@ add('mi en sina li moku', bothEat, 'mi sina 0', 'mi sina2 1', 'mi sina 1', 'mi s
 add('jan li lape', (p) => g(48, 3, 1.05, inBed(p.jan)), ...people4(() => ''));
 add('sina lape', (p, n) => pointing(p.sina) + (n % 2 ? at(138, 1, nodding(p.sina)) + zz(164, 40) : g(97, 8, 1, inBed(p.sina))), 'sina 0', 'sina2 1', 'sina 1', 'sina2 0');
 add('soweli li lape', (p, n) => asleep(p.soweli, 96, 0.94, n), 'soweli 0', 'cow 2', 'fox 3', 'panda 1');
-add('waso li lape', (p, n) => asleep(p.waso, 96, 0.92, n), 'waso 0', 'owl 1', 'penguin 3', 'chicken 2');
+add('waso li lape', (p, n) => asleep(p.waso, 96, 0.92, n), 'waso 0', 'owl 1', 'parrot 3', 'flamingo 2');
 add('soweli pimeja li lape', (_, n) => asleep('soweli', 96, 0.94, n, tagged('soweli', 'pimeja'), '#ffd02e'), 'soweli 0', 'soweli 1', 'soweli 2', 'soweli 3');
-add('waso tu li lape', (p, n) => asleep(p.waso, 52, 0.78, n) + asleep(p.waso, 142, 0.78, n), 'waso 0', 'owl 1', 'penguin 3', 'chicken 2');
-add('soweli en waso li lape', (p, n) => asleep(p.soweli, 52, 0.82, n) + asleep(p.waso, 144, 0.74, n), 'soweli waso 0', 'fox owl 3', 'panda penguin 1', 'cow chicken 2');
+add('waso tu li lape', (p, n) => asleep(p.waso, 52, 0.78, n) + asleep(p.waso, 142, 0.78, n), 'waso 0', 'owl 1', 'parrot 3', 'flamingo 2');
+add('soweli en waso li lape', (p, n) => asleep(p.soweli, 52, 0.82, n) + asleep(p.waso, 144, 0.74, n), 'soweli waso 0', 'fox owl 3', 'panda parrot 1', 'cow flamingo 2');
 
 /* Eating something. */
 add('jan li moku e kili', (p) => biting(p.jan, D[p.kili], 96, 1.04), 'jan kili 0', 'jan5 pear 0', 'janBeard kiwi 0', 'janGlasses tomato 0');
@@ -170,8 +170,8 @@ add('waso pimeja li moku e kili', (p) => { const a = beast('waso', 62, 0.96, 0, 
 
 /* Looking at something. */
 add('jan li lukin e waso', (p) => sees(p.jan, target(p.waso)), 'jan waso 0', 'jan5 owl 0', 'janBeard duck 0', 'janGlasses flamingo 0');
-add('soweli li lukin e waso', (p) => beastSees(p.soweli, target(p.waso)), 'soweli waso 0', 'fox chicken 0', 'cow duck 0', 'panda parrot 0');
-add('waso li lukin e kili', (p) => beastSees(p.waso, sh(148, 22, 101) + g(108, 21, 0.86, noSh(D[p.kili]))), 'waso kili 0', 'duck pear 0', 'owl tomato 0', 'chicken kiwi 0');
+add('soweli li lukin e waso', (p) => beastSees(p.soweli, target(p.waso)), 'soweli waso 0', 'fox flamingo 0', 'cow duck 0', 'panda parrot 0');
+add('waso li lukin e kili', (p) => beastSees(p.waso, sh(148, 22, 101) + g(108, 21, 0.86, noSh(D[p.kili]))), 'waso kili 0', 'duck pear 0', 'owl tomato 0', 'flamingo kiwi 0');
 /** Someone waving. */
 const waving = (k: string) => {
   const [t, sk] = whoIs(k);
@@ -191,12 +191,12 @@ add('mi lukin e waso laso', (p, n) => {
 D.rainbow = g(0, 8, 1, [R, O, Y, G, B, P].map((a, i) => `<path d="M${10 + i * 5.6} 78a${40 - i * 5.6} ${46 - i * 5.6} 0 0 1 ${80 - i * 11.2} 0" fill="none" stroke="${a[0]}" stroke-width="6"/>`).join('') + el(20, 79, 16, 8, '#e6eef7') + el(80, 79, 16, 8, '#e6eef7'));
 SENT_ALT.kule = ['kule', 'palette', 'rainbow'];
 add('mi lukin e kule', (p) => sees(p.mi, g(106, 10, 0.9, D[p.kule])), 'mi kule 0', 'mi palette 0', 'mi rainbow 0', 'mi crayons 0');
-add('mi lukin e waso mute', (p) => sees(p.mi, flock(noSh(D[p.waso]))), 'mi waso 0', 'mi duck 0', 'mi penguin 0', 'mi flamingo 0');
+add('mi lukin e waso mute', (p) => sees(p.mi, flock(noSh(D[p.waso]))), 'mi waso 0', 'mi duck 0', 'mi parrot 0', 'mi flamingo 0');
 add('jan en soweli li lukin e waso', (p) => at(30, 0.9, looking(p.jan)) + beast(p.soweli, 86, 0.6).b + sight(52, 40, 122, 40) + sight(116, 64, 128, 58) + beast(p.waso, 163, 0.72, 1).b, 'jan soweli waso 0', 'jan5 fox owl 0', 'janBeard panda duck 0', 'janGlasses cow parrot 0');
 add('soweli li lukin e kala', (p) => beastSees(p.soweli, sh(152, 30, 101) + g(107, 17, 0.92, bowled(g(20, 28, 0.6, D[p.kala])))), 'soweli kala 0', 'fox kalaBlue 0', 'panda kala 0', 'cow kalaBlue 0');
 
 /* Hearing. */
-add('mi kute e waso', (p) => at(46, 1, hears(p.mi)) + beast(p.waso, 158, 0.84, 1).b + song(100, 40), 'mi waso 0', 'mi chicken 0', 'mi duck 0', 'mi parrot 0');
+add('mi kute e waso', (p) => at(46, 1, hears(p.mi)) + beast(p.waso, 158, 0.84, 1).b + song(100, 40), 'mi waso 0', 'mi flamingo 0', 'mi duck 0', 'mi parrot 0');
 add('sina kute e kalama', (p) => g(-15, 0, 1, pointing(p.sina)) + at(112, 0.92, hears(p.sina)) + (p.kalama === 'drum' ? g(147, 44, 0.5, noSh(D.drum)) + st('M160 40l-4-9M172 38v-10M184 40l4-9', B[0], 4) : `<g transform="translate(200 24) scale(-.56 .56)">${D.kalama}</g>`), 'sina kalama 0', 'sina2 drum 0', 'sina drum 0', 'sina2 kalama 0');
 
 /* Having more than one. */

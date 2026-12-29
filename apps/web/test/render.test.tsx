@@ -2791,6 +2791,10 @@ describe('a sentence in one picture', () => {
       expect(together('sina kute e kalama', (w) => w, n)).toContain(D.kalama);
     }
   });
+  it('never has an animal alone that could be another kind', () => {
+    // Joe, 2026-12-29, of a lone chicken for waso: "easily confused right?"
+    for (const [s, { four }] of Object.entries(TOGETHER)) expect(four.join(' '), s).not.toMatch(/chicken|penguin|turtle|snake|spider/);
+  });
   it('the person in red is only the learner when the sentence is about mi, sina or ona', async () => {
     wear(START_LOOK);
     await at({ t: 'typeS', s: 'jan li moku e kili' });

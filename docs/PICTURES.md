@@ -1,7 +1,7 @@
 # Drawing pictures for the app
 
 Read this before drawing, changing or choosing a picture. The first two parts are what Joe has said, from 17 to
-28 December 2026. The third is what we've worked out from it, and Joe hasn't said those things in so many words.
+29 December 2026. The third is what we've worked out from it, and Joe hasn't said those things in so many words.
 Add to it whenever Joe says something about a picture.
 
 ## What Joe wants
@@ -62,7 +62,7 @@ A word whose collage always shows another word's thing can't be a wrong choice f
 
 | Word | Joe likes | Joe turned down |
 |---|---|---|
-| waso | a collage of different birds | one blue bird on its own |
+| waso | a collage of different birds | one blue bird on its own as the word's card; a chicken alone in a sentence ("easily confused", 29 December: Joe answered soweli) |
 | suno | sun with cloud, sun over hills, lamp, torch | |
 | telo | tap, bucket, river, someone in swimming trunks in the shower, bath | |
 | jan | many kinds of people, from babies to grandparents | someone doing an action |
@@ -161,6 +161,7 @@ It stands for mi in every picture of mi. Joe asked for the idea ("create your ow
 - One thing to look at. An arrow helps when it adds the meaning (coming, giving, this one), and is clutter otherwise.
 - A row of pictures leaves the learner to join them up. "You could show the person holding the fruit" (29 December): one picture of the whole sentence goes above the row, never in place of it, with the same person and thing in both, and four different ones when the sentence is first met (`art/together.ts`). For sentences where someone does something or something is somewhere, not for "kili li loje". So far jo's, and the ones where someone eats, looks, sleeps, hears, gives or has things (`art/acts.ts`); places are next. Joe on jo's: "it's really good".
 - An object that isn't in the sentence reads as part of it, so most alternatives stay out of sentences.
+- An example that's fine in a collage can be wrong alone. A chicken among birds is a bird; by itself it's a farm animal, so soweli. In a sentence, waso leaves out the chicken and the penguin, and akesi the turtle.
 - Someone in a picture reads as one more person in the sentence. pali's builder made "mi pali kepeken ilo" two people, so in a sentence pali is only the hammer.
 - Two hearts are olin's own picture, so nothing else has them. Feeling good is pona's smile.
 - The words under a scene show what's in the scene: the same cat, the same tank, the same tent (`SHOWN_AS` in the core's `content.ts` when a word's main picture isn't it).
