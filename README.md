@@ -38,5 +38,5 @@ npm run preview    # serve the build (service worker included)
 - **Missed questions** come back two questions later. A word missed while typing gets its picture question next, then is typed again. Typing questions repeat until right, or until missed three times: then the lesson moves on, and earns no stars.
 - **Stars:** three for no first-try misses, two for one or two, one for more, none if something was missed three times and given up on. The best is kept, and two open the next lesson.
 - **Word strength:** every pick and typed answer updates the word. Its memory rate grows with spaced right answers and halves on a miss; strength fades over time at that rate, except that a word only got right in one sitting fades in about four days. Two correct typed answers in a row (while still strong) marks it mastered.
-- **Checkpoints:** each unit ends with a typing-only test; 80% unlocks the next unit.
+- **Checkpoints:** each unit ends with a typing-only test, its sentences typed whole from their pictures; 80% unlocks the next unit.
 - **Reviews** (shuffle and weakest words) only use words from finished lessons. Pinned words always join the weakest-words review.

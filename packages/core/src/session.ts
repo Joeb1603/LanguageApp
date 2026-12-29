@@ -40,11 +40,12 @@ export const starsFor = (misses: number): number => (misses === 0 ? 3 : misses <
 
 /**
  * Stars for each lesson of a unit, judged from a checkpoint's right and wrong words. swapped: words missed inside a
- * sentence, which is itself one of the wrong ones.
+ * sentence, which is itself one of the wrong ones. knew and lost: words
+ * given in a sentence typed right, and not given in one missed. A word in both counts as right.
  */
-export function unitStars(unit: number, right: string[], wrong: string[], swapped: Iterable<string> = []): Record<string, number> {
-  const ok = new Set(right);
-  const bad = new Set([...wrong, ...swapped]);
+export function unitStars(unit: number, right: string[], wrong: string[], swapped: Iterable<string> = [], knew: Iterable<string> = [], lost: Iterable<string> = []): Record<string, number> {
+  const ok = new Set([...right, ...knew]);
+  const bad = new Set([...wrong, ...swapped, ...[...lost].filter((w) => !ok.has(w))]);
   const out: Record<string, number> = {};
   const score = (r: number, m: number) => (m === 0 && r > 0 ? 3 : r > m ? 2 : 1);
   for (const id of UNITS[unit].ls) {
@@ -115,6 +116,12 @@ export class LessonRun {
   sc = 0;
   okw: string[] = [];
   mw: string[] = [];
+  /** The unit's words in the sentences typed right: a test asks most words only that way (Joe, 2026-12-29). */
+  knew = new Set<string>();
+  /** Those not given in a sentence missed, and any other word swapped in one. */
+  lost = new Set<string>();
+  /** The words given whole before the first ? in this sentence. */
+  private own: string[] | null = null;
   /** "I don't know" (?) answers in a row. */
   missRun = 0;
   /** Placement stopped early: the learner had clearly reached their level. */
@@ -238,6 +245,8 @@ export class LessonRun {
     // The next letter, not a space: spaces come free.
     while (ok < a.length && a[ok] === ' ') ok++;
     if (ok >= a.length) return null;
+    // "soweli li pim" and then ?: soweli and li were known.
+    this.own ??= a.slice(0, a.lastIndexOf(' ', ok) + 1).split(' ').filter(Boolean);
     this.hinted = ok + 1;
     // Spaces come free with the letter before them.
     while (this.hinted < a.length && a[this.hinted] === ' ') this.hinted++;
@@ -324,9 +333,24 @@ export class LessonRun {
     const wk = st.t === 'pick' ? st.k : st.t === 'type' ? ((ok === true && gw) || st.a) : st.t === 'me' && !st.a.includes(' ') ? st.a : null;
     // Not after a letter hint: some of the answer was shown (Codex).
     const swap = ok === false && !this.hinted && (st.t === 'typeS' || st.t === 'build') ? swappedWord(v, st.s) : null;
+    // A test asks most words only inside a sentence, so it says which of the unit's words were given. Right, it's the
+    // words said: "moku li pona" for an apple credits moku, as in a sentence's gap. Missed, only words that weren't
+    // given: with them all there and the order wrong, none is. Each counts once a test, however many sentences have it:
+    // six with lon made it look mastered in one sitting (code review).
+    const mine = this.lesson.chk && st.t === 'typeS' ? (this.lesson.w2 ?? []) : [];
+    const given = this.own ?? v.split(' ');
+    const knew = ok === true && said ? mine.filter((w) => said.split(' ').includes(w) && !this.knew.has(w)) : [];
+    const lost = ok === true ? [] : mine.filter((w) => txt.split(' ').includes(w) && !given.includes(w) && !this.lost.has(w));
+    // A word swapped in two of a test's sentences is one miss as well (Codex).
+    const again = !!swap && !!this.lesson.chk && this.lost.has(swap);
+    if (swap && this.lesson.chk) this.lost.add(swap);
+    knew.forEach((w) => this.knew.add(w));
+    lost.forEach((w) => this.lost.add(w));
     const ev: ProgressEvent = {
       type: 'answer', t: now, lesson: this.id, step: st.t, word: wk, ok, typed: st.t === 'type' || st.t === 'typeS', expected: txt, given: v,
-      ...(swap ? { swap } : {}),
+      ...(swap && !again ? { swap } : {}),
+      ...(knew.length ? { knew } : {}),
+      ...(lost.length ? { lost } : {}),
     };
     this.asked = true;
     if (ok !== true && !st.re) this.nmiss++;
@@ -471,6 +495,7 @@ export class LessonRun {
     this.fb = null;
     this.arr = [];
     this.hinted = 0;
+    this.own = null;
     this.draft = '';
     this.short = 0;
     this.i++;
@@ -519,7 +544,7 @@ export class LessonRun {
     this.pass = !L.chk || (!this.stoppedEarly && this.ratio >= this.passMark);
     // A partial score isn't a test score: keep it out of the record.
     if (L.chk && !this.stoppedEarly) ev.push({ type: 'testScore', t: now, lesson: this.id, sc: this.sc, tot: this.tot });
-    if (L.chk && this.pass) ev.push({ type: 'unitPassed', t: now, unit: L.unit!, stars: unitStars(L.unit!, this.okw, this.mw, this.badOwn), ls: this.covers });
+    if (L.chk && this.pass) ev.push({ type: 'unitPassed', t: now, unit: L.unit!, stars: unitStars(L.unit!, this.okw, this.mw, this.badOwn, this.knew, this.lost), ls: this.covers });
     if (this.pass && !L.chk && !L.prac) {
       this.stars = this.asked && !this.gaveUp ? starsFor(this.nmiss) : 0;
       // No stars in the event means nothing to score, which opens the next lesson. Giving up is a 0, which doesn't.

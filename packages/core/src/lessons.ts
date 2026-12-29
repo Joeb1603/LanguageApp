@@ -87,6 +87,11 @@ export const LEARN_FILL = 10;
 /** and always asks at least this many of them, if there are any: the test after it does. */
 export const LEARN_MIN_S = 2;
 
+/** A test with sentences has at least this many questions, so one miss can still pass in a unit with few new words, */
+export const TEST_MIN = 5;
+/** and in the placement quiz this many, so two can (at PLACE_PASS). */
+export const PLACE_MIN = 7;
+
 /**
  * Particles met: the card was shown, or a sentence with it built. A test passed to skip ahead may have asked none
  * (pitfall 12).
@@ -217,13 +222,19 @@ export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number, place
     const w2 = (L.w2 || []).filter((w) => place || asks.has(w));
     const lines = new Set(covers.flatMap((id) => lesson(id).s ?? []));
     const s2 = (L.s2 || []).filter((s) => (place || lines.has(s)) && !s.split(' ').some((w) => held.has(w)));
-    sh(w2).forEach((k) => st.push(typeStep(k, s2)));
-    // A test types its sentences whole, as it does its words (Joe, 2026-12-23), in the placement quiz too (2026-12-24).
-    if (s2.length)
-      sh(s2)
-        // At least five questions, so one miss can still pass in a unit with few new words.
-        .slice(0, Math.max(2, 5 - w2.length))
-        .forEach((s) => st.push({ t: 'typeS', s }));
+    // Sentences are typed whole, never built (Joe, 2026-12-23) and never with only a gap to fill, which gave most of
+    // the sentence away (Joe, 2026-12-29). So each word is asked in a sentence with it, one sentence often doing for
+    // two, and on its own only if no sentence has it.
+    const S = sh(s2);
+    const asked = new Set<string>();
+    for (const k of sh(w2)) {
+      if ([...asked].some((s) => s.split(' ').includes(k))) continue;
+      const s = S.find((x) => x.split(' ').includes(k));
+      if (s) asked.add(s);
+      else st.push(typeStep(k));
+    }
+    for (const s of S) if (asked.size < 2 || st.length + asked.size < (place ? PLACE_MIN : TEST_MIN)) asked.add(s);
+    sh([...asked]).forEach((s) => st.push({ t: 'typeS', s }));
     return { lesson: L, steps: st };
   }
 

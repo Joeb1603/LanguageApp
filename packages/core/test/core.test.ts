@@ -20,7 +20,7 @@ function play(run: LessonRun, p: Progress, right: (s: Step) => boolean, now = T0
     if (st.t === 'pick') ev = run.answer('opt', right(st) ? st.k : st.o.find((x) => x !== st.k)!, now);
     else if (st.t === 'pickS') ev = run.answer('opt', right(st) ? st.s : st.o.find((x) => x !== st.s)!, now);
     else if (st.t === 'type') ev = run.answer('chk', right(st) ? st.a : 'xx', now);
-    else if (st.t === 'typeS') ev = run.answer('chk', right(st) ? st.s : 'xx', now);
+    else if (st.t === 'typeS') ev = run.answer('chk', right(st) ? st.s : 'xx xx', now); // (One word alone isn't marked.)
     else if (st.t === 'build') {
       if (right(st)) {
         const used = new Set<number>();
@@ -753,11 +753,121 @@ describe('lesson steps', () => {
     const rv = steps.filter((s) => s.t === 'type' && s.rv);
     expect(rv).toHaveLength(2);
   });
-  it('checkpoints are typing only, two sentences included', () => {
-    const { steps } = buildSteps(lesson('test-4'), emptyProgress(), rng, T0);
-    expect(steps.filter((s) => s.t === 'type')).toHaveLength(lesson('test-4').w2!.length);
-    expect(steps.filter((s) => s.t === 'typeS')).toHaveLength(2);
-    expect(steps.some((s) => s.t === 'build' || s.t === 'pick' || s.t === 'learn')).toBe(false);
+  // Joe, 2026-12-29: "Should end of module quizzes maybe just be fully typed out questions?" ("soweli li ___" gave
+  // most of the sentence away.)
+  it('tests and the placement quiz type whole sentences, with no gaps, and still ask every word', () => {
+    for (const j of PATH_UNITS) {
+      const id = testOf(j);
+      if (!id) continue;
+      const L = lesson(id);
+      for (const place of [false, true])
+        for (let n = 1; n < 30; n++) {
+          const { steps } = buildSteps(L, emptyProgress(), seeded(n), T0, place);
+          const words = steps.flatMap((s) => (s.t === 'type' ? [s] : []));
+          const lines = steps.flatMap((s) => (s.t === 'typeS' ? [s.s] : []));
+          expect(words.length + lines.length, id).toBe(steps.length);
+          // A word on its own only where no sentence of the unit has it.
+          for (const s of words) {
+            expect(s.q, id).toBe('_');
+            expect(L.s2!.some((x) => x.split(' ').includes(s.a)), s.a).toBe(false);
+          }
+          expect(new Set(lines).size, id).toBe(lines.length);
+          for (const w of L.w2!) expect(words.some((s) => s.a === w) || lines.some((x) => x.split(' ').includes(w)), `${id} ${w}`).toBe(true);
+          expect(steps.length, id).toBeGreaterThanOrEqual(5);
+        }
+    }
+  });
+  it("a sentence typed right in a test credits the unit's words said in it; a missed one doesn't", () => {
+    const ask = (id: string, s: string, v: string) => {
+      const p = emptyProgress();
+      const run = new LessonRun(lesson(id), p, seeded(1), T0);
+      run.steps = [{ t: 'typeS', s }];
+      const ev = run.answer('chk', v, T0);
+      ev.forEach((e) => expect(isProgressEvent(JSON.parse(JSON.stringify(e)))).toBe(true));
+      ev.forEach((e) => applyEvent(p, e));
+      return Object.keys(p.words).filter((w) => p.words[w].r > 0);
+    };
+    expect(ask('test-6', 'soweli pimeja li lape', 'soweli pimeja li lape')).toEqual(['pimeja']);
+    expect(ask('test-5', 'mi lukin e sina', 'mi lukin e sina').sort()).toEqual(['lukin', 'mi', 'sina']);
+    // One of a thing needn't be counted, but then wan wasn't shown to be known.
+    expect(ask('test-8', 'jan wan li jo e kili mute', 'jan li jo e kili mute')).toEqual(['mute']);
+    expect(ask('test-6', 'soweli pimeja li lape', 'soweli li lape')).toEqual([]);
+    // Lessons ask their words on their own too, so there a sentence credits none.
+    expect(ask('pimeja', 'soweli li pimeja', 'soweli li pimeja')).toEqual([]);
+    expect(isProgressEvent({ type: 'answer', t: 1, lesson: 'x', step: 'typeS', word: null, ok: true, typed: true, expected: '', given: '', knew: [1] })).toBe(false);
+  });
+  /** Answers one sentence of a unit's test, hint(typed) first if given; the event it logs. */
+  const inTest = (id: string, s: string, v: string | null, hint?: string) => {
+    const run = new LessonRun(lesson(id), emptyProgress(), seeded(1), T0);
+    run.steps = [{ t: 'typeS', s }];
+    if (hint !== undefined) run.hintLetter(hint);
+    const e = (v === null ? run.answer('idk', '', T0) : run.answer('chk', v, T0))[0];
+    return e.type === 'answer' ? e : null!;
+  };
+  // Code review, 2026-12-29: with no word on the miss, it never came back in a review.
+  it("a missed sentence in a test is a miss for the unit's words that weren't given", () => {
+    expect(inTest('test-13', 'len li jaki', null).lost).toEqual(['jaki']);
+    expect(inTest('test-13', 'len li jaki', 'len li lete').lost).toEqual(['jaki']);
+    // All there, in the wrong order: it isn't clear which isn't known.
+    expect(inTest('test-6', 'soweli li pimeja', 'pimeja li soweli').lost).toBeUndefined();
+    // Swapped another word: laso was typed right.
+    expect(inTest('test-6', 'kasi li laso', 'kili li laso')).toMatchObject({ swap: 'kasi' });
+    expect(inTest('test-6', 'kasi li laso', 'kili li laso').lost).toBeUndefined();
+    // Words typed before the first ? were known.
+    expect(inTest('test-5', 'mi lukin e sina', 'mi lukin e sina', 'mi lukin e s').lost).toEqual(['sina']);
+    expect(inTest('test-5', 'mi lukin e sina', 'mi lukin e sina', 'mi lukin').lost).toEqual(['sina']);
+    expect(inTest('test-5', 'mi lukin e sina', 'mi lukin e sina', '').lost!.sort()).toEqual(['lukin', 'mi', 'sina']);
+    // One miss each, even when the word is also the one swapped, and it makes the word one to review.
+    const p = emptyProgress();
+    const e = inTest('test-6', 'kili li loje', 'kili li laso');
+    expect(e).toMatchObject({ swap: 'loje', lost: ['loje'] });
+    applyEvent(p, e);
+    expect(p.words.loje).toMatchObject({ r: 0, w: 1 });
+  });
+  // Codex, 2026-12-29: the second swap still counted.
+  it('a word swapped in two sentences of a test is one miss, the unit\'s own or an older one', () => {
+    for (const [w, S, V] of [
+      ['lape', ['waso li lape', 'jan li lape'], ['waso li suno', 'jan li suno']],
+      ['soweli', ['soweli li lape', 'soweli li lili'], ['tomo li lape', 'tomo li lili']],
+    ] as const) {
+      const p = emptyProgress();
+      for (const id of ORDER.slice(0, ORDER.indexOf('test-4'))) applyEvent(p, { type: 'lessonDone', t: T0, lesson: id, stars: 3 });
+      const run = new LessonRun(lesson('test-4'), p, seeded(1), T0);
+      run.steps = S.map((s) => ({ t: 'typeS', s }));
+      for (const v of V) {
+        run.answer('chk', v, T0).forEach((e) => applyEvent(p, e));
+        expect(run.fb!.ok).toBe(false);
+        run.next();
+      }
+      expect(p.words[w].w, w).toBe(1);
+    }
+  });
+  it('a test credits a word once, however many of its sentences have it', () => {
+    for (let n = 1; n < 10; n++) {
+      const p = emptyProgress();
+      play(new LessonRun(lesson('test-10'), p, seeded(n), T0, 10), p, allRight);
+      for (const w of lesson('test-10').w2!) expect(p.words[w]?.r, w).toBe(1);
+    }
+  });
+  it("two slips still pass each unit of the placement quiz, one a unit's own test", () => {
+    for (const j of PATH_UNITS) {
+      if (!testOf(j)) continue;
+      for (const [place, slips] of [[j, [1, 4]], [-1, [1]]] as const) {
+        const p = emptyProgress();
+        const run = new LessonRun(lesson(testOf(j)!), p, seeded(3), T0, place);
+        let n = 0;
+        play(run, p, () => !(slips as readonly number[]).includes(n++));
+        expect(run.pass, `${j} ${place}`).toBe(true);
+      }
+    }
+  });
+  it("a word not given in a test's sentence costs its lesson a star, unless it was right elsewhere", () => {
+    const S = ['kili li loje', 'waso li laso', 'kili li jelo'];
+    expect(unitStars(6, S, [], [], ['loje', 'laso', 'jelo']).loje).toBe(3);
+    expect(unitStars(6, S.slice(1), [S[0]], [], ['laso', 'jelo'], ['loje']).loje).toBe(2);
+    expect(unitStars(6, S, ['mi lukin e kule'], [], ['loje', 'laso', 'jelo'], ['loje', 'kule']).loje).toBe(3);
+    // kili for kasi: laso itself was right.
+    expect(unitStars(6, [S[0], S[2]], ['kasi li laso'], ['kasi'], ['loje', 'jelo']).loje).toBe(3);
   });
 });
 
