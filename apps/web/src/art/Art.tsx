@@ -2,7 +2,7 @@ import { Fragment, createContext, memo, useContext, useEffect, useLayoutEffect, 
 import type { CSSProperties } from 'react';
 import { canMove, move } from '../ui/motion';
 import { onSwipe } from '../ui/swipe';
-import type { Count, SceneItem } from '@toki/core';
+import type { Count, Eating, SceneItem } from '@toki/core';
 import { ALT, SENT_ALT } from './alts';
 import './asking';
 import './animals';
@@ -13,7 +13,7 @@ import './objects';
 import './people';
 import './stories';
 import './time';
-import './acts';
+import { eatingAct } from './acts';
 import './where';
 import './events';
 import { MEANT, TOGETHER, fourOf, nounsOf, together } from './together';
@@ -120,6 +120,15 @@ export function Pic({ k, v, sent, c, tag, n, d, me, className = 'pic' }: { k: st
   const body = c ? (tag ? tagged : inColour)(k, c) : drawing(d ?? a, me && ACTS.has(k)) || drawing(k) || (ALT[k] ? HP[a] : '') || '';
   if (n && n !== 'wan') return <Svg100 className={className} w={100 * COUNT_W[n]} body={counted(body, n)} />;
   return <Svg100 className={className} body={body} />;
+}
+
+/** Someone eating, for moku as what they do: the same one, and the same food, as in the row it's in. */
+export function EatPic({ eat, v, me }: { eat: Eating; v?: number; me?: boolean }) {
+  const ver = useContext(AltCtx);
+  const pic = (k: string) => sentPic(k, v ?? ver?.(k) ?? 0);
+  // (Given a colour, it's always the word's main picture: see Pic.)
+  const b = eatingAct(eat.c ? eat.by : eat.by.map(pic), eat.e && pic(eat.e), eat.c);
+  return <Svg100 className="pic" body={me ? mine(b) : b} />;
 }
 
 /** Picture grid showing several examples of a broad word (soweli: cat, dog, rabbit, pig). */
@@ -369,7 +378,7 @@ export function Scene({ items }: { items: SceneItem[] }) {
           {i.p && <Sign w={i.p} style={{ width: `calc(${(SIGN_W[i.p] * u).toFixed(1)} * var(--su, 1cqw))` }} />}
           <div className={`it${i.f ? ' ref' : ''}`} style={{ width: `calc(${(wide(i) * u).toFixed(1)} * var(--su, 1cqw))` }}>
             {/* The faded copy (for suli and lili) is the same thing, so it shows the same version. */}
-            <Pic k={i.k} c={i.c} tag={i.tag} n={i.n} d={i.d} me={items[0].k === 'mi'} sent={items.length > 1} />
+            {i.eat ? <EatPic eat={i.eat} me={items[0].k === 'mi'} /> : <Pic k={i.k} c={i.c} tag={i.tag} n={i.n} d={i.d} me={items[0].k === 'mi'} sent={items.length > 1} />}
           </div>
           {up(j) && (
             <svg className="sup" viewBox="0 0 24 40" style={{ width: `calc(${(UP * u).toFixed(1)} * var(--su, 1cqw))` }} aria-hidden="true">

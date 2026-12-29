@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { PLACED, SCENED, START_LOOK, SHOWN_AS, UNITS, coloursIn, countsIn, labelLearned, lesson, norm, ph, sceneOf, weakestFirst, type LookPart, type SceneItem, type Step } from '@toki/core';
+import { PLACED, SCENED, START_LOOK, SHOWN_AS, UNITS, coloursIn, countsIn, eatingIn, labelLearned, lesson, norm, ph, sceneOf, weakestFirst, type LookPart, type SceneItem, type Step } from '@toki/core';
 import { NOT_FOR } from '../art/alts';
-import { AltCtx, Four, Meant, Pic, PicBrowser, Together, hasTogether, Ppk, Scene, Sign, Vg, hasAlts, hasSentAlts, drawing, shownAt } from '../art/Art';
+import { AltCtx, EatPic, Four, Meant, Pic, PicBrowser, Together, hasTogether, Ppk, Scene, Sign, Vg, hasAlts, hasSentAlts, drawing, shownAt } from '../art/Art';
 import { D, HP, VAR } from '../art/pictures';
 import { Bl, HideContext, Hw, Icon, Lbl, MuteBtn, PartBar, PinB, Spk, SysIcon, Tp, phWord, type DemoPin } from './common';
 import { stopSpeaking } from '../speech';
@@ -28,13 +28,16 @@ export function Gl({ s }: { s: string }) {
   const v = SCENED.has(s) || hasTogether(s) ? 0 : undefined;
   return (
     <div className={`gl${ws.length > 6 ? ' two' : ''}`}>
-      {ws.map((w, i) => (
-        <button key={i} className={`gw${D[w] ? '' : ' pt'}`} data-say={w}>
-          {D[w] ? <Pic k={w} v={v} c={hue[i]} n={many[i]} d={SHOWN_AS[s]?.[w]} me={ws[0] === 'mi'} sent /> : <span className="sp">{(w === 'li' || w === 'e') && <Sign w={w} />}</span>}
-          <b>{w}</b>
-          {p.phon && <i>{phWord(w)}</i>}
-        </button>
-      ))}
+      {ws.map((w, i) => {
+        const eat = eatingIn(ws, i);
+        return (
+          <button key={i} className={`gw${D[w] ? '' : ' pt'}`} data-say={w}>
+            {eat ? <EatPic eat={eat} v={v} me={ws[0] === 'mi'} /> : D[w] ? <Pic k={w} v={v} c={hue[i]} n={many[i]} d={SHOWN_AS[s]?.[w]} me={ws[0] === 'mi'} sent /> : <span className="sp">{(w === 'li' || w === 'e') && <Sign w={w} />}</span>}
+            <b>{w}</b>
+            {p.phon && <i>{phWord(w)}</i>}
+          </button>
+        );
+      })}
     </div>
   );
 }

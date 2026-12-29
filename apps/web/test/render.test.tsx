@@ -14,7 +14,8 @@ import { ALT } from '../src/art/alts';
 import { hasTogether, AltCtx, Scene, Svg100, altCount, altPic, hasAlts, sentPic, shownAt } from '../src/art/Art';
 import { TOGETHER, nounsOf, together } from '../src/art/together';
 import { mine, wear } from '../src/art/me';
-import { D, HP } from '../src/art/pictures';
+import { eatingAct } from '../src/art/acts';
+import { D, HP, HPAT } from '../src/art/pictures';
 import { holdAudio, say, stopSpeaking } from '../src/speech';
 
 vi.mock('../src/speech', async (orig) => ({ ...(await orig<typeof import('../src/speech')>()), say: vi.fn(), stopSpeaking: vi.fn(), holdAudio: vi.fn() }));
@@ -2049,9 +2050,28 @@ describe('sentence pictures', () => {
     );
     const art = (body: string) => render(<Svg100 body={body} />).container.querySelector('svg')!.innerHTML;
     const shown = [...container.querySelectorAll('.it svg')].map((e) => e.innerHTML);
-    expect(shown[1]).toBe(art(D.moku));
-    expect(shown[1]).not.toBe(art(D.fish));
+    // Joe, 2026-12-29: moku there is the same person, eating the same fruit.
+    expect(shown[1]).toBe(art(eatingAct(['jan5'], 'pear')));
+    expect(shown[1]).not.toBe(art(D.moku));
     expect(shown[2]).toBe(art(D.pear)); // kili still takes its other pictures
+  });
+
+  // Joe, 2026-12-29: "in the context of eating it should show eating pictures".
+  it('moku is someone eating or drinking as the action, and food as the thing', () => {
+    const art = (body: string) => render(<Svg100 body={body} />).container.querySelector('svg')!.innerHTML;
+    const row = (s: string, v = 0) =>
+      [...render(<AltCtx.Provider value={() => v}><Scene items={sceneOf(s)} /></AltCtx.Provider>).container.querySelectorAll('.it svg')].map((e) => e.innerHTML);
+    for (let v = 0; v < 5; v++) {
+      expect(row('jan li moku', v)[1]).toBe(art(eatingAct([sentPic('jan', v)])));
+      expect(row('soweli li moku e telo', v)[1]).toBe(art(eatingAct([sentPic('soweli', v)], sentPic('telo', v))));
+      // In a colour, the bird is always the main one.
+      expect(row('waso pimeja li moku e kili', v)[1]).toBe(art(eatingAct(['waso'], sentPic('kili', v), 'pimeja')));
+      expect(row('moku li seli', v)[0]).toBe(art(D.moku));
+    }
+    expect(eatingAct(['jan'])).not.toMatch(/undefined|NaN/);
+    // The li and e cards too: "jan li moku" is someone eating.
+    expect(HPAT.li).toEqual(['jan', 'li', 'eating']);
+    expect(HPAT.e).toEqual(['eating', 'e', 'kili']);
   });
 
   it('a word on its own still shows all its pictures', () => {

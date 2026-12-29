@@ -3,7 +3,7 @@
  * Sentences about doing something, each in one picture (Joe, 2026-12-29, of the ones with jo: "yes please do this it's really good"):
  * eating, looking, sleeping, hearing, giving, and having more than one. See together.ts for how they're used.
  */
-import { SENT_ALT } from './alts';
+import { ALT, SENT_ALT } from './alts';
 import { tagged } from './colours';
 import { sh, sleeve } from './kit';
 import { EYES as IRIS, wearing } from './me';
@@ -144,6 +144,48 @@ const drinks = (k: string) => {
   return a.b + f(`M${a.x - w} ${y}L${a.x - w + 7} 102H${a.x + w - 7}L${a.x + w} ${y}z`, '#a99ab8') + f(`M${a.x + w * 0.4} ${y}L${a.x + w * 0.3} 102H${a.x + w - 7}L${a.x + w} ${y}z`, '#8f7fa3') +
     el(a.x, y, w, 7, '#8f7fa3') + el(a.x, y, w - 4, 5, '#5bb8ff') + st(`M${a.x} ${a.y}v8`, '#ff7f96', 5) + `<ellipse cx="${a.x}" cy="${y + 0.5}" rx="10" ry="2.200" fill="none" stroke="#d5efff" stroke-width="1.6"/>`;
 };
+/** An animal with what it's eating at its mouth. */
+const nibbles = (k: string, food: string, b = noSh(D[k])) => {
+  const a = beast(k, 50, 0.92, 1, b, 92);
+  const side = MOUTH[k][2];
+  // A leaf of a plant, not the pot it's in.
+  if (!food) return a.b + LEAF(a.x - (side ? 9 : 7), a.y + (side ? 0 : 5)) + crumbs(a.x + (side ? 2 : 24), a.y + 20, '#3cb371');
+  return a.b + g(a.x - (side ? 11 : 18), a.y - (side ? 12 : 4), 0.36, noSh(food)) + crumbs(a.x + (side ? 6 : 24), a.y + 24, '#e6c98a');
+};
+/** Someone with a bowl and a spoon, or drinking from a mug. */
+const spoons = (k: string) => {
+  const [t, sk] = whoIs(k);
+  return (
+    drawn(k) + BITE + f('M22 74h44a22 17 0 0 1-44 0z', '#3aa0ff') + f('M54 74h12a22 17 0 0 1-22 17C52 86 55 80 54 74z', '#1f78d6') + el(44, 74, 22, 5, '#fff6d6') + el(44, 73, 17, 3, '#ffc93c') +
+    sleeve('M71 68L79 60L73 51', t[0], t[1], 9) + st('M70 47L58 42', '#9aa0ad', 2.8) + el(56, 41, 4.2, 2.6, '#7a7f8c', 20) + el(55.5, 40, 3, 1.8, '#ffc93c', 20) + c(70, 47.5, 5, sk[0])
+  );
+};
+const sips = (k: string) => {
+  const [t, sk] = whoIs(k);
+  return drawn(k) + g(45, 27, 0.36, `<g transform="translate(91 0) scale(-1 1)">${noSh(D.mug)}</g>`) + sleeve('M74 74L90 70L78 54', t[0], t[1], 9) + c(75, 51, 5.4, sk[0]);
+};
+/** A drawing made to stand on the 108 high strip, moved into a word's own 100 × 100. */
+const square = (b: string) => g(1.5, -5, 0.97, b);
+D.eatBurger = square(biting('jan5', D.burger, 48, 0.98));
+D.eatRabbit = D.rabbit + g(3, 45, 0.4, D.carrot) + crumbs(16, 80, '#ff9f1c');
+const PLANTS = [...ALT.kasi];
+D.drinkMug = sh(50, 27, 93) + sips('janGlasses');
+D.drinkCat = g(-42, -3, 0.98, drinks('soweli'));
+
+/**
+ * moku as what someone does: them eating, or drinking, in place of a bowl of food (Joe, 2026-12-29: "in the context of
+ * eating it should show eating pictures"). It's the same one as in the row beside it, since anyone else would be one more
+ * person in the sentence. by: their pictures; food: the picture of what they eat, if it's said; tint: the animal's colour.
+ */
+export const eatingAct = (by: string[], food?: string, tint?: string): string => {
+  const one = (k: string) => {
+    if (!MOUTH[k]) return sh(50, 27, 93) + (food === 'telo' || food === 'wave' ? sips(k) : food ? square(biting(k, D[food], 48, 0.98)).replace(/<ellipse[^>]*>/, '') : spoons(k));
+    if (food === 'telo' || food === 'wave') return g(MOUTH[k][2] ? -34 : -42, MOUTH[k][2] ? 6 : -3, MOUTH[k][2] ? 0.88 : 0.98, drinks(k));
+    return nibbles(k, PLANTS.includes(food ?? '') ? '' : D[food ?? 'moku'], tint ? tagged(k, tint) : undefined);
+  };
+  return by.length > 1 ? by.slice(0, 2).map((k, i) => g(i * 50, 24, 0.52, one(k))).join('') : one(by[0]);
+};
+
 /** Gives a sentence its picture. */
 export const add = (s: string, draw: Draw, ...four: string[]) => (TOGETHER[s] = { draw, four });
 const people4 = (rest: (i: number) => string) => ['jan', 'jan5', 'janBeard', 'janGlasses'].map((k, i) => `${k} ${rest(i)}${i}`);
