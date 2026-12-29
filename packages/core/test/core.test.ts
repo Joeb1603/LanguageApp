@@ -4,7 +4,7 @@ import {
   ALL_WORDS, BAR_START, canPractiseUnit, unitPracticeId, DAY, EAR_MAX, EAR_PICK, EAR_TYPE,
   familiar, needsPicture, sentencesFrom, LEARN_FILL, LEARN_MIN_S, learnSentences, PATH_UNITS, LESSONS, LessonRun, LOOK_ID, START_LOOK, MIX_ID, NOUN, ORDER, PH, PICTURED, PRAC_ID, UNITS, WEAK_ID,
   applyEvent, barPercent, buildSteps, canReview, currentLesson, emptyProgress, fade, full, isLocked, isProgressEvent,
-  clean, eatingIn, knownWords, lesson, lessonWords, mastered, norm, ph, recordAnswer, replay, sceneOf, seeded, shuffle, starsFor,
+  clean, eatingIn, wordsOf, knownWords, lesson, lessonWords, mastered, norm, ph, recordAnswer, replay, sceneOf, seeded, shuffle, starsFor,
   COLOURS, SHOWN_AS, countsIn, NUMBERS, coloursIn, hueOf, pickClash, PLACE_PASS, PARTICLES, sentenceKind, sentenceSaid, swappedWord, nearly, sameSentences, alsoTrue, clash, labelLearned, isQuestion, practiceOf, veryWeak, PATH_REVIEWS_SINCE, reviewOpenable, isSimplePath, STARTER_UNIT, isBakedReview, PATH_LEARN_SINCE, PLACE_STOP, strength, testOf, typeStep, unitOf, unitStars, weakestFirst, wordsUpTo, UNLOCK_STARS, REVIEW_MIN, DUE_ID, dueWords, reviewDue, type Progress, type ProgressEvent, type Step, type WordStat,
 } from '../src';
 
@@ -76,7 +76,13 @@ describe('content', () => {
     expect(eat('jan li moku')).toEqual({ by: ['jan'] });
     expect(eat('mi moku e kili')).toEqual({ by: ['mi'], e: 'kili' });
     expect(eat('waso pimeja li moku e kili')).toEqual({ by: ['waso'], e: 'kili', c: 'pimeja' });
-    for (const s of ['moku', 'ni li moku', 'kili li moku', 'moku li pona', 'moku li seli', 'mama li pana e moku', 'moku li lon supa']) expect(eat(s), s).toBeUndefined();
+    // Also after wile, ken, la and taso, as in the words under a scene.
+    expect(eat('tenpo kama la mi moku')).toEqual({ by: ['mi'] });
+    expect(eat('jan lili li ken ala moku e kili')).toEqual({ by: ['jan'], e: 'kili' });
+    expect(eat('tenpo suno la soweli li wile moku')).toEqual({ by: ['soweli'] });
+    expect(eatingIn('mi wile moku taso moku li weka'.split(' '), 2)).toEqual({ by: ['mi'] });
+    expect(wordsOf('jan li wile moku').map((x) => !!x.eat)).toEqual([false, false, true]);
+    for (const s of ['mi wile moku taso moku li weka', 'moku', 'ni li moku', 'kili li moku', 'moku li pona', 'moku li seli', 'mama li pana e moku', 'moku li lon supa']) expect(eat(s), s).toBeUndefined();
   });
   it('builds scenes from sentences', () => {
     expect(sceneOf('jan li moku e kili')).toEqual([{ k: 'jan' }, { k: 'moku', p: 'li', eat: { by: ['jan'], e: 'kili' } }, { k: 'kili', p: 'e' }]);

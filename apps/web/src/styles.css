@@ -89,7 +89,8 @@ aside .x{display:none}
 /* The whole sentence and its row share the card. On the smallest screens only the whole one fits. */
 #app:is(.kb,.kept) .both{height:100%;gap:3cqh;justify-content:center}#app:is(.kb,.kept) .both>.whole{height:64cqh;width:auto;max-width:100%}
 #app:is(.kb,.kept) .swc .both .scene{--su:min(.8cqw,calc(31cqh/var(--mw)))}
-@container (max-height:90px){#app:is(.kb,.kept) .both>.scene{display:none}#app:is(.kb,.kept) .both>.whole{height:92cqh}}
+#app:is(.kb,.kept) .swc .both .one .scene{--su:min(1cqw,calc(62cqh/var(--mw)))}#app:is(.kb,.kept) .swc .both>.one+.scene{--su:min(1cqw,calc(31cqh/var(--mw)))}
+@container (max-height:90px){#app:is(.kb,.kept) .swc .both .one .scene{--su:min(1cqw,calc(92cqh/var(--mw)))}#app:is(.kb,.kept) .both>.scene{display:none}#app:is(.kb,.kept) .both>.whole{height:92cqh}}
 /* .kept: the keyboard has gone from that layout, put away or because the question is answered and the panel is there instead. The card went from 200px to 96
    on Joe's iPhone, with the screen empty under it (Joe, 2026-12-28: "Why has this image shrunk so much after I answered it"). It now
    fills its room in the same way as before the answer, so it only shrinks where the panel needs that. The swap button's
@@ -548,6 +549,7 @@ aside,aside.open{display:none}aside.open .x{display:grid;position:sticky;top:0;m
 #app[data-scr=les] .body:has(>.pat)>.card{grid-column:2;grid-row:3/span 2}#app[data-scr=les] .body>.pat+.card{grid-row:1/span 2}
 #app[data-scr=les] .body>.opts{grid-column:2;grid-row:1/span 6;max-height:none;min-height:0;height:calc(100vh - 140px)}#app[data-scr=les] .body.fb>.opts{height:auto}
 #app[data-scr=les]:not(.kb) :is(.pbr,.tc,.pc)>.vg:not(.two,.three),#app[data-scr=les]:not(.kb) :is(.pbr,.tc,.pc)>.pic{width:min(100%,38vh)}#app[data-scr=les]:not(.kb) .body>.card .scene{--su:min(1cqw,calc(46vh/var(--mw)))}
+#app[data-scr=les]:not(.kb) .body>.card .one .scene{--su:min(1cqw,calc(30vh/var(--mw)))}#app[data-scr=les]:not(.kb) .body>.card .one+.scene{--su:min(1cqw,calc(15vh/var(--mw)))}
 /* A story's scenes to choose from go side by side under the sentence: stacked, each was 58px high. Its long sentence, word
    by word or in blocks, starts at the top beside its scene, in smaller pieces (check, 2026-12-23). */
 #app[data-scr=les] .body:has(>.opts.one .whole){grid-template-columns:minmax(0,1fr);gap:6px}#app[data-scr=les] .body:has(>.opts.one .whole)>*{grid-column:1}#app[data-scr=les] .body:has(>.opts.one .whole)>.prompt{margin:0}
@@ -616,6 +618,8 @@ button.ver.up{position:relative;flex-direction:row;align-items:center;gap:6px;te
 .pair .pl{display:flex;align-items:center;justify-content:center;gap:8px;margin:4px 0 0;font:600 22px/1.25 Fredoka,sans-serif}.pair mark{background:#ffc93c;color:#2a1636;border-radius:8px;padding:0 6px}
 /* One picture of the whole sentence above its row (Together in Art.tsx), and four of them when it's first met. */
 .both{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%}.both>.whole{display:block;width:min(76cqw,300px);height:auto;aspect-ratio:200/108}.both .scene{--su:.62cqw}
+/* A sentence drawn as one scene, with its words one by one under it: a story's nine words take the card's whole width. */
+.both>.one{width:100%}.both .one .scene{--su:min(1cqw,calc(43cqw/var(--mw)))}.both>.one+.scene{--su:min(1cqw,calc(21cqw/var(--mw)))}
 .four{display:grid;grid-template-columns:1fr 1fr;gap:14px 16px;position:relative}.four>.whole{display:block;width:100%;height:auto;aspect-ratio:200/108}
 .four::before,.four::after{content:'';position:absolute;background:#c3d3e4;border-radius:2px}.four::before{left:50%;top:0;bottom:0;width:3px;margin-left:-1.5px}.four::after{top:50%;left:0;right:0;height:3px;margin-top:-1.5px}
 /* On a short screen the word blocks need the row's room. */

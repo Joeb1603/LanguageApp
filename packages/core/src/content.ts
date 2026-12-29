@@ -374,8 +374,12 @@ const EATERS = ['jan', 'mi', 'sina', 'ona', 'soweli', 'waso', 'kala', 'pipi', 'a
  * eating pictures"). A word with a meaning for the thing and one for the action takes the picture of the one it has here.
  */
 export const eatingIn = (ws: readonly string[], i: number): Eating | undefined => {
-  if (ws[i] !== 'moku' || !(ws[i - 1] === 'li' || (i === 1 && (ws[0] === 'mi' || ws[0] === 'sina')))) return undefined;
-  const who = ws.slice(0, ws[i - 1] === 'li' ? i - 1 : i);
+  if (ws[i] !== 'moku') return undefined;
+  // What's before it in its own part of the sentence, leaving out wanting to and being able to.
+  let who = ws.slice(Math.max(ws.lastIndexOf('la', i), ws.lastIndexOf('taso', i)) + 1, i);
+  while (['wile', 'ken', 'ala'].includes(who[who.length - 1])) who = who.slice(0, -1);
+  if (who[who.length - 1] === 'li') who = who.slice(0, -1);
+  else if (who.length !== 1 || (who[0] !== 'mi' && who[0] !== 'sina')) return undefined;
   const by = who.filter((w) => EATERS.includes(w));
   if (!by.length || !EATERS.includes(who[0])) return undefined;
   const e = ws[i + 1] === 'e' ? ws[i + 2] : undefined;
@@ -423,6 +427,30 @@ export const SCENED: ReadonlySet<string> = new Set(
     return l.story || l.pr?.pi ? all : all.filter((s) => / (wile|ken|la|taso)\b/.test(s));
   }),
 );
+
+/**
+ * A sentence word by word, each with its own picture and the signs for li, e and en between them. It goes under a sentence
+ * drawn as one scene, which otherwise shows only what it all means (Joe, 2026-12-29, of "tomo li suli": "Shouldn't this
+ * still have the individual picture words").
+ */
+export function wordsOf(sentence: string): SceneItem[] {
+  const ws = sentence.split(' ');
+  const hue = coloursIn(ws);
+  const many = countsIn(ws);
+  const it: SceneItem[] = [];
+  let p: SceneItem['p'];
+  ws.forEach((w, i) => {
+    if (w === 'li' || w === 'e' || w === 'en') {
+      p = w;
+      return;
+    }
+    const d = SHOWN_AS[sentence]?.[w];
+    const eat = eatingIn(ws, i);
+    it.push({ k: w, ...(p ? { p } : {}), ...(hue[i] ? { c: hue[i] } : {}), ...(many[i] ? { n: many[i] } : {}), ...(d ? { d } : {}), ...(eat ? { eat } : {}) });
+    p = undefined;
+  });
+  return it;
+}
 
 /**
  * The one drawing a word takes in a sentence where any other would be untrue: an orange with its peel, the tank and

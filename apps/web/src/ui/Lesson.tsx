@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { PLACED, SCENED, START_LOOK, SHOWN_AS, UNITS, coloursIn, countsIn, eatingIn, labelLearned, lesson, norm, ph, sceneOf, weakestFirst, type LookPart, type SceneItem, type Step } from '@toki/core';
+import { PLACED, SCENED, START_LOOK, SHOWN_AS, UNITS, coloursIn, countsIn, eatingIn, labelLearned, lesson, norm, ph, sceneOf, weakestFirst, wordsOf, type LookPart, type SceneItem, type Step } from '@toki/core';
 import { NOT_FOR } from '../art/alts';
 import { AltCtx, EatPic, Four, Meant, Pic, PicBrowser, Together, hasTogether, Ppk, Scene, Sign, Vg, hasAlts, hasSentAlts, drawing, shownAt } from '../art/Art';
 import { D, HP, VAR } from '../art/pictures';
@@ -521,15 +521,19 @@ export function canSwap(st: Step): boolean {
   return it.filter((i) => !i.c && !i.d).some((i) => (it.length > 1 ? hasSentAlts : hasAlts)(i.k));
 }
 
+/** The pictures of a question's sentence that the swap button can move on: none of a scene's, nor of the words under it. */
+const shown = (s: string, it: SceneItem[]) => (it[0]?.whole ? [] : it.some((i) => i.f) ? wordsOf(s) : it);
+
 /** The pictures a sentence question shows. */
 function pictured(st: Step): SceneItem[] {
   switch (st.t) {
     case 'pickS':
       return st.o.flatMap((s) => sceneOf(s));
     case 'type':
-      return st.sc.filter((i) => !i.f);
+      return shown(st.q.replace('_', st.a), st.sc);
     case 'build':
     case 'typeS':
+      return shown(st.s, sceneOf(st.s));
     case 'see':
       return sceneOf(st.s);
     default:
@@ -798,7 +802,7 @@ export function Lesson() {
           )}
           {/* One picture: browse that word's pictures, like an intro or hint card (Joe, 2026-12-18).
               A scene of several keeps the swap button. */}
-          {st.sc.length === 1 && hasAlts(st.sc[0].k) ? (
+          {st.sc.length === 1 && !st.sc[0].whole && hasAlts(st.sc[0].k) ? (
             <TypeCard k={st.sc[0].k} start={alt ? alt(st.sc[0].k) : 0} />
           ) : (
             <>

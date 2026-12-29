@@ -4,14 +4,14 @@ import appSrc from '../src/App.tsx?raw';
 import tourSrc from '../src/ui/Tour.tsx?raw';
 import { act as ract, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { START_LOOK, ALL_WORDS, LESSONS, MIX_ID, PATH_UNITS, LOCKED_UNIT, ORDER, SCENED, SHOWN_AS, STARTER_UNIT, UNITS, coloursIn, countsIn, currentLesson, emptyProgress, sceneOf, seeded, type Step } from '@toki/core';
+import { START_LOOK, ALL_WORDS, LESSONS, MIX_ID, PATH_UNITS, LOCKED_UNIT, ORDER, SCENED, SHOWN_AS, STARTER_UNIT, UNITS, coloursIn, countsIn, eatingIn, currentLesson, emptyProgress, sceneOf, seeded, type Step } from '@toki/core';
 import { App } from '../src/App';
 import { KB_KEY } from '../src/keyboard';
 import { Gl, IDK_SETTLE_MS, canSwap } from '../src/ui/Lesson';
 import { UCOL, UnitBanner, uink } from '../src/ui/Path';
 import { STEPS, wrongHint, BrowseStep, LetterStep, PinStep, SwapStep, TilesStep } from '../src/ui/Tour';
 import { ALT } from '../src/art/alts';
-import { hasTogether, AltCtx, Scene, Svg100, altCount, altPic, hasAlts, sentPic, shownAt } from '../src/art/Art';
+import { hasTogether, AltCtx, Scene, Svg100, Together, altCount, altPic, hasAlts, sentPic, shownAt } from '../src/art/Art';
 import { TOGETHER, nounsOf, together } from '../src/art/together';
 import { mine, wear } from '../src/art/me';
 import { eatingAct } from '../src/art/acts';
@@ -2110,7 +2110,7 @@ describe('stories', () => {
   });
   // Check, 2026-12-23: under a scene with an orange cat, soweli was a cow, a fox or a panda.
   it('the words under a scene show what is in it, whatever pictures the lesson is on', () => {
-    const art = (k: string) => render(<Svg100 body={D[k]} />).container.querySelector('svg')!.innerHTML;
+    const art = (k: string, body = D[k]) => render(<Svg100 body={body} />).container.querySelector('svg')!.innerHTML;
     for (const s of new Set(ORDER.flatMap((id) => LESSONS.get(id)!.s ?? []).filter((x) => SCENED.has(x)))) {
       const { container, unmount } = render(
         <AppContext.Provider value={{ p: emptyProgress() } as never}>
@@ -2124,7 +2124,10 @@ describe('stories', () => {
       for (const [i, g] of [...container.querySelectorAll('.gw')].entries()) {
         const w = g.getAttribute('data-say')!;
         const pic = g.querySelector('svg.pic')?.innerHTML;
-        if (pic && D[w] && plain(i)) expect(pic, `${w} in ${s}`).toBe(art(SHOWN_AS[s]?.[w] ?? sentPic(w, 0)));
+        // moku as the action is whoever does it, in their main picture too, eating.
+        const eat = eatingIn(s.split(' '), i);
+        if (eat) expect(pic, `${w} in ${s}`).toBe(art('', eatingAct(eat.by.map((k) => sentPic(k, 0)), eat.e && sentPic(eat.e, 0), eat.c)));
+        else if (pic && D[w] && plain(i)) expect(pic, `${w} in ${s}`).toBe(art(SHOWN_AS[s]?.[w] ?? sentPic(w, 0)));
       }
       unmount();
     }
@@ -2134,7 +2137,7 @@ describe('stories', () => {
     const drawn = (s: string, v: number) => {
       const { container, unmount } = render(
         <AltCtx.Provider value={() => v}>
-          <Scene items={sceneOf(s)} />
+          <Together s={s} items={sceneOf(s)} />
         </AltCtx.Provider>,
       );
       const h = container.innerHTML;
@@ -2856,6 +2859,41 @@ describe('a sentence in one picture', () => {
       fireEvent.click(document.querySelector('.swp')!);
     }
     expect(seen.size).toBe(4);
+  });
+  // "Shouldn't this still have the individual picture words" (Joe, 2026-12-29, of "tomo li suli" as only a big and a small hut).
+  it('a sentence drawn as one scene has its words one by one under it too, in every question', async () => {
+    const all = [...new Set(ORDER.flatMap((id) => LESSONS.get(id)!.s ?? []))].filter((s) => sceneOf(s).some((i) => i.whole || i.f));
+    expect(all).toContain('tomo li suli');
+    expect(all.length).toBeGreaterThan(30);
+    for (const s of all) {
+      const ws = s.split(' ');
+      const steps: Step[] = [
+        { t: 'typeS', s },
+        { t: 'build', s, tiles: ws },
+        { t: 'type', sc: sceneOf(s), q: ['_', ...ws.slice(1)].join(' '), a: ws[0] },
+      ];
+      for (const st of steps) {
+        await at(st);
+        const under = document.querySelector('.both > .one + .scene')!;
+        expect(under, `${st.t} ${s}`).toBeTruthy();
+        expect(under.querySelectorAll('.pic'), `${st.t} ${s}`).toHaveLength(ws.filter((w) => !['li', 'e', 'en'].includes(w)).length);
+        expect([...under.querySelectorAll('.sgn')].map((e) => e.getAttribute('data-sign')), `${st.t} ${s}`).toEqual(ws.filter((w) => ['li', 'e', 'en'].includes(w)));
+        cleanup();
+      }
+    }
+  }, 60000);
+  it('the words under a scene match it, and the swap button moves both on or is not there', async () => {
+    const first = (q: string) => document.querySelector(`${q} .pic`)!.innerHTML;
+    await at({ t: 'typeS', s: 'tomo li suli' });
+    const seen = new Set<string>();
+    for (let v = 0; v < 4; v++) {
+      expect(first('.one + .scene')).toBe(first('.one'));
+      seen.add(first('.one'));
+      fireEvent.click(document.querySelector('.swp')!);
+    }
+    expect(seen.size).toBe(4);
+    cleanup();
+    for (const s of SCENED) expect(canSwap({ t: 'typeS', s }), s).toBe(false);
   });
   it('gives the word blocks its room on a short screen', () => {
     const css = readFileSync('src/styles.css', 'utf8');
