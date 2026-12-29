@@ -2950,7 +2950,7 @@ describe('listening questions', () => {
     // ? carries on with what was said, not another true sentence.
     expect(only({ ...st, ear: true }).hintLetter('moku li po')).toBe('k');
   });
-  it('typed by ear, a word right earns no credit, as it only shows the spelling; a miss counts, and it comes back by ear', () => {
+  it('typed by ear, a word right earns no credit, as it only shows the spelling; a miss counts, and it comes back from its picture', () => {
     const st: Step = { t: 'type', sc: [{ k: 'kili' }], q: '_', a: 'kili', ear: true };
     const p = emptyProgress();
     const right = only({ ...st }).answer('chk', 'kili', T0);
@@ -2961,7 +2961,7 @@ describe('listening questions', () => {
     const run = only({ ...st }, 'moku');
     run.answer('chk', 'telo', T0).forEach((e) => applyEvent(p, e));
     expect(p.words.kili).toMatchObject({ w: 1, ty: 0 });
-    expect(run.steps.filter((s) => s.t === 'type')).toEqual([st, { ...st, re: true }]);
+    expect(run.steps.filter((s) => s.t === 'type')).toEqual([st, { t: 'type', sc: [{ k: 'kili' }], q: '_', a: 'kili', re: true }]);
     // Picking its picture shows what it means: that does count.
     only({ t: 'pick', k: 'kili', o: ['kili', 'telo'], ear: true }).answer('opt', 'kili', T0).forEach((e) => applyEvent(p, e));
     expect(p.words.kili.r).toBe(1);

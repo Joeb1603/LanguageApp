@@ -437,7 +437,10 @@ export class LessonRun {
       // add a quick extra one first so the repeat isn't immediate.
       if (this.i === this.steps.length - 1) this.addFiller(st, word);
       if (pic) this.steps.splice(this.i + 1, 0, pic);
-      this.steps.splice(Math.min(this.i + (pic ? 4 : 3), this.steps.length), 0, { ...st, re: true });
+      // Missed typing by ear, it comes back from its picture: right by ear earns nothing, so the miss would stay.
+      const back: Step = { ...st, re: true };
+      if (back.t === 'type' || back.t === 'typeS') delete back.ear;
+      this.steps.splice(Math.min(this.i + (pic ? 4 : 3), this.steps.length), 0, back);
     }
     return [ev];
   }
