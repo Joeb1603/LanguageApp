@@ -259,7 +259,7 @@ const SHOWS: Record<string, string[]> = {
   // A fire is a light, and what's dirty is bad.
   seli: ['suno'], mun: ['suno'], jaki: ['ike', 'poki', 'pipi'],
   // A body has all of these, and a head most of them.
-  kala: ['moku'], mu: ['kalama', 'toki'], kalama: ['toki'], kute: ['kalama', 'mu'], lawa: ['jan', 'uta', 'kute', 'sona'], sijelo: ['jan', 'lawa', 'noka', 'uta', 'kute', 'luka'],
+  kala: ['moku'], mu: ['kalama', 'toki'], kalama: ['toki', 'o', 'a'], kute: ['kalama', 'mu'], lawa: ['jan', 'uta', 'kute', 'sona'], sijelo: ['jan', 'lawa', 'noka', 'uta', 'kute', 'luka'],
 };
 
 /** Whether two words could both be true of one picture, so one is never offered as a wrong answer for the other (Joe, 2026-12-23). */

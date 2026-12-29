@@ -2435,6 +2435,8 @@ describe('the animals and body unit', () => {
     expect(sentenceSaid('soweli li kalama', 'soweli li mu')).toBe('soweli li kalama');
     expect(sentenceSaid('pipi li mu', 'pipi li kalama')).toBeNull();
     expect(pickClash('mu', 'kalama')).toBe(true);
+    // Someone calling out is on kalama's card, and is o's and a's picture (code review).
+    for (const w of ['o', 'a']) expect(pickClash('kalama', w), w).toBe(true);
     // Code review: what's heard is a sound too, whether typed or built, so neither word is a spare block.
     for (const x of ['mi kute e kalama', 'mi kute e mu']) expect(sentenceSaid(x, 'mi kute e waso'), x).toBe(x);
     for (let n = 1; n < 40; n++)
