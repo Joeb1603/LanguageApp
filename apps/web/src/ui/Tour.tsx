@@ -1063,22 +1063,23 @@ interface Step {
 /** One page per part of the path (Joe, 2026-12-18). */
 const pathStep = (_: Spot, i: number): Step => (i === TAP ? { h: 'The path', task: () => <PathWalk i={i} /> } : { h: 'The path', body: <PathWalk i={i} /> });
 
-/** The two practice buttons at the top of the path, and how they differ from its lessons (Joe, 2026-12-24). */
+/** The practice buttons at the top of the path and on a unit's bar, and how they differ from its lessons (Joe, 2026-12-24/29). */
 function PracticeStep() {
   const { ctl } = useApp();
-  const [demo] = useState(() => demoCtl(ctl, ['o-tawa'], () => undefined));
+  const [demo] = useState(() => demoCtl(ctl, ['o-tawa', 'review-1', 'pona-ala', 'learn-1', 'test-1', 'o-luka'], () => undefined));
   return (
     <>
-      <p>Once you've finished the first unit, two buttons sit at the top of the path. Use them whenever you like.</p>
+      <p>Finish the first unit and these appear at the top of the path. Blue mixes the words you know. Purple is for your weakest words, and any you marked.</p>
       <AppContext.Provider value={demo}>
         <div className="mixrow tmix" inert>
           <ReviewButtons />
         </div>
+        <p>The brain button on a unit's bar practises just that unit:</p>
+        <div className="tubar" inert>
+          <UnitBanner k={PATH_K + 1} />
+        </div>
       </AppContext.Provider>
-      <p>
-        The blue one mixes the words you know. The purple one is for your weakest words, and any you marked.
-      </p>
-      <p>These rounds are extra: they earn no stars and don't move you down the path. The recap and brain circles do both.</p>
+      <p>Practice is extra: it earns no stars and doesn't move you down the path. The recap and brain circles do both.</p>
     </>
   );
 }

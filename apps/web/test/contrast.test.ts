@@ -233,6 +233,14 @@ describe('lesson screens keep their parts apart', () => {
   });
 });
 
+// Joe's screenshot, 2026-12-29: at 36 by 12 the bar for 2/6 looked like a switch turned off.
+it("a unit's progress is a thin line, on phones too", () => {
+  const px = (v?: string) => parseFloat(v ?? 'NaN');
+  const bars = rules().filter(([sel]) => /\.uprog$/.test(sel)).map(([, d]) => d);
+  const high = px(bars.filter((d) => d.height).at(-1)!.height);
+  for (const d of bars.filter((x) => x.width)) expect(px(d.width) / high).toBeGreaterThanOrEqual(6);
+});
+
 describe("the top bar isn't blurred on an iPhone (Joe, 2026-12-24)", () => {
   // From iOS 26 the phone blurs the top of a Home Screen app unless a fixed box with a plain colour is there. Only a real phone shows it.
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');

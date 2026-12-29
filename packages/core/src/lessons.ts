@@ -149,7 +149,7 @@ export const EAR_TYPE = 5;
 /**
  * Turns a few of a lesson's questions into listening ones (Joe, 2026-12-29), in place, so it gets no longer: a picture
  * question for a word and one for a sentence, where another still shows its words; a sentence to build, typed by ear
- * instead, once that kind has been built before and if another is still built; and in recaps, learn lessons and shuffle a
+ * instead, once that kind has been built before and if another is still built; and in recaps, learn lessons, one unit's practice and shuffle a
  * word or two that's neither shaky nor faded: typed right by ear, a word earns no credit, so a faded one would stay so. Never in tests, or in practice of missed or faded words.
  */
 function listen(L: Lesson, st: Step[], p: Progress, now: number): Step[] {
@@ -166,7 +166,7 @@ function listen(L: Lesson, st: Step[], p: Progress, now: number): Step[] {
   if (pick.length > 1) ear(pick[pick.length - 1]);
   const pickS = at((s) => s.t === 'pickS');
   if (pickS.length > 1) ear(pickS.slice(1).find((i) => len(said(i)) <= EAR_PICK));
-  if (L.mix) at((s) => s.t === 'type' && familiar(p.words[s.a], now)).slice(L.mix === 5 ? -1 : -2).forEach((i) => ear(i));
+  if (L.mix) at((s) => s.t === 'type' && familiar(p.words[s.a], now)).slice(L.mix === 5 || L.mix === 6 ? -1 : -2).forEach((i) => ear(i));
   const build = at((s) => s.t === 'build');
   const i = build.length > 1 ? build.filter((j) => len(said(j)) <= EAR_TYPE && p.built.has(sentenceKind(said(j)))).pop() : undefined;
   if (i !== undefined) ear(i, { t: 'typeS', s: said(i) });
@@ -208,6 +208,12 @@ function planSteps(L0: Lesson, p: Progress, rng: Rng, now: number, place = false
       const pool = reviewPool(p, L.id).filter(ok);
       ws = weakestFirst(p.words, pool.length >= PATH_REVIEW_MIN ? pool : kw, now).slice(0, 8);
     }
+    // A unit's own practice: never other units' words, except those in its stories, after the ones it teaches.
+    else if (L.mix === 6) {
+      const pool = weakestFirst(p.words, reviewPool(p, L.id).filter(ok), now);
+      const own = new Set(UNITS[L.unit!].ls.flatMap((id) => lessonWords(lesson(id))));
+      ws = [...pool.filter((w) => own.has(w)), ...pool.filter((w) => !own.has(w))].slice(0, 8);
+    }
     else {
       const sc = (k: string) => strength(p.words[k], now) ?? 0;
       const seen = sh(kw.filter((k) => p.words[k] && (p.words[k].w > 0 || !mast(k))))
@@ -237,7 +243,8 @@ function planSteps(L0: Lesson, p: Progress, rng: Rng, now: number, place = false
       sh(ws).forEach((k) => st.push(TY(k)));
       // The lesson before a test was very short in a unit with few words, and never asked a sentence, though the test
       // does (Joe, 2026-12-23). The unit's sentences fill it up: some built, then others typed whole.
-      if (L.mix === 5) {
+      // A unit's own practice is filled up the same way.
+      if (L.mix === 5 || L.mix === 6) {
         const S = learnSentences(L, p, Math.max(LEARN_MIN_S, LEARN_FILL - st.length), kw, rng, now);
         const ty = sh(S.filter((s) => p.built.has(sentenceKind(s)))).slice(0, Math.ceil(S.length / 2));
         // Spare blocks are words met, too, not just words from earlier on the path (Codex review).

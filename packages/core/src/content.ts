@@ -104,8 +104,8 @@ export interface Lesson {
   /** Checkpoint words and sentences. */
   w2?: string[];
   s2?: string[];
-  /** Review mode: 1 = shuffle review, 2 = weakest words, 3 = faded words due on the path, 4 = review baked into the path, 5 = learn lesson baked in before a unit's checkpoint. */
-  mix?: 1 | 2 | 3 | 4 | 5;
+  /** Review mode: 1 = shuffle review, 2 = weakest words, 3 = faded words due on the path, 4 = review baked into the path, 5 = learn lesson baked in before a unit's checkpoint, 6 = practice of one unit, any time. */
+  mix?: 1 | 2 | 3 | 4 | 5 | 6;
   /**
    * Making the learner's character: 'pics' after the card for mi, with pictures only, and 'words' as a lesson of its
    * own, once every word for it has been taught (Joe, 2026-12-24).
@@ -257,6 +257,8 @@ export const WEAK_ID = 'review-weak';
 export const PRAC_ID = 'practice';
 /** The review the path asks for when words have faded. */
 export const DUE_ID = 'review-due';
+/** Practice of unit j alone. */
+export const unitPracticeId = (j: number): string => `practice-${j}`;
 
 const byId = new Map<string, Lesson>(BASE.map((l) => [l.id, l]));
 const uniq = <T>(a: T[]) => [...new Set(a)];
@@ -284,6 +286,9 @@ export const UNITS: Unit[] = BASE_UNITS.map((u, j) => {
   // so saved progress that cleared them still replays.
   byId.set(rv.id, rv);
   byId.set(ln.id, ln);
+  // The unit's own practice, from its bar on the path (Joe, 2026-12-29): a learn lesson for any time, with no stars.
+  const up: Lesson = { id: unitPracticeId(j), t: 'o sona e nimi', ic: 'sona', mix: 6, unit: j, prac: true, w: [] };
+  byId.set(up.id, up);
   if (u.simple) return { ...u, ls: [...ls2, test.id] };
   // Halfway through the lessons the unit had at first: a recap that moved past a lesson not done yet would skip it for
   // someone who had already done the recap.

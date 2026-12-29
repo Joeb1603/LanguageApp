@@ -309,6 +309,10 @@ aside,aside.open{display:none}aside.open .x{display:grid;position:sticky;top:0;m
 .unm .w i{color:inherit;opacity:.85}.unm .w{align-items:flex-start}
 .uprog{flex:none;width:64px;height:10px;border-radius:6px;background:rgba(0,0,0,.2);overflow:hidden}
 .uprog i{display:block;height:100%;background:#fff;border-radius:6px}
+/* Practice of one unit, on its bar: the purple of the other practice buttons. */
+.upra{flex:none;display:grid;place-items:center;width:44px;height:44px;margin:-4px 0;padding:0;border:0;border-radius:14px;background:#7a4fd6;color:#fff;box-shadow:0 4px 0 #5a35ad;cursor:pointer}
+.upra .ic{width:34px;height:34px}
+.upra:active{transform:translateY(3px);box-shadow:0 1px 0 #5a35ad}
 .udiv{display:flex;align-items:center;gap:12px;margin:8px 0 18px}
 .udiv::before,.udiv::after{content:'';flex:1;height:2px;border-radius:2px;background:var(--line)}
 .udl{display:flex;align-items:center;gap:8px;font:600 17px Fredoka,sans-serif;color:var(--ink)}
@@ -373,7 +377,7 @@ aside,aside.open{display:none}aside.open .x{display:grid;position:sticky;top:0;m
 .tico.yes{background:#3ec46d;color:#fff}
 .tico.no{background:#ff5a5f;color:#fff}
 .tico.rv{color:#1f78d6}
-.uprw{flex:none;display:flex;align-items:center;gap:8px}.uprw .uprog{width:56px;height:12px;background:rgba(0,0,0,.25)}.ucnt{font:700 16px Fredoka,sans-serif;min-width:30px;text-align:right}.bar .bsp{flex:1}
+.uprw{flex:none;display:flex;flex-direction:column;align-items:center;gap:4px}.uprw .uprog{width:44px;height:6px;background:rgba(0,0,0,.25)}.ucnt{font:700 16px/1.1 Fredoka,sans-serif;min-width:30px;text-align:center}.bar .bsp{flex:1}
 .tmean{display:block;font-size:13px;color:var(--mut);margin-top:2px}
 .tq1{margin-top:16px;font-size:19px}
 .ans.okw{display:flex;align-items:center;gap:10px;font:700 26px Fredoka,sans-serif}
@@ -517,8 +521,9 @@ aside,aside.open{display:none}aside.open .x{display:grid;position:sticky;top:0;m
 .cmp.t .cm .w{align-items:flex-start}
 /* The pinned unit card keeps one height, so it never slides over the current circle. */
 .unm .w b{white-space:nowrap}.unm .w i{white-space:nowrap;font-size:11px}
-@media(max-width:560px){.ubar .uprog{width:36px}.unm{font-size:18px}}
-@media(max-width:350px){.ubar .uprog{display:none}}
+/* Room for the longest name ("mi lukin e sina", with how it's said) beside the practice button at 375px. */
+@media(max-width:560px){.ubar{gap:8px;padding:12px 10px}.ubar .unum{width:30px;height:30px}.ubar .uic{width:32px}.ubar .uprog{width:36px}.unm{font-size:18px}}
+@media(max-width:374px){.ubar .uic{display:none}.unm{font-size:16px}.unm .w i{font-size:10px}}
 .pendc .btn.mixc{position:static;margin:0;box-shadow:0 4px 0 #155a9f}.pendc .btn.mixc.wk{box-shadow:0 4px 0 #5a35ad}
 @media(max-width:350px){.mixrow .btn.mixc{font-size:16px;padding:10px 4px}.mixrow .w i{font-size:10px;white-space:normal;text-align:center}.mixrow .w b{text-align:center}}
 /* Settings */
@@ -559,7 +564,7 @@ aside,aside.open{display:none}aside.open .x{display:grid;position:sticky;top:0;m
 /* A lesson's panel or button in place of the tour's Back and Next (Dock): always last, whichever was drawn first. With an
    answer up, the instruction and the answer box and buttons go, as in a lesson, so the question stays in view above it. */
 .tour>.sheet,.tour>.act:not(.tfoot){order:1}.tour:has(>.sheet) .tbody:not(:has(.tpin))>p:not(.prompt),.tour:has(>.sheet) .act.tact{display:none}
-.tour:has(>.sheet) .tpick .opts{max-width:170px}.tmix{margin:12px 0}
+.tour:has(>.sheet) .tpick .opts{max-width:170px}.tmix{margin:12px 0;box-shadow:none}.tmix .btn.mixc{box-shadow:0 4px 0 #155a9f}.tmix .btn.mixc.wk{box-shadow:0 4px 0 #5a35ad}.tubar{margin:12px 0}.tubar .ubar{position:static;box-shadow:0 5px 0 rgba(0,0,0,.22)}
 /* The tour on its side: the words on the left, what they're about beside them, Next and Back down the right (Next on
    top, under its bubble). One column
    pushed the pictures it talks about off the screen (check, 2026-12-23). */
@@ -577,6 +582,7 @@ aside,aside.open{display:none}aside.open .x{display:grid;position:sticky;top:0;m
 /* Where the words are taller than the first thing beside them, the next thing would start below them. */
 .tour .tbody>.ttabs{grid-row:1;margin:4px 0}.tour .tbody>.tsteps{grid-row:2/span 20}.tour .tbody>.tcall.down{grid-row:1;margin:0 auto}.tour .tbody>.tcall.down+*{grid-row:2/span 20}
 .tour .tbody>.tpair.three{grid-row:1/span 20;margin:4px 0}.tour .tbody>.tpair.three~.tarrow,.tour .tbody>.tpics:has(~.tans){display:none}.tour .tbody>.tpair.three~.tdemo{grid-row:1/span 20;align-self:end}.tour .tbody>.tans{margin:4px 0}
+.tour .tbody>.tmix,.tour .tbody>.tubar{grid-row:1/span 20;margin:4px 0}.tour .tbody>.tubar{margin-top:116px}
 .tour .tbody>.card{width:100%}.tour .tbody>.card .scene{--su:min(1cqw,calc(24vh/var(--mw)))}
 /* The picture step's answer panel sits beside it, as in a lesson. */
 .tour:has(>.sheet){grid-template-columns:minmax(0,1fr) 270px}.tour:has(>.sheet)>.tbar{grid-column:1}.tour>.sheet{grid-column:2;grid-row:1/3;justify-content:center}.tour>.act:not(.tfoot){grid-column:2;grid-row:2;align-self:end;border-top:0;padding-left:0}
