@@ -330,10 +330,10 @@ export class LessonRun {
         ok = idk ? null : v === st.s;
         break;
     }
-    // Not after a letter hint: some of the answer was shown (Codex).
-    const swap = ok === false && !this.hinted && (st.t === 'typeS' || st.t === 'build') ? swappedWord(v, st.s) : null;
     // One letter off, or soweli for a bird, is a miss like a hint: no credit, and it comes back, but it isn't shown as wrong.
     const near = ok === false ? this.nearTo(v) : null;
+    // Not after a letter hint: some of the answer was shown (Codex). Nor for one letter off, which is no other word.
+    const swap = ok === false && !this.hinted && (!near || broader(v, near)) && (st.t === 'typeS' || st.t === 'build') ? swappedWord(v, st.s) : null;
     if (near) ok = null;
     const wk = st.t === 'pick' ? st.k : st.t === 'type' ? ((ok === true && gw) || st.a) : st.t === 'me' && !st.a.includes(' ') ? st.a : null;
     // A test asks most words only inside a sentence, so it says which of the unit's words were given. Right, it's the

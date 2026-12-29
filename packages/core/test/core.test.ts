@@ -2694,6 +2694,17 @@ describe('soweli for another animal is purple', () => {
     expect(r.steps[1]).toMatchObject({ t: 'pick', k: 'waso' });
     expect(r.steps.slice(2)).toContainEqual(expect.objectContaining({ t: 'typeS', s: 'ni li waso', re: true }));
   });
+  // Code review: "jax" is a slip in "jan li moku", which is as true as "mi moku", so mi wasn't missed.
+  it('a slip of one letter is never a swapped word', () => {
+    const { r, ev } = answer({ t: 'typeS', s: 'mi moku' }, 'jax li moku');
+    expect(r.fb).toMatchObject({ near: true });
+    expect(ev).not.toHaveProperty('swap');
+  });
+  // No bird is drawn black or white in a sentence, now the penguin and chicken are out.
+  it('a colour no bird is drawn in is wrong', () => {
+    for (const c of ['walo', 'pimeja']) expect(sentenceSaid(`waso ${c} li lape`, 'waso li lape'), c).toBeNull();
+    expect(sentenceSaid('waso laso li lape', 'waso li lape')).toBe('waso laso li lape');
+  });
   it('only that way round, and only if the rest is right', () => {
     for (const [st, v] of [
       [{ t: 'typeS', s: 'ni li soweli' }, 'ni li waso'],
