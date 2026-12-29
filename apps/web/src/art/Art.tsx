@@ -2,7 +2,7 @@ import { Fragment, createContext, memo, useContext, useEffect, useLayoutEffect, 
 import type { CSSProperties } from 'react';
 import { canMove, move } from '../ui/motion';
 import { onSwipe } from '../ui/swipe';
-import type { Count, SceneItem } from '@toki/core';
+import { wordsOf, type Count, type SceneItem } from '@toki/core';
 import { ALT, SENT_ALT } from './alts';
 import './asking';
 import './animals';
@@ -342,8 +342,9 @@ export function Sign({ w, style }: { w: 'li' | 'e' | 'en'; style?: CSSProperties
 /**
  * A row of pictures sized so the scene fills the card, with the signs for li and e between them.
  * They show in questions too, before the answer: they're part of what the picture says (Joe, 2026-12-23).
+ * v: which of their pictures the words take, in place of the question's own.
  */
-export function Scene({ items }: { items: SceneItem[] }) {
+export function Scene({ items, v }: { items: SceneItem[]; v?: number }) {
   // Drawn whole, twice as wide as it's high.
   const whole = items[0]?.whole;
   if (whole)
@@ -369,7 +370,7 @@ export function Scene({ items }: { items: SceneItem[] }) {
           {i.p && <Sign w={i.p} style={{ width: `calc(${(SIGN_W[i.p] * u).toFixed(1)} * var(--su, 1cqw))` }} />}
           <div className={`it${i.f ? ' ref' : ''}`} style={{ width: `calc(${(wide(i) * u).toFixed(1)} * var(--su, 1cqw))` }}>
             {/* The faded copy (for suli and lili) is the same thing, so it shows the same version. */}
-            <Pic k={i.k} c={i.c} tag={i.tag} n={i.n} d={i.d} me={items[0].k === 'mi'} sent={items.length > 1} />
+            <Pic k={i.k} v={v} c={i.c} tag={i.tag} n={i.n} d={i.d} me={items[0].k === 'mi'} sent={items.length > 1} />
           </div>
           {up(j) && (
             <svg className="sup" viewBox="0 0 24 40" style={{ width: `calc(${(UP * u).toFixed(1)} * var(--su, 1cqw))` }} aria-hidden="true">
@@ -392,12 +393,26 @@ export const Meant = ({ k }: { k: string }) => <Wide body={MEANT[k]} />;
 /** Whether a sentence has one picture of all of it, to go above its row. */
 export const hasTogether = (s: string): boolean => !!TOGETHER[s];
 
-/** What a sentence says in one picture, with its row of pictures under it: the same person and thing in both. */
+/**
+ * What a sentence says in one picture, with its row of pictures under it: the same person and thing in both. A sentence
+ * drawn as one scene anyway (suli and lili, wile, stories...) has its words one by one under it.
+ */
 export function Together({ s, items }: { s: string; items: SceneItem[] }) {
   const ver = useContext(AltCtx);
   const v = (k: string) => ver?.(k) ?? 0;
   // The way it's drawn moves on with the pictures.
   const one = together(s, (k) => sentPic(k, v(k)), v(/\bjo\b/.test(s) ? 'jo' : (nounsOf(s)[0] ?? s)));
+  const drawn = !!items[0]?.whole;
+  if (!one && (drawn || items.some((i) => i.f)))
+    return (
+      <div className="both">
+        <div className="one">
+          <Scene items={items} />
+        </div>
+        {/* A scene never changes, so its words keep the pictures that match it, as in Gl. */}
+        <Scene items={wordsOf(s)} v={drawn ? 0 : undefined} />
+      </div>
+    );
   if (!one) return <Scene items={items} />;
   return (
     <div className="both">
