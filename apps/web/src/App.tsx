@@ -61,7 +61,7 @@ function autoSayText(ctl: Controller): { key: unknown; t: string; bell?: boolean
   if (fb?.ok === true) return { key: fb, t: fb.txt, bell: true };
   const st = ctl.scr === 'les' && ctl.run && !ctl.run.fb ? ctl.run.step : undefined;
   if (!st) return null;
-  if (st.t === 'type' || st.t === 'typeS') return st.ear ? { key: st, t: st.t === 'type' ? st.a : st.s } : null;
+  if (st.t === 'typeS') return st.ear ? { key: st, t: st.s } : null;
   const t = st.t === 'learn' || st.t === 'pick' ? st.k : st.t === 'rule' ? st.p : st.t === 'pair' ? st.a[1] : st.t === 'among' ? st.k : st.t === 'see' || st.t === 'pickS' ? st.s : null;
   return t ? { key: st, t } : null;
 }
@@ -293,7 +293,7 @@ export function App({ ctl, updater = null }: { ctl: Controller; updater?: Update
         return;
       }
       const s = t.closest<HTMLElement>('[data-say]');
-      if (s && !(s as HTMLButtonElement).disabled) say(s.dataset.say!, ctl.p.mute);
+      if (s && !(s as HTMLButtonElement).disabled) say(s.dataset.say!, ctl.p.mute, undefined, 'slow' in s.dataset);
     };
     const ctx = (e: Event) => {
       if ((e.target as HTMLElement).closest('[data-h]')) e.preventDefault();

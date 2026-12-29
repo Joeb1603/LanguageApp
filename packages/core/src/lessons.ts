@@ -18,12 +18,12 @@ export type Step =
   /** a: words told apart, k the new one of them. */
   | { t: 'among'; k: string; a: string[] }
   | { t: 'see'; s: string }
-  /** Tap the picture for a word. ear, here and below: it's only heard, not shown (see `listen`). */
-  | { t: 'pick'; k: string; o: string[]; re?: boolean; ear?: true }
-  /** Tap the picture for a sentence. */
+  /** Tap the picture for a word. */
+  | { t: 'pick'; k: string; o: string[]; re?: boolean }
+  /** Tap the picture for a sentence. ear, here and below: it's only heard, not shown (see `listen`). */
   | { t: 'pickS'; s: string; o: string[]; re?: boolean; ear?: true }
   /** Type the missing word. rv: a review of a word missed in an earlier lesson. */
-  | { t: 'type'; sc: SceneItem[]; q: string; a: string; rv?: boolean; re?: boolean; ear?: true }
+  | { t: 'type'; sc: SceneItem[]; q: string; a: string; rv?: boolean; re?: boolean }
   /** Build the sentence from tiles. */
   | { t: 'build'; s: string; tiles: string[]; re?: boolean }
   /** Type the whole sentence, from its picture alone (or its sound alone: ear). */
@@ -146,37 +146,76 @@ export const EAR_PICK = 6;
 /** and the longest to type by ear: more is a test of memory. */
 export const EAR_TYPE = 5;
 
+/** Listening questions in a review: this many at most. */
+export const EAR_MAX = 2;
+
+/** Known well enough to be understood by ear alone: mastered, or for a word with no picture of its own, met. */
+const well = (p: Progress, w: string, now: number): boolean =>
+  PICTURED.has(w) ? mastered(p.words[w], now) && familiar(p.words[w], now) : taughtWord(p, w) || [...p.built].some((s) => s.split(' ').includes(w));
+
 /**
- * Turns a few of a lesson's questions into listening ones (Joe, 2026-12-29), in place, so it gets no longer: a picture
- * question for a word and one for a sentence, where another still shows its words; a sentence to build, typed by ear
- * instead, once that kind has been built before and if another is still built; and in recaps, learn lessons, one unit's practice and shuffle a
- * word or two that's neither shaky nor faded: typed right by ear, a word earns no credit, so a faded one would stay so. Never in tests, or in practice of missed or faded words.
+ * Turns a few of a lesson's questions into listening ones, in place, so it gets no longer (Joe, 2026-12-29). Only whole
+ * sentences ("listening for single words is probably too easy"), and only once every word in them is known well. So a
+ * lesson with new words has few, and the reviews have most: those ask words, so there a sentence takes the place of a
+ * word that needs asking least, never one that's shaky or faded. Never in tests, or in practice of missed or faded words.
  */
-function listen(L: Lesson, st: Step[], p: Progress, now: number): Step[] {
+function listen(L: Lesson, st: Step[], p: Progress, rng: Rng, now: number): Step[] {
   if (L.chk || (L.prac && !L.mix) || L.mix === 2 || L.mix === 3) return st;
   const out = [...st];
   const at = (f: (s: Step) => boolean) => out.flatMap((s, i) => (f(s) ? [i] : []));
-  const ear = (i: number | undefined, s?: Step) => {
-    if (i !== undefined) out[i] = { ...(s ?? out[i]), ear: true } as Step;
-  };
   const said = (i: number) => (out[i] as { s: string }).s;
-  const len = (s: string) => s.split(' ').length;
-  // The last of them, so the first of its kind shows its words.
-  const pick = at((s) => s.t === 'pick');
-  if (pick.length > 1) ear(pick[pick.length - 1]);
+  const known = new Map<string, boolean>();
+  const sure = (w: string) => known.get(w) ?? (known.set(w, well(p, w, now)), known.get(w)!);
+  const can = (s: string, max: number) => {
+    const ws = s.split(' ');
+    return ws.length <= max && !p.missedS[s] && ws.every(sure);
+  };
+  const types = (s: string) => can(s, EAR_TYPE) && p.built.has(sentenceKind(s));
+  // The lesson's own sentences first, where another of the same kind of question still shows its words.
   const pickS = at((s) => s.t === 'pickS');
-  if (pickS.length > 1) ear(pickS.slice(1).find((i) => len(said(i)) <= EAR_PICK));
-  if (L.mix) at((s) => s.t === 'type' && familiar(p.words[s.a], now)).slice(L.mix === 5 || L.mix === 6 ? -1 : -2).forEach((i) => ear(i));
+  const a = pickS.slice(1).find((i) => can(said(i), EAR_PICK));
+  if (a !== undefined) out[a] = { ...out[a], ear: true } as Step;
   const build = at((s) => s.t === 'build');
-  const i = build.length > 1 ? build.filter((j) => len(said(j)) <= EAR_TYPE && p.built.has(sentenceKind(said(j)))).pop() : undefined;
-  if (i !== undefined) ear(i, { t: 'typeS', s: said(i) });
+  const b = build.length > 1 ? build.filter((i) => types(said(i)) && !(a !== undefined && said(a) === said(i))).pop() : undefined;
+  if (b !== undefined) out[b] = { t: 'typeS', s: said(b), ear: true };
+  if (!L.mix) return out;
+
+  // A review: the words known best make room.
+  let room = EAR_MAX - at((s) => 'ear' in s).length;
+  const words = at((s) => s.t === 'pick' || s.t === 'type');
+  const word = (i: number) => (out[i] as { k?: string; a?: string }).k ?? (out[i] as { a: string }).a;
+  const twice = new Set(words.map(word).filter((w, i, all) => all.indexOf(w) !== i));
+  const spare = weakestFirst(p.words, words.map(word).filter((w) => !twice.has(w) && !p.pins.has(w) && familiar(p.words[w], now)), now).reverse();
+  const there = new Set(at((s) => 's' in s).map(said));
+  const upto = wordsUpTo(p, L.id);
+  const own = L.mix === 6 ? new Set(UNITS[L.unit!].ls.flatMap((id) => lesson(id).s ?? [])) : null;
+  const pool = shuffle(sentencesFrom(upto).filter((s) => !there.has(s) && (!own || own.has(s)) && can(s, EAR_PICK)), rng);
+  const others = pool.length ? sentencesFrom(new Set([...upto].filter(sure))) : [];
+  for (let typed = b !== undefined; room > 0 && spare.length && pool.length && words.length - (EAR_MAX - room) > 2; room--) {
+    // One to pick, then one to type. If a sentence has one of the words making room, that word is still heard.
+    const fits = (s: string) => typed || types(s) || !pool.some(types);
+    const s = pool.find((x) => fits(x) && x.split(' ').some((w) => spare.includes(w))) ?? pool.find(fits)!;
+    const k = spare.find((w) => s.split(' ').includes(w)) ?? spare[0];
+    const i = words.find((x) => word(x) === k)!;
+    // Wrong pictures that share words with it, so it takes more than catching one word.
+    const its = s.split(' ').filter((w) => PICTURED.has(w));
+    const like = (x: string) => x.split(' ').filter((w) => its.includes(w)).length;
+    const o: string[] = [];
+    for (const { x } of shuffle(others, rng).map((x) => ({ x, n: like(x) })).sort((x, y) => y.n - x.n)) if (o.length < 2 && x !== s && !alsoTrue(s, x)) o.push(x);
+    const type = !typed && types(s);
+    if (!type && !o.length) break;
+    out[i] = type ? { t: 'typeS', s, ear: true } : { t: 'pickS', s, o: shuffle([s, ...o], rng), ear: true };
+    typed = true;
+    spare.splice(spare.indexOf(k), 1);
+    pool.splice(pool.indexOf(s), 1);
+  }
   return out;
 }
 
 /** The steps of lesson L. heard: with sound on, a few of them are listening questions. The rest is for `planSteps`. */
 export function buildSteps(L: Lesson, p: Progress, rng: Rng, now: number, place = false, again = false, heard = !p.mute): { lesson: Lesson; steps: Step[] } {
   const b = planSteps(L, p, rng, now, place, again);
-  return heard ? { ...b, steps: listen(b.lesson, b.steps, p, now) } : b;
+  return heard ? { ...b, steps: listen(b.lesson, b.steps, p, rng, now) } : b;
 }
 
 /**

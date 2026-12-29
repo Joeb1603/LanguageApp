@@ -4,6 +4,8 @@
  * sounds the same everywhere (Joe, 2026-12-19). Anything else (a name, a word with no recording) falls
  * back to the device's Italian voice, which is close to toki pona, or Spanish.
  */
+import { stretch } from './slow';
+
 const SS: SpeechSynthesis | undefined = typeof window !== 'undefined' ? window.speechSynthesis : undefined;
 let voice: SpeechSynthesisVoice | null = null;
 
@@ -46,14 +48,14 @@ let queue: string[] = [];
 /** Bumped by every say and stop, so a play that fails late never speaks over a newer one (review, PR 34). */
 let turn = 0;
 
-function tts(t: string) {
+function tts(t: string, slow = false) {
   if (!SS || !t) return;
   try {
     const u = new SpeechSynthesisUtterance(t.replace(/_+/g, '').trim());
     if (!voice) pickVoice();
     if (voice) u.voice = voice;
     u.lang = voice?.lang || 'it-IT';
-    u.rate = 0.8;
+    u.rate = slow ? 0.8 / SLOW : 0.8;
     if (SS.speaking || SS.pending) SS.cancel();
     SS.speak(u);
   } catch {
@@ -74,11 +76,24 @@ const OAC: (new (ch: number, len: number, rate: number) => BaseAudioContext) | u
     ? (window.OfflineAudioContext ?? (window as unknown as { webkitOfflineAudioContext?: new (ch: number, len: number, rate: number) => BaseAudioContext }).webkitOfflineAudioContext)
     : undefined;
 const decoded = new Map<string, Clip>();
+/** Words slowed down, each made the first time it's asked for. */
+const slowed = new Map<string, Clip>();
+/** The tortoise button: each word takes this many times as long, with a pause between words. */
+const SLOW = 1.6;
+const SLOW_GAP = 0.12;
 let decoding: Promise<void> | null = null;
 /** Silence kept before and after each word inside a sentence: words follow on as in speech (the files keep a little more). */
 const LEAD = 0.01;
 const TAIL = 0.03;
 const FADE = 0.005;
+
+function slowClip(w: string): Clip | undefined {
+  const c = decoded.get(w);
+  if (!c || slowed.has(w)) return slowed.get(w);
+  const data = stretch(c.data.subarray(c.from, c.to), c.rate, SLOW);
+  slowed.set(w, { data, rate: c.rate, from: 0, to: data.length });
+  return slowed.get(w);
+}
 
 /** The word's samples and where its sound starts and ends (above -40 dB, in 10 ms windows). A chime starts at once. */
 function edges(buf: AudioBuffer, lead = LEAD): Clip {
@@ -130,8 +145,8 @@ export function prepareClips(): Promise<void> {
 if (typeof window !== 'undefined' && OAC) setTimeout(() => void prepareClips(), 300);
 
 /** The words' samples joined, each starting as the one before ends; null until they're all decoded. */
-function joined(ws: string[]): { data: Float32Array<ArrayBuffer>; rate: number } | null {
-  const cs = ws.map((w) => decoded.get(w));
+function joined(ws: string[], slow = false): { data: Float32Array<ArrayBuffer>; rate: number } | null {
+  const cs = ws.map((w) => (slow ? slowClip(w) : decoded.get(w)));
   if (cs.some((x) => !x)) {
     void prepareClips();
     return null;
@@ -139,20 +154,22 @@ function joined(ws: string[]): { data: Float32Array<ArrayBuffer>; rate: number }
   const clips = cs as Clip[];
   const rate = clips[0].rate;
   if (clips.some((x) => x.rate !== rate)) return null;
-  const data = new Float32Array(clips.reduce((t, x) => t + x.to - x.from, 0));
+  const gap = slow ? Math.round(SLOW_GAP * rate) : 0;
+  const data = new Float32Array(clips.reduce((t, x) => t + x.to - x.from, gap * (clips.length - 1)));
   const fade = Math.round(FADE * rate);
   let at = 0;
   for (const x of clips) {
     const len = x.to - x.from;
     // A 5 ms fade in and out, so the joins never click.
     for (let i = 0; i < len; i++) data[at++] = x.data[x.from + i] * Math.min(1, i / fade, (len - 1 - i) / fade);
+    at += gap;
   }
   return { data, rate };
 }
 
 /** The same as one 16-bit WAV, for the audio element. */
-export function joinedWav(ws: string[]): Blob | null {
-  const j = typeof Blob === 'undefined' ? null : joined(ws);
+export function joinedWav(ws: string[], slow = false): Blob | null {
+  const j = typeof Blob === 'undefined' ? null : joined(ws, slow);
   if (!j) return null;
   const { data, rate } = j;
   const n = data.length;
@@ -177,10 +194,10 @@ export function joinedWav(ws: string[]): Blob | null {
 let joinedUrl: { key: string; url: string } | null = null;
 /** Set once a joined clip fails to play: this device gets the clip chain from then on. */
 let badJoin = false;
-function sentenceUrl(ws: string[]): string | null {
-  const key = ws.join(' ');
+function sentenceUrl(ws: string[], slow: boolean): string | null {
+  const key = ws.join(' ') + (slow ? ' slow' : '');
   if (joinedUrl?.key === key) return joinedUrl.url;
-  const b = typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function' ? joinedWav(ws) : null;
+  const b = typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function' ? joinedWav(ws, slow) : null;
   if (!b) return null;
   if (joinedUrl) URL.revokeObjectURL(joinedUrl.url);
   joinedUrl = { key, url: URL.createObjectURL(b) };
@@ -281,8 +298,8 @@ export function readyAudio() {
 }
 
 /** Plays the clips live, from this very tap. False if it can't: not decoded yet, or no live sound here. */
-function playLive(ws: string[], instead: () => void): boolean {
-  const j = canLive ? joined(ws) : null;
+function playLive(ws: string[], slow: boolean, instead: () => void): boolean {
+  const j = canLive ? joined(ws, slow) : null;
   if (!j) return false;
   try {
     const c = context();
@@ -329,11 +346,14 @@ function stopLive() {
   }
 }
 
-function play(t: string, ws: string[], chain = false) {
+function play(t: string, ws: string[], slow: boolean, chain = false) {
   // One element, reused: iOS lets it keep playing the next clip once a tap has started it.
   el ??= new Audio();
   const a = el;
-  const wav = ws.length > 1 && !chain && !badJoin ? sentenceUrl(ws) : null;
+  const wav = (ws.length > 1 || slow) && !chain && !badJoin ? sentenceUrl(ws, slow) : null;
+  // Not decoded yet: the element itself slows the recordings down, which keeps the voice as it is too. A new clip
+  // goes back to the default rate, so that's the one to set.
+  a.defaultPlaybackRate = a.playbackRate = slow && !wav ? 1 / SLOW : 1;
   queue = wav ? [] : ws.slice(1);
   const mine = turn;
   a.onended = () => {
@@ -348,7 +368,7 @@ function play(t: string, ws: string[], chain = false) {
       blocked(e);
       if (mine !== turn) return;
       queue = [];
-      tts(rest);
+      tts(rest, slow);
     };
     a.src = url(n);
     try {
@@ -362,8 +382,8 @@ function play(t: string, ws: string[], chain = false) {
   const failed = (e: unknown) => {
     if (mine !== turn) return;
     // Only the chime didn't load: the word still plays from its own recording.
-    if (ws.length > 1 && (CHIMES as readonly string[]).includes(ws[0]) && (e as { name?: string } | undefined)?.name !== 'NotAllowedError') play(t, ws.slice(1), chain);
-    else tts(t);
+    if (ws.length > 1 && (CHIMES as readonly string[]).includes(ws[0]) && (e as { name?: string } | undefined)?.name !== 'NotAllowedError') play(t, ws.slice(1), slow, chain);
+    else tts(t, slow);
   };
   try {
     const pr = a.play();
@@ -380,7 +400,7 @@ function play(t: string, ws: string[], chain = false) {
           // A joined clip this device won't play (not a refusal to play at all): the words one by one instead.
           if (wav && mine === turn && (e as { name?: string } | undefined)?.name !== 'NotAllowedError') {
             badJoin = true;
-            play(t, ws, true);
+            play(t, ws, slow, true);
           } else failed(e);
         },
       );
@@ -409,9 +429,9 @@ function afterPaint(f: () => void) {
 /**
  * Reads a text out, after a chime if one is given; with no text, the chime plays alone. The chime is joined to
  * the words and played the same way, so the mute button, the iPhone's silent switch and Now Playing all treat
- * it as they do a word (Joe, 2026-12-22).
+ * it as they do a word (Joe, 2026-12-22). slow: the tortoise button on listening questions.
  */
-export function say(t: string, mute: boolean, chime?: Chime) {
+export function say(t: string, mute: boolean, chime?: Chime, slow = false) {
   if (mute) return;
   stopSpeaking();
   const mine = ++turn;
@@ -420,10 +440,10 @@ export function say(t: string, mute: boolean, chime?: Chime) {
   const ws = chime && hasAudio && (words || !t) ? [chime, ...(words ?? [])] : words;
   const go = () => {
     if (mine !== turn) return; // something newer was said, or it was stopped
-    if (ws) play(t, ws);
-    else tts(t);
+    if (ws) play(t, ws, slow);
+    else tts(t, slow);
   };
-  if (ws && playLive(ws, go)) return;
+  if (ws && playLive(ws, slow, go)) return;
   // Only recordings wait: the device voice must start from the tap on iPhones, and a played clip doesn't allow it.
   if (ws && unlocked) afterPaint(go);
   else go();
