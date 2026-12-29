@@ -2219,6 +2219,11 @@ describe('second batch of experience test fixes', () => {
     expect(ctl.run).not.toBe(run);
     expect([ctl.run!.id, ctl.run!.i, ctl.run!.asked, ctl.scr]).toEqual([run!.id, 0, false, 'les']);
     expect(redo()).toBeNull();
+    // The word answered right isn't taught again; the other two are (Joe, 2026-12-29).
+    const first = run!.steps.find((s) => s.t === 'pick')!;
+    const cards = ctl.run!.steps.flatMap((s) => (s.t === 'learn' ? [s.k] : []));
+    expect(cards).toHaveLength(2);
+    expect(cards).not.toContain(first.k);
     // What was answered still counts.
     expect(ctl.store.events.length).toBe(events);
   });
