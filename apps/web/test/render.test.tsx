@@ -2111,7 +2111,7 @@ describe('stories', () => {
     const drawn = (s: string, v: number) => {
       const { container, unmount } = render(
         <AltCtx.Provider value={() => v}>
-          <Scene items={sceneOf(s)} />
+          <Together s={s} items={sceneOf(s)} />
         </AltCtx.Provider>,
       );
       const h = container.innerHTML;
@@ -2833,6 +2833,41 @@ describe('a sentence in one picture', () => {
       fireEvent.click(document.querySelector('.swp')!);
     }
     expect(seen.size).toBe(4);
+  });
+  // "Shouldn't this still have the individual picture words" (Joe, 2026-12-29, of "tomo li suli" as only a big and a small hut).
+  it('a sentence drawn as one scene has its words one by one under it too, in every question', async () => {
+    const all = [...new Set(ORDER.flatMap((id) => LESSONS.get(id)!.s ?? []))].filter((s) => sceneOf(s).some((i) => i.whole || i.f));
+    expect(all).toContain('tomo li suli');
+    expect(all.length).toBeGreaterThan(30);
+    for (const s of all) {
+      const ws = s.split(' ');
+      const steps: Step[] = [
+        { t: 'typeS', s },
+        { t: 'build', s, tiles: ws },
+        { t: 'type', sc: sceneOf(s), q: ['_', ...ws.slice(1)].join(' '), a: ws[0] },
+      ];
+      for (const st of steps) {
+        await at(st);
+        const under = document.querySelector('.both > .one + .scene')!;
+        expect(under, `${st.t} ${s}`).toBeTruthy();
+        expect(under.querySelectorAll('.pic'), `${st.t} ${s}`).toHaveLength(ws.filter((w) => !['li', 'e', 'en'].includes(w)).length);
+        expect([...under.querySelectorAll('.sgn')].map((e) => e.getAttribute('data-sign')), `${st.t} ${s}`).toEqual(ws.filter((w) => ['li', 'e', 'en'].includes(w)));
+        cleanup();
+      }
+    }
+  }, 60000);
+  it('the words under a scene match it, and the swap button moves both on or is not there', async () => {
+    const first = (q: string) => document.querySelector(`${q} .pic`)!.innerHTML;
+    await at({ t: 'typeS', s: 'tomo li suli' });
+    const seen = new Set<string>();
+    for (let v = 0; v < 4; v++) {
+      expect(first('.one + .scene')).toBe(first('.one'));
+      seen.add(first('.one'));
+      fireEvent.click(document.querySelector('.swp')!);
+    }
+    expect(seen.size).toBe(4);
+    cleanup();
+    for (const s of SCENED) expect(canSwap({ t: 'typeS', s }), s).toBe(false);
   });
   it('gives the word blocks its room on a short screen', () => {
     const css = readFileSync('src/styles.css', 'utf8');

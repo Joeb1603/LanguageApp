@@ -401,6 +401,29 @@ export const SCENED: ReadonlySet<string> = new Set(
 );
 
 /**
+ * A sentence word by word, each with its own picture and the signs for li, e and en between them. It goes under a sentence
+ * drawn as one scene, which otherwise shows only what it all means (Joe, 2026-12-29, of "tomo li suli": "Shouldn't this
+ * still have the individual picture words").
+ */
+export function wordsOf(sentence: string): SceneItem[] {
+  const ws = sentence.split(' ');
+  const hue = coloursIn(ws);
+  const many = countsIn(ws);
+  const it: SceneItem[] = [];
+  let p: SceneItem['p'];
+  ws.forEach((w, i) => {
+    if (w === 'li' || w === 'e' || w === 'en') {
+      p = w;
+      return;
+    }
+    const d = SHOWN_AS[sentence]?.[w];
+    it.push({ k: w, ...(p ? { p } : {}), ...(hue[i] ? { c: hue[i] } : {}), ...(many[i] ? { n: many[i] } : {}), ...(d ? { d } : {}) });
+    p = undefined;
+  });
+  return it;
+}
+
+/**
  * The one drawing a word takes in a sentence where any other would be untrue: an orange with its peel, the tank and
  * the tent of the stories. Everywhere that sentence is drawn uses it (Joe's check, 2026-12-23: a kiwi had orange peel, and
  * a story's tent was a shop in the line under it).
