@@ -11,7 +11,7 @@ import { Gl, IDK_SETTLE_MS, canSwap } from '../src/ui/Lesson';
 import { UCOL, UnitBanner, uink } from '../src/ui/Path';
 import { STEPS, wrongHint, BrowseStep, LetterStep, PinStep, SwapStep, TilesStep } from '../src/ui/Tour';
 import { ALT } from '../src/art/alts';
-import { hasTogether, AltCtx, Scene, Svg100, altCount, altPic, hasAlts, sentPic, shownAt } from '../src/art/Art';
+import { hasTogether, AltCtx, Scene, Svg100, Together, altCount, altPic, hasAlts, sentPic, shownAt } from '../src/art/Art';
 import { TOGETHER, nounsOf, together } from '../src/art/together';
 import { mine, wear } from '../src/art/me';
 import { D, HP } from '../src/art/pictures';
