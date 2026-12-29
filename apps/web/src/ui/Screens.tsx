@@ -199,7 +199,7 @@ export function Overview() {
           </div>
         )}
         {ws.map((k) => (
-          <div className="srow" key={k}>
+          <div className="srow" key={k} data-row={k}>
             {VAR[k] ? (
               <Vg k={k} />
             ) : D[k] ? (
@@ -285,7 +285,7 @@ export function Stats() {
             const o = p.words[k];
             const m = mastered(o, now);
             return (
-              <div className={`srow${o ? '' : ' nv'}`} key={k}>
+              <div className={`srow${o ? '' : ' nv'}`} key={k} data-row={k}>
                 <Pic k={k} />
                 <div className="sw">
                   <Tp t={k} />

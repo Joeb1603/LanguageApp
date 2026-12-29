@@ -4,7 +4,7 @@ import appSrc from '../src/App.tsx?raw';
 import tourSrc from '../src/ui/Tour.tsx?raw';
 import { act as ract, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { LESSONS, MIX_ID, PATH_UNITS, LOCKED_UNIT, ORDER, SCENED, SHOWN_AS, STARTER_UNIT, UNITS, coloursIn, countsIn, currentLesson, emptyProgress, sceneOf, seeded, type Step } from '@toki/core';
+import { ALL_WORDS, LESSONS, MIX_ID, PATH_UNITS, LOCKED_UNIT, ORDER, SCENED, SHOWN_AS, STARTER_UNIT, UNITS, coloursIn, countsIn, currentLesson, emptyProgress, sceneOf, seeded, type Step } from '@toki/core';
 import { App } from '../src/App';
 import { KB_KEY } from '../src/keyboard';
 import { Gl, IDK_SETTLE_MS, canSwap } from '../src/ui/Lesson';
@@ -20,7 +20,7 @@ import { Controller } from '../src/controller';
 import { MemoryStorage } from '../src/storage/memory';
 import { ProgressStore } from '../src/store';
 import { AppContext } from '../src/ui/context';
-import { HideContext, Lbl } from '../src/ui/common';
+import { HideContext, Lbl, hasHint } from '../src/ui/common';
 import { TOUR_AT_KEY } from '../src/seen';
 
 /** With a touch screen, so typing brings up a keyboard on it. */
@@ -863,6 +863,56 @@ describe('stats', () => {
     expect(rows.indexOf('suno')).toBeLessThan(rows.indexOf('telo'));
     expect(document.querySelectorAll('.srow')[2].className).toContain('nv');
     expect(parseFloat((document.querySelector('.mbar b') as HTMLElement).style.width)).toBeLessThan(10);
+  });
+});
+
+// Joe, 2026-12-29: "the touch targets in the word list are a bit small. maybe clicking the image could also show the
+// alternative images, the same as clicking the underlined word".
+describe('tapping a word in a list', () => {
+  const open = async (a: Parameters<Controller['act']>[0]) => {
+    const ctl = new Controller(await ProgressStore.open(new MemoryStorage()), seeded(1));
+    render(<App ctl={ctl} />);
+    ract(() => ctl.act(a));
+    return ctl;
+  };
+  const pop = () => document.querySelector('#pop');
+  const row = (k: string) => document.querySelector<HTMLElement>(`.srow[data-row="${k}"]`)!;
+
+  it("its picture, its word and the rest of its row all show the word's pictures", async () => {
+    await open({ type: 'stats' });
+    const r = row('telo');
+    for (const el of [r.querySelector('.pic')!, r.querySelector('[data-h]')!, r.querySelector('.sb')!, r]) {
+      fireEvent.click(el);
+      expect(pop()!.querySelector('.w b')!.textContent).toBe('telo');
+      expect(pop()!.querySelector('.pbr')).toBeTruthy();
+      fireEvent.click(el);
+      expect(pop()).toBeNull();
+    }
+    fireEvent.click(r);
+    fireEvent.click(row('suno'));
+    expect(pop()!.querySelector('.w b')!.textContent).toBe('suno');
+  });
+
+  it('its 🎯 and speaker still do only their own job', async () => {
+    const ctl = await open({ type: 'ov', id: 'loje' });
+    fireEvent.click(row('jelo').querySelector('.pin')!);
+    expect(ctl.p.pins).toEqual(new Set(['jelo']));
+    fireEvent.click(row('jelo').querySelector('.spk')!);
+    expect(pop()).toBeNull();
+    fireEvent.click(row('jelo').querySelector('.vg .pic, .pic')!);
+    expect(pop()).toBeTruthy();
+  });
+
+  it("works for a particle's pattern, and every word in the list has something to show", async () => {
+    await open({ type: 'ov', id: 'li' });
+    fireEvent.click(row('li').querySelector('.ppat')!);
+    expect(pop()!.querySelector('.hv.pt')).toBeTruthy();
+    for (const k of ALL_WORDS) expect(hasHint(k), k).toBe(true);
+  });
+
+  it('the 🎯 in a row is 44px or more', () => {
+    const css = readFileSync('src/styles.css', 'utf8');
+    expect(css).toMatch(/\.srow>\.pin\{width:44px;height:44px/);
   });
 });
 

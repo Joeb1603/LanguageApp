@@ -216,7 +216,7 @@ function Side() {
         {weak.map((k) => {
           const m = mastered(p.words[k], now);
           return (
-            <div className="srow" key={k}>
+            <div className="srow" key={k} data-row={k}>
               <Pic k={k} />
               <div className="sw">
                 <Tp t={k} />

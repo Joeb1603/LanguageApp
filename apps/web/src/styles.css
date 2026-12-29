@@ -574,6 +574,8 @@ button.ver.up{position:relative;flex-direction:row;align-items:center;gap:6px;te
 .ver.up .nbdg{position:absolute;right:-4px;top:-11px;margin:0;line-height:1.2}/* a phone on its side: the bar is closer to the edge */@media(max-height:500px) and (orientation:landscape) and (max-width:999px){.ver.up .nbdg{top:-7px}}
 @keyframes verspin{to{transform:rotate(360deg)}}
 /* Word pictures are drawn for light cards: in dark mode their dark lines (hair, eyelids, arrows) sank into the row (2026-12-23). */
+/* A word's row is one big target for its pictures, and its 🎯 is a full-sized one that also takes the taps round it (Joe, 2026-12-29). */
+.srow[data-row]{cursor:pointer;touch-action:manipulation}.srow>.pin{width:44px;height:44px;position:relative}.srow>.pin .ic{width:26px;height:26px}.srow>.pin::after{content:"";position:absolute;inset:-13px -16px -13px -8px}
 .srow>.pic,.srow>.vg{background:light-dark(transparent,#d8ecfb);border-radius:12px}
 /* A collage of three as a choice: two over one, twice the size of three in a row. */
 .body>.opts:not(.one)>.opt>.vg.three{width:min(100cqw,100cqh)}
