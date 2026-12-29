@@ -1,5 +1,5 @@
 import {
-  DUE_ID, LOOK_ID, LessonRun, applyEvent, replay, knownWords, MIX_ID, ORDER, PATH_UNITS, PLACED, isSimplePath, currentLesson, reviewDue, PRAC_ID, practiceOf, UNITS, WEAK_ID, isQuestion, lesson, testOf, type Lesson, type Look, type Progress, type ProgressEvent, type Rng,
+  DUE_ID, LOOK_ID, LessonRun, applyEvent, replay, knownWords, MIX_ID, ORDER, PATH_UNITS, PLACED, isSimplePath, currentLesson, reviewDue, PRAC_ID, practiceOf, UNITS, WEAK_ID, isQuestion, lesson, testOf, unitPracticeId, type Lesson, type Look, type Progress, type ProgressEvent, type Rng,
 } from '@toki/core';
 import { forgetSeen, forgetTourAt } from './seen';
 import type { ProgressStore } from './store';
@@ -25,6 +25,8 @@ export type Action =
   | { type: 'les'; id: string }
   | { type: 'ov'; id: string }
   | { type: 'mix' | 'weak' }
+  /** Practise one unit's words and sentences. */
+  | { type: 'unit'; j: number }
   /** The review the path asks for when words have faded. */
   | { type: 'due' }
   /** Practise the words missed in the lesson just finished. */
@@ -380,6 +382,9 @@ export class Controller {
         break;
       case 'weak':
         this.startLesson(lesson(WEAK_ID));
+        break;
+      case 'unit':
+        this.startLesson(lesson(unitPracticeId(a.j)));
         break;
       case 'due':
         this.startLesson(lesson(DUE_ID));

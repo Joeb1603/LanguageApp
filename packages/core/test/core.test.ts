@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { gapAlso } from '../src/sentences';
 import {
-  ALL_WORDS, DAY, LEARN_FILL, LEARN_MIN_S, learnSentences, PATH_UNITS, LESSONS, LessonRun, LOOK_ID, START_LOOK, MIX_ID, NOUN, ORDER, PH, PICTURED, PRAC_ID, UNITS, WEAK_ID,
+  ALL_WORDS, canPractiseUnit, unitPracticeId, DAY, LEARN_FILL, LEARN_MIN_S, learnSentences, PATH_UNITS, LESSONS, LessonRun, LOOK_ID, START_LOOK, MIX_ID, NOUN, ORDER, PH, PICTURED, PRAC_ID, UNITS, WEAK_ID,
   applyEvent, barPercent, buildSteps, canReview, currentLesson, emptyProgress, fade, full, isLocked, isProgressEvent,
   clean, knownWords, lesson, lessonWords, mastered, norm, ph, recordAnswer, replay, sceneOf, seeded, shuffle, starsFor,
   COLOURS, SHOWN_AS, countsIn, NUMBERS, coloursIn, hueOf, pickClash, PLACE_PASS, PARTICLES, sentenceKind, sentenceSaid, swappedWord, nearly, sameSentences, alsoTrue, clash, labelLearned, isQuestion, practiceOf, veryWeak, PATH_REVIEWS_SINCE, reviewOpenable, isSimplePath, STARTER_UNIT, isBakedReview, PATH_LEARN_SINCE, PLACE_STOP, strength, testOf, typeStep, unitOf, unitStars, weakestFirst, wordsUpTo, UNLOCK_STARS, REVIEW_MIN, DUE_ID, dueWords, reviewDue, type Progress, type ProgressEvent, type Step, type WordStat,
@@ -560,6 +560,41 @@ describe('path', () => {
   });
 
   // Joe, 2026-12-23: "Just seemed to do a really short learning brain lesson", three words before a test with sentences.
+  // Joe, 2026-12-29: "could there be a per module practice where you just practice words from that module?"
+  it("a unit's own practice asks only that unit's words and sentences, met so far", () => {
+    const p = emptyProgress();
+    const J = UNITS.findIndex((u) => u.ls.includes('jo'));
+    const id = unitPracticeId(J);
+    const doAll = (l: string) => {
+      for (const w of lessonWords(lesson(l))) applyEvent(p, { type: 'answer', t: T0, lesson: l, step: 'type', word: w, ok: true, typed: true, expected: w, given: w });
+      applyEvent(p, { type: 'lessonDone', t: T0, lesson: l, stars: 3 });
+    };
+    for (const l of ORDER.slice(0, ORDER.indexOf(UNITS[J].ls[0]))) doAll(l);
+    // Nothing of the unit met yet, so nothing to practise, and it never fills up with other units' words.
+    expect(canPractiseUnit(p, J)).toBe(false);
+    expect(buildSteps(lesson(id), p, seeded(1), T0).steps).toHaveLength(0);
+    // After its first lesson, that lesson's words alone, however few.
+    doAll('jo');
+    expect(canPractiseUnit(p, J)).toBe(true);
+    const words = (n: number) => buildSteps(lesson(id), p, seeded(n), T0).lesson.w!;
+    expect(new Set(words(1))).toEqual(new Set(lessonWords(lesson('jo')).filter((w) => PICTURED.has(w))));
+    for (const l of UNITS[J].ls) doAll(l);
+    const own = new Set(UNITS[J].ls.flatMap((l) => lessonWords(lesson(l))));
+    const lines = UNITS[J].ls.flatMap((l) => lesson(l).s ?? []);
+    for (let seed = 1; seed < 20; seed++) {
+      const { lesson: L, steps } = buildSteps(lesson(id), p, seeded(seed), T0);
+      L.w!.forEach((w) => expect(own).toContain(w));
+      const S = steps.flatMap((s) => (s.t === 'build' || s.t === 'typeS' ? [s.s] : []));
+      expect(S.length).toBeGreaterThanOrEqual(LEARN_MIN_S);
+      S.forEach((s) => expect(lines).toContain(s));
+    }
+    // It's extra: nothing is logged as done, and no stars.
+    const run = new LessonRun(lesson(id), p, seeded(1), T0);
+    expect(run.complete(T0)).toEqual([]);
+    expect(run.stars).toBe(0);
+    expect(ORDER).not.toContain(id);
+  });
+
   it('a learn lesson is filled up with the unit\'s sentences, some built and some typed whole', () => {
     const upTo = (id: string, right = 1) => {
       const p = emptyProgress();
@@ -2009,7 +2044,9 @@ describe('wrong choices are never also right', () => {
       const p = emptyProgress();
       const rounds = [...LESSONS.values()].filter((L) => L.mix && !ORDER.includes(L.id));
       for (const id of ORDER) {
-        for (const L of [lesson(id), ...rounds]) {
+        // A unit's own practice only while in that unit, and once the path is nearly done.
+        const now = rounds.filter((L) => L.mix !== 6 || L.unit === unitOf(id) || id === ORDER[ORDER.length - 1]);
+        for (const L of [lesson(id), ...now]) {
           const run = new LessonRun(L, p, seeded(n), T0);
           for (let g = 0; run.step && g < 200; g++) {
             check(run.step, L.id);

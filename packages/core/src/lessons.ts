@@ -166,9 +166,10 @@ export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number, place
     else if (L.mix === 3) ws = dueWords(p, now).filter(ok).slice(0, 12);
     // A review on the path: words met in earlier lessons, weakest first.
     // (Opened with too few met for the path to wait on it: any known words instead.)
-    else if (L.mix === 4 || L.mix === 5) {
+    // (A unit's own practice never falls back on other units' words.)
+    else if (L.mix === 4 || L.mix === 5 || L.mix === 6) {
       const pool = reviewPool(p, L.id).filter(ok);
-      ws = weakestFirst(p.words, pool.length >= PATH_REVIEW_MIN ? pool : kw, now).slice(0, 8);
+      ws = weakestFirst(p.words, L.mix === 6 || pool.length >= PATH_REVIEW_MIN ? pool : kw, now).slice(0, 8);
     }
     else {
       const sc = (k: string) => strength(p.words[k], now) ?? 0;
@@ -199,7 +200,8 @@ export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number, place
       sh(ws).forEach((k) => st.push(TY(k)));
       // The lesson before a test was very short in a unit with few words, and never asked a sentence, though the test
       // does (Joe, 2026-12-23). The unit's sentences fill it up: some built, then others typed whole.
-      if (L.mix === 5) {
+      // A unit's own practice is filled up the same way.
+      if (L.mix === 5 || L.mix === 6) {
         const S = learnSentences(L, p, Math.max(LEARN_MIN_S, LEARN_FILL - st.length), kw, rng, now);
         const ty = sh(S.filter((s) => p.built.has(sentenceKind(s)))).slice(0, Math.ceil(S.length / 2));
         // Spare blocks are words met, too, not just words from earlier on the path (Codex review).

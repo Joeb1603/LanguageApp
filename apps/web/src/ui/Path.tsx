@@ -1,5 +1,5 @@
 import {
-  canLook, DUE_ID, LOCKED_UNIT, PASS_MARK, PLACE_PASS, PATH_UNITS, UNITS, isSimplePath, barPercent, currentLesson, isBakedReview, reviewOpenable, isLocked, knownWords, lesson, mastered, newBehind, testOf,
+  canLook, canPractiseUnit, DUE_ID, LOCKED_UNIT, PASS_MARK, PLACE_PASS, PATH_UNITS, UNITS, isSimplePath, barPercent, currentLesson, isBakedReview, reviewOpenable, isLocked, knownWords, lesson, mastered, newBehind, testOf,
   weakestFirst,
   type Lesson,
 } from '@toki/core';
@@ -257,9 +257,10 @@ const uicon = (k: number) => {
   return u ? lesson(u.ls[0]).ic : (LOCKED_UNIT?.ls[0].ic ?? 'pona');
 };
 
-/** The card pinned to the top of the path: the unit in view (by path position), its name once learned, and how far along it is. */
+/** The card pinned to the top of the path: the unit in view (by path position), its name once learned, practice of it, and how far along it is. */
 export function UnitBanner({ k }: { k: number }) {
-  const { p } = useApp();
+  const { p, act } = useApp();
+  const on = useOnPath();
   const u = unitAt(k);
   const ls = u ? u.ls : [];
   const n = ls.filter((id) => p.cleared.has(id)).length;
@@ -273,14 +274,20 @@ export function UnitBanner({ k }: { k: number }) {
       <span className="unm" key={`n${k}`}>
         <Lbl t={u?.t ?? LOCKED_UNIT?.t ?? ''} />
       </span>
+      {/* Practice of just this unit (Joe, 2026-12-29), once a word of it has been met. The starter unit stays simple. */}
+      {u && !isSimplePath(p) && canPractiseUnit(p, PATH_UNITS[k]) && (
+        <button className="upra" aria-label="o sona e nimi" onClick={on(() => act({ type: 'unit', j: PATH_UNITS[k] }))}>
+          <Icon n="sona" />
+        </button>
+      )}
       {u && ls.length > 0 && (
         <span className="uprw" aria-label={`${n} / ${ls.length}`}>
-          <span className="uprog">
-            <i style={{ width: `${(n / ls.length) * 100}%` }} />
-          </span>
           <b className="ucnt">
             {n}/{ls.length}
           </b>
+          <span className="uprog">
+            <i style={{ width: `${(n / ls.length) * 100}%` }} />
+          </span>
         </span>
       )}
     </div>

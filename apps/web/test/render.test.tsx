@@ -8,7 +8,7 @@ import { ALL_WORDS, LESSONS, MIX_ID, PATH_UNITS, LOCKED_UNIT, ORDER, SCENED, SHO
 import { App } from '../src/App';
 import { KB_KEY } from '../src/keyboard';
 import { Gl, IDK_SETTLE_MS, canSwap } from '../src/ui/Lesson';
-import { UCOL, uink } from '../src/ui/Path';
+import { UCOL, UnitBanner, uink } from '../src/ui/Path';
 import { STEPS, wrongHint, BrowseStep, LetterStep, PinStep, SwapStep, TilesStep } from '../src/ui/Tour';
 import { ALT } from '../src/art/alts';
 import { hasTogether, AltCtx, Scene, Svg100, altCount, altPic, hasAlts, sentPic, shownAt } from '../src/art/Art';
@@ -1137,6 +1137,47 @@ describe('path pinning order', () => {
     const banner = screen.getByTestId('unit-banner');
     expect(mix).toBeTruthy();
     expect(mix.compareDocumentPosition(banner) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});
+
+// Joe, 2026-12-29: "could there be a per module practice where you just practice words from that module?"
+describe("a unit's own practice", () => {
+  it('starts from the button on its bar, once a word of it has been met', async () => {
+    const ctl = await setup();
+    const btn = () => screen.getByTestId('unit-banner').querySelector('button');
+    const done = (id: string) => [
+      ...(LESSONS.get(id)!.w ?? []).map((w) => ({ type: 'answer', t: 1, lesson: id, step: 'type', word: w, ok: true, typed: true, expected: w, given: w }) as const),
+      { type: 'lessonDone', t: 1, lesson: id, stars: 3 } as const,
+    ];
+    ract(() => {
+      ctl.store.append([{ type: 'onboarded', t: 1 }, ...done('nimi-open')]);
+      ctl.act({ type: 'path' });
+    });
+    // The starter unit stays simple.
+    expect(btn()).toBeNull();
+    ract(() => {
+      ctl.store.append([...done('moku'), ...done('ma'), { type: 'unitPassed', t: 1, unit: STARTER_UNIT, stars: {} }]);
+      ctl.act({ type: 'path' });
+    });
+    tapSettled(btn()!);
+    expect(ctl.scr).toBe('les');
+    expect(ctl.run!.id).toBe(`practice-${STARTER_UNIT}`);
+    const own = UNITS[STARTER_UNIT].ls.flatMap((l) => LESSONS.get(l)!.w ?? []);
+    ctl.run!.lesson.w!.forEach((w) => expect(own).toContain(w));
+  });
+
+  it('has no button in a unit with nothing met', async () => {
+    const ctl = await setup();
+    render(
+      <AppContext.Provider value={ctl}>
+        <UnitBanner k={PATH_UNITS.length - 1} />
+      </AppContext.Provider>,
+    );
+    expect(screen.getAllByTestId('unit-banner').at(-1)!.querySelector('button')).toBeNull();
+  });
+
+  it('is shown in the tour', () => {
+    expect(tourSrc).toMatch(/<div className="tubar" inert>\s*<UnitBanner/);
   });
 });
 

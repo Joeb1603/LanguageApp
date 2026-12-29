@@ -1,4 +1,4 @@
-import { LESSONS, LOOK_ID, ORDER, PICTURED, STARTER_UNIT, UNITS, lessonWords, unitOf, type Lesson } from './content';
+import { LESSONS, LOOK_ID, ORDER, PICTURED, STARTER_UNIT, UNITS, lessonWords, unitOf, unitPracticeId, type Lesson } from './content';
 import type { Progress } from './progress';
 import { fade, weakestFirst } from './strength';
 import { clean } from './text';
@@ -63,11 +63,13 @@ export const reviewOpenable = (p: Progress, id: string): boolean =>
 
 /**
  * Words a baked-in review can ask, actually met (answered at least once): a recap takes them
- * from every lesson before it, a learn lesson from its own unit's lessons.
+ * from every lesson before it, a learn lesson from its own unit's lessons. A unit's own practice (mix 6) takes its
+ * unit's too, with words only shown so far, as the other practice rounds do.
  */
 export function reviewPool(p: Progress, id: string): string[] {
   const L0 = LESSONS.get(id);
-  let before = ORDER.slice(0, Math.max(0, ORDER.indexOf(id)));
+  const own = L0?.mix === 6;
+  let before = own ? UNITS[L0.unit!].ls : ORDER.slice(0, Math.max(0, ORDER.indexOf(id)));
   if (L0?.mix === 5 && L0.unit !== undefined) before = before.filter((l) => UNITS[L0.unit!].ls.includes(l));
   const out = new Set<string>();
   for (const l of new Set(before)) {
@@ -75,10 +77,13 @@ export function reviewPool(p: Progress, id: string): string[] {
     const L = LESSONS.get(l);
     // A story teaches no new words, but asks the ones in it.
     const asks = L?.story ? (L.s ?? []).flatMap((s) => s.split(' ')) : L && !L.mix && !L.prac ? lessonWords(L) : [];
-    asks.forEach((w) => PICTURED.has(w) && p.words[w] && out.add(w));
+    asks.forEach((w) => PICTURED.has(w) && (p.words[w] || (own && p.taught.has(l))) && out.add(w));
   }
   return [...out];
 }
+
+/** Whether unit j has anything to practise yet: a word met in one of its finished lessons. */
+export const canPractiseUnit = (p: Progress, j: number): boolean => reviewPool(p, unitPracticeId(j)).length > 0;
 
 /**
  * The next lesson on the path: the first one not cleared (finished with enough stars, or

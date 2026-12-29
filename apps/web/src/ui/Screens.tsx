@@ -453,8 +453,8 @@ export function Done() {
   // No stars at all if something was given up on (Joe, 2026-12-25).
   const rated = !r.lesson.prac && r.asked;
   const low = rated && r.stars < UNLOCK_STARS && currentLesson(p) === r.id;
-  // The shuffle and weakest-words rounds can go again straight away, with fresh words.
-  const again = low || r.lesson.mix === 1 || r.lesson.mix === 2;
+  // The shuffle, weakest-words and one-unit rounds can go again straight away, with fresh words.
+  const again = low || [1, 2, 6].includes(r.lesson.mix ?? 0);
   const rl = low ? 'o lukin sin' : again ? 'o pali sin' : '';
   return (
     <>
