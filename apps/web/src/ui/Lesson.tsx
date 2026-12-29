@@ -4,6 +4,7 @@ import { NOT_FOR } from '../art/alts';
 import { AltCtx, Four, Meant, Pic, PicBrowser, Together, hasTogether, Ppk, Scene, Sign, Vg, hasAlts, hasSentAlts, drawing, shownAt } from '../art/Art';
 import { D, HP, VAR } from '../art/pictures';
 import { Bl, HideContext, Hw, Icon, Lbl, MuteBtn, PartBar, PinB, Spk, SysIcon, Tp, phWord, type DemoPin } from './common';
+import { stopSpeaking } from '../speech';
 import { useApp } from './context';
 import { Creator, HEAD_BOX, Person } from './Creator';
 import { move, popPics } from './motion';
@@ -210,6 +211,27 @@ export function Sheet({
 }
 
 /**
+ * A listening question (Joe, 2026-12-29): the speaker stands where the word or picture would be. The crossed-out ear is
+ * for when you can't listen: the question then shows its words, and so do the ones after it (`quiet` in controller.ts).
+ * onPlay: the tour's speaker plays by itself.
+ */
+export function Ear({ t, onQuiet, onPlay, children }: { t: string; onQuiet: () => void; onPlay?: () => void; children?: ReactNode }) {
+  // Back to the answer box, if there is one, so the keyboard stays up.
+  const back = () => document.getElementById('ans')?.focus({ preventScroll: true });
+  return (
+    <div className="big earq">
+      <button type="button" className="noear" aria-label="mi kute ala" onClick={() => (stopSpeaking(), onQuiet(), back())}>
+        <Icon n="noear" />
+      </button>
+      <button type="button" className="spk" data-say={onPlay ? undefined : t} aria-label="kalama" onClick={() => (onPlay?.(), back())}>
+        <SysIcon n="spk" />
+      </button>
+      {children}
+    </div>
+  );
+}
+
+/**
  * A pick question: its instruction, the word and the pictures to choose from. The tour shows it too:
  * `wrong` marks a wrong pick without ending the question, `mark` makes one picture glow.
  */
@@ -222,6 +244,7 @@ export function PickCard({
   mark,
   swap,
   onPick,
+  ear,
 }: {
   target: string;
   opts: string[];
@@ -231,6 +254,8 @@ export function PickCard({
   mark?: string;
   swap?: React.ReactNode;
   onPick: (k: string) => void;
+  /** The word is only heard, until it's answered. */
+  ear?: Omit<Parameters<typeof Ear>[0], 't' | 'children'>;
 }) {
   return (
     <>
@@ -238,11 +263,17 @@ export function PickCard({
         <Icon n="tap" />
         <Lbl t="o luka e sitelen" />
       </p>
-      <div className={`big${target.split(' ').length > 6 ? ' long' : ''}`} style={{ fontSize: isS ? 30 : 44 }}>
-        <Tp t={target} nh />
-        <Spk t={target} />
-        {swap}
-      </div>
+      {ear && !fb ? (
+        <Ear t={target} {...ear}>
+          {swap}
+        </Ear>
+      ) : (
+        <div className={`big${target.split(' ').length > 6 ? ' long' : ''}`} style={{ fontSize: isS ? 30 : 44 }}>
+          <Tp t={target} nh />
+          <Spk t={target} />
+          {swap}
+        </div>
+      )}
       <div className={`opts${isS ? ' one' : ''}`}>
         {opts.map((k) => (
           <button
@@ -279,6 +310,16 @@ export function TypeCard({ k, start = 0 }: { k: string; start?: number }) {
     </>
   );
 }
+
+/** Typed by ear: the speaker is where the picture goes, and the picture comes with the answer. */
+const EarCard = ({ s, t, onQuiet }: { s?: boolean; t: string; onQuiet: () => void }) => (
+  <>
+    <TypePrompt s={s} />
+    <div className="card tc earc">
+      <Ear t={t} onQuiet={onQuiet} />
+    </div>
+  </>
+);
 
 /**
  * After one word was given for a whole sentence: empty places beside it, for the words still to come. The rest of
@@ -466,6 +507,8 @@ const SwapBtn = ({ onSwap }: { onSwap: () => void }) => (
 
 /** Whether the swap button has another picture to show. */
 export function canSwap(st: Step): boolean {
+  // Typed by ear, there's no picture until it's answered.
+  if ((st.t === 'type' || st.t === 'typeS') && st.ear) return false;
   if (st.t === 'pick') return st.o.some(hasAlts);
   const it = pictured(st);
   // A painted picture has no other versions, nor has one its sentence needs (SHOWN_AS).
@@ -597,6 +640,7 @@ export function Lesson() {
       : st.t === 'typeS'
         ? new Set(st.s.split(' ').filter((w) => w !== 'li' && w !== 'e'))
         : null;
+  const quiet = { onQuiet: () => act({ type: 'quiet' }) };
   let b: React.ReactNode = null;
   let f: React.ReactNode = null;
   // sw: the card keeps a column for the swap button, once answered too, so its pictures don't change size.
@@ -724,6 +768,7 @@ export function Lesson() {
           fb={FB ?? null}
           swap={swap}
           onPick={(k) => act({ type: 'answer', kind: 'opt', value: k })}
+          ear={st.ear && quiet}
         />
       );
       if (!FB)
@@ -747,7 +792,9 @@ export function Lesson() {
           )}
           {/* One picture: browse that word's pictures, like an intro or hint card (Joe, 2026-12-18).
               A scene of several keeps the swap button. */}
-          {st.sc.length === 1 && hasAlts(st.sc[0].k) ? (
+          {st.ear && !FB ? (
+            <EarCard t={st.a} {...quiet} />
+          ) : st.sc.length === 1 && hasAlts(st.sc[0].k) ? (
             <TypeCard k={st.sc[0].k} start={alt ? alt(st.sc[0].k) : 0} />
           ) : (
             <>
@@ -766,11 +813,17 @@ export function Lesson() {
     case 'typeS':
       b = (
         <>
-          <TypePrompt s />
-          <div className={`card tc ${swc}`}>
-            <Together s={st.s} items={sceneOf(st.s)} />
-            {swap}
-          </div>
+          {st.ear && !FB ? (
+            <EarCard s t={st.s} {...quiet} />
+          ) : (
+            <>
+              <TypePrompt s />
+              <div className={`card tc ${swc}`}>
+                <Together s={st.s} items={sceneOf(st.s)} />
+                {swap}
+              </div>
+            </>
+          )}
           {!FB && <TypeFoot hide={hide} typed={typed} setTyped={setTyped} />}
         </>
       );

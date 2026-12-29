@@ -1,7 +1,7 @@
 import {
   DUE_ID, LOOK_ID, LessonRun, applyEvent, replay, knownWords, MIX_ID, ORDER, PATH_UNITS, PLACED, isSimplePath, currentLesson, reviewDue, PRAC_ID, practiceOf, UNITS, WEAK_ID, isQuestion, lesson, testOf, type Lesson, type Look, type Progress, type ProgressEvent, type Rng,
 } from '@toki/core';
-import { forgetSeen, forgetTourAt } from './seen';
+import { forgetSeen, forgetTourAt, noteQuiet, quietSince } from './seen';
 import type { ProgressStore } from './store';
 
 /** mile: between units of the placement quiz, or stopped part way with ✕: carry on, or finish there. me: the learner's character, to change. */
@@ -37,6 +37,8 @@ export type Action =
   | { type: 'tile' | 'untile'; i: number }
   /** Letter hint: reveal the next letter of a typing answer (see LessonRun.hintLetter). */
   | { type: 'letter'; typed?: string }
+  /** Can't listen now: no listening questions for a while (`QUIET_MS`). */
+  | { type: 'quiet' }
   | { type: 'mute' | 'phon' }
   | { type: 'pin'; word: string }
   /** Open the learner's character, from the path. */
@@ -47,6 +49,9 @@ export type Action =
 
 /** How long a question takes no taps once "start again?" over it has been answered. */
 const ASK_SETTLE_MS = 350;
+
+/** How long "can't listen now" lasts: long enough for a few lessons, and it needn't be turned back on. */
+export const QUIET_MS = 60 * 60_000;
 
 /** App navigation and the lesson in progress. Views read from it and call act(). */
 export class Controller {
@@ -110,8 +115,8 @@ export class Controller {
     readonly store: ProgressStore,
     private rng: Rng = Math.random,
     private now: () => number = Date.now,
-    /** onTourDone: remember the tour was seen. */
-    private opts: { onTourDone?: () => void } = {},
+    /** onTourDone: remember the tour was seen. canHear: this device can play sound. */
+    private opts: { onTourDone?: () => void; canHear?: boolean } = {},
   ) {
     // Getting started is all or nothing (Joe, 2026-12-18): until it's finished, the app opens
     // on the tour from the start, whatever happened last time.
@@ -196,12 +201,21 @@ export class Controller {
     return this.scr === 'les' && !!this.run?.asked && this.run.place < 0;
   }
 
+  /** When "can't listen now" was tapped. */
+  private quietAt = quietSince();
+
+  /** Whether lessons may ask listening questions. */
+  private get hears(): boolean {
+    return !this.p.mute && this.opts.canHear !== false && !(Math.abs(this.now() - this.quietAt) < QUIET_MS);
+  }
+
   /** Back to the lesson left part way, if it's this one. */
   private resume(id: string): boolean {
     const w = this.paused;
     if (!w || w.run.id !== id) return false;
     this.paused = null;
     this.run = w.run;
+    if (!this.hears) w.run.unhear();
     this.metAtRun = w.met;
     this.resumedAt = w.run.asked || w.run.i > 0 ? w.run.step : null;
     this.scr = 'les';
@@ -209,7 +223,7 @@ export class Controller {
   }
 
   private startLesson(L: Lesson, place = -1, again = false) {
-    const run = new LessonRun(L, this.p, this.rng, this.now(), place, again);
+    const run = new LessonRun(L, this.p, this.rng, this.now(), place, again, this.hears);
     // Nothing to ask (for example a practice run with no pictured words): stay put.
     if (!run.steps.length) return;
     this.runSerial++;
@@ -434,9 +448,20 @@ export class Controller {
         this.scr = 'done';
         break;
       }
+      case 'quiet':
+        this.quietAt = now;
+        noteQuiet(now);
+        r?.unhear();
+        break;
       case 'mute':
       case 'phon':
         this.log([{ type: 'setting', t: now, key: a.type, value: !this.p[a.type] }]);
+        if (a.type === 'phon') break;
+        // Turned back on: they can listen again.
+        if (!this.p.mute) {
+          this.quietAt = -Infinity;
+          noteQuiet(null);
+        } else r?.unhear();
         break;
       case 'pin':
         this.log([{ type: 'pin', t: now, word: a.word, on: !this.p.pins.has(a.word) }]);
@@ -451,6 +476,7 @@ export class Controller {
         this.tourAtEnd = false;
         this.tourBack = 'path';
         forgetSeen();
+        this.quietAt = -Infinity;
         this.snapshotKnown();
         this.scr = 'tour';
         break;

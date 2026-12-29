@@ -18,16 +18,16 @@ export type Step =
   /** a: words told apart, k the new one of them. */
   | { t: 'among'; k: string; a: string[] }
   | { t: 'see'; s: string }
-  /** Tap the picture for a word. */
-  | { t: 'pick'; k: string; o: string[]; re?: boolean }
+  /** Tap the picture for a word. ear, here and below: it's only heard, not shown (see `listen`). */
+  | { t: 'pick'; k: string; o: string[]; re?: boolean; ear?: true }
   /** Tap the picture for a sentence. */
-  | { t: 'pickS'; s: string; o: string[]; re?: boolean }
+  | { t: 'pickS'; s: string; o: string[]; re?: boolean; ear?: true }
   /** Type the missing word. rv: a review of a word missed in an earlier lesson. */
-  | { t: 'type'; sc: SceneItem[]; q: string; a: string; rv?: boolean; re?: boolean }
+  | { t: 'type'; sc: SceneItem[]; q: string; a: string; rv?: boolean; re?: boolean; ear?: true }
   /** Build the sentence from tiles. */
   | { t: 'build'; s: string; tiles: string[]; re?: boolean }
-  /** Type the whole sentence, from its picture alone. */
-  | { t: 'typeS'; s: string; re?: boolean }
+  /** Type the whole sentence, from its picture alone (or its sound alone: ear). */
+  | { t: 'typeS'; s: string; re?: boolean; ear?: true }
   /** Make the learner's character: from pictures alone, or (words) with each choice said in toki pona. */
   | { t: 'look'; words: boolean }
   /** Choose what's true of the learner's character. z: the part of it shown. */
@@ -141,11 +141,49 @@ export const needsPicture = (o: WordStat | undefined, now: number): boolean => v
 /** Known well enough that doing its lesson again needn't teach it again: not shaky, and not faded (Joe, 2026-12-29). */
 export const familiar = (o: WordStat | undefined, now: number): boolean => !needsPicture(o, now) && fade(o, now) >= FADE_DUE;
 
+/** The longest sentence to pick a picture for by ear, in words, */
+export const EAR_PICK = 6;
+/** and the longest to type by ear: more is a test of memory. */
+export const EAR_TYPE = 5;
+
+/**
+ * Turns a few of a lesson's questions into listening ones (Joe, 2026-12-29), in place, so it gets no longer: a picture
+ * question for a word and one for a sentence, where another still shows its words; a sentence to build, typed by ear
+ * instead, once that kind has been built before and if another is still built; and in recaps, learn lessons and shuffle a
+ * word or two that's neither shaky nor faded: typed right by ear, a word earns no credit, so a faded one would stay so. Never in tests, or in practice of missed or faded words.
+ */
+function listen(L: Lesson, st: Step[], p: Progress, now: number): Step[] {
+  if (L.chk || (L.prac && !L.mix) || L.mix === 2 || L.mix === 3) return st;
+  const out = [...st];
+  const at = (f: (s: Step) => boolean) => out.flatMap((s, i) => (f(s) ? [i] : []));
+  const ear = (i: number | undefined, s?: Step) => {
+    if (i !== undefined) out[i] = { ...(s ?? out[i]), ear: true } as Step;
+  };
+  const said = (i: number) => (out[i] as { s: string }).s;
+  const len = (s: string) => s.split(' ').length;
+  // The last of them, so the first of its kind shows its words.
+  const pick = at((s) => s.t === 'pick');
+  if (pick.length > 1) ear(pick[pick.length - 1]);
+  const pickS = at((s) => s.t === 'pickS');
+  if (pickS.length > 1) ear(pickS.slice(1).find((i) => len(said(i)) <= EAR_PICK));
+  if (L.mix) at((s) => s.t === 'type' && familiar(p.words[s.a], now)).slice(L.mix === 5 ? -1 : -2).forEach((i) => ear(i));
+  const build = at((s) => s.t === 'build');
+  const i = build.length > 1 ? build.filter((j) => len(said(j)) <= EAR_TYPE && p.built.has(sentenceKind(said(j)))).pop() : undefined;
+  if (i !== undefined) ear(i, { t: 'typeS', s: said(i) });
+  return out;
+}
+
+/** The steps of lesson L. heard: with sound on, a few of them are listening questions. The rest is for `planSteps`. */
+export function buildSteps(L: Lesson, p: Progress, rng: Rng, now: number, place = false, again = false, heard = !p.mute): { lesson: Lesson; steps: Step[] } {
+  const b = planSteps(L, p, rng, now, place, again);
+  return heard ? { ...b, steps: listen(b.lesson, b.steps, p, now) } : b;
+}
+
 /**
  * place: for the placement quiz, whose tests ask about their whole unit, words never met included.
  * again: started again part way (↻ beside ✕), so its cards have just been shown.
  */
-export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number, place = false, again = false): { lesson: Lesson; steps: Step[] } {
+function planSteps(L0: Lesson, p: Progress, rng: Rng, now: number, place = false, again = false): { lesson: Lesson; steps: Step[] } {
   let L = L0;
   const st: Step[] = [];
   const sh = <T>(a: readonly T[]) => shuffle(a, rng);

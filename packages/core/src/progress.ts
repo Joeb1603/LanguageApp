@@ -26,6 +26,8 @@ export type ProgressEvent =
       knew?: string[];
       /** One missed there: the unit's words that weren't given, which get the miss. */
       lost?: string[];
+      /** A listening question: it was heard, not shown (Joe, 2026-12-29). */
+      ear?: true;
       /** true right, false wrong, null "I don't know" (counts as wrong). */
       ok: boolean | null;
       typed: boolean;
@@ -131,6 +133,8 @@ export function applyEvent(p: Progress, e: ProgressEvent): Progress {
   switch (e.type) {
     case 'answer':
       p.started = true;
+      // Writing down what was heard doesn't show what it means, so it earns no credit. A miss still counts.
+      if (e.ear && e.typed && e.ok === true) break;
       if (e.word) p.words[e.word] = recordAnswer(p.words[e.word], e.ok === true, e.typed, e.t);
       for (const w of e.knew ?? []) p.words[w] = recordAnswer(p.words[w], true, e.typed, e.t);
       for (const w of e.lost ?? []) p.words[w] = recordAnswer(p.words[w], false, e.typed, e.t);
@@ -228,7 +232,7 @@ export function isProgressEvent(x: unknown): x is ProgressEvent {
     case 'answer':
       return typeof e.lesson === 'string' && STEP_KINDS.includes(e.step as StepKind) && (e.word === null || typeof e.word === 'string') &&
         (e.ok === null || typeof e.ok === 'boolean') && typeof e.typed === 'boolean' &&
-        typeof e.expected === 'string' && typeof e.given === 'string' && (e.swap === undefined || typeof e.swap === 'string') &&
+        typeof e.expected === 'string' && typeof e.given === 'string' && (e.swap === undefined || typeof e.swap === 'string') && (e.ear === undefined || e.ear === true) &&
         [e.knew, e.lost].every((a) => a === undefined || (Array.isArray(a) && a.every((x) => typeof x === 'string')));
     case 'lessonDone':
       return typeof e.lesson === 'string' && (e.stars === undefined || e.stars === 0 || isStar(e.stars));

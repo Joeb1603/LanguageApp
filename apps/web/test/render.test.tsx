@@ -1039,6 +1039,7 @@ describe('the tour goes through a lesson with its own buttons', () => {
       ['A new word', () => tap('.pbr [aria-label="sitelen kama"]')],
       ['Choosing a picture', () => tap('.opt[aria-label=suno]')],
       ['Different pictures', () => (tap('.swp'), tap('.opt[aria-label=waso]'))],
+      ['Only hearing a word', () => tap('.opt[aria-label=telo]')],
       ["When you don't know", () => tap('.tact .q')],
       ['Typing an answer', () => type('suno')],
       ['One letter at a time', () => (tap('.tact .q'), type('kili'))],
@@ -1596,6 +1597,7 @@ describe('every hands-on tour step uses the real lesson parts', () => {
     'How to say it': '.tg',
     // Laid out as in a lesson: instruction, the word, then the pictures (Joe, 2026-12-18).
     'Choosing a picture': '.prompt + .big + .opts .opt.tmark[aria-label=suno]',
+    'Only hearing a word': '.prompt + .big.earq:has(.noear):has(.spk) + .opts .opt.tmark[aria-label=telo]',
     'Typing an answer': '.prompt + .card.tc .pbr',
     'One letter at a time': '.prompt + .card.tc .pbr',
     "When you don't know": '.tpick:has(.prompt + .big + .opts) ~ .act .btn.q.wide',

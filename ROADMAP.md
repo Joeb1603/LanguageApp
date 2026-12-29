@@ -14,9 +14,9 @@ Done: every word and sentence plays kala Asi's recordings from Linku (`apps/web/
 
 ### Listening questions and listening mode
 
-- **Listening questions in lessons:** play a word or sentence without showing the text, and the learner picks the matching picture. These sit alongside the existing pick and type steps.
+- **Listening questions in lessons** (built, 2026-12-29): a word or sentence is only heard, and the learner picks its picture or types it. They replace two or three of a lesson's other questions. Next: Joe tries them, and says if lessons should be split into an easier and a harder one.
 - **Listening mode:** a review run made only of listening questions, using words from finished lessons, like the shuffle and weakest-words reviews.
-- Listening answers update word strength the same way picks do, logged as their own step kind in the progress log.
+- Picking by ear updates word strength the same way other picks do. Typing by ear only counts when missed. Both are logged with `ear`.
 
 ### Speaking mode
 
