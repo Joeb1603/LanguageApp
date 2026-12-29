@@ -8,7 +8,7 @@ import { OLD_UNITS } from './shipped';
 import { isLook, safeLook, type Look } from './look';
 import { taughtWord } from './path';
 import { sentenceKind } from './sentences';
-import { recordAnswer, type WordStat } from './strength';
+import { PACE_KEEP, TOO_LONG, isSlow, recordAnswer, type WordStat } from './strength';
 
 export type StepKind = 'pick' | 'pickS' | 'type' | 'build' | 'typeS' | 'me';
 
@@ -28,6 +28,11 @@ export type ProgressEvent =
       lost?: string[];
       /** A listening question: it was heard, not shown (Joe, 2026-12-29). */
       ear?: true;
+      /**
+       * Thinking time: ms from the question coming up to the first letter, block or tap (Joe, 2026-12-29). Left out when
+       * it says nothing: they left the app or the lesson, only heard the question, or had just been shown the answer.
+       */
+      ms?: number;
       /** true right, false wrong, null "I don't know" (counts as wrong). */
       ok: boolean | null;
       typed: boolean;
@@ -74,6 +79,8 @@ export interface Progress {
   /** Best checkpoint score per checkpoint lesson. */
   tests: Record<string, { sc: number; tot: number }>;
   words: Record<string, WordStat>;
+  /** The latest thinking times of right answers, by kind of question (`paceKind`): how quick this learner usually is. */
+  pace: Record<string, number[]>;
   /** Kinds of sentence built right from blocks, or typed whole in a test (`sentenceKind`): lessons can ask those as typing. */
   built: Set<string>;
   /** Sentences missed, and how many right answers each still needs before it counts as known (`SENTENCE_BACK`). */
@@ -105,6 +112,7 @@ export function emptyProgress(): Progress {
     stars: {},
     tests: {},
     words: {},
+    pace: {},
     built: new Set(),
     missedS: {},
     intro: false,
@@ -128,6 +136,19 @@ function clear(p: Progress, id: string, t: number) {
   p.cleared.add(id);
 }
 
+/** Times are only compared within a kind of question. A word in a sentence's gap takes longer to read than one alone. */
+const paceKind = (e: Extract<ProgressEvent, { type: 'answer' }>): string => (e.expected.includes(' ') ? `${e.step} in a sentence` : e.step);
+
+/** Whether a word's right answer was slow, if that can be told; its time then counts towards the usual one. */
+function timed(p: Progress, e: Extract<ProgressEvent, { type: 'answer' }>): boolean | undefined {
+  if (e.ms === undefined || !e.word || e.ok !== true || e.ms > TOO_LONG) return undefined;
+  const usual = (p.pace[paceKind(e)] ??= []);
+  const slow = isSlow(e.ms, usual);
+  usual.push(e.ms);
+  if (usual.length > PACE_KEEP) usual.shift();
+  return slow;
+}
+
 /** Applies one event to `p` in place. Unknown lessons are ignored so old logs keep loading. */
 export function applyEvent(p: Progress, e: ProgressEvent): Progress {
   switch (e.type) {
@@ -135,7 +156,7 @@ export function applyEvent(p: Progress, e: ProgressEvent): Progress {
       p.started = true;
       // Writing down what was heard doesn't show what it means, so it earns no credit. A miss still counts.
       if (e.ear && e.typed && e.ok === true) break;
-      if (e.word) p.words[e.word] = recordAnswer(p.words[e.word], e.ok === true, e.typed, e.t);
+      if (e.word) p.words[e.word] = recordAnswer(p.words[e.word], e.ok === true, e.typed, e.t, timed(p, e));
       for (const w of e.knew ?? []) p.words[w] = recordAnswer(p.words[w], true, e.typed, e.t);
       for (const w of e.lost ?? []) p.words[w] = recordAnswer(p.words[w], false, e.typed, e.t);
       // Not a word never met, in a test passed to skip ahead: any stats make it count as known (pitfall 12).
@@ -233,6 +254,7 @@ export function isProgressEvent(x: unknown): x is ProgressEvent {
       return typeof e.lesson === 'string' && STEP_KINDS.includes(e.step as StepKind) && (e.word === null || typeof e.word === 'string') &&
         (e.ok === null || typeof e.ok === 'boolean') && typeof e.typed === 'boolean' &&
         typeof e.expected === 'string' && typeof e.given === 'string' && (e.swap === undefined || typeof e.swap === 'string') && (e.ear === undefined || e.ear === true) &&
+        (e.ms === undefined || (typeof e.ms === 'number' && Number.isFinite(e.ms) && e.ms >= 0)) &&
         [e.knew, e.lost].every((a) => a === undefined || (Array.isArray(a) && a.every((x) => typeof x === 'string')));
     case 'lessonDone':
       return typeof e.lesson === 'string' && (e.stars === undefined || e.stars === 0 || isStar(e.stars));

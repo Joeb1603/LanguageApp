@@ -631,6 +631,7 @@ export function Lesson() {
   const [typed, show] = useState(r.draft);
   const setTyped = (v: string) => {
     r.short = 0;
+    ctl.begun(!!v.trim());
     show((r.draft = v));
   };
   // One word of a sentence: a shake, as nothing was marked.

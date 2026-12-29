@@ -279,8 +279,9 @@ export class LessonRun {
    * Answers the current question. kind 'idk' is the ? button. For pick questions `value`
    * is the chosen option; for typing it is the text typed; build questions use `arr`.
    * Returns the events to log (none if the answer was empty, or one word of a whole sentence: `short`).
+   * ms: the thinking time, if it's known.
    */
-  answer(kind: 'chk' | 'idk' | 'opt', value = '', now = Date.now()): ProgressEvent[] {
+  answer(kind: 'chk' | 'idk' | 'opt', value = '', now = Date.now(), ms?: number): ProgressEvent[] {
     const st = this.step;
     if (!st || !isQuestion(st) || this.fb) return [];
     let ok: boolean | null;
@@ -372,6 +373,7 @@ export class LessonRun {
       type: 'answer', t: now, lesson: this.id, step: st.t, word: wk, ok, typed: st.t === 'type' || st.t === 'typeS', expected: txt, given: v,
       ...(swap && !again ? { swap } : {}),
       ...('ear' in st && st.ear ? { ear: true as const } : {}),
+      ...(ms !== undefined ? { ms } : {}),
       ...(knew.length ? { knew } : {}),
       ...(lost.length ? { lost } : {}),
     };

@@ -34,6 +34,10 @@ With automatic checking, show what was heard and the closest words:
 
 Self-check first, as it is simple and reliable; automatic checking can come later.
 
+### Answer time
+
+Built, 2026-12-29: a right answer that's slow for the learner brings its word back a bit sooner. Still possible: use the times saved for whole sentences, which change nothing yet.
+
 ### Overall word score
 
 One number that shows how much toki pona you know right now.
