@@ -20,7 +20,7 @@ import { D, VAR } from '../art/pictures';
 import { Bl, Icon, Lbl, PartBar, PinB, Spk, Stars, SysIcon, Tp } from './common';
 import { useApp } from './context';
 import { MemoryStorage } from '../storage/memory';
-import { GO_SETTLE_MS, useSettled } from './Lesson';
+import { GO_SETTLE_MS, IDK_SETTLE_MS, useSettled } from './Lesson';
 
 const Sun = () => (
   <div className="sun">
@@ -374,9 +374,21 @@ function Words({ good, bad, onPrac }: { good: string[]; bad: string[]; onPrac: (
   );
 }
 
+/**
+ * An end screen's buttons take no taps for a moment. They come up right where the last answer's → was, so a double tap
+ * there went straight on to the path, or started the lesson again, with the end screen never seen (2026-12-29).
+ */
+function useOnEnd() {
+  const settled = useSettled(IDK_SETTLE_MS);
+  return (f: () => void) => () => {
+    if (settled()) f();
+  };
+}
+
 /** End of a checkpoint: score against the 80% mark, right and wrong words. */
 function TestDone() {
   const { run, act } = useApp();
+  const on = useOnEnd();
   const r = run!;
   const ok = r.pass;
   const mw = r.missed;
@@ -401,20 +413,20 @@ function TestDone() {
         <div className={`score ${ok ? 'g' : 'rd'}`}>{`${r.sc} / ${r.tot}`}</div>
       </div>
       <div className="body cen">
-        <Words good={gw} bad={mw} onPrac={() => act({ type: 'tprac' })} />
+        <Words good={gw} bad={mw} onPrac={on(() => act({ type: 'tprac' }))} />
       </div>
       {/* Taking the test again is always offered with the yellow →, passed or not (Joe, 2026-12-21: a pass had no
           way back in). After a pass it's the small one beside →, as replay is on a lesson. After a fail it leads,
           full width above →: beside it, its two icons and "o lukin sin" squeezed into a wrapped column. */}
       <div className={`act${ok ? ' two' : ''}`}>
-        <button className={`btn retk${ok ? ' gh' : ''}`} aria-label="again" onClick={() => act({ type: 'retake' })}>
+        <button className={`btn retk${ok ? ' gh' : ''}`} aria-label="again" onClick={on(() => act({ type: 'retake' }))}>
           <span className="rti">
             <Icon n="redo" />
             <Svg100 body={D.flag} />
           </span>
           {!ok && <Lbl t="o lukin sin" />}
         </button>
-        <button className="btn" aria-label="next" onClick={() => act({ type: 'path' })}>
+        <button className="btn" aria-label="next" onClick={on(() => act({ type: 'path' }))}>
           <Bl i="arrow" t="tawa" />
         </button>
       </div>
@@ -425,6 +437,7 @@ function TestDone() {
 /** End of a lesson: stars, then new words, or right and wrong words. */
 export function Done() {
   const { p, run, act } = useApp();
+  const on = useOnEnd();
   const r = run!;
   if (r.lesson.chk) return <TestDone />;
   const W = r.lesson.w || r.lesson.n || [];
@@ -490,7 +503,7 @@ export function Done() {
           </>
         )}
         {/* Not W: the e lesson has no words of its own, but older ones are asked in it (review, 2026-12-22). */}
-        {r.asked && <Words good={good} bad={bad} onPrac={() => act({ type: 'prac' })} />}
+        {r.asked && <Words good={good} bad={bad} onPrac={on(() => act({ type: 'prac' }))} />}
       </div>
       {/* Replay always sits beside the yellow → (Joe, 2026-12-18). It leads when the stars are too few to go on. */}
       <div className="act two">
@@ -498,11 +511,11 @@ export function Done() {
         <button
           className={`btn retk${low ? '' : ' gh'}${rl && labelLearned(p, rl) ? ' lbl' : ''}`}
           aria-label="again"
-          onClick={() => act({ type: 'retake' })}
+          onClick={on(() => act({ type: 'retake' }))}
         >
           <Bl i="redo" t={rl} />
         </button>
-        <button className="btn" aria-label="next" onClick={() => act({ type: 'path' })}>
+        <button className="btn" aria-label="next" onClick={on(() => act({ type: 'path' }))}>
           <Bl i="arrow" t="tawa" />
         </button>
       </div>

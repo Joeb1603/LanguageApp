@@ -183,6 +183,7 @@ describe('making a character', () => {
     const { ctl, tap } = open(upTo(MI_ID));
     ract(() => ctl.act({ type: 'les', id: MI_ID }));
     while (ctl.run!.steps[ctl.run!.i + 1].t !== 'look') ract(() => ctl.act({ type: 'go' }));
+    settle();
     tap('.act .btn');
     expect(ctl.run!.step!.t).toBe('look');
     tap('.act .btn');

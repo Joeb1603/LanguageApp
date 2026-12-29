@@ -128,7 +128,7 @@ describe('app screens render', () => {
       ract(() => ctl.act({ type: 'go' }));
     }
     expect(ctl.scr).toBe('done');
-    fireEvent.click(document.querySelector('.act .btn[aria-label=next]')!);
+    tapSettled(document.querySelector('.act .btn[aria-label=next]')!);
     expect(ctl.scr).toBe('path');
     // Only the starter unit, and a locked card for what comes after.
     expect(document.querySelectorAll('section.unit').length).toBe(2);
@@ -554,7 +554,7 @@ describe('app screens render', () => {
       ract(() => ctl.act({ type: 'go' }));
     }
     expect(ctl.scr).toBe('done');
-    fireEvent.click(screen.getByLabelText('again'));
+    tapSettled(screen.getByLabelText('again'));
     expect(ctl.scr).toBe('les');
     expect(ctl.run!.lesson.mix).toBe(1);
   });
@@ -649,7 +649,7 @@ describe('app screens render', () => {
     const ctl = await setup();
     const go = () => {
       vi.mocked(say).mockClear();
-      fireEvent.click(document.querySelector('.act .btn')!);
+      tapSettled(document.querySelector('.act .btn')!);
       return vi.mocked(say).mock.calls;
     };
     ract(() => ctl.act({ type: 'les', id: 'nimi-open' }));
@@ -938,14 +938,17 @@ describe('the tour goes through a lesson with its own buttons', () => {
     fireEvent.submit(q('form.tact'));
   };
   let later = 0;
+  const tapLater = (sel: string) => {
+    const now = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + (later += 5000));
+    tap(sel);
+    now.mockRestore();
+  };
   /** Taps the docked panel's own button once it's been up long enough to take a tap. */
   const on = () => {
     // One way on: the tour's Back and Next have made way, and Back is at the top.
     expect(q('.tfoot')).toBeNull();
     expect(q('.tback')).toBeTruthy();
-    const now = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + (later += 5000));
-    tap('.tour > .sheet > .btn, .tour > .act > .btn');
-    now.mockRestore();
+    tapLater('.tour > .sheet > .btn, .tour > .act > .btn');
   };
   it('from the path to its end and back', async () => {
     sessionStorage.setItem(TOUR_AT_KEY, 'The path 2');
@@ -968,7 +971,7 @@ describe('the tour goes through a lesson with its own buttons', () => {
       on();
     }
     expect(h()).toBe('The end of a lesson');
-    for (let k = 0; k < 3; k++) tap('.tscr .tpulse');
+    for (let k = 0; k < 3; k++) tapLater('.tscr .tpulse');
     expect(h()).toBe('The path');
     expect(q('.tcall').dataset.spot).toBe('o-tawa');
     expect(q('.nw.spot .node.dn')).toBeTruthy();
@@ -1252,7 +1255,7 @@ describe('starter test result', () => {
     expect(btn.previousElementSibling!.className).toBe('chips');
     expect(document.querySelector('.hero.mini')).toBeTruthy();
     expect(document.querySelector('.act .btn.prac')).toBeNull();
-    fireEvent.click(btn);
+    tapSettled(btn);
     expect(ctl.scr).toBe('les');
   });
 
@@ -1298,7 +1301,7 @@ describe('starter test result', () => {
     expect(bar.classList.contains('two')).toBe(pass);
     expect(bar.firstElementChild).toBe(again);
     expect(bar.lastElementChild?.getAttribute('aria-label')).toBe('next');
-    fireEvent.click(again);
+    tapSettled(again);
     expect(ctl.scr).toBe('les');
     expect(ctl.run!.id).toBe(id);
   });
@@ -1660,7 +1663,7 @@ describe('lesson end screen', () => {
     }
     expect(ctl.scr).toBe('done');
     expect(document.querySelectorAll('.grp')).toHaveLength(1); // a perfect round still lists its words
-    fireEvent.click(document.querySelector('.act [aria-label=again]')!);
+    tapSettled(document.querySelector('.act [aria-label=again]')!);
     expect(ctl.scr).toBe('les');
     expect(ctl.run!.lesson.w).toEqual(w);
   });
@@ -1724,7 +1727,7 @@ describe('tour end of a lesson', () => {
       expect([...end()!.querySelectorAll('button:not([inert])')]).toEqual([b]);
       expect(end()!.querySelectorAll('.tcall')).toHaveLength(1);
       expect(end()!.querySelector('.tcall')!.textContent).toMatch(says);
-      fireEvent.click(b);
+      tapSettled(b);
     }
     expect(end()).toBeNull();
     expect(ctl.store.events).toHaveLength(0);
