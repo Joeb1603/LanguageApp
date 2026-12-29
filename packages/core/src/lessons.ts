@@ -1,11 +1,11 @@
 /** Builds the list of steps (questions and teaching screens) for a lesson. */
 import { COLOURS, LESSONS, NOUN, NUMBERS, ORDER, PICTURED, PRAC_ID, UNITS, lesson, lessonWords, sceneOf, type Lesson, type SceneItem } from './content';
-import { PATH_REVIEW_MIN, dueWords, heldWords, knownWords, newBehind, reviewPool, taughtWord, testCovers, wordsUpTo } from './path';
+import { FADE_DUE, PATH_REVIEW_MIN, dueWords, heldWords, knownWords, newBehind, reviewPool, taughtWord, testCovers, wordsUpTo } from './path';
 import type { LookPart } from './look';
 import type { Progress } from './progress';
 import { shuffle, type Rng } from './rng';
 import { NOT_THINGS, NO_THING_SHOWN, alsoTrue, clash, drawnToo, pickClash, sentenceKind } from './sentences';
-import { mastered, strength, weakestFirst, type WordStat } from './strength';
+import { fade, mastered, strength, weakestFirst, type WordStat } from './strength';
 
 export type Step =
   /** Show a new word with its picture. kn: already known (no "new word" tag). */
@@ -131,8 +131,14 @@ export function veryWeak(o: WordStat | undefined, now: number): boolean {
  */
 export const needsPicture = (o: WordStat | undefined, now: number): boolean => veryWeak(o, now) || (o!.w > 0 && o!.ty < 2);
 
-/** place: for the placement quiz, whose tests ask about their whole unit, words never met included. */
-export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number, place = false): { lesson: Lesson; steps: Step[] } {
+/** Known well enough that doing its lesson again needn't teach it again: not shaky, and not faded (Joe, 2026-12-29). */
+export const familiar = (o: WordStat | undefined, now: number): boolean => !needsPicture(o, now) && fade(o, now) >= FADE_DUE;
+
+/**
+ * place: for the placement quiz, whose tests ask about their whole unit, words never met included.
+ * again: started again part way (↻ beside ✕), so its cards have just been shown.
+ */
+export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number, place = false, again = false): { lesson: Lesson; steps: Step[] } {
   let L = L0;
   const st: Step[] = [];
   const sh = <T>(a: readonly T[]) => shuffle(a, rng);
@@ -253,8 +259,18 @@ export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number, place
   });
   // A word's card shows once, in the first lesson the learner does that introduces it (Joe, 2026-12-22: pona came up as
   // a new word again units after the intro). Being asked it in a test isn't seeing its card (pitfall 12), so a word
-  // only placed past still gets one. The intro asks nothing, so doing it again shows its cards again.
+  // only placed past still gets one. Doing the lesson again: see `skips`. The intro asks nothing, so doing
+  // it again shows its cards again.
   const met = (k: string) => (p.words[k]?.r ?? 0) > 0 || taughtWord(p, k);
+  // Doing a lesson again, its teaching screens (cards, scenes, rules and example sentences) come back only for what's
+  // still shaky or has faded, and for a sentence that was missed (Joe, 2026-12-29). A lesson only covered by
+  // a test never showed its cards, so there a word has to be mastered to go without one. A story is always shown: it's what its questions are about.
+  const redo = again || p.taught.has(L.id);
+  const carded = (k: string) => again || taughtWord(p, k);
+  const sure = (k: string): boolean =>
+    PICTURED.has(k) ? (carded(k) ? familiar(p.words[k], now) : mast(k)) : carded(k) && [...p.built].some((s) => s.split(' ').includes(k));
+  const skips = (k: string) => (redo || p.done.has(L.id)) && sure(k);
+  const skipsAll = (s: string) => !p.missedS[s] && s.split(' ').every(skips);
   // A word from a lesson added behind the learner, used here before they've done that lesson: its card, then a picture
   // question and typing it, like a new word (Joe, 2026-12-24).
   const held = L.prac || !L.s ? [] : [...heldWords(p, [L.id])].filter((k) => PICTURED.has(k));
@@ -269,21 +285,24 @@ export function buildSteps(L0: Lesson, p: Progress, rng: Rng, now: number, place
   if (held.length) find(own);
   // In path order, so each is met before the one that builds on it.
   const late = held.filter((k) => need.has(k));
-  late.forEach((k) => {
+  late.filter((k) => !skips(k)).forEach((k) => {
     for (const a of scenes(k)) st.push({ t: 'pair', k, a, kn: false });
     st.push({ t: 'learn', k, kn: false });
   });
-  if (!L.prac) W.filter((k) => L.intro || !taughtWord(p, k)).forEach((k) => {
+  if (!L.prac) W.filter((k) => L.intro || (L.look && !p.look && k === 'mi') || ((redo || !taughtWord(p, k)) && !skips(k))).forEach((k) => {
     // A word no single picture shows: its pairs first, then its card.
     for (const a of L.pr?.[k] ?? []) st.push({ t: 'pair', k, a, kn: met(k) });
     st.push({ t: 'learn', k, kn: met(k) });
   });
-  // Straight after the card for mi, once: doing the lesson again keeps the character (the path's button changes it).
+  // Straight after the card for mi (always shown for this), once: doing the lesson again keeps the character (the path's
+  // button changes it).
   if (L.look && !p.look) st.splice(st.findIndex((x) => x.t === 'learn' && x.k === 'mi') + 1, 0, { t: 'look', words: false });
   if (L.intro) return { lesson: L, steps: st };
-  if (L.p) st.push({ t: 'rule', p: L.p, ex: (L.s || []).slice(0, 2), kn: met(L.p) });
+  const ex = (L.s || []).slice(0, 2);
+  if (L.p && !(skips(L.p) && ex.every(skipsAll) && !L.s?.some((s) => p.missedS[s]))) st.push({ t: 'rule', p: L.p, ex, kn: met(L.p) });
   // (The pairs have just shown these sentences.)
-  if (L.s && !st.some((x) => x.t === 'pair' && !late.includes(x.k))) L.s.slice(0, L.story ? 4 : 3).forEach((s) => st.push({ t: 'see', s }));
+  if (L.s && !st.some((x) => x.t === 'pair' && !late.includes(x.k)))
+    L.s.filter((s) => L.story || !skipsAll(s)).slice(0, L.story ? 4 : 3).forEach((s) => st.push({ t: 'see', s }));
   // Words already known go straight to typing (Joe, 2026-12-23: lukin, learned units before, started from its picture
   // again). New and shaky ones start with the picture, and practice of missed words always does.
   // Up to two words missed earlier and not yet mastered come back as reviews, by the same rule.

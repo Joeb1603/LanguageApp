@@ -70,6 +70,8 @@ export interface Progress {
   words: Record<string, WordStat>;
   /** Kinds of sentence built right from blocks, or typed whole in a test (`sentenceKind`): lessons can ask those as typing. */
   built: Set<string>;
+  /** Sentences missed, and how many right answers each still needs before it counts as known (`SENTENCE_BACK`). */
+  missedS: Record<string, number>;
   /** The intro lesson has been seen (or skipped by passing unit 1). */
   intro: boolean;
   pins: Set<string>;
@@ -83,6 +85,12 @@ export interface Progress {
   look: Look | null;
 }
 
+/**
+ * Right answers a missed sentence needs. Two, as for a word: it's asked again in the lesson it was missed in, so one
+ * would always hide the miss.
+ */
+const SENTENCE_BACK = 2;
+
 export function emptyProgress(): Progress {
   return {
     done: new Set(),
@@ -92,6 +100,7 @@ export function emptyProgress(): Progress {
     tests: {},
     words: {},
     built: new Set(),
+    missedS: {},
     intro: false,
     pins: new Set(),
     phon: true,
@@ -122,6 +131,10 @@ export function applyEvent(p: Progress, e: ProgressEvent): Progress {
       // Not a word never met, in a test passed to skip ahead: any stats make it count as known (pitfall 12).
       if (e.swap && (p.words[e.swap] || taughtWord(p, e.swap))) p.words[e.swap] = recordAnswer(p.words[e.swap], false, e.typed, e.t);
       if ((e.step === 'build' || e.step === 'typeS') && e.ok === true) p.built.add(sentenceKind(e.expected));
+      if (e.step === 'pickS' || e.step === 'build' || e.step === 'typeS') {
+        if (e.ok !== true) p.missedS[e.expected] = SENTENCE_BACK;
+        else if (p.missedS[e.expected] && !--p.missedS[e.expected]) delete p.missedS[e.expected];
+      }
       break;
     case 'lessonDone': {
       p.started = true;
