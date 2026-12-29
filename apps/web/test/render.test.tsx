@@ -2158,6 +2158,9 @@ describe('typing questions', () => {
     notAPhone();
   });
   it('keep their usual layout once answered if no keyboard was up', async () => {
+    // A tall page and no touch screen: no keyboard comes up.
+    vi.stubGlobal('visualViewport', Object.assign(new EventTarget(), { height: 900, scale: 1 }));
+    const tall = vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(900);
     const ctl = new Controller(await ProgressStore.open(new MemoryStorage()), seeded(1));
     render(<App ctl={ctl} />);
     ract(() => ctl.act({ type: 'les', id: 'nimi-open' }));
@@ -2166,12 +2169,40 @@ describe('typing questions', () => {
       if (st.t === 'pick') ract(() => ctl.act({ type: 'answer', kind: 'opt', value: st.k }));
       ract(() => ctl.act({ type: 'go' }));
     }
-    // As when the keyboard has been put away, or a real one is connected.
-    ract(() => document.getElementById('ans')!.blur());
-    await ract(() => new Promise((r) => setTimeout(r, 300)));
+    expect(document.getElementById('app')!.classList.contains('kb')).toBe(false);
     ract(() => ctl.act({ type: 'answer', kind: 'chk', value: (ctl.run!.step as { a: string }).a }));
     expect(ctl.run!.fb?.ok).toBe(true);
     expect(document.getElementById('app')!.classList.contains('kept')).toBe(false);
+    tall.mockRestore();
+    vi.unstubAllGlobals();
+  });
+  // Joe, 2026-12-29: "Goes smol". With the keyboard put away before answering, the picture's card shrank to its pictures.
+  it('keep the picture its size when the keyboard is put away', async () => {
+    aPhone();
+    const ctl = new Controller(await ProgressStore.open(new MemoryStorage()), seeded(1));
+    render(<App ctl={ctl} />);
+    const app = document.getElementById('app')!;
+    ract(() => ctl.act({ type: 'les', id: 'nimi-open' }));
+    ctl.run!.steps.splice(1, 0, { t: 'type', sc: [{ k: 'kili' }], q: '_', a: 'kili' }, { t: 'pick', k: 'kili', o: ['kili', 'telo', 'suno', 'soweli'] });
+    ract(() => ctl.act({ type: 'go' }));
+    expect(app.classList.contains('kb')).toBe(true);
+    ract(() => document.getElementById('ans')!.blur());
+    await ract(() => new Promise((r) => setTimeout(r, 300)));
+    expect(app.classList.contains('kb')).toBe(false);
+    expect(app.classList.contains('kept')).toBe(true);
+    // Back in the box: over the keyboard again.
+    ract(() => document.getElementById('ans')!.focus());
+    expect(app.classList.contains('kb')).toBe(true);
+    expect(app.classList.contains('kept')).toBe(false);
+    ract(() => document.getElementById('ans')!.blur());
+    await ract(() => new Promise((r) => setTimeout(r, 300)));
+    // Answered after that, it's still the same size, and the next question starts afresh.
+    ract(() => ctl.act({ type: 'answer', kind: 'chk', value: 'kili' }));
+    expect(app.classList.contains('kept')).toBe(true);
+    ract(() => ctl.act({ type: 'go' }));
+    expect(ctl.run!.step!.t).toBe('pick');
+    expect(app.classList.contains('kept')).toBe(false);
+    notAPhone();
   });
   // Code review, 2026-12-24: turned on its side with the keyboard up, an iPad kept the upright layout.
   it('drop the keyboard layout on a page as wide as a computer', async () => {
@@ -2191,7 +2222,15 @@ describe('typing questions', () => {
     const wide = vi.spyOn(window, 'matchMedia').mockImplementation((q) => ({ matches: q.includes('min-width:1000px'), addEventListener() {}, removeEventListener() {} }) as never);
     ract(() => void view.dispatchEvent(new Event('resize')));
     expect(app.classList.contains('kb')).toBe(false);
+    expect(app.classList.contains('kept')).toBe(false);
     wide.mockRestore();
+    // Claude review, 2026-12-29: turned after the keyboard was put away, too.
+    ract(() => void view.dispatchEvent(new Event('resize')));
+    expect(app.classList.contains('kept')).toBe(true);
+    const again = vi.spyOn(window, 'matchMedia').mockImplementation((q) => ({ matches: q.includes('min-width:1000px'), addEventListener() {}, removeEventListener() {} }) as never);
+    ract(() => void view.dispatchEvent(new Event('resize')));
+    expect(app.classList.contains('kept')).toBe(false);
+    again.mockRestore();
     vi.unstubAllGlobals();
     notAPhone();
   });
