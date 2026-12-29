@@ -147,6 +147,9 @@ describe('artwork', () => {
   it('every word is a collage, except the few listed', () => {
     for (const k of PICTURED) expect(!!VAR[k], k).toBe(!SINGLE.includes(k));
     for (const k of ['waso', 'kala', 'pipi', 'akesi', 'suno', 'telo', 'suli', 'lili', 'uta']) expect(VAR[k], k).toHaveLength(4);
+    // Joe, 2026-12-29: "is jo hold/have". Both, so one of the four has a house, which nobody holds.
+    expect(VAR.jo).toContain('joHouse');
+    expect(D.joHouse).toContain(D.tomo.slice(D.tomo.indexOf('<path')).slice(0, 60));
     // Joe, 2026-12-29: ona was taken for "any living thing", so a house is one of its four.
     expect(VAR.ona).toEqual(['ona', 'onaCat', 'ona2', 'onaHouse']);
     for (let v = 0; v < 8; v++) expect(sentPic('ona', v)).toMatch(/^ona\d?$/);

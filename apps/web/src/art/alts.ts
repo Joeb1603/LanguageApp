@@ -741,7 +741,7 @@ export const SENT_ALT: Record<string, string[]> = {
 const PEOPLE = [
   'eating', 'drinking', 'shower', 'grownUp', 'young', 'lonThere', 'lonYes', 'armsX', 'kidDraw', 'photos', 'paintings', 'friends', 'shout',
   'aha', 'headBrain', 'twoTalk', 'phoneCall', 'hello', 'comeHome', 'kamaDoor', 'realGhost', 'yesOffer', 'devil', 'aStars',
-  'laptop', 'cook', 'pali', 'watchTv', 'reading', 'bed', 'hammock', 'walk', 'run', 'steps', 'leave', 'pana', 'giveFlower', 'delivery', 'nametag', 'jo', 'joPalm', 'joBook', 'joUp',
+  'laptop', 'cook', 'pali', 'watchTv', 'reading', 'bed', 'hammock', 'walk', 'run', 'steps', 'leave', 'pana', 'giveFlower', 'delivery', 'nametag', 'jo', 'joPalm', 'joBook', 'joHouse', 'joUp',
   'semePuzzled', 'semeWho', 'oJan', 'niPoint',
 ];
 export const NOT_FOR: Record<string, string[]> = {
@@ -758,7 +758,7 @@ export const NOT_FOR: Record<string, string[]> = {
   kili: ['rotten', 'emptyPlate', 'semeWhich', 'ijoShelf', 'enPlus', 'nimi'],
   soweli: ['suliEle', 'liliEle', 'photos', 'realDino', 'lonBox', 'lonThere', 'enPets', 'ijoToys', 'nimi'],
   waso: ['tawaBird'],
-  tomo: ['suliTomo', 'liliTomo', 'suliTall', 'photos', 'kidDraw', 'comeHome', 'nimi'],
+  tomo: ['joHouse', 'suliTomo', 'liliTomo', 'suliTall', 'photos', 'kidDraw', 'comeHome', 'nimi'],
   kasi: ['suliTree', 'liliTree', 'sunHills', 'river', 'fieldRoad', 'giveFlower', 'paintings', 'photos', 'watchTv'],
   ma: ['sunHills', 'river', 'fieldRoad', 'window', 'photos', 'watchTv'],
   ike: ['armsX', 'bigX'],

@@ -2193,8 +2193,8 @@ describe('the asking and having unit', () => {
     play(new LessonRun(lesson('jo'), p, seeded(1), T0), p, () => true);
     expect(buildSteps(lesson('jo'), p, seeded(1), T0).steps.some((s) => s.t === 'among')).toBe(false);
   });
-  it('ona can be a cat or a house, and jo a ball, a book or a flower, so none is a wrong choice for the other', () => {
-    for (const [a, b] of [['ona', 'soweli'], ['ona', 'tomo'], ['jo', 'sike'], ['jo', 'lipu'], ['jo', 'kasi']]) {
+  it('ona can be a cat or a house, and jo a ball, a book, a house or a flower, so none is a wrong choice for the other', () => {
+    for (const [a, b] of [['ona', 'soweli'], ['ona', 'tomo'], ['jo', 'sike'], ['jo', 'lipu'], ['jo', 'tomo'], ['jo', 'kasi']]) {
       expect(pickClash(a, b), `${a} ${b}`).toBe(true);
       expect(pickClash(b, a), `${b} ${a}`).toBe(true);
     }

@@ -82,7 +82,7 @@ A word whose collage always shows another word's thing can't be a wrong choice f
 | open | window, key in a lock, power button | curtains, rocket, start line, queue |
 | pali | sawing, cooking, painting, laptop | gears, toolbox |
 | ona | two people talking about a man, a cat, a woman or a house, each in their speech bubble too; beside mi and sina with the same three people ("so it doesn't get confused with jan or sina", 29 December) | people only, since it's anything that isn't mi or sina |
-| jo | whole people having things, each in a different pose: a box in two hands, a ball on an open hand, a book under one arm, a flower held up ("so they're not all the same pose? make it more general", 29 December) | loose arms round a thing; an arm drawn across the book ("clipping though the book") |
+| jo | whole people having things, each in a different pose: a box in two hands, a ball on an open hand, a flower held up, a book under one arm (in the second set) ("so they're not all the same pose? make it more general", 29 December); and someone with keys outside their house, since jo is having as well as holding ("someone with keys to a house would be good outside a house", 29 December) | loose arms round a thing; an arm drawn across the book ("clipping though the book") |
 | nimi | a collage of things with their real toki pona names under them, the things faded and an arrow to each name ("maybe need arrows to the words?", 24 December), name tag on a person | dog tag, name on a jar, signature, "abc" in a bubble (reads as talking) |
 | luka | light switch, tap, press | handprint, high five, holding hands, flexed arm (reads as strong) |
 | nasin | road through a field, compass, steps 1 2 3, maze | stepping stones, fork in the road |
