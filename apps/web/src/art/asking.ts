@@ -99,5 +99,6 @@ Object.assign(ALT, {
   a: ['a', 'aStars'], aBang: ['aBang'],
   ijo: ['ijo', 'ijoShapes'], ijoBall: ['ijoBall', 'things'], ijoKey: ['ijoKey', 'ijoShelf'], ijoChair: ['ijoChair', 'ijoToys'],
 });
-// Inside a sentence, a box pointed at or held, or someone shrugging, would be one more thing or person.
-Object.assign(SENT_ALT, { ni: ['niHere'], jo: ['joHold'], seme: ['seme'], o: ['o'], a: ['a', 'aStars'], ijo: ['ijo'], pana: ['panaHand'] });
+// Inside a sentence, a box pointed at or held, or someone shrugging, would be one more thing or person. a is its !: it makes what's
+// said before it stronger, good or bad, and its amazed face looked like a second feeling (Joe, 2026-12-30, of "pona a").
+Object.assign(SENT_ALT, { ni: ['niHere'], jo: ['joHold'], seme: ['seme'], o: ['o'], a: ['aBang'], ijo: ['ijo'], pana: ['panaHand'] });

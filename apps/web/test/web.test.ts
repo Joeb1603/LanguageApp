@@ -264,10 +264,15 @@ describe('artwork', () => {
   // Joe, the same day: the ! goes with a instead, but not as the red bubble that was o.
   it('a ! is only ever a, beside its face', () => {
     expect(VAR.a).toEqual(['a', 'aBang']);
-    expect(SENT_ALT.a).not.toContain('aBang');
     expect(D.aBang).not.toContain('#d63f48');
     // Code review: the scene of "o pana e kili" still had one.
     for (const b of [...Object.keys(TOGETHER).flatMap(fourOf), ...Object.values(D), ...Object.values(SCENES), ...Object.values(TALES)]) expect(b).not.toContain('>!<');
+  });
+  // Joe, 2026-12-30: "Does pona a have the wrong context picture for a". A smile, then a shocked face, was two feelings.
+  it('a after something is its !, not a second face', () => {
+    for (let v = 0; v < 6; v++) expect(sentPic('a', v)).toBe('aBang');
+    // On its own card the face still comes first.
+    expect(VAR.a[0]).toBe('a');
   });
   // Joe, 2026-12-30: "Why is the guy indifferent if his food is good". The bad food was an apple over a bowl in its row, too.
   it('someone with good food smiles, and bad food is in the same bowl', () => {
