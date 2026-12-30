@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { gapAlso } from '../src/sentences';
 import {
-  ALL_WORDS, BAR_START, canPractiseUnit, unitPracticeId, DAY, EAR_MAX, EAR_PICK, EAR_TYPE,
+  ALL_WORDS, BAR_START, canPractiseUnit, unitPracticeId, DAY, EAR_MAX, EAR_MIN, EAR_TYPE,
   familiar, needsPicture, sentencesFrom, LEARN_FILL, LEARN_MIN_S, learnSentences, PATH_UNITS, LESSONS, LessonRun, LOOK_ID, START_LOOK, MIX_ID, NOUN, ORDER, PH, PICTURED, PRAC_ID, UNITS, WEAK_ID,
   applyEvent, barPercent, buildSteps, canReview, currentLesson, emptyProgress, fade, full, isLocked, isProgressEvent,
   clean, doingIn, wordsOf, knownWords, lesson, lessonWords, mastered, norm, ph, recordAnswer, replay, sceneOf, seeded, shuffle, starsFor,
@@ -3052,7 +3052,7 @@ describe('listening questions', () => {
   // for single words is probably too easy".
   it('are whole sentences whose words are all known well, in place of other questions, never adding any', () => {
     for (const seed of [1, 2, 3]) {
-      const n = { lessons: 0, reviews: 0, withThem: 0, picked: 0, typed: 0 };
+      const n = { lessons: 0, reviews: 0, withThem: 0, picked: 0, typed: 0, longer: 0 };
       walk(undefined, (id, p, now) => {
         const L = lesson(id);
         const plain = buildSteps(L, p, seeded(seed), now, false, false, false).steps;
@@ -3064,8 +3064,11 @@ describe('listening questions', () => {
         if (L.chk) expect(e, id).toEqual([]);
         const said = e.map((s) => {
           if (s.t !== 'pickS' && s.t !== 'typeS') throw new Error(`${id}: ${s.t} by ear`);
-          expect(s.s, id).toContain(' ');
-          expect(s.s.split(' ').length, s.s).toBeLessThanOrEqual(s.t === 'pickS' ? EAR_PICK : EAR_TYPE);
+          // "The point should be a longer sentence": "pona a" was too easy (Joe, 2026-12-30).
+          const len = s.s.split(' ').length;
+          expect(len, s.s).toBeGreaterThanOrEqual(EAR_MIN);
+          if (s.t === 'typeS') expect(len, s.s).toBeLessThanOrEqual(EAR_TYPE);
+          if (len > EAR_MIN) n.longer++;
           expect(wellKnown(s.s, p, now), `${id}: ${s.s}`).toBe(true);
           if (s.t === 'pickS') {
             expect(s.o.length).toBeGreaterThan(1);
@@ -3090,7 +3093,18 @@ describe('listening questions', () => {
       expect(n.withThem).toBeGreaterThan(n.reviews * 0.75);
       expect(n.lessons).toBeLessThan(20);
       expect(Math.min(n.picked, n.typed)).toBeGreaterThan(15);
+      expect(n.longer).toBeGreaterThan(10);
     }
+  });
+  it('favour longer sentences, but not the same few (code review)', () => {
+    const { p, now } = walk();
+    const picked: string[] = [];
+    for (let i = 0; i < 200; i++) for (const s of ears(buildSteps(lesson(MIX_ID), p, seeded(i), now).steps)) if (s.t === 'pickS') picked.push(s.s);
+    const len = (s: string) => s.split(' ').length;
+    expect(picked.length).toBeGreaterThan(150);
+    // Shorter ones still come up, and no sentence takes over.
+    for (const n of [5, 6, 7]) expect(picked.some((s) => len(s) === n), `${n} words`).toBe(true);
+    expect(Math.max(...[...new Set(picked)].map((s) => picked.filter((x) => x === s).length))).toBeLessThan(picked.length / 6);
   });
   it('are in shuffle and one unit\'s practice, never in practice of missed, weakest or faded words, and not once words have faded', () => {
     const { p, now } = walk('review-7');
