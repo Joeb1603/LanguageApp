@@ -3027,6 +3027,30 @@ describe('o and a are taught by stories', () => {
     fireEvent.click(button());
     expect(ctl.run!.i).toBe(i + 1);
   });
+  // Code review: it went on talking with the app in the background, and cut off a sentence being heard again.
+  it('waits while the app is away, and once its bubble is tapped', async () => {
+    vi.useFakeTimers();
+    const see = vi.spyOn(document, 'visibilityState', 'get');
+    const go = (s: 'hidden' | 'visible') => ract(() => (see.mockReturnValue(s), void document.dispatchEvent(new Event('visibilitychange'))));
+    try {
+      await open();
+      go('hidden');
+      ract(() => void vi.advanceTimersByTime(9000));
+      expect(on()).toBe(0);
+      go('visible');
+      ract(() => void vi.advanceTimersByTime(2300));
+      expect(on()).toBe(1);
+      fireEvent.click(document.querySelectorAll('.frames button')[0]);
+      fireEvent.click(button());
+      fireEvent.click(document.querySelectorAll('.frames button')[0]);
+      fireEvent.click(document.querySelector('.tale .said .spk')!);
+      ract(() => void vi.advanceTimersByTime(9000));
+      expect(on()).toBe(0);
+    } finally {
+      see.mockRestore();
+      vi.useRealTimers();
+    }
+  });
   it('a picture tapped stays', async () => {
     vi.useFakeTimers();
     try {

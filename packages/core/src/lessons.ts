@@ -341,7 +341,13 @@ function planSteps(L0: Lesson, p: Progress, rng: Rng, now: number, place = false
     const pool = [...new Set([...S, ...sentencesFrom(upto)])];
     const nouns = NOUN.filter(ok);
     sh(W).forEach((k) => st.push({ t: 'pick', k, o: sh([k, ...sh([...new Set([...W, ...everyday(k).filter(ok)])].filter((x) => !pickClash(x, k))).slice(0, 3)]) }));
-    if (pool.length > 1) sh(S).forEach((s) => st.push({ t: 'pickS', s, o: sh([s, ...sh(pool.filter((x) => !alsoTrue(s, x))).slice(0, 2)]) }));
+    // One asked between scenes comes back that way, with the scenes it's told apart from.
+    const between = (s: string) => [...LESSONS.values()].filter((l) => p.taught.has(l.id)).flatMap((l) => l.vs ?? []).find((v) => v.s.includes(s))?.o;
+    sh(S).forEach((s) => {
+      const o = between(s);
+      if (o) st.push({ t: 'pickS', s, o: sh(o), vs: true });
+      else if (pool.length > 1) st.push({ t: 'pickS', s, o: sh([s, ...sh(pool.filter((x) => !alsoTrue(s, x))).slice(0, 2)]) });
+    });
     sh(W).forEach((k) => st.push(typeStep(k)));
     sh(S.filter((s) => !s.split(' ').some((x) => W.includes(x)))).forEach((s) => {
       const k = sh(s.split(' ').filter((x) => PICTURED.has(x)))[0];
@@ -408,8 +414,10 @@ function planSteps(L0: Lesson, p: Progress, rng: Rng, now: number, place = false
   const ex = (L.s || []).slice(0, 2);
   if (L.p && !(skips(L.p) && ex.every(skipsAll) && !L.s?.some((s) => p.missedS[s]))) st.push({ t: 'rule', p: L.p, ex, kn: met(L.p) });
   // (The pairs have just shown these sentences.)
-  if (L.s && !st.some((x) => x.t === 'pair' && !late.includes(x.k)))
-    L.s.filter((s) => L.story || !skipsAll(s)).slice(0, L.story ? 4 : 3).forEach((s) => st.push({ t: 'see', s }));
+  // Pairs beside stories are about other sentences, so any that neither has said, even as part of a longer one, still comes.
+  const told = st.flatMap((x) => (x.t === 'tale' ? x.f.flatMap((y) => y.s ?? []) : x.t === 'pair' ? x.a : [])).map((x) => ` ${x} `);
+  if (L.s && (L.tales || !st.some((x) => x.t === 'pair' && !late.includes(x.k))))
+    L.s.filter((s) => !L.tales || !told.some((x) => x.includes(` ${s} `))).filter((s) => L.story || !skipsAll(s)).slice(0, L.story ? 4 : 3).forEach((s) => st.push({ t: 'see', s }));
   // Words already known go straight to typing (Joe, 2026-12-23: lukin, learned units before, started from its picture
   // again). New and shaky ones start with the picture, and practice of missed words always does.
   // Up to two words missed earlier and not yet mastered come back as reviews, by the same rule.

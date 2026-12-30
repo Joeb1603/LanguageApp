@@ -525,7 +525,7 @@ const TALE_MS = 1700;
  * App.tsx reads out the first one, like any step's.
  */
 export function Tale({ st }: { st: Extract<Step, { t: 'tale' }> }) {
-  const { p } = useApp();
+  const { p, ctl } = useApp();
   const [i, setI] = useState(0);
   // Once a picture has been picked it stays, and the story's end has been seen, so it can be left.
   const [end, setEnd] = useState(false);
@@ -539,18 +539,28 @@ export function Tale({ st }: { st: Extract<Step, { t: 'tale' }> }) {
   };
   const next = useRef(show);
   next.current = show;
+  // It waits while the app is in the background, where it would start the sound up again (pitfall 105), or under Settings.
+  const [away, setAway] = useState(false);
   useEffect(() => {
-    if (held || i === st.f.length - 1) return;
+    const on = () => setAway(document.visibilityState === 'hidden');
+    on();
+    document.addEventListener('visibilitychange', on);
+    return () => document.removeEventListener('visibilitychange', on);
+  }, []);
+  const wait = held || away || ctl.notes;
+  useEffect(() => {
+    if (wait || i === st.f.length - 1) return;
     const t = setTimeout(() => next.current(i + 1), st.f[i].s ? TALE_SAID_MS : TALE_MS);
     return () => clearTimeout(t);
-  }, [i, held, st]);
+  }, [i, wait, st]);
   const { d, s } = st.f[i];
   return (
     <>
       <div className="body">
         {!st.kn && <NewTag />}
         <div className="card tale">
-          <p className={`said${s ? '' : ' no'}`}>
+          {/* Heard again, or a word looked up: the story waits for the button. */}
+          <p className={`said${s ? '' : ' no'}`} onClickCapture={() => setHeld(true)}>
             {s && (
               <>
                 <span>
