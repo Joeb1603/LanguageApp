@@ -3038,10 +3038,10 @@ describe('o and a are taught by stories', () => {
       ract(() => void vi.advanceTimersByTime(9000));
       expect(on()).toBe(0);
       go('visible');
-      ract(() => void vi.advanceTimersByTime(2300));
-      expect(on()).toBe(1);
-      fireEvent.click(document.querySelectorAll('.frames button')[0]);
+      ract(() => void vi.advanceTimersByTime(9000));
+      expect(on()).toBe(0);
       fireEvent.click(button());
+      expect(on()).toBe(1);
       fireEvent.click(document.querySelectorAll('.frames button')[0]);
       fireEvent.click(document.querySelector('.tale .said .spk')!);
       ract(() => void vi.advanceTimersByTime(9000));

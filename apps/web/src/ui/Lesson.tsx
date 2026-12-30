@@ -539,15 +539,15 @@ export function Tale({ st }: { st: Extract<Step, { t: 'tale' }> }) {
   };
   const next = useRef(show);
   next.current = show;
-  // It waits while the app is in the background, where it would start the sound up again (pitfall 105), or under Settings.
-  const [away, setAway] = useState(false);
+  // Leaving the app stops the sound, and only a press wakes it (pitfall 105), so the story then waits for the button.
+  // It also waits under Settings.
   useEffect(() => {
-    const on = () => setAway(document.visibilityState === 'hidden');
+    const on = () => document.visibilityState === 'hidden' && setHeld(true);
     on();
     document.addEventListener('visibilitychange', on);
     return () => document.removeEventListener('visibilitychange', on);
   }, []);
-  const wait = held || away || ctl.notes;
+  const wait = held || ctl.notes;
   useEffect(() => {
     if (wait || i === st.f.length - 1) return;
     const t = setTimeout(() => next.current(i + 1), st.f[i].s ? TALE_SAID_MS : TALE_MS);
