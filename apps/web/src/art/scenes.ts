@@ -15,10 +15,10 @@ const WOOD = ['#c4874f', '#a0673f'];
 const kili = noSh(KILI);
 const happy = who(R, S1), sad = who(R, S1, INK, 0, SAD);
 /** A thought: a cloud-shaped bubble with b in it. */
-const thought = (b: string) =>
+export const thought = (b: string) =>
   c(88, 62, 4, '#fff', 'stroke="#8f7fa3" stroke-width="3"') + c(98, 54, 6, '#fff', 'stroke="#8f7fa3" stroke-width="3"') +
   '<path d="M122 6h50a22 22 0 0 1 22 22v24a22 22 0 0 1-22 22h-50a22 22 0 0 1-22-22V28a22 22 0 0 1 22-22z" fill="#fff" stroke="#8f7fa3" stroke-width="3.5"/>' + b;
-const heart = (x: number, y: number, k: number) => g(x, y, k, f('M0 12C-22-3-17-17-8-17-3-17 0-12 0-12S3-17 8-17C17-17 22-3 0 12z', '#ff5a5f') + f('M0 12C16 0 18-8 14-14 8-2 4 6 0 12z', '#d63f48'));
+export const heart = (x: number, y: number, k: number) => g(x, y, k, f('M0 12C-22-3-17-17-8-17-3-17 0-12 0-12S3-17 8-17C17-17 22-3 0 12z', '#ff5a5f') + f('M0 12C16 0 18-8 14-14 8-2 4 6 0 12z', '#d63f48'));
 const table = st('M112 102h80', WOOD[1], 6) + g(134, 74, 0.29, kili);
 const me = (b = happy) => sh(50, 27, 101) + g(0, 9, 1, b);
 /** A fence in front of the way out; open, its gate stands aside. */

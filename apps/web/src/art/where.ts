@@ -13,7 +13,7 @@ const ROOF: Record<string, number> = { tomo: 18, flats: 7, hut: 14, shop: 14, ca
 /** Its walls and roof, for looking inside: roof, its dark side, wall. */
 const WALLS: Record<string, [string, string, string]> = { tomo: [R[0], R[1], '#fff3dc'], flats: ['#c4604f', '#a34a3b', '#ffd9d2'], hut: ['#e3a417', '#b98212', '#f0dcab'], shop: [R[0], R[1], '#ffe9c8'] };
 /** A building cut open, with b on its floor. */
-const inside = (t: string, b: string) => {
+export const inside = (t: string, b: string) => {
   const [r, d, w] = WALLS[t];
   const flat = t === 'flats' || t === 'shop';
   return sh(100, 62, 102) + box(46, 34, 108, 67, 2, w) + `<rect x="46" y="34" width="108" height="67" fill="none" stroke="${d}" stroke-width="5"/>` +

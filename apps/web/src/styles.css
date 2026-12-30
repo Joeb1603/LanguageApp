@@ -549,7 +549,7 @@ aside,aside.open{display:none}aside.open .x{display:grid;position:sticky;top:0;m
 #app[data-scr=les] .body:has(>.pat)>.card{grid-column:2;grid-row:3/span 2}#app[data-scr=les] .body>.pat+.card{grid-row:1/span 2}
 #app[data-scr=les] .body>.opts{grid-column:2;grid-row:1/span 6;max-height:none;min-height:0;height:calc(100vh - 140px)}#app[data-scr=les] .body.fb>.opts{height:auto}
 #app[data-scr=les]:not(.kb) :is(.pbr,.tc,.pc)>.vg:not(.two,.three),#app[data-scr=les]:not(.kb) :is(.pbr,.tc,.pc)>.pic{width:min(100%,38vh)}#app[data-scr=les]:not(.kb) .body>.card .scene{--su:min(1cqw,calc(46vh/var(--mw)))}
-#app[data-scr=les]:not(.kb) .body>.card .one .scene{--su:min(1cqw,calc(30vh/var(--mw)))}#app[data-scr=les]:not(.kb) .body>.card .one+.scene{--su:min(1cqw,calc(15vh/var(--mw)))}
+#app[data-scr=les]:not(.kb) .body>.card .one .scene{--su:min(1cqw,calc(30vh/var(--mw)))}#app[data-scr=les]:not(.kb) .body>.card .both>.scene{--su:min(1cqw,calc(15vh/var(--mw)))}
 /* A story's scenes to choose from go side by side under the sentence: stacked, each was 58px high. Its long sentence, word
    by word or in blocks, starts at the top beside its scene, in smaller pieces (check, 2026-12-23). */
 #app[data-scr=les] .body:has(>.opts.one .whole){grid-template-columns:minmax(0,1fr);gap:6px}#app[data-scr=les] .body:has(>.opts.one .whole)>*{grid-column:1}#app[data-scr=les] .body:has(>.opts.one .whole)>.prompt{margin:0}

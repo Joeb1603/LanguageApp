@@ -2939,12 +2939,24 @@ describe('a sentence in one picture', () => {
       cleanup();
     }
   }, 30000);
-  // "Did you do these combined images everywhere suitable?"
-  it('every sentence has one, apart from those a row of pictures already says', () => {
-    // What something is or is like, orders and questions, wanting (its scenes are its own), and what a thing itself has.
-    const row = /^(ni|kili|telo|tomo|kasi|akesi|kiwen|kon|len|ilo|poki|sike|moku|esun|nasin|sijelo|lawa|uta|pipi li (jo|kalama)|o |a |pona a|mi pu|jan mute li pu|mi en sina li (sama|ante|pu)|ona li sama|ona li jo e ijo|sina jo e seme|sina pilin|mi pilin|sina nanpa|mi nanpa|jan nanpa|jan nasa|mi wile|soweli li (wile|mu$|awen|nasa|ike|lili|pimeja|walo)|waso li (laso|pimeja)|jan (li (lili|pona)|ale li pona)|mi jo e noka tu|mi moku e kili anu pan)/;
-    const none = PATH_UNITS.flatMap((u) => UNITS[u].ls).flatMap((id) => LESSONS.get(id)?.s ?? []).filter((s) => !SCENED.has(s) && !hasTogether(s) && !row.test(s));
-    expect(none).toEqual([]);
+  // "Did you do these combined images everywhere suitable?", then "Why doesn't this have the combined image" (Joe, 2026-12-29 and
+  // 30, of "ona li jo e ijo"). It was let off by a pattern that covered whole kinds of sentence, so nobody saw it was missing.
+  // Each sentence is decided on by itself: a new one fails here until it has a picture, or a line in this list with a reason.
+  it('every sentence has one, apart from those listed here by name', () => {
+    const like = (...s: string[]) => s.map((x) => [x, 'what something is like: nothing happens, and the row shows the thing and what is said of it']);
+    const ALONE: Record<string, string> = Object.fromEntries([
+      ...like('kili li pona', 'telo li ike', 'jan li pona', 'soweli li ike', 'jan ale li pona', 'jan nanpa wan li pona', 'sijelo sina li pona', 'ilo li pona', 'telo seli li pona'),
+      ...like('moku li seli', 'telo li lete', 'kon li lete', 'len li jaki', 'kiwen li wawa', 'poki li pakala', 'kasi li moli', 'soweli li nasa', 'jan nasa li musi', 'kili li suwi', 'esun li open'),
+      ...['kili li loje', 'waso li laso', 'kasi li laso', 'kili li jelo', 'soweli li pimeja', 'soweli li walo', 'waso li pimeja', 'tomo li walo', 'len li laso', 'sike li jelo'].map((x) => [x, 'the thing is already drawn in its colour in the row']),
+      ['kili li jo e selo', "selo's own picture in the row is already a fruit with its peel"],
+      ['pona a', 'a feeling about anything at all: a scene would say what about'],
+      ['ni li nanpa seme', 'asks for a number, and a scene would only be the row again'],
+      ...['mi en sina li sama', 'mi en sina li ante', 'ona li sama mi'].map((x) => [x, 'compares two people, who are already side by side in the row, and alike they would not be the ones in it']),
+    ]);
+    const none = [...new Set(PATH_UNITS.flatMap((u) => UNITS[u].ls).flatMap((id) => LESSONS.get(id)?.s ?? []))].filter((s) => !sceneOf(s).some((i) => i.whole || i.f) && !hasTogether(s));
+    expect(none.filter((s) => !ALONE[s])).toEqual([]);
+    // Nor a line for one that has a picture now, or is gone.
+    expect(Object.keys(ALONE).filter((s) => !none.includes(s))).toEqual([]);
   });
   it('is drawn for every picture its words can have in the row', () => {
     for (const s of Object.keys(TOGETHER)) {
@@ -2963,6 +2975,8 @@ describe('a sentence in one picture', () => {
     for (let n = 0; n < 4; n++) {
       for (const k of ['kule', 'palette', 'rainbow']) expect(together('mi lukin e kule', (w) => (w === 'mi' ? w : k), n)).toContain(D[k]);
       expect(together('sina kute e kalama', (w) => w, n)).toContain(D.kalama);
+      // Code review: always a drop and an apple, over a row with a wave and a pear.
+      for (const w of ['wave', 'pear']) expect(together('o pana e telo anu kili', (x) => (x === 'telo' ? 'wave' : 'pear'), n)).toContain(D[w].replace(/^(<ellipse[^>]*>)+/, ''));
     }
   });
   it('has the same mama as the row', () => {

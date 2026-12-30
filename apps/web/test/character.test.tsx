@@ -122,7 +122,8 @@ describe("the learner's character stands for mi", () => {
             const who = sentPic(a, v);
             const h = mine(together(s, (k) => sentPic(k, v), pose)!);
             if (s === 'sina lape' && pose % 2 === 0) continue;
-            for (const t of tops(h)) expect([...tops(drawing(who)), TOP[top][0]], `${s} ${who} ${top}`).toContain(t);
+            // The others in a line of people are in grey.
+            for (const t of tops(h).filter((x) => x !== '#b9aec8')) expect([...tops(drawing(who)), TOP[top][0]], `${s} ${who} ${top}`).toContain(t);
           }
       }
     }
