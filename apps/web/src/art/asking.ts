@@ -65,6 +65,8 @@ const face = (eyes: string) =>
   '<path d="M50 15V4M24 23l-7-9M76 23l7-9" stroke="#ff5a5f" stroke-width="5.5" stroke-linecap="round"/>';
 D.a = face('<circle cx="37" cy="52" r="5" fill="#2a1636"/><circle cx="63" cy="52" r="5" fill="#2a1636"/><path d="M29 40q7-6 14-2M57 38q7-4 14 2" stroke="#2a1636" stroke-width="3" fill="none" stroke-linecap="round"/>');
 const star = (x: number) => `<path d="M${x} 41l3.3 7 7.7.9-5.7 5.2 1.5 7.5L${x} 58l-6.8 3.6 1.5-7.5-5.7-5.2 7.7-.9z" fill="#ff5a5f"/>`;
+/* a ! on its own, beside the face (Joe, 2026-12-30: a "actually basically is an exclamation mark"). Not in a bubble or red: that was o. */
+D.aBang = `<g transform="rotate(7 50 55)">${f('M39 20a11 11 0 0 1 22 0L57 60a7 7 0 0 1-14 0z', '#ffab2e') + f('M52 9.2a11 11 0 0 1 9 10.8L57 60a7 7 0 0 1-7 7C54 50 56 28 52 9.2z', '#e8820a') + ball(50, 82, 9.5, '#ffab2e', '#e8820a')}</g>` + st('M24 30L13 24M22 50H9M80 32L91 26M79 52H92', '#ff5a5f', 5.5);
 D.aStars = face(star(36) + star(64));
 
 /* ijo: any thing at all */
@@ -88,13 +90,14 @@ Object.assign(VAR, {
   // Someone giving an order comes first (Joe).
   o: ['oJan', 'o'],
   ijo: ['ijo', 'ijoBall', 'ijoKey', 'ijoChair'],
+  a: ['a', 'aBang'],
 });
 Object.assign(ALT, {
   ni: ['ni'], niRing: ['niRing'], niPoint: ['niPoint'],
   seme: ['seme', 'semePuzzled'], semeWhich: ['semeWhich'], semeWho: ['semeWho'], semeWhere: ['semeWhere'],
   o: ['o'], oJan: ['oJan'],
-  a: ['a', 'aStars'],
+  a: ['a', 'aStars'], aBang: ['aBang'],
   ijo: ['ijo', 'ijoShapes'], ijoBall: ['ijoBall', 'things'], ijoKey: ['ijoKey', 'ijoShelf'], ijoChair: ['ijoChair', 'ijoToys'],
 });
 // Inside a sentence, a box pointed at or held, or someone shrugging, would be one more thing or person.
-Object.assign(SENT_ALT, { ni: ['niHere'], jo: ['joHold'], seme: ['seme'], o: ['o'], ijo: ['ijo'], pana: ['panaHand'] });
+Object.assign(SENT_ALT, { ni: ['niHere'], jo: ['joHold'], seme: ['seme'], o: ['o'], a: ['a', 'aStars'], ijo: ['ijo'], pana: ['panaHand'] });

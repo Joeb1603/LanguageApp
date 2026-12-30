@@ -9,6 +9,7 @@ import { PAINTED, inColour, tagged } from '../src/art/colours';
 import { altCount, hasSentAlts, sentPic, shownAt } from '../src/art/Art';
 import { SCENES } from '../src/art/scenes';
 import { TALES } from '../src/art/telling';
+import { TOGETHER, fourOf } from '../src/art/together';
 import { SEN } from '../src/ui/common';
 import { Controller } from '../src/controller';
 import { IdbStorage } from '../src/storage/idb';
@@ -259,6 +260,14 @@ describe('artwork', () => {
       expect(D[k], k).toMatch(/<circle[^>]*stroke-dasharray[^>]*>.*<circle[^>]*fill="#fff"\/>/);
       expect(D[k], k).not.toContain('<rect');
     }
+  });
+  // Joe, the same day: the ! goes with a instead, but not as the red bubble that was o.
+  it('a ! is only ever a, beside its face', () => {
+    expect(VAR.a).toEqual(['a', 'aBang']);
+    expect(SENT_ALT.a).not.toContain('aBang');
+    expect(D.aBang).not.toContain('#d63f48');
+    // Code review: the scene of "o pana e kili" still had one.
+    for (const b of [...Object.keys(TOGETHER).flatMap(fourOf), ...Object.values(D), ...Object.values(SCENES), ...Object.values(TALES)]) expect(b).not.toContain('>!<');
   });
   it('every sentence drawn as one scene has its drawing', () => {
     const pairs = [...LESSONS.values()].flatMap((l) => Object.values(l.pr ?? {}).flat(2));

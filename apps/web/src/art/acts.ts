@@ -8,8 +8,8 @@ import { tagged } from './colours';
 import { sh, sleeve } from './kit';
 import { EYES as IRIS, wearing } from './me';
 import './more';
-import { B, G, INK, O, P, R, S1, S3, Y, arr, box, bub, c, el, f, g, head, noSh, note, st, txt, waves, who } from './pen';
-import { D } from './pictures';
+import { B, G, INK, O, P, R, S1, S3, Y, arr, box, c, el, f, g, head, noSh, note, st, waves, who } from './pen';
+import { D, HP } from './pictures';
 import { TOGETHER, at, body, onPalm, inHands, person, pointing, theirs, type Draw, type Who } from './together';
 
 /* People. */
@@ -271,4 +271,4 @@ add('jan wan li jo e kili mute', (p) => at(100, 1.08, inHands(0.5, 46)(whoIs(p.j
 
 /* Telling someone to. */
 const flip = (b: string) => `<g transform="translate(200 0) scale(-1 1)">${b}</g>`;
-add('o pana e kili', (p) => at(40, 0.86, who(R, S1) + sleeve('M72 72L86 78L96 70', R[0], R[1], 9) + st('M99 68L108 64', S1[0], 6)) + bub(58, 3, 26, 30, 62, R[0], INK, txt(71, 27, 25, '!', '#fff')) + flip(at(46, 0.9, onPalm(0.42)([Y, S3, INK, 1], D[p.kili]))) + arr(112, 36, 92, 48, 4, INK, 8), 'kili 0', 'pear 0', 'tomato 0', 'kiwi 0');
+add('o pana e kili', (p) => at(40, 0.86, who(R, S1) + sleeve('M72 72L86 78L96 70', R[0], R[1], 9) + st('M99 68L108 64', S1[0], 6)) + g(52, -3, 0.44, HP.o) + flip(at(46, 0.9, onPalm(0.42)([Y, S3, INK, 1], D[p.kili]))) + arr(112, 36, 92, 48, 4, INK, 8), 'kili 0', 'pear 0', 'tomato 0', 'kiwi 0');

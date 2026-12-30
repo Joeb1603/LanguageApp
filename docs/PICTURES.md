@@ -99,6 +99,7 @@ A word whose collage always shows another word's thing can't be a wrong choice f
 | kili li jelo | a fruit that's yellow anyway, a banana (26 December) | an apple painted yellow |
 | waso laso, soweli pimeja | the thing in its colour with a small splash of that colour in the same picture (Claude's answer to Joe, 28 December; not yet seen by Joe) | a blue bird alone: it "doesn't make it clear enough that the waso is laso", as waso's own picture is blue |
 | o | a purple speech bubble with a dashed circle, an arrow and a solid one: not so yet, but it should be ("I think I like c", 30 December; picked from four: a box to tick, an arrow out of a bubble, this, and a bubble round what's asked for) | the ! ("it's not really an exclamation mark at all is it. More of a 'can I' or 'you should'") |
+| a | its amazed face with a ! beside it ("that actually basically is an exclamation mark", 30 December) | |
 | o, a | stories of three pictures: what's said, and what comes of it (30 December, `TEACHING.md`) | their cards and rows of pictures alone ("no further forward on what o or a" mean) |
 | lon | pin on a map, a real animal beside a made-up one, question then ✓ | goldfish bowl, apple in a thought bubble, nodding |
 | kalama | someone making a sound beside things that sound, and in a sentence whoever makes it (Claude's, from Joe's rule for moku, 29 December; not yet seen by Joe); bell, alarm clock, notes, guitar, trumpet | |
