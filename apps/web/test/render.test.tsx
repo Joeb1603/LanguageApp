@@ -2984,3 +2984,71 @@ describe('a sentence in one picture', () => {
     expect(document.querySelector('.among mark')!.textContent).toBe('ona');
   });
 });
+
+// Joe, 2026-12-30: what o and a mean came across in stories, not in a card and rows of pictures.
+describe('o and a are taught by stories', () => {
+  const said = () => document.querySelector('.tale .said')!.textContent;
+  const on = () => [...document.querySelectorAll('.frames button')].findIndex((b) => b.classList.contains('on'));
+  const button = () => document.querySelector<HTMLElement>('.act .btn')!;
+  const open = async () => {
+    const ctl = await setup();
+    ract(() => ctl.act({ type: 'les', id: 'o-a' }));
+    while (ctl.run!.step!.t !== 'tale') ract(() => ctl.act({ type: 'go' }));
+    return ctl;
+  };
+  it('plays by itself, and stops at its last picture', async () => {
+    vi.useFakeTimers();
+    try {
+      const ctl = await open();
+      const i = ctl.run!.i;
+      expect(said()).toContain('o pana e kili');
+      expect(document.querySelector('.tale mark')!.textContent).toBe('o');
+      for (const n of [0, 1, 2, 2]) {
+        expect(on()).toBe(n);
+        ract(() => void vi.advanceTimersByTime(2300));
+      }
+      expect(ctl.run!.i).toBe(i);
+      fireEvent.click(button());
+      expect(ctl.run!.i).toBe(i + 1);
+      expect(on()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+  it('the button goes through its pictures, then on, but not on a double tap', async () => {
+    const ctl = await open();
+    const i = ctl.run!.i;
+    fireEvent.click(button());
+    fireEvent.click(button());
+    expect(on()).toBe(2);
+    fireEvent.click(button());
+    expect(ctl.run!.i).toBe(i);
+    await new Promise((r) => setTimeout(r, 400));
+    fireEvent.click(button());
+    expect(ctl.run!.i).toBe(i + 1);
+  });
+  it('a picture tapped stays', async () => {
+    vi.useFakeTimers();
+    try {
+      await open();
+      fireEvent.click(document.querySelectorAll('.frames button')[1]);
+      ract(() => void vi.advanceTimersByTime(9000));
+      expect(on()).toBe(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+  // "there was no << or whatever for li was there? And I don't remember there being a symbol for happy"
+  it('its scenes always come with their row of pictures and signs', async () => {
+    const vs = LESSONS.get('o-a')!.vs![0];
+    const ctl = await open();
+    ctl.run!.steps = [{ t: 'pickS', s: vs.s[0], o: vs.o, vs: true }];
+    ctl.run!.i = 0;
+    ract(() => ctl.refresh());
+    for (const k of vs.o) {
+      const o = document.querySelector(`.opt[aria-label="${k}"]`)!;
+      expect(o.querySelector('.whole'), k).toBeTruthy();
+      expect(!!o.querySelector('[data-sign=li]'), k).toBe(k.includes(' li '));
+    }
+  });
+});

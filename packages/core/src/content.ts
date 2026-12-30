@@ -73,6 +73,11 @@ export const LOOK_ID = 'sitelen-mi';
 /** The intro lesson: it shows how the app works and asks nothing. */
 export const INTRO_ID = 'o-open';
 
+export interface TaleFrame {
+  d: string;
+  s?: string;
+}
+
 export interface Lesson {
   id: string;
   /** Title, in toki pona. */
@@ -89,6 +94,13 @@ export interface Lesson {
   s?: string[];
   /** Pairs of sentences that differ in one thing, for a new word a single picture can't show. */
   pr?: Record<string, [string, string][]>;
+  /**
+   * Short stories of three pictures, for a new word that's something people say rather than a thing: what's said, and what
+   * comes of it. Before its pairs and its card. d: the picture (TALES in the web app), s: what's said in it.
+   */
+  tales?: Record<string, TaleFrame[][]>;
+  /** Picture questions between the scenes of its pairs, in place of its usual ones: one of s is asked, and o are the choices. */
+  vs?: { s: string[]; o: string[] }[];
   /** Words told apart on one screen, straight after a new word's card: the same people, and only who's meant changes. */
   among?: Record<string, string[]>;
   /** A short story: no new words, and its sentences are shown in order, each as one scene. */
@@ -143,7 +155,28 @@ const BASE: Lesson[] = [
   // Asking and having (Joe's plan, 2026-12-23): what someone has, what a thing is, and asking for it.
   { id: 'jo', t: 'mi jo', ic: 'jo', n: ['jo', 'ona'], among: { ona: ['mi', 'sina', 'ona'] }, s: ['mi jo e soweli', 'ona li jo e kili', 'sina jo e waso', 'ona li jo e waso laso'] },
   { id: 'ni-seme', t: 'ni li seme', ic: 'seme', n: ['ni', 'seme', 'ijo'], s: ['ni li seme', 'ni li waso', 'sina jo e seme', 'ona li jo e ijo'] },
-  { id: 'o-a', t: 'pona a', ic: 'a', n: ['o', 'a'], s: ['o pana e kili', 'o lukin e ni', 'pona a', 'o lape'] },
+  // Joe did this lesson and couldn't tell what o or a meant, from a card and rows of pictures (2026-12-30). Of three other ways
+  // tried without telling Joe the meanings, short stories worked best, so they come first: docs/TEACHING.md.
+  {
+    id: 'o-a', t: 'pona a', ic: 'a', n: ['o', 'a'], s: ['o pana e kili', 'o lukin e ni', 'pona a', 'o lape'],
+    tales: {
+      o: [
+        [{ d: 'askFruit', s: 'o pana e kili' }, { d: 'giveFruit' }, { d: 'haveFruit', s: 'pona' }],
+        [{ d: 'askDoor', s: 'o open' }, { d: 'openDoor' }, { d: 'inDoor', s: 'pona' }],
+        [{ d: 'askEat', s: 'o moku' }, { d: 'eats' }, { d: 'ate' }],
+      ],
+      a: [
+        [{ d: 'boxShut' }, { d: 'boxCat' }, { d: 'boxGlad', s: 'a' }],
+        [{ d: 'fruitNice' }, { d: 'fruitBug' }, { d: 'fruitYuck', s: 'a' }],
+        [{ d: 'bushSeek' }, { d: 'bushTail' }, { d: 'bushFound', s: 'a' }],
+      ],
+    },
+    pr: { o: [['soweli li lape', 'soweli o lape']], a: [['moku li pona', 'moku li pona a']] },
+    vs: [
+      { s: ['soweli o lape', 'soweli li lape'], o: ['soweli o lape', 'soweli li lape', 'jan li lape'] },
+      { s: ['moku li pona a'], o: ['moku li pona a', 'moku li pona', 'moku li ike a'] },
+    ],
+  },
   // Numbers (Joe's plan, 2026-12-23): how many of a thing, who's together, and who's first. en only joins who does it:
   // after e, each thing gets its own e.
   { id: 'wan-tu', t: 'wan, tu, mute', ic: 'tu', n: ['wan', 'tu', 'mute'], s: ['mi jo e soweli tu', 'jan wan li jo e kili mute', 'waso tu li lape', 'mi lukin e waso mute'] },
@@ -426,7 +459,9 @@ export function countsIn(ws: string[]): (Count | undefined)[] {
 export const SCENED: ReadonlySet<string> = new Set(
   BASE.flatMap((l) => {
     const all = [...Object.values(l.pr ?? {}).flat(2), ...(l.pr || l.story ? (l.s ?? []) : [])];
-    return l.story || l.pr?.pi ? all : all.filter((s) => / (wile|ken|la|taso)\b/.test(s));
+    // Of the pairs for o and a, only the one with the word in it: "soweli li lape" is a row as everywhere else.
+    const said = l.tales ? Object.values(l.pr ?? {}).map((x) => x[0][1]) : [];
+    return l.story || l.pr?.pi ? all : [...said, ...all.filter((s) => / (wile|ken|la|taso)\b/.test(s))];
   }),
 );
 

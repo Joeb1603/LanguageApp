@@ -8,6 +8,7 @@ import { ALT, NOT_FOR, SENT_ALT, SINGLE } from '../src/art/alts';
 import { PAINTED, inColour, tagged } from '../src/art/colours';
 import { altCount, hasSentAlts, sentPic, shownAt } from '../src/art/Art';
 import { SCENES } from '../src/art/scenes';
+import { TALES } from '../src/art/telling';
 import { SEN } from '../src/ui/common';
 import { Controller } from '../src/controller';
 import { IdbStorage } from '../src/storage/idb';
@@ -241,6 +242,15 @@ describe('artwork', () => {
     // After li the splash is a picture of its own, and a faded copy for size needs none.
     expect(sceneOf('waso li laso').some((i) => i.tag)).toBe(false);
     expect(sceneOf('soweli pimeja li suli').map((i) => !!i.tag)).toEqual([true, false]);
+  });
+  it('every picture of a story, and every scene its questions show, has its drawing', () => {
+    const ls = [...LESSONS.values()].filter((l) => l.tales);
+    expect(ls.length).toBeGreaterThan(0);
+    for (const l of ls) {
+      for (const x of Object.values(l.tales!).flat(2)) expect(TALES[x.d], x.d).toBeTruthy();
+      for (const s of l.vs!.flatMap((v) => v.o)) expect(SCENES[s], s).toBeTruthy();
+    }
+    for (const s of Object.values(TALES)) expect(s).not.toMatch(/undefined|NaN/);
   });
   it('every sentence drawn as one scene has its drawing', () => {
     const pairs = [...LESSONS.values()].flatMap((l) => Object.values(l.pr ?? {}).flat(2));

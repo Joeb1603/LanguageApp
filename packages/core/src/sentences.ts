@@ -160,6 +160,8 @@ function allSame(s: string): string[] {
     if (/^(o|mi|sina|\S+ li) kepeken [^e]/.test(x)) out.push(x.replace('kepeken ', 'kepeken e '));
     // "sina o pana" is telling someone too, and "a pona" is as glad as "pona a".
     if (w[0] === 'o') out.push(`sina ${x}`);
+    // Telling someone needn't say who.
+    if (w[1] === 'o') out.push(w.slice(1).join(' '));
     if (w[w.length - 3] === 'kute' && w[w.length - 2] === 'e') out.push(...heard(w[w.length - 1]).map((h) => [...w.slice(0, -1), h].join(' ')));
     if (w.length > 1 && w[w.length - 1] === 'a') out.push(['a', ...w.slice(0, -1)].join(' '));
   }

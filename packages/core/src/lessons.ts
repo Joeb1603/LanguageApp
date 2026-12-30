@@ -1,5 +1,5 @@
 /** Builds the list of steps (questions and teaching screens) for a lesson. */
-import { COLOURS, LESSONS, NOUN, NUMBERS, ORDER, PICTURED, PRAC_ID, UNITS, lesson, lessonWords, sceneOf, type Lesson, type SceneItem } from './content';
+import { COLOURS, LESSONS, NOUN, NUMBERS, ORDER, PICTURED, PRAC_ID, UNITS, lesson, lessonWords, sceneOf, type Lesson, type SceneItem, type TaleFrame } from './content';
 import { FADE_DUE, PATH_REVIEW_MIN, dueWords, heldWords, knownWords, newBehind, reviewPool, taughtWord, testCovers, wordsUpTo } from './path';
 import type { LookPart } from './look';
 import type { Progress } from './progress';
@@ -12,6 +12,8 @@ export type Step =
   | { t: 'learn'; k: string; kn: boolean }
   /** Show a grammar pattern with two examples. */
   | { t: 'rule'; p: 'li' | 'e'; ex: string[]; kn: boolean }
+  /** A story in three pictures, one after another, to show what word k does. */
+  | { t: 'tale'; k: string; f: TaleFrame[]; kn: boolean }
   /** Two scenes that differ in one thing, to show what word k means. */
   | { t: 'pair'; k: string; a: [string, string]; kn: boolean }
   /** Show a sentence with its picture and word glosses. */
@@ -20,8 +22,8 @@ export type Step =
   | { t: 'see'; s: string }
   /** Tap the picture for a word. */
   | { t: 'pick'; k: string; o: string[]; re?: boolean }
-  /** Tap the picture for a sentence. ear, here and below: it's only heard, not shown (see `listen`). */
-  | { t: 'pickS'; s: string; o: string[]; re?: boolean; ear?: true }
+  /** Tap the picture for a sentence. ear, here and below: it's only heard, not shown (see `listen`). vs: between the scenes of a pair. */
+  | { t: 'pickS'; s: string; o: string[]; re?: boolean; ear?: true; vs?: true }
   /** Type the missing word. rv: a review of a word missed in an earlier lesson. */
   | { t: 'type'; sc: SceneItem[]; q: string; a: string; rv?: boolean; re?: boolean }
   /** Build the sentence from tiles. */
@@ -368,7 +370,9 @@ function planSteps(L0: Lesson, p: Progress, rng: Rng, now: number, place = false
   const carded = (k: string) => again || taughtWord(p, k);
   const sure = (k: string): boolean =>
     PICTURED.has(k) ? (carded(k) ? familiar(p.words[k], now) : mast(k)) : carded(k) && [...p.built].some((s) => s.split(' ').includes(k));
-  const skips = (k: string) => (redo || p.done.has(L.id)) && sure(k);
+  // Stories added to a lesson since it was done are shown the next time, however well its words are known.
+  const untold = (k: string) => !again && !!L.tales?.[k] && !p.told.has(L.id);
+  const skips = (k: string) => (redo || p.done.has(L.id)) && sure(k) && !untold(k);
   const skipsAll = (s: string) => !p.missedS[s] && s.split(' ').every(skips);
   // A word from a lesson added behind the learner, used here before they've done that lesson: its card, then a picture
   // question and typing it, like a new word (Joe, 2026-12-24).
@@ -389,6 +393,8 @@ function planSteps(L0: Lesson, p: Progress, rng: Rng, now: number, place = false
     st.push({ t: 'learn', k, kn: false });
   });
   if (!L.prac) W.filter((k) => L.intro || (L.look && !p.look && k === 'mi') || ((redo || !taughtWord(p, k)) && !skips(k))).forEach((k) => {
+    // What people say when: its stories come first of all (Joe, 2026-12-30).
+    for (const f of L.tales?.[k] ?? []) st.push({ t: 'tale', k, f, kn: met(k) });
     // A word no single picture shows: its pairs first, then its card.
     for (const a of L.pr?.[k] ?? []) st.push({ t: 'pair', k, a, kn: met(k) });
     st.push({ t: 'learn', k, kn: met(k) });
@@ -418,7 +424,8 @@ function planSteps(L0: Lesson, p: Progress, rng: Rng, now: number, place = false
   back.forEach((k) => st.push({ ...typeStep(k), rv: true }));
   if (L.s) {
     const S = L.s;
-    sh(S).slice(0, 2).forEach((s) => st.push({ t: 'pickS', s, o: sh([s, ...sh(S.filter((x) => !alsoTrue(s, x))).slice(0, 2)]) }));
+    if (L.vs) L.vs.forEach((v) => st.push({ t: 'pickS', s: sh(v.s)[0], o: sh(v.o), vs: true }));
+    else sh(S).slice(0, 2).forEach((s) => st.push({ t: 'pickS', s, o: sh([s, ...sh(S.filter((x) => !alsoTrue(s, x))).slice(0, 2)]) }));
     // One to type whole, picked before the ones to build so those don't show its answer. Only a kind of sentence
     // already built from blocks in an earlier lesson (Joe, 2026-12-22).
     const ty = sh(S.filter((s) => p.built.has(sentenceKind(s)))).slice(0, 1);

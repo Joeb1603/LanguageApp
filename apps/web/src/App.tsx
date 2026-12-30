@@ -62,7 +62,7 @@ function autoSayText(ctl: Controller): { key: unknown; t: string; bell?: boolean
   const st = ctl.scr === 'les' && ctl.run && !ctl.run.fb ? ctl.run.step : undefined;
   if (!st) return null;
   if (st.t === 'typeS') return st.ear ? { key: st, t: st.s } : null;
-  const t = st.t === 'learn' || st.t === 'pick' ? st.k : st.t === 'rule' ? st.p : st.t === 'pair' ? st.a[1] : st.t === 'among' ? st.k : st.t === 'see' || st.t === 'pickS' ? st.s : null;
+  const t = st.t === 'learn' || st.t === 'pick' ? st.k : st.t === 'rule' ? st.p : st.t === 'pair' ? st.a[1] : st.t === 'among' ? st.k : st.t === 'tale' ? st.f[0].s : st.t === 'see' || st.t === 'pickS' ? st.s : null;
   return t ? { key: st, t } : null;
 }
 
