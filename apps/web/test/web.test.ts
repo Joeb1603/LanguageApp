@@ -269,6 +269,15 @@ describe('artwork', () => {
     // Code review: the scene of "o pana e kili" still had one.
     for (const b of [...Object.keys(TOGETHER).flatMap(fourOf), ...Object.values(D), ...Object.values(SCENES), ...Object.values(TALES)]) expect(b).not.toContain('>!<');
   });
+  // Joe, 2026-12-30: "Why is the guy indifferent if his food is good". The bad food was an apple over a bowl in its row, too.
+  it('someone with good food smiles, and bad food is in the same bowl', () => {
+    const flat = '<path d="M46 41h8"', smile = '<path d="M45 39.5q5 4.5 10 0"', dish = '<path d="M14 50h72a36 35 0 0 1-72 0z"';
+    expect(SCENES['moku li pona']).toContain(smile);
+    for (const s of ['moku li pona', 'moku li pona a', 'moku li ike a']) {
+      expect(SCENES[s], s).toContain(dish);
+      expect(SCENES[s], s).not.toContain(flat);
+    }
+  });
   it('every sentence drawn as one scene has its drawing', () => {
     const pairs = [...LESSONS.values()].flatMap((l) => Object.values(l.pr ?? {}).flat(2));
     for (const s of [...SCENED, ...pairs]) expect(SCENES[s], s).toBeTruthy();

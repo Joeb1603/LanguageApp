@@ -3086,8 +3086,8 @@ describe('o and a are taught by stories', () => {
         const o = document.querySelector(`.opt[aria-label="${k}"]`)!;
         expect(o.querySelectorAll('.cho>.whole'), k).toHaveLength(1);
         expect(o.querySelector('.cho>.chr>.scene [data-sign], .cho>.chr>.scene .it'), k).toBeTruthy();
-        // The hair everyone in a scene has: only jan is anyone in a sentence without o or a.
-        if (/^(soweli|moku) li \w+$/.test(k)) expect(o.querySelector('.whole')!.innerHTML, k).not.toContain('M34 32C31 19');
+        // The hair everyone in a scene has. (Someone with their food is there to show how it is.)
+        if (/^soweli li \w+$/.test(k)) expect(o.querySelector('.whole')!.innerHTML, k).not.toContain('M34 32C31 19');
       }
     }
   });

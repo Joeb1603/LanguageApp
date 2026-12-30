@@ -48,6 +48,9 @@ const door = (x: number, h: number, open: boolean, y = 94) => {
     : box(x, y - h, w, h, 1, '#c4874f') + box(x + w * 0.16, y - h * 0.9, w * 0.68, h * 0.32, 2, '#a0673f') + box(x + w * 0.16, y - h * 0.38, w * 0.68, h * 0.28, 2, '#a0673f') + c(x + w * 0.84, y - h * 0.47, 2.8, Y[0]));
 };
 const BOWL = noSh(D.moku).replace(/<path d="M60 46L86 14M66 48L93 21"[^>]*>/, '');
+/** The same bowl gone bad: a rotten apple didn't match the bowl in its row (2026-12-30). */
+const OFF = BOWL.replace('#fffaf0', '#a9b56b').replace('#e4d9ec', '#7f8c45').replace(/stroke="#2a1636"([^>]*) opacity="\.3"/, 'stroke="#7f9a3a"$1') +
+  c(34, 45, 3, '#5f6b2c') + c(46, 41, 2.4, '#5f6b2c') + c(43, 47, 1.8, '#5f6b2c') + st('M57 47Q58 36 64 40T72 33', '#6cc04a', 6.5) + c(72.5, 32.5, 1.5, INK);
 const EMPTY = f('M36 82h28v6a3 3 0 0 1-3 3H39a3 3 0 0 1-3-3z', R[1]) + f('M14 50h72a36 35 0 0 1-72 0z', R[0]) + el(50, 50, 36, 7, '#b93640');
 const bowl = (x: number, k: number, b = BOWL, y = 94) => sh(x, 24 * k, y) + g(x - 50 * k, y - 91 * k, k, b);
 const cat = (x: number, k: number, y = 94) => beast('soweli', x, k, 0, noSh(D.soweli), y).b;
@@ -85,12 +88,12 @@ const F = 101;
  */
 export const ALONE: Record<string, string> = {
   'soweli li lape': asleep('soweli', 100, 0.86, 0),
-  'moku li pona': bowl(100, 0.98, BOWL, F),
 };
 Object.assign(SCENES, {
   'soweli li lape': at(RED, 'smile', 36, 0.86, '', F) + asleep('soweli', 142, 0.72, 0),
   'soweli o lape': at(RED, 'talk', 36, 0.86, points(RED), F) + cat(124, 0.6, F) + bedding(0, 173, 46),
-  'moku li pona': at(RED, 'calm', 42, 0.86, '', F) + bowl(142, 0.84, BOWL, F),
+  // What's good or bad shows on their face: a small smile here, against a's big one (Joe, 2026-12-30: "why is the guy indifferent if his food is good").
+  'moku li pona': at(RED, 'smile', 42, 0.86, '', F) + bowl(142, 0.84, BOWL, F),
   'moku li pona a': at(RED, 'joy', 42, 0.86, armsUp(RED), F) + bowl(142, 0.84, BOWL, F),
-  'moku li ike a': at(RED, 'cry', 42, 0.86, armsUp(RED), F) + sh(142, 22, F) + g(100, 17, 0.84, noSh(D.rotten)),
+  'moku li ike a': at(RED, 'cry', 42, 0.86, armsUp(RED), F) + bowl(142, 0.84, OFF, F),
 });
