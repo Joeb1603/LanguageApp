@@ -79,11 +79,11 @@ add('o pana e palisa', giving((w) => onPalm(0.42)(w, D.palisa)), ...four4);
 add('o pana e mani', giving((w) => onPalm(0.42)(w, D.maniNote)), ...four4);
 add('o weka e selo', does((w) => at(150, 1, inHands(0.54, 44)(w, D.selo)) + hook('M176 62Q194 56 192 36', 'M192 27L186.500 38H197z')), ...four4);
 add('o weka e jaki', does((w) => at(138, 0.94, inHands(0.5, 45)(w, D.jaki)) + arr(170, 72, 192, 72, 6, INK, 10)), ...four4);
-add('o pana e telo anu kili', (_, n) => {
+add('o pana e telo anu kili', (p, n) => {
   const w = told(n), [, s] = w;
   const arm = sleeve('M71 74L80 83L90 76', w[0][0], w[0][1], 9) + st('M94 72H108', s[0], 6) + c(94, 72, 5, s[0]);
-  return teller() + at(146, 0.72, body(w) + arm + `<g transform="translate(100 0) scale(-1 1)">${arm}</g>` + g(80, 22, 0.5, noSh(D.telo)) + g(-30, 23, 0.5, noSh(D.kili))) + Q(146, 28, 26);
-}, ...four4);
+  return teller() + at(146, 0.72, body(w) + arm + `<g transform="translate(100 0) scale(-1 1)">${arm}</g>` + g(80, 22, 0.5, noSh(D[p.telo])) + g(-30, 23, 0.5, noSh(D[p.kili]))) + Q(146, 28, 26);
+}, 'telo kili 0', 'telo pear 1', 'telo tomato 2', 'telo kiwi 3');
 
 /* Wanting: it's in their thought. */
 const wants = (b: string, n: number, thing: string) => {

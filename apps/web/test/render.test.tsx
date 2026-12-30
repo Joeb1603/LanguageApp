@@ -2956,6 +2956,8 @@ describe('a sentence in one picture', () => {
     for (let n = 0; n < 4; n++) {
       for (const k of ['kule', 'palette', 'rainbow']) expect(together('mi lukin e kule', (w) => (w === 'mi' ? w : k), n)).toContain(D[k]);
       expect(together('sina kute e kalama', (w) => w, n)).toContain(D.kalama);
+      // Code review: always a drop and an apple, over a row with a wave and a pear.
+      for (const w of ['wave', 'pear']) expect(together('o pana e telo anu kili', (x) => (x === 'telo' ? 'wave' : 'pear'), n)).toContain(D[w].replace(/^(<ellipse[^>]*>)+/, ''));
     }
   });
   it('has the same mama as the row', () => {
