@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { PLACED, SCENED, START_LOOK, SHOWN_AS, UNITS, coloursIn, countsIn, doingIn, labelLearned, lesson, norm, ph, sceneOf, weakestFirst, wordsOf, type LookPart, type SceneItem, type Step } from '@toki/core';
 import { NOT_FOR } from '../art/alts';
-import { AltCtx, DoPic, Four, Meant, Pic, PicBrowser, Together, hasTogether, Ppk, Scene, Sign, TalePic, Vg, hasAlts, hasSentAlts, drawing, shownAt } from '../art/Art';
+import { AltCtx, DoPic, Four, Meant, Pic, PicBrowser, Together, hasTogether, Ppk, Scene, Sign, TalePic, Vg, hasAlts, hasSentAlts, drawing, sentPic, shownAt } from '../art/Art';
 import { D, HP, VAR } from '../art/pictures';
 import { SCENES } from '../art/scenes';
 import { ALONE } from '../art/telling';
@@ -79,11 +79,14 @@ export function PinRow({ st, demo }: { st: Step; demo?: DemoPin }) {
   const weak = all.length > 5 ? weakestFirst(p.words, all, Date.now()).slice(0, 5) : all;
   const u = all.filter((k) => weak.includes(k));
   if (!u.length) return null;
+  // a after something is its !, as in the row above: not a second face beside pona's (Joe, 2026-12-30).
+  const inSentence = 's' in st || (st.t === 'type' && st.q !== '_');
+  const pic = (k: string) => drawing(k === 'a' && inSentence ? sentPic(k, 0) : k) || HP[k] || '';
   return (
     <div className="pinr">
       {u.map((k) => (
         <span className="pw" key={k}>
-          <svg className="pic sm" viewBox="0 0 100 100" aria-hidden="true" dangerouslySetInnerHTML={{ __html: drawing(k) || HP[k] || '' }} />
+          <svg className="pic sm" viewBox="0 0 100 100" aria-hidden="true" dangerouslySetInnerHTML={{ __html: pic(k) }} />
           <PinB k={k} demo={demo} />
         </span>
       ))}
