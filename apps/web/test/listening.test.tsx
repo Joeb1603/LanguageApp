@@ -28,7 +28,7 @@ let at = Date.UTC(2026, 11, 29);
 const knows = (): ProgressEvent[] => [
   ...[0, 1, 2, 3, 4, 5].map((unit): ProgressEvent => ({ type: 'unitPassed', t: at, unit, stars: {}, ls: UNITS[unit].ls })),
   ...[0, 1, 2, 3, 4, 5].flatMap((u) => UNITS[u].ls.flatMap((id) => lessonWords(lesson(id)))).flatMap((w) => [1, 2].map((): ProgressEvent => ({ type: 'answer', t: at, lesson: 'x', step: 'type', word: w, ok: true, typed: true, expected: w, given: w }))),
-  ...['jan li moku', 'jan li pona'].map((s): ProgressEvent => ({ type: 'answer', t: at, lesson: 'x', step: 'build', word: null, ok: true, typed: false, expected: s, given: s })),
+  ...['jan li moku', 'jan li pona', 'jan li moku e kili'].map((s): ProgressEvent => ({ type: 'answer', t: at, lesson: 'x', step: 'build', word: null, ok: true, typed: false, expected: s, given: s })),
 ];
 const open = async (opts = {}) => {
   const store = await ProgressStore.open(new MemoryStorage([{ type: 'onboarded', t: 1 }, ...knows()]));
@@ -148,7 +148,7 @@ describe('listening questions', () => {
     render(<AppContext.Provider value={ctl}><ListenStep done={() => undefined} ok={false} /></AppContext.Provider>);
     vi.runAllTimers();
     vi.useRealTimers();
-    expect(heardLast()).toBe('jan li moku');
+    expect(heardLast()).toBe('jan li moku e kili');
     expect(q('.tpick .big').textContent).toBe('');
     fireEvent.click(q('.noear'));
     expect(q('.tpick .big').textContent).toContain('moku');

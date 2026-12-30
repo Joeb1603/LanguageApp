@@ -143,10 +143,13 @@ export const needsPicture = (o: WordStat | undefined, now: number): boolean => v
 /** Known well enough that doing its lesson again needn't teach it again: not shaky, and not faded (Joe, 2026-12-29). */
 export const familiar = (o: WordStat | undefined, now: number): boolean => !needsPicture(o, now) && fade(o, now) >= FADE_DUE;
 
-/** The longest sentence to pick a picture for by ear, in words, */
-export const EAR_PICK = 6;
-/** and the longest to type by ear: more is a test of memory. */
-export const EAR_TYPE = 5;
+/**
+ * The shortest sentence asked by ear, in words, li and e included: hearing words as they're said one after another is
+ * the point, and that's too easy in "pona a" (Joe, 2026-12-30). Four would come up no more often.
+ */
+export const EAR_MIN = 5;
+/** The longest to type by ear: more is a test of memory. Picking its picture has no limit. */
+export const EAR_TYPE = 6;
 
 /** Listening questions in a review: this many at most. */
 export const EAR_MAX = 2;
@@ -157,7 +160,7 @@ const well = (p: Progress, w: string, now: number): boolean =>
 
 /**
  * Turns a few of a lesson's questions into listening ones, in place, so it gets no longer (Joe, 2026-12-29). Only whole
- * sentences ("listening for single words is probably too easy"), and only once every word in them is known well. So a
+ * sentences of at least EAR_MIN words, and only once every word in them is known well. With none, it has none. So a
  * lesson with new words has few, and the reviews have most: those ask words, so there a sentence takes the place of a
  * word that needs asking least, never one that's shaky or faded. Never in tests, or in practice of missed or faded words.
  */
@@ -168,17 +171,21 @@ function listen(L: Lesson, st: Step[], p: Progress, rng: Rng, now: number): Step
   const said = (i: number) => (out[i] as { s: string }).s;
   const known = new Map<string, boolean>();
   const sure = (w: string) => known.get(w) ?? (known.set(w, well(p, w, now)), known.get(w)!);
-  const can = (s: string, max: number) => {
+  const len = (s: string) => s.split(' ').length;
+  const can = (s: string) => {
     const ws = s.split(' ');
-    return ws.length <= max && !p.missedS[s] && ws.every(sure);
+    return ws.length >= EAR_MIN && !p.missedS[s] && ws.every(sure);
   };
-  const types = (s: string) => can(s, EAR_TYPE) && p.built.has(sentenceKind(s));
+  const types = (s: string) => len(s) <= EAR_TYPE && can(s) && p.built.has(sentenceKind(s));
+  // Longer ones first, but not always the very longest, or the same few would come up every time.
+  const longFirst = <T>(xs: T[], of: (x: T) => string): T[] =>
+    shuffle(xs, rng).map((x) => ({ x, n: len(of(x)) + 2 * rng() })).sort((x, y) => y.n - x.n).map((o) => o.x);
   // The lesson's own sentences first, where another of the same kind of question still shows its words.
   const pickS = at((s) => s.t === 'pickS');
-  const a = pickS.slice(1).find((i) => can(said(i), EAR_PICK));
+  const a = longFirst(pickS.slice(1).filter((i) => can(said(i))), said)[0];
   if (a !== undefined) out[a] = { ...out[a], ear: true } as Step;
   const build = at((s) => s.t === 'build');
-  const b = build.length > 1 ? build.filter((i) => types(said(i)) && !(a !== undefined && said(a) === said(i))).pop() : undefined;
+  const b = build.length > 1 ? longFirst(build.filter((i) => types(said(i)) && !(a !== undefined && said(a) === said(i))), said)[0] : undefined;
   if (b !== undefined) out[b] = { t: 'typeS', s: said(b), ear: true };
   if (!L.mix) return out;
 
@@ -191,12 +198,14 @@ function listen(L: Lesson, st: Step[], p: Progress, rng: Rng, now: number): Step
   const there = new Set(at((s) => 's' in s).map(said));
   const upto = wordsUpTo(p, L.id);
   const own = L.mix === 6 ? new Set(UNITS[L.unit!].ls.flatMap((id) => lesson(id).s ?? [])) : null;
-  const pool = shuffle(sentencesFrom(upto).filter((s) => !there.has(s) && (!own || own.has(s)) && can(s, EAR_PICK)), rng);
+  const pool = longFirst(sentencesFrom(upto).filter((s) => !there.has(s) && (!own || own.has(s)) && can(s)), (s) => s);
   // Wrong pictures come from the sentence's own lesson: they're about the same things, so catching one word isn't enough,
   // and they're the pairs known to be told apart. From the whole path, "fruit is in the box" sat beside a crate of fruit.
   const wrong = (s: string) => {
     const near = [...LESSONS.values()].find((l) => !l.mix && !l.prac && l.s?.includes(s))?.s ?? [];
-    return shuffle(near.filter((x) => x !== s && !alsoTrue(s, x) && x.split(' ').every((w) => upto.has(w))), rng).slice(0, 2);
+    // Those that sound most like it, so it takes the whole sentence.
+    const like = (x: string) => x.split(' ').filter((w) => s.split(' ').includes(w)).length;
+    return shuffle(near.filter((x) => x !== s && !alsoTrue(s, x) && x.split(' ').every((w) => upto.has(w))), rng).sort((x, y) => like(y) - like(x)).slice(0, 2);
   };
   let typed = b !== undefined;
   while (room > 0 && spare.length && pool.length && words.length - (EAR_MAX - room) > 2) {

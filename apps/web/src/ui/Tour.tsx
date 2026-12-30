@@ -313,7 +313,7 @@ export function SwapStep({ done, ok }: { done: Done; ok: boolean }) {
 }
 
 /** The sentence the listening page says. */
-const SAID = 'jan li moku';
+const SAID = 'jan li moku e kili';
 
 /** A listening question: the sentence is only heard, slowly with the tortoise, and the crossed-out ear shows its words instead. */
 export function ListenStep({ done, ok }: { done: Done; ok: boolean }) {
@@ -331,12 +331,12 @@ export function ListenStep({ done, ok }: { done: Done; ok: boolean }) {
   }, []);
   return (
     <>
-      <p>Once you know all its words well, a sentence may only be said. This one says <b>jan li moku</b>: tap the glowing picture.</p>
+      <p>Longer sentences you know well may only be said. This one says <b>jan li moku e kili</b>: tap the glowing picture.</p>
       <div className="tpick tsm">
         <PickCard
           isS
           target={SAID}
-          opts={['soweli li lape', SAID]}
+          opts={['soweli li moku e telo', SAID]}
           fb={ok ? { v: SAID } : null}
           wrong={wrong}
           mark={ok ? undefined : SAID}
@@ -361,11 +361,11 @@ export function ListenStep({ done, ok }: { done: Done; ok: boolean }) {
               <span className="tinl" aria-hidden="true">
                 <Icon n="slow" />
               </span>{' '}
-              says it slowly. Can't listen right now? Tap{' '}
+              says it slowly. Can't listen now? Tap{' '}
               <span className="tinl" aria-hidden="true">
                 <Icon n="noear" />
               </span>{' '}
-              to see the words instead.
+              to see the words.
             </>
           )}
         </Callout>
