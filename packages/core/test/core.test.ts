@@ -3093,8 +3093,18 @@ describe('listening questions', () => {
       expect(n.withThem).toBeGreaterThan(n.reviews * 0.75);
       expect(n.lessons).toBeLessThan(20);
       expect(Math.min(n.picked, n.typed)).toBeGreaterThan(15);
-      expect(n.longer).toBeGreaterThan(15);
+      expect(n.longer).toBeGreaterThan(10);
     }
+  });
+  it('favour longer sentences, but not the same few (code review)', () => {
+    const { p, now } = walk();
+    const picked: string[] = [];
+    for (let i = 0; i < 200; i++) for (const s of ears(buildSteps(lesson(MIX_ID), p, seeded(i), now).steps)) if (s.t === 'pickS') picked.push(s.s);
+    const len = (s: string) => s.split(' ').length;
+    expect(picked.length).toBeGreaterThan(150);
+    // Shorter ones still come up, and no sentence takes over.
+    for (const n of [5, 6, 7]) expect(picked.some((s) => len(s) === n), `${n} words`).toBe(true);
+    expect(Math.max(...[...new Set(picked)].map((s) => picked.filter((x) => x === s).length))).toBeLessThan(picked.length / 6);
   });
   it('are in shuffle and one unit\'s practice, never in practice of missed, weakest or faded words, and not once words have faded', () => {
     const { p, now } = walk('review-7');

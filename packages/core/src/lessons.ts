@@ -177,9 +177,10 @@ function listen(L: Lesson, st: Step[], p: Progress, rng: Rng, now: number): Step
     return ws.length >= EAR_MIN && !p.missedS[s] && ws.every(sure);
   };
   const types = (s: string) => len(s) <= EAR_TYPE && can(s) && p.built.has(sentenceKind(s));
-  // Longer ones first, but not always the very longest, or the same few would come up every time.
+  // In random order, longer ones likelier to come first (seven words twice as likely as five). Sorted by length, the last
+  // stories' few long lines took nearly every question (code review).
   const longFirst = <T>(xs: T[], of: (x: T) => string): T[] =>
-    shuffle(xs, rng).map((x) => ({ x, n: len(of(x)) + 2 * rng() })).sort((x, y) => y.n - x.n).map((o) => o.x);
+    xs.map((x) => ({ x, n: rng() ** (1 / (len(of(x)) - 3)) })).sort((x, y) => y.n - x.n).map((o) => o.x);
   // The lesson's own sentences first, where another of the same kind of question still shows its words.
   const pickS = at((s) => s.t === 'pickS');
   const a = longFirst(pickS.slice(1).filter((i) => can(said(i))), said)[0];
