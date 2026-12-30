@@ -42,6 +42,8 @@ whether li and o are clear, though Claude first said it did.
 
 6. o's picture was a red !, which says shouting. It's now a dashed circle that becomes a solid one, in a speech bubble (Joe, 30 December;
    `PICTURES.md`).
+7. In a sentence a is an orange !, not its amazed face: "pona a" was a smile and then a shocked face, which looked like a second
+   feeling (Joe, 30 December). It makes what's said stronger, good or bad.
 
 **For other words.** A word that's something people do by saying it (o, a, and maybe seme or mu) needs who says it and what
 happens next, not only a picture of the thing. Test a new way without giving the meaning away, use the app's own pictures and

@@ -4,7 +4,7 @@ import appSrc from '../src/App.tsx?raw';
 import tourSrc from '../src/ui/Tour.tsx?raw';
 import { act as ract, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { START_LOOK, ALL_WORDS, LESSONS, MIX_ID, PATH_UNITS, LOCKED_UNIT, ORDER, SCENED, SHOWN_AS, STARTER_UNIT, UNITS, coloursIn, countsIn, doingIn, currentLesson, emptyProgress, sceneOf, seeded, type Step } from '@toki/core';
+import { START_LOOK, ALL_WORDS, LESSONS, MIX_ID, PATH_UNITS, LOCKED_UNIT, ORDER, SCENED, SHOWN_AS, STARTER_UNIT, UNITS, coloursIn, countsIn, doingIn, currentLesson, emptyProgress, sceneOf, seeded, typeStep, type Step } from '@toki/core';
 import { App } from '../src/App';
 import { KB_KEY } from '../src/keyboard';
 import { Gl, IDK_SETTLE_MS, canSwap } from '../src/ui/Lesson';
@@ -2190,6 +2190,25 @@ describe('stories', () => {
     ract(() => ctl.act({ type: 'answer', kind: 'idk' }));
     expect(document.querySelectorAll('.pinr .pw')).toHaveLength(5);
     expect(document.querySelector('.big.long')).toBeTruthy();
+  });
+});
+
+describe('a after something', () => {
+  // Joe, 2026-12-30: "Does pona a have the wrong context picture for a". The answer panel still had the face (code review).
+  it('is its ! in the answer panel too, and its face by itself', async () => {
+    const ctl = new Controller(await ProgressStore.open(new MemoryStorage()), seeded(1));
+    render(<App ctl={ctl} />);
+    const chips = (st: Step) => {
+      ract(() => ctl.act({ type: 'les', id: 'o-a' }));
+      ctl.run!.steps = [st];
+      ctl.run!.i = 0;
+      ract(() => ctl.act({ type: 'answer', kind: 'idk' }));
+      return document.querySelector('.pinr')!.innerHTML;
+    };
+    const bang = 'rotate(7 50 55)';
+    expect(chips({ t: 'pickS', s: 'pona a', o: ['pona a', 'o lape', 'ni li seme'] } as Step)).toContain(bang);
+    expect(chips(typeStep('a', ['pona a']))).toContain(bang);
+    expect(chips({ t: 'pick', k: 'a', o: ['a', 'moku', 'kili'] } as Step)).not.toContain(bang);
   });
 });
 
