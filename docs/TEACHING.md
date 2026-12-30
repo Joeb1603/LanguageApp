@@ -40,6 +40,9 @@ whether li and o are clear, though Claude first said it did.
    beside the scene, and it read as one long line of things ("This reads confusingly", 30 December), so they're now on a strip under it.
 5. Anyone who did the lesson before this sees the stories the next time they do it, however well they know the words (`told`).
 
+6. o's picture was a red !, which says shouting. It's now a dashed circle that becomes a solid one, in a speech bubble (Joe, 30 December;
+   `PICTURES.md`).
+
 **For other words.** A word that's something people do by saying it (o, a, and maybe seme or mu) needs who says it and what
 happens next, not only a picture of the thing. Test a new way without giving the meaning away, use the app's own pictures and
 signs in the questions, and don't blame the learner before checking the question.

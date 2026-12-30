@@ -20,9 +20,6 @@ const arr = (x1: number, y1: number, x2: number, y2: number, w = 4.5, col = INK,
   return st(`M${x1} ${y1}L${x2} ${y2}M${p(0.75)}L${x2} ${y2}L${p(-0.75)}`, col, w);
 };
 const txt = (x: number, y: number, s: number, t: string, col = INK) => `<text x="${x}" y="${y}" text-anchor="middle" font-size="${s}" font-family="Fredoka,sans-serif" font-weight="700" fill="${col}">${t}</text>`;
-/** A speech bubble; its tail points down at tx. */
-const bub = (x: number, y: number, w: number, h: number, tx: number, col = '#fff', line = INK, inner = '') =>
-  `<path d="M${x + 6} ${y}H${x + w - 6}a6 6 0 0 1 6 6V${y + h - 6}a6 6 0 0 1-6 6H${tx + 5}L${tx} ${y + h + 6}L${tx - 4} ${y + h}H${x + 6}a6 6 0 0 1-6-6V${y + 6}a6 6 0 0 1 6-6z" fill="${col}" stroke="${line}" stroke-width="3" stroke-linejoin="round"/>` + inner;
 const g = (x: number, y: number, k: number, body: string) => `<g transform="translate(${x} ${y}) scale(${k})">${body}</g>`;
 const BOX = HP.ijo;
 const RED = ['#ff5a5f', '#d63f48'], GRN = ['#3cb371', '#2a9157'];
@@ -55,9 +52,9 @@ const arms = (what: string) =>
   '<ellipse cx="35" cy="59" rx="8.5" ry="7.5" fill="#f2b38a"/><ellipse cx="65" cy="59" rx="8.5" ry="7.5" fill="#dd9468"/>';
 D.joHold = arms('<rect x="27" y="14" width="46" height="46" rx="8" fill="none" stroke="#8f7fa3" stroke-width="4" stroke-dasharray="9 7" stroke-linecap="round"/>');
 
-/* o: do it! */
+/* o: do it, or may it be so. Someone saying it, in a bubble with the same circles. */
 D.o = HP.o;
-D.oJan = sh(34, 26, 93) + g(-12, 12, 0.88, who(RED, S2, INK, 0, OPENM)) + sleeve('M52 74L66 68', RED[0], RED[1], 9) + st('M72 65L86 60', S2[0], 5) + hand(71, 66, 6, S2) + bub(56, 5, 38, 34, 62, '#ff5a5f', '#ff5a5f', box(72, 11, 6.5, 14, 3.2, '#fff') + c(75.2, 31.5, 3.6, '#fff'));
+D.oJan = sh(34, 26, 93) + g(-12, 12, 0.88, who(RED, S2, INK, 0, OPENM)) + sleeve('M52 74L66 68', RED[0], RED[1], 9) + st('M72 65L86 60', S2[0], 5) + hand(71, 66, 6, S2) + g(52, 0, 0.48, HP.o);
 
 /* pana in a sentence: a hand giving, with no gift, letter or people that would be one more thing there */
 D.panaHand = '<rect x="37" y="26" width="38" height="34" rx="7" fill="none" stroke="#8f7fa3" stroke-width="4" stroke-dasharray="9 7" stroke-linecap="round"/>' + D.gift.slice(D.gift.indexOf('<path d="M16 62H33')) + arr(40, 12, 80, 12, 6, INK, 10);

@@ -252,6 +252,14 @@ describe('artwork', () => {
     }
     for (const s of Object.values(TALES)) expect(s).not.toMatch(/undefined|NaN/);
   });
+  // Joe, 2026-12-30: "it's not really an exclamation mark at all is it". Not so yet (dashed), then so (solid).
+  it('the picture of o is a dashed circle that becomes a solid one, on its card too', () => {
+    for (const k of ['o', 'oJan']) {
+      expect(D[k], k).toContain(HP.o);
+      expect(D[k], k).toMatch(/<circle[^>]*stroke-dasharray[^>]*>.*<circle[^>]*fill="#fff"\/>/);
+      expect(D[k], k).not.toContain('<rect');
+    }
+  });
   it('every sentence drawn as one scene has its drawing', () => {
     const pairs = [...LESSONS.values()].flatMap((l) => Object.values(l.pr ?? {}).flat(2));
     for (const s of [...SCENED, ...pairs]) expect(SCENES[s], s).toBeTruthy();
