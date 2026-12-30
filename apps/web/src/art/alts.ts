@@ -544,10 +544,10 @@ Object.assign(VAR, {
 
 /**
  * The only words shown as one picture, because four would say no more: mi and sina point at someone, a colour is
- * the same splash each time so only the colour changes, a is one feeling (four faces are pilin), and nimi's picture
+ * the same splash each time so only the colour changes, and nimi's picture
  * already has four things in it. Every other word with a picture is a collage (a test checks).
  */
-export const SINGLE = ['mi', 'sina', 'a', 'nimi', 'loje', 'jelo', 'walo', 'pimeja'];
+export const SINGLE = ['mi', 'sina', 'nimi', 'loje', 'jelo', 'walo', 'pimeja'];
 
 /**
  * Alternative pictures, keyed by picture: the first entry is the picture itself (the one a word

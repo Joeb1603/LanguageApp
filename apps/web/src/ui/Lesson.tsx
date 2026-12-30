@@ -3,6 +3,8 @@ import { PLACED, SCENED, START_LOOK, SHOWN_AS, UNITS, coloursIn, countsIn, doing
 import { NOT_FOR } from '../art/alts';
 import { AltCtx, DoPic, Four, Meant, Pic, PicBrowser, Together, hasTogether, Ppk, Scene, Sign, TalePic, Vg, hasAlts, hasSentAlts, drawing, shownAt } from '../art/Art';
 import { D, HP, VAR } from '../art/pictures';
+import { SCENES } from '../art/scenes';
+import { ALONE } from '../art/telling';
 import { Bl, HideContext, Hw, Icon, Lbl, MuteBtn, PartBar, PinB, Spk, SysIcon, Tp, phWord, type DemoPin } from './common';
 import { say, stopSpeaking } from '../speech';
 import { useApp } from './context';
@@ -237,6 +239,19 @@ export function Ear({ t, onQuiet, onPlay, children }: { t: string; onQuiet: () =
   );
 }
 
+/**
+ * A choice between the scenes of a pair: the scene, big, and its row of pictures on a strip of its own. Side by side they
+ * read as one long line of things, with the cat in it twice (Joe, 2026-12-30: "This reads confusingly").
+ */
+const Choice = ({ s }: { s: string }) => (
+  <div className="cho">
+    <svg className="whole" viewBox="0 10 200 96" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ALONE[s] ?? SCENES[s] }} />
+    <div className="chr">
+      <Scene items={wordsOf(s)} v={0} />
+    </div>
+  </div>
+);
+
 /** A sentence as a scene, with its words' pictures and signs too: the scene alone lost the > of li (Joe, 2026-12-30). */
 const Acted = ({ s }: { s: string }) => (
   <>
@@ -271,7 +286,7 @@ export function PickCard({
   onPick: (k: string) => void;
   /** The word is only heard, until it's answered. */
   ear?: Omit<Parameters<typeof Ear>[0], 't' | 'children'>;
-  /** Between the scenes of a pair: each choice is its scene with its row of pictures beside it. */
+  /** Between the scenes of a pair: each choice is its scene, with its row of pictures on a strip under it. */
   vs?: boolean;
 }) {
   return (
@@ -300,7 +315,7 @@ export function PickCard({
             aria-label={k}
             onClick={() => onPick(k)}
           >
-            {vs ? <Acted s={k} /> : <Scene items={isS ? sceneOf(k) : [{ k }]} />}
+            {vs ? <Choice s={k} /> : <Scene items={isS ? sceneOf(k) : [{ k }]} />}
           </button>
         ))}
       </div>

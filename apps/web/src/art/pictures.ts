@@ -45,7 +45,8 @@ const ab=x(A,B,C),bc=x(B,C,A),ca=x(C,A,B),c=(p:number[],f:string)=>`<circle cx="
 return c(A,'#ff5a5f')+c(B,'#ffc93c')+c(C,'#3aa0ff')+lens(ab,'#ff9f1c')+lens(bc,'#3cb371')+lens(ca,'#8e5bd0')+`<path d="M${ab[0]}A${r} ${r} 0 0 1 ${ca[0]}A${r} ${r} 0 0 1 ${bc[0]}A${r} ${r} 0 0 1 ${ab[0]}z" fill="#5a3a4a"/>`})();
 export const HP: Record<string, string> = {
 toki:BUBBLE('#5bb8ff','#3f9fea')+'<circle cx="30" cy="44" r="6.5" fill="#fff"/><circle cx="50" cy="44" r="6.5" fill="#fff"/><circle cx="70" cy="44" r="6.5" fill="#fff"/>',
-o:BUBBLE('#ff5a5f','#d63f48')+'<rect x="44.5" y="24" width="11" height="25" rx="5.5" fill="#fff"/><circle cx="50" cy="60" r="6" fill="#fff"/>',
+// Said, and not so yet: a dashed circle, then a solid one (Joe picked it, 2026-12-30: a ! is "not really" what o is).
+o:BUBBLE('#8e5bd0','#6f3fb3')+'<circle cx="27" cy="44" r="11" fill="none" stroke="#fff" stroke-width="5" stroke-dasharray="8.2 5.62"/><path d="M45 44H56M50.5 37L57.5 44L50.5 51" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="74" cy="44" r="13" fill="#fff"/>',
 open:sh(52,30)+'<path d="M26 8h46a3 3 0 0 1 3 3v80H26z" fill="#8a5a3b"/><path d="M69 8h3a3 3 0 0 1 3 3v80h-6z" fill="#6b4226"/><path d="M29 14h40v77H29z" fill="#ffe58a"/><path d="M26 10L52 19V96L26 91z" fill="#ff5a5f" stroke="#ff5a5f" stroke-width="2" stroke-linejoin="round"/><path d="M31 21L47 26.5V48L31 45zM31 54L47 57V86L31 83z" fill="#d63f48"/><circle cx="47.5" cy="53" r="2.8" fill="#ffc93c"/><path d="M81 32l11-7M83 51h13M81 70l11 7" stroke="#ffab2e" stroke-width="5" stroke-linecap="round"/>',
 kama:ball(80,50,14,'#ff5a5f','#d63f48')+'<path d="M9 50h46M40 33l17 17-17 17" stroke="#2a1636" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
 ala:'<circle cx="50" cy="50" r="35" fill="none" stroke="#ff5a5f" stroke-width="10"/><path d="M25.3 25.3l49.4 49.4" stroke="#ff5a5f" stroke-width="10"/>',

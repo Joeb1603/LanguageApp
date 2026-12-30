@@ -36,8 +36,12 @@ whether li and o are clear, though Claude first said it did.
 2. Then one pair of scenes (`pr`): li beside o, and a sentence with and without a. Straight away, pairs gave no clue about o; once
    it's known, they show what it changes. The thing stays the same size in a's pair, so a isn't taken for "very".
 3. Then the card, as before.
-4. Two of its questions are between scenes like those (`vs`), always with the words' usual pictures and signs beside them.
+4. Two of its questions are between scenes like those (`vs`), always with the words' usual pictures and signs. At first those were
+   beside the scene, and it read as one long line of things ("This reads confusingly", 30 December), so they're now on a strip under it.
 5. Anyone who did the lesson before this sees the stories the next time they do it, however well they know the words (`told`).
+
+6. o's picture was a red !, which says shouting. It's now a dashed circle that becomes a solid one, in a speech bubble (Joe, 30 December;
+   `PICTURES.md`).
 
 **For other words.** A word that's something people do by saying it (o, a, and maybe seme or mu) needs who says it and what
 happens next, not only a picture of the thing. Test a new way without giving the meaning away, use the app's own pictures and

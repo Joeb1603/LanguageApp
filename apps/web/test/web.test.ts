@@ -9,6 +9,7 @@ import { PAINTED, inColour, tagged } from '../src/art/colours';
 import { altCount, hasSentAlts, sentPic, shownAt } from '../src/art/Art';
 import { SCENES } from '../src/art/scenes';
 import { TALES } from '../src/art/telling';
+import { TOGETHER, fourOf } from '../src/art/together';
 import { SEN } from '../src/ui/common';
 import { Controller } from '../src/controller';
 import { IdbStorage } from '../src/storage/idb';
@@ -251,6 +252,31 @@ describe('artwork', () => {
       for (const s of l.vs!.flatMap((v) => v.o)) expect(SCENES[s], s).toBeTruthy();
     }
     for (const s of Object.values(TALES)) expect(s).not.toMatch(/undefined|NaN/);
+  });
+  // Joe, 2026-12-30: "it's not really an exclamation mark at all is it". Not so yet (dashed), then so (solid).
+  it('the picture of o is a dashed circle that becomes a solid one, on its card too', () => {
+    for (const k of ['o', 'oJan']) {
+      expect(D[k], k).toContain(HP.o);
+      expect(D[k], k).toMatch(/<circle[^>]*stroke-dasharray[^>]*>.*<circle[^>]*fill="#fff"\/>/);
+      expect(D[k], k).not.toContain('<rect');
+    }
+  });
+  // Joe, the same day: the ! goes with a instead, but not as the red bubble that was o.
+  it('a ! is only ever a, beside its face', () => {
+    expect(VAR.a).toEqual(['a', 'aBang']);
+    expect(SENT_ALT.a).not.toContain('aBang');
+    expect(D.aBang).not.toContain('#d63f48');
+    // Code review: the scene of "o pana e kili" still had one.
+    for (const b of [...Object.keys(TOGETHER).flatMap(fourOf), ...Object.values(D), ...Object.values(SCENES), ...Object.values(TALES)]) expect(b).not.toContain('>!<');
+  });
+  // Joe, 2026-12-30: "Why is the guy indifferent if his food is good". The bad food was an apple over a bowl in its row, too.
+  it('someone with good food smiles, and bad food is in the same bowl', () => {
+    const flat = '<path d="M46 41h8"', smile = '<path d="M45 39.5q5 4.5 10 0"', dish = '<path d="M14 50h72a36 35 0 0 1-72 0z"';
+    expect(SCENES['moku li pona']).toContain(smile);
+    for (const s of ['moku li pona', 'moku li pona a', 'moku li ike a']) {
+      expect(SCENES[s], s).toContain(dish);
+      expect(SCENES[s], s).not.toContain(flat);
+    }
   });
   it('every sentence drawn as one scene has its drawing', () => {
     const pairs = [...LESSONS.values()].flatMap((l) => Object.values(l.pr ?? {}).flat(2));

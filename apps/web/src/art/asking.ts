@@ -20,9 +20,6 @@ const arr = (x1: number, y1: number, x2: number, y2: number, w = 4.5, col = INK,
   return st(`M${x1} ${y1}L${x2} ${y2}M${p(0.75)}L${x2} ${y2}L${p(-0.75)}`, col, w);
 };
 const txt = (x: number, y: number, s: number, t: string, col = INK) => `<text x="${x}" y="${y}" text-anchor="middle" font-size="${s}" font-family="Fredoka,sans-serif" font-weight="700" fill="${col}">${t}</text>`;
-/** A speech bubble; its tail points down at tx. */
-const bub = (x: number, y: number, w: number, h: number, tx: number, col = '#fff', line = INK, inner = '') =>
-  `<path d="M${x + 6} ${y}H${x + w - 6}a6 6 0 0 1 6 6V${y + h - 6}a6 6 0 0 1-6 6H${tx + 5}L${tx} ${y + h + 6}L${tx - 4} ${y + h}H${x + 6}a6 6 0 0 1-6-6V${y + 6}a6 6 0 0 1 6-6z" fill="${col}" stroke="${line}" stroke-width="3" stroke-linejoin="round"/>` + inner;
 const g = (x: number, y: number, k: number, body: string) => `<g transform="translate(${x} ${y}) scale(${k})">${body}</g>`;
 const BOX = HP.ijo;
 const RED = ['#ff5a5f', '#d63f48'], GRN = ['#3cb371', '#2a9157'];
@@ -55,9 +52,9 @@ const arms = (what: string) =>
   '<ellipse cx="35" cy="59" rx="8.5" ry="7.5" fill="#f2b38a"/><ellipse cx="65" cy="59" rx="8.5" ry="7.5" fill="#dd9468"/>';
 D.joHold = arms('<rect x="27" y="14" width="46" height="46" rx="8" fill="none" stroke="#8f7fa3" stroke-width="4" stroke-dasharray="9 7" stroke-linecap="round"/>');
 
-/* o: do it! */
+/* o: do it, or may it be so. Someone saying it, in a bubble with the same circles. */
 D.o = HP.o;
-D.oJan = sh(34, 26, 93) + g(-12, 12, 0.88, who(RED, S2, INK, 0, OPENM)) + sleeve('M52 74L66 68', RED[0], RED[1], 9) + st('M72 65L86 60', S2[0], 5) + hand(71, 66, 6, S2) + bub(56, 5, 38, 34, 62, '#ff5a5f', '#ff5a5f', box(72, 11, 6.5, 14, 3.2, '#fff') + c(75.2, 31.5, 3.6, '#fff'));
+D.oJan = sh(34, 26, 93) + g(-12, 12, 0.88, who(RED, S2, INK, 0, OPENM)) + sleeve('M52 74L66 68', RED[0], RED[1], 9) + st('M72 65L86 60', S2[0], 5) + hand(71, 66, 6, S2) + g(52, 0, 0.48, HP.o);
 
 /* pana in a sentence: a hand giving, with no gift, letter or people that would be one more thing there */
 D.panaHand = '<rect x="37" y="26" width="38" height="34" rx="7" fill="none" stroke="#8f7fa3" stroke-width="4" stroke-dasharray="9 7" stroke-linecap="round"/>' + D.gift.slice(D.gift.indexOf('<path d="M16 62H33')) + arr(40, 12, 80, 12, 6, INK, 10);
@@ -68,6 +65,8 @@ const face = (eyes: string) =>
   '<path d="M50 15V4M24 23l-7-9M76 23l7-9" stroke="#ff5a5f" stroke-width="5.5" stroke-linecap="round"/>';
 D.a = face('<circle cx="37" cy="52" r="5" fill="#2a1636"/><circle cx="63" cy="52" r="5" fill="#2a1636"/><path d="M29 40q7-6 14-2M57 38q7-4 14 2" stroke="#2a1636" stroke-width="3" fill="none" stroke-linecap="round"/>');
 const star = (x: number) => `<path d="M${x} 41l3.3 7 7.7.9-5.7 5.2 1.5 7.5L${x} 58l-6.8 3.6 1.5-7.5-5.7-5.2 7.7-.9z" fill="#ff5a5f"/>`;
+/* a ! on its own, beside the face (Joe, 2026-12-30: a "actually basically is an exclamation mark"). Not in a bubble or red: that was o. */
+D.aBang = `<g transform="rotate(7 50 55)">${f('M39 20a11 11 0 0 1 22 0L57 60a7 7 0 0 1-14 0z', '#ffab2e') + f('M52 9.2a11 11 0 0 1 9 10.8L57 60a7 7 0 0 1-7 7C54 50 56 28 52 9.2z', '#e8820a') + ball(50, 82, 9.5, '#ffab2e', '#e8820a')}</g>` + st('M24 30L13 24M22 50H9M80 32L91 26M79 52H92', '#ff5a5f', 5.5);
 D.aStars = face(star(36) + star(64));
 
 /* ijo: any thing at all */
@@ -91,13 +90,14 @@ Object.assign(VAR, {
   // Someone giving an order comes first (Joe).
   o: ['oJan', 'o'],
   ijo: ['ijo', 'ijoBall', 'ijoKey', 'ijoChair'],
+  a: ['a', 'aBang'],
 });
 Object.assign(ALT, {
   ni: ['ni'], niRing: ['niRing'], niPoint: ['niPoint'],
   seme: ['seme', 'semePuzzled'], semeWhich: ['semeWhich'], semeWho: ['semeWho'], semeWhere: ['semeWhere'],
   o: ['o'], oJan: ['oJan'],
-  a: ['a', 'aStars'],
+  a: ['a', 'aStars'], aBang: ['aBang'],
   ijo: ['ijo', 'ijoShapes'], ijoBall: ['ijoBall', 'things'], ijoKey: ['ijoKey', 'ijoShelf'], ijoChair: ['ijoChair', 'ijoToys'],
 });
 // Inside a sentence, a box pointed at or held, or someone shrugging, would be one more thing or person.
-Object.assign(SENT_ALT, { ni: ['niHere'], jo: ['joHold'], seme: ['seme'], o: ['o'], ijo: ['ijo'], pana: ['panaHand'] });
+Object.assign(SENT_ALT, { ni: ['niHere'], jo: ['joHold'], seme: ['seme'], o: ['o'], a: ['a', 'aStars'], ijo: ['ijo'], pana: ['panaHand'] });
