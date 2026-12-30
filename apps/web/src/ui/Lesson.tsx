@@ -1,10 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { PLACED, SCENED, START_LOOK, SHOWN_AS, UNITS, coloursIn, countsIn, doingIn, labelLearned, lesson, norm, ph, sceneOf, weakestFirst, wordsOf, type LookPart, type SceneItem, type Step } from '@toki/core';
 import { NOT_FOR } from '../art/alts';
-import { AltCtx, DoPic, Four, Meant, Pic, PicBrowser, Together, hasTogether, Ppk, Scene, Sign, Vg, hasAlts, hasSentAlts, drawing, shownAt } from '../art/Art';
+import { AltCtx, DoPic, Four, Meant, Pic, PicBrowser, Together, hasTogether, Ppk, Scene, Sign, TalePic, Vg, hasAlts, hasSentAlts, drawing, shownAt } from '../art/Art';
 import { D, HP, VAR } from '../art/pictures';
 import { Bl, HideContext, Hw, Icon, Lbl, MuteBtn, PartBar, PinB, Spk, SysIcon, Tp, phWord, type DemoPin } from './common';
-import { stopSpeaking } from '../speech';
+import { say, stopSpeaking } from '../speech';
 import { useApp } from './context';
 import { Creator, HEAD_BOX, Person } from './Creator';
 import { move, popPics } from './motion';
@@ -237,6 +237,14 @@ export function Ear({ t, onQuiet, onPlay, children }: { t: string; onQuiet: () =
   );
 }
 
+/** A sentence as a scene, with its words' pictures and signs too: the scene alone lost the > of li (Joe, 2026-12-30). */
+const Acted = ({ s }: { s: string }) => (
+  <>
+    <Scene items={[{ k: s.split(' ')[0], whole: s }]} />
+    <Scene items={wordsOf(s)} v={0} />
+  </>
+);
+
 /**
  * A pick question: its instruction, the word and the pictures to choose from. The tour shows it too:
  * `wrong` marks a wrong pick without ending the question, `mark` makes one picture glow.
@@ -251,6 +259,7 @@ export function PickCard({
   swap,
   onPick,
   ear,
+  vs,
 }: {
   target: string;
   opts: string[];
@@ -262,6 +271,8 @@ export function PickCard({
   onPick: (k: string) => void;
   /** The word is only heard, until it's answered. */
   ear?: Omit<Parameters<typeof Ear>[0], 't' | 'children'>;
+  /** Between the scenes of a pair: each choice is its scene with its row of pictures beside it. */
+  vs?: boolean;
 }) {
   return (
     <>
@@ -280,7 +291,7 @@ export function PickCard({
           {swap}
         </div>
       )}
-      <div className={`opts${isS ? ' one' : ''}`}>
+      <div className={`opts${isS ? ' one' : ''}${vs ? ' vs' : ''}`}>
         {opts.map((k) => (
           <button
             key={k}
@@ -289,7 +300,7 @@ export function PickCard({
             aria-label={k}
             onClick={() => onPick(k)}
           >
-            <Scene items={isS ? sceneOf(k) : [{ k }]} />
+            {vs ? <Acted s={k} /> : <Scene items={isS ? sceneOf(k) : [{ k }]} />}
           </button>
         ))}
       </div>
@@ -489,12 +500,12 @@ const NewTag = () => (
   </span>
 );
 
-const NextBtn = ({ t }: { t: string }) => {
+const NextBtn = ({ t, wait }: { t: string; wait?: boolean }) => {
   const { act, run } = useApp();
   const settled = useSettled(GO_SETTLE_MS);
   // After the character's ✓, or the button that opened the lesson (↻ on an end screen, ▶ on an overview), which sat in
   // the same place, a second tap mustn't skip this card.
-  const after = !run?.i || run.steps[run.i - 1]?.t === 'look';
+  const after = wait || !run?.i || run.steps[run.i - 1]?.t === 'look';
   return (
     <div className="act">
       <button className="btn" onClick={() => (!after || settled()) && act({ type: 'go' })}>
@@ -503,6 +514,89 @@ const NextBtn = ({ t }: { t: string }) => {
     </div>
   );
 };
+
+/** How long a story stays on a picture where something is said, and where nothing is. */
+const TALE_SAID_MS = 2200;
+const TALE_MS = 1700;
+
+/**
+ * A story in three pictures, which plays by itself: what's said, and what comes of it (Joe, 2026-12-30: "Command of some
+ * kind", after no clue from pairs of pictures). The button goes through it faster, and moves on from the last picture.
+ * App.tsx reads out the first one, like any step's.
+ */
+export function Tale({ st }: { st: Extract<Step, { t: 'tale' }> }) {
+  const { p, ctl } = useApp();
+  const [i, setI] = useState(0);
+  // Once a picture has been picked it stays, and the story's end has been seen, so it can be left.
+  const [end, setEnd] = useState(false);
+  const [held, setHeld] = useState(false);
+  const show = (n: number) => {
+    setI(n);
+    if (n === st.f.length - 1) setEnd(true);
+    const s = st.f[n].s;
+    if (s) say(s, p.mute);
+    else stopSpeaking();
+  };
+  const next = useRef(show);
+  next.current = show;
+  // Leaving the app stops the sound, and only a press wakes it (pitfall 105), so the story then waits for the button.
+  // It also waits under Settings.
+  useEffect(() => {
+    const on = () => document.visibilityState === 'hidden' && setHeld(true);
+    on();
+    document.addEventListener('visibilitychange', on);
+    return () => document.removeEventListener('visibilitychange', on);
+  }, []);
+  const wait = held || ctl.notes;
+  useEffect(() => {
+    if (wait || i === st.f.length - 1) return;
+    const t = setTimeout(() => next.current(i + 1), st.f[i].s ? TALE_SAID_MS : TALE_MS);
+    return () => clearTimeout(t);
+  }, [i, wait, st]);
+  const { d, s } = st.f[i];
+  return (
+    <>
+      <div className="body">
+        {!st.kn && <NewTag />}
+        <div className="card tale">
+          {/* Heard again, or a word looked up: the story waits for the button. */}
+          <p className={`said${s ? '' : ' no'}`} onClickCapture={() => setHeld(true)}>
+            {s && (
+              <>
+                <span>
+                  <Marked s={s} k={st.k} />
+                </span>
+                <Spk t={s} />
+              </>
+            )}
+          </p>
+          <TalePic d={d} />
+        </div>
+        <div className="frames">
+          {st.f.map((x, n) => (
+            <button key={x.d} className={n === i ? 'on' : ''} aria-label={`${n + 1}`} aria-current={n === i} onClick={() => (setHeld(true), show(n))}>
+              <TalePic d={x.d} />
+            </button>
+          ))}
+        </div>
+      </div>
+      {end ? (
+        <NextBtn t="sona!" wait />
+      ) : (
+        <div className="act">
+          <button className="btn" onClick={() => (setHeld(false), show(i + 1))}>
+            <Bl i="arrow" t="tawa" />
+          </button>
+        </div>
+      )}
+    </>
+  );
+}
+
+/** A sentence with word k picked out, with the ala that turns it round (tester, 2026-12-23: "ken and ken ala should've been highlighted"). */
+const Marked = ({ s, k }: { s: string; k: string }) => (
+  <>{s.split(new RegExp(`\\b(${k}(?: ala)?)\\b`)).map((x, i) => (i % 2 ? <mark key={i}>{x}</mark> : <Hw key={i} t={x} />))}</>
+);
 
 /** The purple button that swaps every picture in a question for another version. */
 const SwapBtn = ({ onSwap }: { onSwap: () => void }) => (
@@ -515,6 +609,7 @@ const SwapBtn = ({ onSwap }: { onSwap: () => void }) => (
 export function canSwap(st: Step): boolean {
   // Typed by ear, there's no picture until it's answered.
   if (st.t === 'typeS' && st.ear) return false;
+  if (st.t === 'pickS' && st.vs) return false;
   if (st.t === 'pick') return st.o.some(hasAlts);
   const it = pictured(st);
   // A painted picture has no other versions, nor has one its sentence needs (SHOWN_AS).
@@ -722,14 +817,26 @@ export function Lesson() {
           <div className="pair">
             {st.a.map((s) => (
               <div className="card" key={s}>
+                {/* What someone says is over them, and its row of pictures under them. */}
+                {r.lesson.tales && (
+                  <p className="said">
+                    <span>
+                      <Marked s={s} k={st.k} />
+                    </span>
+                    <Spk t={s} />
+                  </p>
+                )}
+                {r.lesson.tales ? <Acted s={s} /> : (
+                <>
                 <Scene items={[{ k: st.k, whole: s }]} />
                 <p className="pl">
                   <span>
-                    {/* The word picked out, with the ala that turns it round (tester, 2026-12-23: "ken and ken ala should've been highlighted"). */}
-                    {s.split(new RegExp(`\\b(${st.k}(?: ala)?)\\b`)).map((x, i) => (i % 2 ? <mark key={i}>{x}</mark> : <Hw key={i} t={x} />))}
+                    <Marked s={s} k={st.k} />
                   </span>
                   <Spk t={s} />
                 </p>
+                </>
+                )}
               </div>
             ))}
           </div>
@@ -780,6 +887,7 @@ export function Lesson() {
           swap={swap}
           onPick={(k) => act({ type: 'answer', kind: 'opt', value: k })}
           ear={isS && st.ear ? quiet : undefined}
+          vs={isS && st.vs}
         />
       );
       if (!FB)
@@ -929,7 +1037,7 @@ export function Lesson() {
       </div>
       <AltCtx.Provider value={alt}>
         {/* fb: answered, so the instruction and spare blocks make room for the panel. */}
-        {st.t === 'look' ? <Creator words={st.words} /> : <div className={`body${FB ? ' fb' : ''}`}>{b}</div>}
+        {st.t === 'look' ? <Creator words={st.words} /> : st.t === 'tale' ? <Tale st={st} /> : <div className={`body${FB ? ' fb' : ''}`}>{b}</div>}
         {f}
       </AltCtx.Provider>
     </HideContext.Provider>

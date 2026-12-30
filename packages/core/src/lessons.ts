@@ -1,5 +1,5 @@
 /** Builds the list of steps (questions and teaching screens) for a lesson. */
-import { COLOURS, LESSONS, NOUN, NUMBERS, ORDER, PICTURED, PRAC_ID, UNITS, lesson, lessonWords, sceneOf, type Lesson, type SceneItem } from './content';
+import { COLOURS, LESSONS, NOUN, NUMBERS, ORDER, PICTURED, PRAC_ID, UNITS, lesson, lessonWords, sceneOf, type Lesson, type SceneItem, type TaleFrame } from './content';
 import { FADE_DUE, PATH_REVIEW_MIN, dueWords, heldWords, knownWords, newBehind, reviewPool, taughtWord, testCovers, wordsUpTo } from './path';
 import type { LookPart } from './look';
 import type { Progress } from './progress';
@@ -12,6 +12,8 @@ export type Step =
   | { t: 'learn'; k: string; kn: boolean }
   /** Show a grammar pattern with two examples. */
   | { t: 'rule'; p: 'li' | 'e'; ex: string[]; kn: boolean }
+  /** A story in three pictures, one after another, to show what word k does. */
+  | { t: 'tale'; k: string; f: TaleFrame[]; kn: boolean }
   /** Two scenes that differ in one thing, to show what word k means. */
   | { t: 'pair'; k: string; a: [string, string]; kn: boolean }
   /** Show a sentence with its picture and word glosses. */
@@ -20,8 +22,8 @@ export type Step =
   | { t: 'see'; s: string }
   /** Tap the picture for a word. */
   | { t: 'pick'; k: string; o: string[]; re?: boolean }
-  /** Tap the picture for a sentence. ear, here and below: it's only heard, not shown (see `listen`). */
-  | { t: 'pickS'; s: string; o: string[]; re?: boolean; ear?: true }
+  /** Tap the picture for a sentence. ear, here and below: it's only heard, not shown (see `listen`). vs: between the scenes of a pair. */
+  | { t: 'pickS'; s: string; o: string[]; re?: boolean; ear?: true; vs?: true }
   /** Type the missing word. rv: a review of a word missed in an earlier lesson. */
   | { t: 'type'; sc: SceneItem[]; q: string; a: string; rv?: boolean; re?: boolean }
   /** Build the sentence from tiles. */
@@ -339,7 +341,13 @@ function planSteps(L0: Lesson, p: Progress, rng: Rng, now: number, place = false
     const pool = [...new Set([...S, ...sentencesFrom(upto)])];
     const nouns = NOUN.filter(ok);
     sh(W).forEach((k) => st.push({ t: 'pick', k, o: sh([k, ...sh([...new Set([...W, ...everyday(k).filter(ok)])].filter((x) => !pickClash(x, k))).slice(0, 3)]) }));
-    if (pool.length > 1) sh(S).forEach((s) => st.push({ t: 'pickS', s, o: sh([s, ...sh(pool.filter((x) => !alsoTrue(s, x))).slice(0, 2)]) }));
+    // One asked between scenes comes back that way, with the scenes it's told apart from.
+    const between = (s: string) => [...LESSONS.values()].filter((l) => p.taught.has(l.id)).flatMap((l) => l.vs ?? []).find((v) => v.s.includes(s))?.o;
+    sh(S).forEach((s) => {
+      const o = between(s);
+      if (o) st.push({ t: 'pickS', s, o: sh(o), vs: true });
+      else if (pool.length > 1) st.push({ t: 'pickS', s, o: sh([s, ...sh(pool.filter((x) => !alsoTrue(s, x))).slice(0, 2)]) });
+    });
     sh(W).forEach((k) => st.push(typeStep(k)));
     sh(S.filter((s) => !s.split(' ').some((x) => W.includes(x)))).forEach((s) => {
       const k = sh(s.split(' ').filter((x) => PICTURED.has(x)))[0];
@@ -368,7 +376,9 @@ function planSteps(L0: Lesson, p: Progress, rng: Rng, now: number, place = false
   const carded = (k: string) => again || taughtWord(p, k);
   const sure = (k: string): boolean =>
     PICTURED.has(k) ? (carded(k) ? familiar(p.words[k], now) : mast(k)) : carded(k) && [...p.built].some((s) => s.split(' ').includes(k));
-  const skips = (k: string) => (redo || p.done.has(L.id)) && sure(k);
+  // Stories added to a lesson since it was done are shown the next time, however well its words are known.
+  const untold = (k: string) => !again && !!L.tales?.[k] && !p.told.has(L.id);
+  const skips = (k: string) => (redo || p.done.has(L.id)) && sure(k) && !untold(k);
   const skipsAll = (s: string) => !p.missedS[s] && s.split(' ').every(skips);
   // A word from a lesson added behind the learner, used here before they've done that lesson: its card, then a picture
   // question and typing it, like a new word (Joe, 2026-12-24).
@@ -389,6 +399,8 @@ function planSteps(L0: Lesson, p: Progress, rng: Rng, now: number, place = false
     st.push({ t: 'learn', k, kn: false });
   });
   if (!L.prac) W.filter((k) => L.intro || (L.look && !p.look && k === 'mi') || ((redo || !taughtWord(p, k)) && !skips(k))).forEach((k) => {
+    // What people say when: its stories come first of all (Joe, 2026-12-30).
+    for (const f of L.tales?.[k] ?? []) st.push({ t: 'tale', k, f, kn: met(k) });
     // A word no single picture shows: its pairs first, then its card.
     for (const a of L.pr?.[k] ?? []) st.push({ t: 'pair', k, a, kn: met(k) });
     st.push({ t: 'learn', k, kn: met(k) });
@@ -402,8 +414,10 @@ function planSteps(L0: Lesson, p: Progress, rng: Rng, now: number, place = false
   const ex = (L.s || []).slice(0, 2);
   if (L.p && !(skips(L.p) && ex.every(skipsAll) && !L.s?.some((s) => p.missedS[s]))) st.push({ t: 'rule', p: L.p, ex, kn: met(L.p) });
   // (The pairs have just shown these sentences.)
-  if (L.s && !st.some((x) => x.t === 'pair' && !late.includes(x.k)))
-    L.s.filter((s) => L.story || !skipsAll(s)).slice(0, L.story ? 4 : 3).forEach((s) => st.push({ t: 'see', s }));
+  // Pairs beside stories are about other sentences, so any that neither has said, even as part of a longer one, still comes.
+  const told = st.flatMap((x) => (x.t === 'tale' ? x.f.flatMap((y) => y.s ?? []) : x.t === 'pair' ? x.a : [])).map((x) => ` ${x} `);
+  if (L.s && (L.tales || !st.some((x) => x.t === 'pair' && !late.includes(x.k))))
+    L.s.filter((s) => !L.tales || !told.some((x) => x.includes(` ${s} `))).filter((s) => L.story || !skipsAll(s)).slice(0, L.story ? 4 : 3).forEach((s) => st.push({ t: 'see', s }));
   // Words already known go straight to typing (Joe, 2026-12-23: lukin, learned units before, started from its picture
   // again). New and shaky ones start with the picture, and practice of missed words always does.
   // Up to two words missed earlier and not yet mastered come back as reviews, by the same rule.
@@ -418,7 +432,8 @@ function planSteps(L0: Lesson, p: Progress, rng: Rng, now: number, place = false
   back.forEach((k) => st.push({ ...typeStep(k), rv: true }));
   if (L.s) {
     const S = L.s;
-    sh(S).slice(0, 2).forEach((s) => st.push({ t: 'pickS', s, o: sh([s, ...sh(S.filter((x) => !alsoTrue(s, x))).slice(0, 2)]) }));
+    if (L.vs) L.vs.forEach((v) => st.push({ t: 'pickS', s: sh(v.s)[0], o: sh(v.o), vs: true }));
+    else sh(S).slice(0, 2).forEach((s) => st.push({ t: 'pickS', s, o: sh([s, ...sh(S.filter((x) => !alsoTrue(s, x))).slice(0, 2)]) }));
     // One to type whole, picked before the ones to build so those don't show its answer. Only a kind of sentence
     // already built from blocks in an earlier lesson (Joe, 2026-12-22).
     const ty = sh(S.filter((s) => p.built.has(sentenceKind(s)))).slice(0, 1);

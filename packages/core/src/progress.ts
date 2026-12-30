@@ -39,8 +39,8 @@ export type ProgressEvent =
       expected: string;
       given: string;
     }
-  /** stars: 0 when something was given up on; left out when nothing was asked. */
-  | { type: 'lessonDone'; t: number; lesson: string; stars?: number }
+  /** stars: 0 when something was given up on; left out when nothing was asked. told: its stories (`tales`) were in it. */
+  | { type: 'lessonDone'; t: number; lesson: string; stars?: number; told?: true }
   | { type: 'testScore'; t: number; lesson: string; sc: number; tot: number }
   /** ls: the lessons it covered, as the unit was that day. Events from before that was kept have none (`OLD_UNITS`). */
   | { type: 'unitPassed'; t: number; unit: number; stars: Record<string, number>; ls?: string[] }
@@ -70,6 +70,8 @@ export interface Progress {
   clearedAt: Record<string, number>;
   /** Lessons actually worked through (lessonDone), as opposed to covered by passing a test. */
   taught: Set<string>;
+  /** Of those, the ones finished with their stories in them (`Lesson.tales`). */
+  told: Set<string>;
   /** When the last path review (faded words) was finished, or 0. */
   lastReview: number;
   /** Words met in finished lessons. */
@@ -107,7 +109,7 @@ const SENTENCE_BACK = 2;
 export function emptyProgress(): Progress {
   return {
     done: new Set(),
-    cleared: new Set(), clearedAt: {}, taught: new Set(), lastReview: 0,
+    cleared: new Set(), clearedAt: {}, taught: new Set(), told: new Set(), lastReview: 0,
     known: new Set(),
     stars: {},
     tests: {},
@@ -180,6 +182,7 @@ export function applyEvent(p: Progress, e: ProgressEvent): Progress {
       if (lesson(e.lesson).mix === 4 && clears && !p.cleared.has(e.lesson)) p.lastReview = Math.max(p.lastReview, e.t);
       finish(p, e.lesson);
       p.taught.add(e.lesson);
+      if (e.told) p.told.add(e.lesson);
       if (clears) clear(p, e.lesson, e.t);
       if (e.stars) p.stars[e.lesson] = Math.max(p.stars[e.lesson] || 0, e.stars);
       if (lesson(e.lesson).intro) p.intro = true;
@@ -257,7 +260,7 @@ export function isProgressEvent(x: unknown): x is ProgressEvent {
         (e.ms === undefined || (typeof e.ms === 'number' && Number.isFinite(e.ms) && e.ms >= 0)) &&
         [e.knew, e.lost].every((a) => a === undefined || (Array.isArray(a) && a.every((x) => typeof x === 'string')));
     case 'lessonDone':
-      return typeof e.lesson === 'string' && (e.stars === undefined || e.stars === 0 || isStar(e.stars));
+      return typeof e.lesson === 'string' && (e.stars === undefined || e.stars === 0 || isStar(e.stars)) && (e.told === undefined || e.told === true);
     case 'testScore':
       return typeof e.lesson === 'string' && isCount(e.sc) && isCount(e.tot) && (e.sc as number) <= (e.tot as number);
     case 'unitPassed':

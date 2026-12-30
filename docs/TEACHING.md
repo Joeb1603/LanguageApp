@@ -1,0 +1,44 @@
+# What got a word across, and what didn't
+
+A record of times a lesson didn't work for Joe, what was tried, and why it changed. Add to it when it happens again.
+What Joe has said about single pictures is in `PICTURES.md`.
+
+## o and a (30 December 2026)
+
+**What happened.** Joe did the "pona a" lesson and said they were "no further forward on what o or a" are meant to mean. Joe asked
+for mock-ups of better ways to explain them, without being told the meanings, to see if they'd understand.
+
+**What the lesson did.** Each word had one card (o: someone with a red ! in a bubble, and the ! alone; a: an amazed yellow face), then
+three sentences as rows of pictures. o is something you say to get someone to do something, and a is a feeling added to what's
+said. A row of pictures shows what a sentence is about, but not who says it, why, or what happens next.
+
+**What was tried.** One page with three ways, in this order. After each, Joe wrote what they thought the words mean.
+
+| Way | What it is | o | a |
+|---|---|---|---|
+| A | Two scenes at a time, one word different: "soweli li lape" / "soweli o lape" | "Literally no clue" | "An expression, adds more emotion" |
+| B | Stories of three pictures: what's said, and what comes of it | "Command of some kind" | the same |
+| C | Tapping: say it to a cat, do what someone asks, put a in and take it out | the same | the same |
+
+Joe said B helped most, for both words. Both of Joe's answers are right.
+
+**The four questions at the end.** Joe got three right: "waso o moku" and "waso li lili a" (picking a picture), and "o open e ni" (picking the
+words). The fourth was a bad question. It showed someone with a blank face beside a tulip, to mean "kasi li pona", and
+Joe chose "kasi o pona". It had neither the > the app always draws for li, nor pona's yellow smile. Joe pointed this out: "there was no
+<< or whatever for li was there? And I don't remember there being a symbol for happy". So the miss says nothing about
+whether li and o are clear, though Claude first said it did.
+
+**What can't be told from it.** B came after A, so having seen A may have helped B. It was one person, once.
+
+**What changed in the lesson, and why.**
+1. Each word starts with three stories (`tales`), since B is where o clicked and what Joe said helped most. For a, the feelings are glad, disgusted and
+   surprised, so it isn't taken for "good".
+2. Then one pair of scenes (`pr`): li beside o, and a sentence with and without a. Straight away, pairs gave no clue about o; once
+   it's known, they show what it changes. The thing stays the same size in a's pair, so a isn't taken for "very".
+3. Then the card, as before.
+4. Two of its questions are between scenes like those (`vs`), always with the words' usual pictures and signs beside them.
+5. Anyone who did the lesson before this sees the stories the next time they do it, however well they know the words (`told`).
+
+**For other words.** A word that's something people do by saying it (o, a, and maybe seme or mu) needs who says it and what
+happens next, not only a picture of the thing. Test a new way without giving the meaning away, use the app's own pictures and
+signs in the questions, and don't blame the learner before checking the question.

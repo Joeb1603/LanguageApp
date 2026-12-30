@@ -98,6 +98,7 @@ A word whose collage always shows another word's thing can't be a wrong choice f
 | kule | palette, crayons | rainbow |
 | kili li jelo | a fruit that's yellow anyway, a banana (26 December) | an apple painted yellow |
 | waso laso, soweli pimeja | the thing in its colour with a small splash of that colour in the same picture (Claude's answer to Joe, 28 December; not yet seen by Joe) | a blue bird alone: it "doesn't make it clear enough that the waso is laso", as waso's own picture is blue |
+| o, a | stories of three pictures: what's said, and what comes of it (30 December, `TEACHING.md`) | their cards and rows of pictures alone ("no further forward on what o or a" mean) |
 | lon | pin on a map, a real animal beside a made-up one, question then ✓ | goldfish bowl, apple in a thought bubble, nodding |
 | kalama | someone making a sound beside things that sound, and in a sentence whoever makes it (Claude's, from Joe's rule for moku, 29 December; not yet seen by Joe); bell, alarm clock, notes, guitar, trumpet | |
 

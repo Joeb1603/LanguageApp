@@ -2257,6 +2257,84 @@ describe('the colour unit', () => {
   });
 });
 
+// Joe, 2026-12-30: "Just done the pona a lesson and no further forward on what o or a" mean. Stories got them across.
+describe('o and a are taught by stories', () => {
+  const L = lesson('o-a');
+  const teach = (p: Progress, again = false) =>
+    buildSteps(L, p, seeded(1), T0, false, again).steps.filter((s) => !isQuestion(s)).map((s) => `${s.t} ${'k' in s ? s.k : 's' in s ? s.s : ''}`);
+  // The one sentence neither the stories nor the pairs have said is still shown before it's asked (code review).
+  const ALL = [...['o', 'a'].flatMap((k) => [`tale ${k}`, `tale ${k}`, `tale ${k}`, `pair ${k}`, `learn ${k}`]), 'see o lukin e ni'];
+  const upToHere = () => {
+    const p = emptyProgress();
+    for (const id of ORDER.slice(0, ORDER.indexOf('o-a'))) if (!lesson(id).chk && !lesson(id).mix) play(new LessonRun(lesson(id), p, seeded(3), T0), p, () => true);
+    return p;
+  };
+  // Code review: 🎯 brought it back as a bare scene among unrelated rows.
+  it('a missed scene is practised between the same scenes', () => {
+    const p = upToHere();
+    const picked = (s: string) => buildSteps(practiceOf([s]), p, seeded(1), T0).steps.find((x) => x.t === 'pickS');
+    expect(picked('soweli li lape')).not.toHaveProperty('vs');
+    finish(p);
+    for (const v of L.vs!) for (const s of v.s) {
+      const q = picked(s)!;
+      expect(q).toMatchObject({ s, vs: true });
+      expect([...(q as { o: string[] }).o].sort()).toEqual([...v.o].sort());
+    }
+  });
+  const finish = (p: Progress) => play(new LessonRun(L, p, seeded(1), T0), p, () => true);
+  it('three stories, then a pair of scenes, then the card, for each', () => {
+    expect(teach(upToHere())).toEqual(ALL);
+  });
+  it('says the word in each story, and nothing from a later lesson', () => {
+    const ok = wordsUpTo(emptyProgress(), 'o-a');
+    for (const [k, fs] of Object.entries(L.tales!)) for (const f of fs) {
+      expect(f).toHaveLength(3);
+      const said = f.flatMap((x) => x.s?.split(' ') ?? []);
+      expect(said).toContain(k);
+      for (const w of said) expect(ok.has(w), w).toBe(true);
+    }
+    for (const w of [...Object.values(L.pr!).flat(2), ...L.vs!.flatMap((v) => v.o)].flatMap((s) => s.split(' '))) expect(ok.has(w), w).toBe(true);
+  });
+  it('someone who did the lesson before it had stories sees them once', () => {
+    const p = upToHere();
+    finish(p);
+    expect(teach(p)).toEqual([]);
+    p.told.clear(); // as after an event from before
+    expect(teach(p)).toEqual(ALL);
+    // Not when it's started again part way: they've just been shown.
+    expect(teach(p, true)).toEqual([]);
+    finish(p);
+    expect(teach(p)).toEqual([]);
+  });
+  it('the finished lesson says it had them, and older events still load', () => {
+    const e = { type: 'lessonDone', t: T0, lesson: 'o-a', stars: 3 } as const;
+    expect(isProgressEvent(e) && isProgressEvent({ ...e, told: true })).toBe(true);
+    expect(isProgressEvent({ ...e, told: 1 })).toBe(false);
+    expect(replay([e]).told.has('o-a')).toBe(false);
+    expect(replay([{ ...e, told: true }]).told.has('o-a')).toBe(true);
+  });
+  it('asks between the scenes, with only one right', () => {
+    const asked = new Set<string>();
+    for (let n = 0; n < 20; n++) {
+      const qs = buildSteps(L, emptyProgress(), seeded(n), T0).steps.filter((s) => s.t === 'pickS');
+      expect(qs).toHaveLength(2);
+      for (const q of qs) if (q.t === 'pickS') {
+        expect(q.vs).toBe(true);
+        asked.add(q.s);
+        expect(q.o).toContain(q.s);
+        for (const x of q.o) if (x !== q.s) expect(alsoTrue(q.s, x), `${q.s} / ${x}`).toBe(false);
+      }
+    }
+    expect(asked).toEqual(new Set(['soweli o lape', 'soweli li lape', 'moku li pona a']));
+  });
+  it('"soweli li lape" is still a row of pictures everywhere else, and "o lape" is right for "soweli o lape"', () => {
+    expect(sceneOf('soweli li lape')).toHaveLength(2);
+    expect(sceneOf('soweli o lape')[0].whole).toBe('soweli o lape');
+    expect(sentenceSaid('o lape', 'soweli o lape')).toBe('o lape');
+    expect(sentenceSaid('soweli li lape', 'soweli o lape')).toBeNull();
+  });
+});
+
 describe('the asking and having unit', () => {
   it('mi, sina and ona are told apart after the card for ona, and not again once it is known', () => {
     const p = emptyProgress();
