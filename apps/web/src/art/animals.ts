@@ -107,7 +107,7 @@ D.nokaBird = fade(D.flamingo.slice(FLAMINGO), 0.28) + noSh(D.flamingo.slice(0, F
 
 /* sijelo: a whole body, with one line round all of it */
 const LINE = '#ffb400';
-const around = (b: string) => {
+export const around = (b: string) => {
   const flat = b
     .replace(/ opacity="[^"]+"/g, '')
     .replace(/ stroke-width="([\d.]+)"/g, (_m, w) => ` stroke-width="${+w + 8}"`)

@@ -91,7 +91,7 @@ export const asleep = (k: string, x: number, s: number, n = 0, b = noSh(D[k]), c
 };
 /** Someone asleep in bed: D.bed with their own head and their own colour of blanket. */
 const HAIR_L = (h: string) => `<path d="M50 12C36 12 31 22 31 34C31 46 30 54 27 60C34 66 66 66 73 60C70 54 69 46 69 34C69 22 64 12 50 12z" fill="${h}"/>`;
-const inBed = (k: string) => {
+export const inBed = (k: string) => {
   const [t, s, h = INK, l] = whoIs(k);
   // A blanket like the learner's own top would be confusing beside them.
   const cover = JAN[k] ? t : P;
@@ -104,7 +104,7 @@ const inBed = (k: string) => {
 };
 
 /** Someone nodding off where they sit. Drawn over their open eyes, so they stay the same person to `mine`. */
-const nodding = (k: string) => {
+export const nodding = (k: string) => {
   const [, s] = whoIs(k);
   return drawn(k) + [44.5, 55.5].map((x) => c(x, 34, 2.7, s[0]) + st(`M${x - 3} 34q3 2.6 6 0`, INK, 2)).join('');
 };
@@ -257,11 +257,11 @@ add('sina kute e kalama', (p) => g(-15, 0, 1, pointing(p.sina)) + at(112, 0.92, 
 
 /* Having more than one. */
 /** One on each open hand, arms held out. */
-const twoPalms = (k: string, thing: string) => {
+export const twoPalms = (k: string, thing: string, other = thing) => {
   const [t, s] = whoIs(k);
   const arm = sleeve('M71 74L80 83L92 76', t[0], t[1], 9) + st('M97 71.500H118', s[0], 6.5) + c(97, 72, 5.4, s[0]);
   const one = 0.6, y = 69 - 91 * one;
-  return at(100, 1, drawn(k) + arm + `<g transform="translate(100 0) scale(-1 1)">${arm}</g>` + g(112 - 50 * one, y, one, thing) + g(-12 - 50 * one, y, one, thing));
+  return at(100, 1, drawn(k) + arm + `<g transform="translate(100 0) scale(-1 1)">${arm}</g>` + g(112 - 50 * one, y, one, thing) + g(-12 - 50 * one, y, one, other));
 };
 add('mi jo e soweli tu', (p) => twoPalms(p.mi, noSh(D[p.soweli])), 'mi soweli 0', 'mi fox 0', 'mi panda 0', 'mi rabbit 0');
 add('mi jo e kala tu', (p) => at(100, 1.08, inHands(0.5, 44)(whoIs(p.mi), bowled(g(12, 30, 0.42, D[p.kala]) + g(46, 50, 0.42, D[p.kala])))), 'mi kala 0', 'mi kalaBlue 0', 'mi puffer 0', 'mi shark 0');

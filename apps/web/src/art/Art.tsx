@@ -16,6 +16,7 @@ import './time';
 import { eatingAct, loudAct } from './acts';
 import './where';
 import './events';
+import './others';
 import { MEANT, TOGETHER, fourOf, nounsOf, together } from './together';
 import { SCENES } from './scenes';
 import { TALES } from './telling';

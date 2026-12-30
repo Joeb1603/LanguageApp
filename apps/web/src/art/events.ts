@@ -7,7 +7,7 @@ import { D } from './pictures';
 import { at, body, inHands, theirs, type Who } from './together';
 
 /** As in scenes.ts: `mine` gives the learner a sad mouth of their own for it. */
-const SAD = '<path d="M45 42q5-4.5 10 0" stroke="#2a1636" stroke-width="1.9" fill="none" stroke-linecap="round"/>';
+export const SAD = '<path d="M45 42q5-4.5 10 0" stroke="#2a1636" stroke-width="1.9" fill="none" stroke-linecap="round"/>';
 const HEART = (x: number, y: number, k: number) => g(x, y, k, f('M0 12C-22-3-17-17-8-17-3-17 0-12 0-12S3-17 8-17C17-17 22-3 0 12z', '#ff5a5f') + f('M0 12C16 0 18-8 14-14 8-2 4 6 0 12z', '#d63f48'));
 const TABLE = (x: number, w: number, y: number) => box(x, y, w, 7, 3, '#c4874f', '#a0673f') + box(x + 6, y + 7, 7, 94 - y, 2, '#a0673f') + box(x + w - 13, y + 7, 7, 94 - y, 2, '#8a5a3b');
 
@@ -23,7 +23,7 @@ add('mi jo e mani mute', (p) => at(100, 1.08, inHands(0.56, 40)(whoIs(p.mi), p.m
 
 /* Making and breaking. */
 const HAMMER = (a: number, x: number, y: number, k: number) => g(x, y, k, rot(a, 50, 90, box(45, 30, 10, 62, 5, '#c4874f', '#a0673f', 0.4) + box(28, 14, 42, 20, 4, '#7a7f8c', '#5c6170', 0.3)));
-const nail = (x: number, y: number) => st(`M${x} ${y}v14M${x - 5} ${y}h10`, '#7a7f8c', 3.6);
+export const nail = (x: number, y: number) => st(`M${x} ${y}v14M${x - 5} ${y}h10`, '#7a7f8c', 3.6);
 add('mi pali kepeken ilo', (p, n) => {
   const [t, s] = whoIs(p.mi);
   const me = at(56, 1, drawn(p.mi));
