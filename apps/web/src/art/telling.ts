@@ -79,6 +79,14 @@ export const TALES: Record<string, string> = {
 };
 
 const F = 101;
+/**
+ * The same sentences as choices in a question, where nobody is saying anything: someone only standing by read as part of the
+ * sentence there (Joe, 2026-12-30, of the person beside the sleeping cat).
+ */
+export const ALONE: Record<string, string> = {
+  'soweli li lape': asleep('soweli', 100, 0.86, 0),
+  'moku li pona': bowl(100, 0.98, BOWL, F),
+};
 Object.assign(SCENES, {
   'soweli li lape': at(RED, 'smile', 36, 0.86, '', F) + asleep('soweli', 142, 0.72, 0),
   'soweli o lape': at(RED, 'talk', 36, 0.86, points(RED), F) + cat(124, 0.6, F) + bedding(0, 173, 46),

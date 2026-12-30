@@ -3075,4 +3075,20 @@ describe('o and a are taught by stories', () => {
       expect(!!o.querySelector('[data-sign=li]'), k).toBe(k.includes(' li '));
     }
   });
+  // Joe, 2026-12-30, with a screenshot: "This reads confusingly". Scene and row ran on as one line: a person, a cat, a bed, a cat, !, a moon.
+  it('a choice between scenes keeps the row on its own strip, and nobody only stands by', async () => {
+    const ctl = await open();
+    for (const v of LESSONS.get('o-a')!.vs!) {
+      ctl.run!.steps = [{ t: 'pickS', s: v.s[0], o: v.o, vs: true }];
+      ctl.run!.i = 0;
+      ract(() => ctl.refresh());
+      for (const k of v.o) {
+        const o = document.querySelector(`.opt[aria-label="${k}"]`)!;
+        expect(o.querySelectorAll('.cho>.whole'), k).toHaveLength(1);
+        expect(o.querySelector('.cho>.chr>.scene [data-sign], .cho>.chr>.scene .it'), k).toBeTruthy();
+        // The hair everyone in a scene has: only jan is anyone in a sentence without o or a.
+        if (/^(soweli|moku) li \w+$/.test(k)) expect(o.querySelector('.whole')!.innerHTML, k).not.toContain('M34 32C31 19');
+      }
+    }
+  });
 });
