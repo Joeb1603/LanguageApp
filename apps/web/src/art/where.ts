@@ -31,7 +31,9 @@ add('soweli li lon tomo', (p) => inside(p.tomo, bedding(1, 88, 54) + noShadow(be
 add('soweli li lon insa tomo', (p) => inside(p.tomo, noShadow(beast(p.soweli, 82, 0.6, 0, undefined, 98).b)), 'soweli tomo 0', 'panda flats 0', 'fox hut 0', 'cow shop 0');
 add('kasi li lon ma', (p) => {
   if (p.ma === 'ma') return f('M6 102V84Q54 58 100 66T194 80V102z', '#5cc46d') + f('M6 102V92Q70 78 194 92V102z', '#a0673f') + g(70, 4, 0.72, noSh(D[p.kasi]));
-  return g(p.ma === 'globe' ? 53 : 44, p.ma === 'globe' ? 18 : 0, p.ma === 'globe' ? 0.9 : 1.08, noSh(D[p.ma])) + g(78, p.ma === 'globe' ? 1 : 22, 0.4, noSh(D[p.kasi]));
+  if (p.ma === 'globe') return g(53, 18, 0.9, noSh(D.globe)) + g(78, 1, 0.4, noSh(D[p.kasi]));
+  // The island without its own palm tree, which stood right behind the plant.
+  return g(44, 0, 1.08, D.island.slice(0, D.island.indexOf('<path d="M43 71Q44'))) + g(69, 16, 0.62, noSh(D[p.kasi]));
 }, 'kasi ma 0', 'cactus ma 0', 'monstera ma 0', 'bush ma 0');
 /** Side by side, either way round. */
 add('mi lon poka sina', (p, n) => at(n % 2 ? 134 : 68, 1, drawn(p.mi)) + at(n % 2 ? 68 : 134, 1, drawn(p.sina)) + arr(101, 12, 113, 12, 4.5, INK, 7) + arr(101, 12, 89, 12, 4.5, INK, 7), 'mi sina 0', 'mi sina2 1', 'mi sina 1', 'mi sina2 0');
@@ -70,7 +72,7 @@ const TOP: Record<string, number> = { supa: 65, supaBench: 59, supaSofa: 66 };
 add('soweli li lon supa', (p) => onTop(p.supa, noShadow(beast(p.soweli, 100, 0.62, 0, undefined, TOP[p.supa]).b)), 'soweli supa 0', 'fox supaBench 0', 'panda supaSofa 0', 'cow supa 0');
 add('moku li lon supa', (p) => onTop(p.supa, p.moku === 'moku' ? g(68, 8, 0.62, noSh(D.moku)) : g(72, 12, 0.57, noSh(D[p.moku]))), 'moku supa 0', 'burger supa 0', 'cake supa 0', 'pizza supa 0');
 add('kili li lon insa poki', (p) => sh(100, 44, 102) + f('M56 48L68 38H132L144 48z', '#8a5a3b') + g(56, 22, 0.42, noSh(D[p.kili])) + g(102, 22, 0.42, noSh(D[p.kili])) + g(76, 14, 0.5, noSh(D[p.kili])) + box(56, 54, 88, 48, 3, '#d99a5b', '#b97a40') + fr('M56 54L38 66L42 72L60 58zM144 54L162 66L158 72L140 58z', '#e8b27a', 2) + box(90, 54, 20, 16, 1, '#f3d2a4'), 'kili poki 0', 'pear poki 0', 'tomato poki 0', 'kiwi poki 0');
-const GROUND = f('M4 40H70Q74 88 100 90Q126 88 130 40H196V96a8 8 0 0 1-8 8H12a8 8 0 0 1-8-8z', '#a0673f') + f('M4 40H70Q70 46 71.5 52H4zM196 40H130Q130 46 128.500 52H196z', '#5cc46d') + f('M70 40Q74 88 100 90Q126 88 130 40z', '#5a3620');
+const GROUND = f('M4 40H70Q74 88 100 90Q126 88 130 40H196V96a8 8 0 0 1-8 8H12a8 8 0 0 1-8-8z', '#a0673f') + f('M4 40H70Q70 46 71.5 52H4zM196 40H130Q130 46 128.500 52H196z', '#5cc46d') + f('M70 40Q74 88 100 90Q126 88 130 40z', '#3a2015');
 add('pipi li lon insa lupa', (p, n) => GROUND + g(80, 42, 0.42, noSh(D[p.pipi])) + (n % 2 ? g(22, 1, 0.42, noSh(D.flower)) + g(142, 1, 0.42, noSh(D.grass)) : arr(100, 6, 100, 30, 5, INK, 9)), 'pipi lupa 0', 'bee lupa 0', 'ant lupa 0', 'pipi lupa 1');
 add('soweli li lon sewi nena', (p) => sh(100, 80, 102) + f('M14 102Q60 96 76 66Q100 32 124 66Q140 96 186 102z', '#5cc46d') + f('M108 50Q118 54 124 66Q140 96 186 102H120Q132 70 108 50z', '#3cb371') + noShadow(beast(p.soweli, 100, 0.5, 0, undefined, 52).b), 'soweli nena 0', 'fox nena 0', 'panda nena 0', 'cow nena 0');
 add('mi lon esun', (p, n) => g(66, 6, 1.04, noSh(D[p.esun])) + sh(118, 40, 102) + at(48, 0.86, drawn(p.mi)) + (n % 2 ? sleeve('M64 84L76 80L78 66', person(p.mi)[0][0], person(p.mi)[0][1], 8) + g(64, 46, 0.24, D.tomato) + c(78, 66, 4.6, person(p.mi)[1][0]) : ''), 'mi esun 0', 'mi esun 1', 'mi shop 0', 'mi shop 1');

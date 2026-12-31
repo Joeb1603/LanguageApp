@@ -15,7 +15,7 @@ const txt = (x: number, y: number, s: number, t: string, c = INK) => `<text x="$
 /** How wide a picture of that many is, next to a picture of one. */
 export const COUNT_W: Record<Count, number> = { wan: 1, tu: 1.5, mute: 1.6, ale: 1.7 };
 /**
- * That many of a picture, in one. Many is a crowd with no end to it. All is the same crowd with a ring round every one.
+ * That many of a picture, in one: a 1 beside it, or two of it. Many is a crowd with no end to it. All is the same crowd with a ring round every one.
  */
 export function counted(body: string, n: Count): string {
   if (n === 'tu') return g(-2, 24, 0.76, body) + g(76, 24, 0.76, body);
@@ -24,7 +24,9 @@ export function counted(body: string, n: Count): string {
   if (n === 'mute') return rows(20, 0, 0.32, 44) + rows(0, 32, 0.34, 42, 4) + rows(20, 66, 0.34, 44);
   if (n === 'ale')
     return `<rect x="4" y="4" width="162" height="92" rx="38" fill="#fff" stroke="${GRN[0]}" stroke-width="6"/>` + rows(33, 12, 0.35, 35) + rows(24, 50, 0.38, 42);
-  return body;
+  // One of a thing looks like the thing by itself, so nothing said wan (Joe, 2026-12-31, of "jan wan li jo e kili mute":
+  // "Where is the wan in the bottom picture"). A 1 goes beside it, where a colour's splash goes.
+  return g(-9, 16, 0.84, body) + `<g data-one="">${txt(83, 36, 44, '1', '#fff').replace('<text', `<text stroke="#fff" stroke-width="7" stroke-linejoin="round"`)}${txt(83, 36, 44, '1', BLUE[1])}</g>`;
 }
 
 /*

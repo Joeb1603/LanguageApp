@@ -22,6 +22,8 @@ Add to it whenever Joe says something about a picture.
 - Grown up and young have to look like an adult and a child, not a big and a small copy of one person.
 - mi and sina are people. sina is someone pointing at another person, never a loose hand.
 - mute is a red ball ×99+, not ×10. The faded dot beside many dots has no arrow.
+- wan said after a thing puts a 1 beside it ("jan wan"): one person alone looked just like jan ("Where is the wan in the bottom picture", Joe, 2026-12-31). The 1 is Claude's choice. Every word of a sentence has to show in its row.
+- No water on a sofa: a duck asleep on one with its own strip of water, its beak lost in the orange, looked wrong ("Is this image meant to look like that", Joe, 2026-12-31). An animal in a scene leaves its scenery behind, and nothing sits on its own colour.
 - ma's country is Italy picked out on a globe, with an arrow. No made-up country shapes: "no countries are actually that shape".
 - lon ("at") is a cat in a box or a ball on a table, with an arrow to the place.
 - Flats have balconies, plants, washing and curtains, so they look lived in and not like an office. **Asked twice:** a tidy-up took them out again. Don't remove something Joe asked for; redraw it better.

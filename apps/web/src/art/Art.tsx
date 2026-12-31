@@ -120,7 +120,7 @@ export function Pic({ k, v, sent, c, tag, n, d, me, className = 'pic' }: { k: st
   const a = (sent ? sentPic : altPic)(k, v ?? cv);
   // A hint-only word (kama, lon...) has no D picture: its first alternative is its hint picture.
   const body = c ? (tag ? tagged : inColour)(k, c) : drawing(d ?? a, me && ACTS.has(k)) || drawing(k) || (ALT[k] ? HP[a] : '') || '';
-  if (n && n !== 'wan') return <Svg100 className={className} w={100 * COUNT_W[n]} body={counted(body, n)} />;
+  if (n) return <Svg100 className={className} w={100 * COUNT_W[n]} body={counted(body, n)} />;
   return <Svg100 className={className} body={body} />;
 }
 
