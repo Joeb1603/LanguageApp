@@ -336,7 +336,7 @@ export function ListenStep({ done, ok }: { done: Done; ok: boolean }) {
         <PickCard
           isS
           target={SAID}
-          opts={['soweli li moku e telo', SAID]}
+          opts={['soweli li moku e kili', SAID]}
           fb={ok ? { v: SAID } : null}
           wrong={wrong}
           mark={ok ? undefined : SAID}

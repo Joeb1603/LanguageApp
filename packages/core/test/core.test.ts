@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { gapAlso } from '../src/sentences';
 import {
-  ALL_WORDS, BAR_START, canPractiseUnit, unitPracticeId, DAY, EAR_MAX, EAR_MIN, EAR_TYPE,
+  ALL_WORDS, BAR_START, canPractiseUnit, unitPracticeId, DAY, EAR_MAX, EAR_MIN, EAR_SURE, nearMisses, EAR_TYPE,
   familiar, needsPicture, sentencesFrom, LEARN_FILL, LEARN_MIN_S, learnSentences, PATH_UNITS, LESSONS, LessonRun, LOOK_ID, START_LOOK, MIX_ID, NOUN, ORDER, PH, PICTURED, PRAC_ID, UNITS, WEAK_ID,
   applyEvent, barPercent, buildSteps, canReview, currentLesson, emptyProgress, fade, full, isLocked, isProgressEvent,
   clean, doingIn, wordsOf, knownWords, lesson, lessonWords, mastered, norm, ph, recordAnswer, replay, sceneOf, seeded, shuffle, starsFor,
@@ -3071,11 +3071,13 @@ describe('listening questions', () => {
           if (len > EAR_MIN) n.longer++;
           expect(wellKnown(s.s, p, now), `${id}: ${s.s}`).toBe(true);
           if (s.t === 'pickS') {
-            expect(s.o.length).toBeGreaterThan(1);
+            // No one word gives it away (Joe, 2026-12-31): two wrong pictures, each with a different word changed, to one
+            // from earlier on the path.
+            expect(s.o).toHaveLength(3);
             expect(s.o).toContain(s.s);
-            for (const x of s.o) if (x !== s.s) expect(alsoTrue(s.s, x), `${s.s} / ${x}`).toBe(false);
-            // From its own lesson: over the whole path, "kili li lon insa poki" sat beside a crate of fruit (code review).
-            expect([...LESSONS.values()].some((l) => s.o.every((x) => l.s?.includes(x))), s.o.join(' / ')).toBe(true);
+            const near = s.o.filter((x) => x !== s.s).map((x) => nearMisses(s.s).find((y) => y.s === x)!);
+            expect(new Set(near.map((x) => x.at)).size, s.o.join(' / ')).toBe(2);
+            for (const x of near) expect(wordsUpTo(p, id).has(x.w), `${id}: ${x.s}`).toBe(true);
           }
           n[s.t === 'pickS' ? 'picked' : 'typed']++;
           return s.s;
@@ -3093,15 +3095,49 @@ describe('listening questions', () => {
       expect(n.withThem).toBeGreaterThan(n.reviews * 0.75);
       expect(n.lessons).toBeLessThan(20);
       expect(Math.min(n.picked, n.typed)).toBeGreaterThan(15);
-      expect(n.longer).toBeGreaterThan(10);
+      expect(n.longer).toBeGreaterThan(5);
     }
+  });
+  it('no one word of a sentence gives its picture away (Joe, 2026-12-31)', () => {
+    const all = [...new Set([...LESSONS.values()].flatMap((l) => l.s ?? []))].filter((s) => s.split(' ').length >= EAR_MIN);
+    for (const s of all)
+      for (const x of nearMisses(s)) {
+        const [a, b] = [s, x.s].map((y) => y.split(' ').filter((w) => w !== 'li'));
+        // One word is another one, and only li may come or go with it (mi and sina take none).
+        expect(a.length, x.s).toBe(b.length);
+        expect(a.filter((w, i) => w !== b[i]), `${s} / ${x.s}`).toEqual([s.split(' ')[x.at]]);
+        expect(alsoTrue(s, x.s), `${s} / ${x.s}`).toBe(false);
+        expect(/^(mi|sina) li /.test(x.s), x.s).toBe(false);
+      }
+    const said = (s: string) => nearMisses(s).map((x) => x.s);
+    expect(said('jan li moku e kili')).toEqual(expect.arrayContaining(['soweli li moku e kili', 'jan li jo e kili', 'jan li moku e pan']));
+    expect(said('mi lukin e waso laso')).toEqual(expect.arrayContaining(['soweli li lukin e waso laso', 'mi lukin e kili laso']));
+    expect(said('soweli li lukin e kala')).toContain('mi lukin e kala');
+    // Drinking is only drawn in the animal's own colour.
+    expect(said('waso pimeja li moku e kili')).not.toContain('waso pimeja li moku e telo');
+    // Drawn as one scene, it would stand out beside rows.
+    expect(said('tenpo suno la mi pali')).toEqual([]);
+  });
+  it('are typed, not picked, once every word is known very well (Joe, 2026-12-31)', () => {
+    const { p, now } = walk();
+    const kinds = (ty: number, one = false) => {
+      for (const o of Object.values(p.words)) Object.assign(o!, { ty, one, t: now });
+      return Array.from({ length: 40 }, (_, i) => ears(buildSteps(lesson(MIX_ID), p, seeded(i), now).steps)).flat();
+    };
+    // Known well: one typed, and most of the others picked. Known very well: typed, but for those too long to type.
+    expect(kinds(EAR_SURE - 1).filter((s) => s.t === 'pickS').length).toBeGreaterThan(20);
+    const sure = kinds(EAR_SURE);
+    expect(sure.length).toBeGreaterThan(70);
+    for (const s of sure) if (s.t === 'pickS') expect(s.s.split(' ').length, s.s).toBeGreaterThan(EAR_TYPE);
+    // Not if that was all in one sitting.
+    expect(kinds(EAR_SURE, true).filter((s) => s.t === 'pickS').length).toBeGreaterThan(20);
   });
   it('favour longer sentences, but not the same few (code review)', () => {
     const { p, now } = walk();
     const picked: string[] = [];
     for (let i = 0; i < 200; i++) for (const s of ears(buildSteps(lesson(MIX_ID), p, seeded(i), now).steps)) if (s.t === 'pickS') picked.push(s.s);
     const len = (s: string) => s.split(' ').length;
-    expect(picked.length).toBeGreaterThan(150);
+    expect(picked.length).toBeGreaterThan(80);
     // Shorter ones still come up, and no sentence takes over.
     for (const n of [5, 6, 7]) expect(picked.some((s) => len(s) === n), `${n} words`).toBe(true);
     expect(Math.max(...[...new Set(picked)].map((s) => picked.filter((x) => x === s).length))).toBeLessThan(picked.length / 6);

@@ -2,7 +2,9 @@
 // Listening questions (Joe, 2026-12-29): a sentence is only heard, and you pick its picture or type it.
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { MIX_ID, ORDER, UNITS, lesson, lessonWords, seeded, type ProgressEvent, type Step } from '@toki/core';
+import { EAR_MIN, LESSONS, MIX_ID, ORDER, UNITS, lesson, lessonWords, nearMisses, sceneOf, seeded, type ProgressEvent, type Step } from '@toki/core';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { Scene } from '../src/art/Art';
 import { App } from '../src/App';
 import { Controller, QUIET_MS } from '../src/controller';
 import { say } from '../src/speech';
@@ -152,5 +154,25 @@ describe('listening questions', () => {
     expect(q('.tpick .big').textContent).toBe('');
     fireEvent.click(q('.noear'));
     expect(q('.tpick .big').textContent).toContain('moku');
+  });
+});
+
+describe('the wrong pictures of a sentence that is only heard', () => {
+  // They're sentences no lesson has, so nothing else checks that they can be drawn.
+  it('can all be drawn, whatever their pictures, and none looks like the right one', () => {
+    const all = [...new Set([...LESSONS.values()].flatMap((l) => l.s ?? []))].filter((s) => s.split(' ').length >= EAR_MIN);
+    const draw = (s: string, v: number) => renderToStaticMarkup(<Scene items={sceneOf(s)} v={v} />);
+    let n = 0;
+    for (const s of all)
+      for (const v of [0, 1]) {
+        const right = draw(s, v);
+        for (const x of nearMisses(s)) {
+          const wrong = draw(x.s, v);
+          expect(wrong, x.s).not.toBe(right);
+          expect(wrong, x.s).not.toMatch(/undefined|NaN|<svg[^>]*><\/svg>/);
+          n++;
+        }
+      }
+    expect(n).toBeGreaterThan(1000);
   });
 });
