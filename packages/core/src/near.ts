@@ -3,7 +3,8 @@
  * every word said fits a wrong picture too (Joe, 2026-12-31: "you can hear one word you know and know the sentence from
  * the pics"; the same for reading, "for consistency"). They needn't be sentences of the course: they're only ever drawn, as a row of pictures.
  */
-import { COLOURS, COUNTS, SCENED, SHOWN_AS, doingIn } from './content';
+import { COLOURS, COUNTS, LESSONS, SCENED, SHOWN_AS, doingIn } from './content';
+import { PARTICLES } from './path';
 import { shuffle, type Rng } from './rng';
 import { alsoTrue, clash } from './sentences';
 
@@ -112,13 +113,20 @@ export function twoNear(s: string, ok: ReadonlySet<string>, rng: Rng): string[] 
   return b ? [near[0].s, b.s] : null;
 }
 
-/** The two closest wrong pictures there are: `twoNear`, or the most alike of the sentences in `from` to make up for those missing. */
+/**
+ * The two closest wrong pictures there are: `twoNear`, or to make up for those missing, the most alike of the sentence's
+ * own lesson, whose sentences are known to be told apart, and only then any from `from`: over the whole path, the most
+ * alike were often also true, or a wide story scene beside rows (code review).
+ */
 export function closest(s: string, from: readonly string[], ok: ReadonlySet<string>, rng: Rng): string[] {
   const two = twoNear(s, ok, rng);
   if (two) return two;
   const near = shuffle(nearMisses(s).filter((x) => ok.has(x.w)), rng).map((x) => x.s);
-  const ws = s.split(' ');
-  const like = (x: string) => x.split(' ').filter((w) => ws.includes(w)).length;
-  const rest = shuffle(from.filter((x) => x !== s && !near.includes(x) && !alsoTrue(s, x)), rng).sort((x, y) => like(y) - like(x));
+  const ws = new Set(s.split(' ').filter((w) => !PARTICLES.has(w)));
+  const like = (x: string) => new Set(x.split(' ').filter((w) => ws.has(w))).size;
+  const fits = (l: readonly string[]) =>
+    shuffle(l.filter((x) => x !== s && SCENED.has(x) === SCENED.has(s) && x.split(' ').every((w) => ok.has(w)) && !near.includes(x) && !alsoTrue(s, x)), rng);
+  const own = [...LESSONS.values()].filter((l) => !l.chk && !l.mix && !l.prac && l.s?.includes(s)).flatMap((l) => l.s!);
+  const rest = [...new Set([...fits(own).sort((x, y) => like(y) - like(x)), ...fits(from)])];
   return [...near.slice(0, 1), ...rest, ...near.slice(1)].slice(0, 2);
 }

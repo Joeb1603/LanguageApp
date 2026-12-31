@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { gapAlso } from '../src/sentences';
 import {
-  ALL_WORDS, BAR_START, canPractiseUnit, unitPracticeId, DAY, EAR_MAX, EAR_MIN, EAR_SURE, nearMisses, closest, EAR_TYPE,
+  ALL_WORDS, BAR_START, canPractiseUnit, unitPracticeId, DAY, EAR_MAX, EAR_MIN, EAR_SURE, nearMisses, closest, SCENED, EAR_TYPE,
   familiar, needsPicture, sentencesFrom, LEARN_FILL, LEARN_MIN_S, learnSentences, PATH_UNITS, LESSONS, LessonRun, LOOK_ID, START_LOOK, MIX_ID, NOUN, ORDER, PH, PICTURED, PRAC_ID, UNITS, WEAK_ID,
   applyEvent, barPercent, buildSteps, canReview, currentLesson, emptyProgress, fade, full, isLocked, isProgressEvent,
   clean, doingIn, wordsOf, knownWords, lesson, lessonWords, mastered, norm, ph, recordAnswer, replay, sceneOf, seeded, shuffle, starsFor,
@@ -3141,10 +3141,20 @@ describe('listening questions', () => {
     const missed = { ...p, missedS: { ...p.missedS, [S]: 1 } };
     for (const q of [fresh.p, missed])
       for (let i = 0; i < 20; i++) for (const st of reads(q, i)) if (st.s === S) for (const x of st.o) expect(lesson('wan-tu').s).toContain(x);
-    // Too few close ones: the most alike of the lesson's own fill up.
-    const upto = wordsUpTo(p, 'review-2');
-    expect(closest('ni li waso', ['jan li moku', 'ni li seme', 'sina jo e seme', 'ni li telo'], upto, seeded(1)).sort()).toEqual(['ni li seme', 'ni li telo']);
-    expect(closest('kili li pona', ['kili li pona', 'jan li ike', 'telo li ike'], upto, seeded(1))).toContain('kili li ike');
+    // Too few close ones: the most alike of its own lesson, never a story's scene beside rows (code review).
+    const all = new Set([...LESSONS.values()].flatMap((l) => (l.s ?? []).flatMap((x) => x.split(' '))));
+    const path = sentencesFrom(all);
+    for (const x of path)
+      for (let i = 0; i < 3; i++) {
+        const o = closest(x, path, all, seeded(i));
+        expect(o, x).toHaveLength(2);
+        for (const y of o) {
+          expect(alsoTrue(x, y), `${x} / ${y}`).toBe(false);
+          expect(SCENED.has(y), `${x} / ${y}`).toBe(SCENED.has(x));
+        }
+      }
+    expect(closest('kili li pona', path, all, seeded(1))).toHaveLength(2);
+    expect(lesson('ni-seme').s).toEqual(expect.arrayContaining(closest('ni li waso', path, all, seeded(1))));
   });
   it('are typed, not picked, once every word is known very well (Joe, 2026-12-31)', () => {
     const { p, now } = walk();
