@@ -198,9 +198,12 @@ export class LessonRun {
     this.steps = spread(this.steps, at);
     // The first question may follow its own word's card; only questions need something between them.
     for (let n = 0; n < MAX_FILLERS && backToBack(this.steps, at + 1); n++) {
-      const f = this.filler(this.steps[at], at);
+      const twice = this.steps.findIndex((x, i) => i > at && sameThing(this.steps[i - 1], x));
+      const f = this.filler(this.steps[twice], twice);
       if (!f) return;
-      this.steps = spread([...this.steps.slice(0, at + 1), f, ...this.steps.slice(at + 1)], at);
+      // It's one of the lesson's questions, not a repeat: wrong, it counts and comes back.
+      delete f.re;
+      this.steps = spread([...this.steps.slice(0, twice), f, ...this.steps.slice(twice)], at);
     }
   }
 
@@ -522,7 +525,7 @@ export class LessonRun {
   }
 
   /** A picture question for one word, or null if there's no picture, or nothing to choose it from. */
-  private pickFor(k: string): Step | null {
+  private pickFor(k: string): Extract<Step, { t: 'pick' }> | null {
     if (!PICTURED.has(k)) return null;
     const own = this.lesson.w?.length ? this.lesson.w : this.lesson.n || [];
     const more = everyday(k).filter((x) => this.allowed.has(x));
@@ -534,7 +537,7 @@ export class LessonRun {
    * An easy question to go between two about the same thing (st), at step `at`: a word's picture, or a sentence's.
    * Best is one the learner has met, that isn't still to come and hasn't just been asked.
    */
-  private filler(st: Step, at: number, pic: Step | null = null): Step | null {
+  private filler(st: Step, at: number, pic: Step | null = null): Extract<Step, { t: 'pick' | 'pickS' }> | null {
     const L = this.lesson;
     const sh = <T>(a: readonly T[]) => shuffle(a, this.rng);
     const near = this.steps.slice(Math.max(0, at - 2), at);
@@ -542,14 +545,16 @@ export class LessonRun {
     // A sentence with a word still to be typed would show its spelling.
     const rank = (x: Step, met = true) =>
       (met ? 0 : 4) + ([st, ...ahead].some((y) => sameThing(x, y) || givesAway(x, y)) ? 2 : 0) + (near.some((y) => sameThing(x, y)) ? 1 : 0);
+    // Never the same as what's on either side of it: with nothing else left, there's none (code review).
+    const not = [st, pic, this.steps[at - 1], this.steps[at]].filter((x): x is Step => !!x);
     const own = L.w ?? [];
-    const fits = (x: string) => (this.misses.get(x) ?? 0) < GIVE_UP && ![st, ...(pic ? [pic] : [])].some((y) => sameThing(y, { t: 'pick', k: x, o: [] }));
+    const fits = (x: string) => (this.misses.get(x) ?? 0) < GIVE_UP && !not.some((y) => sameThing(y, { t: 'pick', k: x, o: [] }));
     // Another word from the lesson, or else an everyday noun.
     const words = [...new Set([...sh(own), ...sh(NOUN.filter((x) => this.allowed.has(x)))])].filter(fits);
     const picks = words.map((k): Step => ({ t: 'pick', k, o: [] }));
     // With no words of its own, one of its sentences first.
     const S = own.length ? [] : L.prac ? [...new Set([...(L.s ?? []), ...sentencesFrom(this.allowed)])] : (L.s ?? []);
-    const lines = sh(S).map((x): Step => ({ t: 'pickS', s: x, o: [] })).filter((x) => !sameThing(st, x));
+    const lines = sh(S).map((x): Step => ({ t: 'pickS', s: x, o: [] })).filter((x) => !not.some((y) => sameThing(y, x)));
     const known = (x: Step) =>
       x.t === 'pick'
         ? own.includes(x.k) || this.met.has(x.k)

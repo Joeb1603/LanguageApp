@@ -32,7 +32,7 @@ export const sameThing = (a: Step, b: Step): boolean => {
   return about(b).some((y) => x.includes(y));
 };
 
-/** A word to type straight after a sentence that has it: its answer panel has just shown the spelling. */
+/** A word to type after a sentence that has it, which has shown the spelling. */
 export const givesAway = (a: Step, b: Step): boolean => b.t === 'type' && about(a).some((x) => x.includes(' ') && x.split(' ').includes(b.a));
 
 /** What it costs to have the same thing next to itself, or with one question between. Moving a step one place costs 1. */
@@ -43,7 +43,8 @@ const GIVEN = 8;
 /**
  * Reorders the steps from `from` on, so that the same word or sentence doesn't come twice in a row, and has two other
  * questions between if there's room (Joe, 2026-12-31: "Makes it a bit too easy"). It moves as little as it can, and
- * questions about the same thing keep their order: a word's picture still comes before typing it.
+ * questions about the same thing keep their order: a word's picture still comes before typing it. No sentence moves
+ * ahead of typing a word that's in it, either.
  */
 export function spread(steps: readonly Step[], from = 0): Step[] {
   const n = steps.length;
@@ -72,7 +73,9 @@ export function spread(steps: readonly Step[], from = 0): Step[] {
     for (let i = fixed; i < m; i++) {
       for (const d of [-1, 1]) {
         const o = [...order];
-        for (let j = i + d; j >= fixed && j < m && !same[o[j]][o[j - d]]; j += d) {
+        for (let j = i + d; j >= fixed && j < m; j += d) {
+          const [x, y] = d > 0 ? [o[j - 1], o[j]] : [o[j], o[j + 1]];
+          if (same[x][y] || given[y][x]) break;
           [o[j], o[j - d]] = [o[j - d], o[j]];
           const c = cost(o);
           if (c < best) {

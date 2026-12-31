@@ -3327,17 +3327,57 @@ describe('the same thing is never asked twice in a row', () => {
       expect(run.steps[2]).toMatchObject({ t: 'pick', k: 'kasi' });
     }
   });
-  it("an extra question never shows the spelling of the word typed next", () => {
-    for (const id of ['li', 'nanpa', 'tenpo'])
-      for (let n = 0; n < 60; n++) {
-        const p = emptyProgress();
-        for (const x of ORDER.slice(0, ORDER.indexOf(id))) applyEvent(p, { type: 'lessonDone', t: T0, lesson: x, stars: 3 });
-        const { steps } = new LessonRun(lesson(id), p, seeded(n), T0);
-        steps.forEach((x, i) => {
-          const next = steps[i + 1];
-          if (x.t === 'pickS' && x.re && next?.t === 'type') expect(x.s.split(' ')).not.toContain(next.a);
-        });
+  it('in a lesson, no sentence comes before typing a word that is in it', () => {
+    let longer = 0;
+    let all = 0;
+    for (let n = 0; n < 4; n++) {
+      const p = emptyProgress();
+      for (const id of ORDER) {
+        const L = lesson(id);
+        if (!L.mix && !L.chk && !L.look) {
+          const { steps } = new LessonRun(L, p, seeded(n), T0, -1, false, false);
+          const said = new Set<string>();
+          for (const x of steps) {
+            if (x.t === 'type') expect(said.has(x.a) ? `${id}: ${x.a}` : '').toBe('');
+            if (x.t === 'pickS' || x.t === 'build' || x.t === 'typeS') x.s.split(' ').forEach((w) => said.add(w));
+          }
+          all++;
+          const more = steps.length - buildSteps(L, p, seeded(n), T0, false, false, false).steps.length;
+          expect(more).toBeLessThanOrEqual(2);
+          if (more) longer++;
+        }
+        applyEvent(p, { type: 'lessonDone', t: T0, lesson: id, stars: 3 });
       }
+    }
+    // An extra question is the exception.
+    expect(longer / all).toBeLessThan(0.3);
+  });
+  it('an extra question is never the same as those beside it, even with nearly every word given up on', () => {
+    for (let n = 0; n < 60; n++) {
+      const run = new LessonRun(lesson('nimi-open'), emptyProgress(), seeded(n), T0);
+      const rng = seeded(n + 100);
+      let last: Step | null = null;
+      for (let g = 0; !run.finished && g < 200; g++) {
+        const st = run.step!;
+        if (st.t === 'pick' || st.t === 'type') {
+          if (last?.t === 'pick' && st.t === 'pick') expect(st.k).not.toBe(last.k);
+          last = st;
+          const a = st.t === 'pick' ? st.k : st.a;
+          run.answer(rng() < 0.2 ? (st.t === 'pick' ? 'opt' : 'chk') : 'idk', a, T0);
+        }
+        run.next();
+      }
+    }
+  });
+  it('an extra question there from the start counts like any other', () => {
+    const p = replay(ORDER.map((id): ProgressEvent => ({ type: 'lessonDone', t: T0, lesson: id, stars: 3 })));
+    const run = new LessonRun(practiceOf(['kili li pona']), p, seeded(4), T0);
+    const n = run.steps.length;
+    run.next();
+    expect(sameThing(run.step!, { t: 'typeS', s: 'kili li pona' })).toBe(false);
+    run.answer('idk', '', T0);
+    expect(run.nmiss).toBe(1);
+    expect(run.steps.length).toBeGreaterThan(n);
   });
   /** Every lesson and round, by learners who get this share right. */
   const twice = (share: number, seed: number) => {
