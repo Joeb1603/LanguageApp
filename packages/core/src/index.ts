@@ -1,6 +1,7 @@
 export * from './content';
 export * from './text';
 export * from './sentences';
+export * from './near';
 export * from './rng';
 export * from './look';
 export * from './shipped';

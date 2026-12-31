@@ -3,12 +3,12 @@
  * to log when it ends. Mutable on purpose; the UI re-renders after each call.
  */
 import { NOUN, PICTURED, UNITS, lesson as getLesson, type Lesson } from './content';
-import { buildSteps, everyday, isQuestion, sentencesFrom, type Step } from './lessons';
+import { buildSteps, everyday, isQuestion, pickSentence, sentencesFrom, type Step } from './lessons';
 import { knownWords, testCovers, wordsUpTo } from './path';
 import { lookQuestions, type Look } from './look';
 import type { Progress, ProgressEvent } from './progress';
 import { shuffle, type Rng } from './rng';
-import { alsoTrue, broader, gapAlso, pickClash, isTypo, nearly, sameSentences, oneWord, sentenceSaid, swappedWord } from './sentences';
+import { broader, gapAlso, pickClash, isTypo, nearly, sameSentences, oneWord, sentenceSaid, swappedWord } from './sentences';
 import { backToBack, givesAway, sameThing, spread } from './spread';
 import { full, norm } from './text';
 
@@ -138,6 +138,9 @@ export class LessonRun {
   stars = 0;
   private rng: Rng;
 
+  /** A sentence's picture question, its wrong pictures as close as its words are known. */
+  private pickS: (s: string, from: string[]) => ReturnType<typeof pickSentence>;
+
   constructor(lesson: Lesson, p: Progress, rng: Rng, now: number, place = -1, again = false, heard = !p.mute) {
     const b = buildSteps(lesson, p, rng, now, place >= 0, again, heard);
     this.id = lesson.id;
@@ -146,6 +149,7 @@ export class LessonRun {
     this.place = place;
     this.rng = rng;
     this.allowed = wordsUpTo(p, lesson.id);
+    this.pickS = (s, from) => pickSentence(s, from, p, this.allowed, rng, now);
     this.met = new Set(knownWords(p));
     // A test asks each thing once.
     if (!lesson.chk) this.space();
@@ -552,7 +556,7 @@ export class LessonRun {
         : x.t === 'pickS' && (!L.prac || L.s!.includes(x.s) || x.s.split(' ').every((w) => !PICTURED.has(w) || this.met.has(w)));
     const best = [...lines, ...picks].map((x) => ({ x, n: rank(x, known(x)) })).sort((a, b) => a.n - b.n);
     for (const { x } of best) {
-      if (x.t === 'pickS') return { ...x, o: sh([x.s, ...sh(S.filter((y) => !alsoTrue(x.s, y))).slice(0, 2)]), re: true };
+      if (x.t === 'pickS') return { ...this.pickS(x.s, S), re: true };
       const p = x.t === 'pick' ? this.pickFor(x.k) : null;
       if (p) return p;
     }
