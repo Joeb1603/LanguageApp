@@ -575,11 +575,9 @@ describe('app screens render', () => {
     ract(() => ctl.act({ type: 'answer', kind: 'chk', value: 'xx' }));
     expect(vi.mocked(say)).toHaveBeenLastCalledWith(a, false, undefined);
     ract(() => ctl.act({ type: 'go' }));
-    // Its picture question comes first (Joe, 2026-12-23), then another word is typed.
-    expect(ctl.run!.step).toMatchObject({ t: 'pick', k: a });
-    ract(() => ctl.act({ type: 'answer', kind: 'opt', value: a }));
-    ract(() => ctl.act({ type: 'go' }));
+    // Another word is typed before the missed one's picture (Joe, 2026-12-31).
     expect(ctl.run!.step!.t).toBe('type');
+    expect((ctl.run!.step as { a: string }).a).not.toBe(a);
     const b = (ctl.run!.step as { a: string }).a;
     ract(() => ctl.act({ type: 'answer', kind: 'chk', value: b }));
     expect(vi.mocked(say)).toHaveBeenLastCalledWith(b, false, 'bell');
