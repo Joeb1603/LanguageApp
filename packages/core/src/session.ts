@@ -4,11 +4,12 @@
  */
 import { NOUN, PICTURED, UNITS, lesson as getLesson, type Lesson } from './content';
 import { buildSteps, everyday, isQuestion, sentencesFrom, type Step } from './lessons';
-import { testCovers, wordsUpTo } from './path';
+import { knownWords, testCovers, wordsUpTo } from './path';
 import { lookQuestions, type Look } from './look';
 import type { Progress, ProgressEvent } from './progress';
 import { shuffle, type Rng } from './rng';
 import { alsoTrue, broader, gapAlso, pickClash, isTypo, nearly, sameSentences, oneWord, sentenceSaid, swappedWord } from './sentences';
+import { backToBack, sameThing, spread } from './spread';
 import { full, norm } from './text';
 
 /** Share of a checkpoint that must be right to pass. */
@@ -22,6 +23,9 @@ export const GIVE_UP = 3;
 
 /** How full the progress bar is once a lesson is under way with nothing settled yet, in percent: short, but not a dot. */
 export const BAR_START = 14;
+
+/** A round about one thing gets at most this many easy questions to go between its own. */
+const MAX_FILLERS = 3;
 
 export interface Feedback {
   /** true right, false wrong, null helped, "I don't know" or close (`near`). */
@@ -139,14 +143,19 @@ export class LessonRun {
     this.id = lesson.id;
     this.lesson = b.lesson;
     this.steps = b.steps;
-    this.total = b.steps.length;
     this.place = place;
     this.rng = rng;
     this.allowed = wordsUpTo(p, lesson.id);
+    this.met = new Set(knownWords(p));
+    // A test asks each thing once.
+    if (!lesson.chk) this.space();
+    this.total = this.steps.length;
     if (lesson.chk) this.covers = place >= 0 ? [...UNITS[lesson.unit!].ls] : testCovers(p, lesson.unit!);
   }
   /** Words this lesson may show (`wordsUpTo`): fillers added later stay inside it too. */
   private allowed: Set<string>;
+  /** Of those, the ones really met: the first choice for a filler. */
+  private met: Set<string>;
   /** A test: the lessons passing it covers. */
   private covers: string[] = [];
 
@@ -173,6 +182,23 @@ export class LessonRun {
   private extra = new Set<Step>();
   /** How many steps the bar is made of. */
   private total: number;
+
+  /**
+   * At the start: the same word or sentence never comes twice in a row (Joe, 2026-12-31). Practising one thing asks it
+   * in a few forms with nothing else to ask, so an easy question goes between each. A lesson's own questions are nearly
+   * always enough.
+   */
+  private space() {
+    const at = this.steps.findIndex(isQuestion);
+    if (at < 0) return;
+    this.steps = spread(this.steps, at);
+    // The first question may follow its own word's card; only questions need something between them.
+    for (let n = 0; n < MAX_FILLERS && backToBack(this.steps, at + 1); n++) {
+      const f = this.filler(this.steps[at], at);
+      if (!f) return;
+      this.steps = spread([...this.steps.slice(0, at + 1), f, ...this.steps.slice(at + 1)], at);
+    }
+  }
 
   /**
    * Letter hints: in a typing question (not placement), ? reveals the answer one letter at a
@@ -441,16 +467,47 @@ export class LessonRun {
       // The bar counts it only if it takes the place of a question that was counted.
       if (pic && !waiting.some((x) => !this.extra.has(x))) this.extra.add(pic);
       this.extra.add(st);
-      // Ask it again after a couple of other questions. If this was the last question,
-      // add a quick extra one first so the repeat isn't immediate.
-      if (this.i === this.steps.length - 1) this.addFiller(st, word);
-      if (pic) this.steps.splice(this.i + 1, 0, pic);
       // Missed typing by ear, it comes back from its picture: right by ear earns nothing, so the miss would stay.
       const back: Step = { ...st, re: true };
       if (back.t === 'typeS') delete back.ear;
-      this.steps.splice(Math.min(this.i + (pic ? 4 : 3), this.steps.length), 0, back);
+      this.bringBack(st, back, pic);
     }
     return [ev];
+  }
+
+  /**
+   * Asks a missed question again after a few others, its word's picture first if there is one. The answer has just been
+   * shown, so neither comes straight away (Joe, 2026-12-31), unless the picture is for a word swapped in a sentence.
+   * Near the end of the lesson, quick extra questions go between.
+   */
+  private bringBack(st: Step, back: Step, pic: Step | null) {
+    const next = this.i + 1;
+    const rest = this.steps.slice(next);
+    // Before anything harder still to come about the same thing: its picture before typing it.
+    const before = (x: Step, at: number, list: Step[]) => {
+      const same = list.findIndex((y) => sameThing(x, y));
+      return same < 0 ? at : Math.min(at, same);
+    };
+    const picAt = pic && sameThing(st, pic) ? 1 : 0;
+    rest.splice(before(back, picAt + 2, rest), 0, back);
+    if (pic) rest.splice(before(pic, picAt, rest), 0, pic);
+    const put = (r: Step[]) => (this.steps = spread([...this.steps.slice(0, next), ...r], next));
+    put(rest);
+    const tooSoon = () => backToBack(this.steps, next) || this.steps.indexOf(back) - this.i < (pic ? 3 : 2);
+    for (let n = 0; n < 2 && tooSoon(); n++) {
+      const f = this.filler(st, next, pic);
+      if (!f) break;
+      this.extra.add(f);
+      // Just before the repeat: spread moves it up if it's needed sooner.
+      const at = this.steps.indexOf(back);
+      put([...this.steps.slice(next, at), f, ...this.steps.slice(at)]);
+    }
+    this.trim();
+  }
+
+  /** An extra question only keeps others apart: with none after it, it has nothing left to do. */
+  private trim() {
+    while (this.steps.length - 1 > this.i && this.extra.has(this.steps[this.steps.length - 1])) this.steps.pop();
   }
 
   /** A picture question for one word, or null if there's no picture, or nothing to choose it from. */
@@ -462,38 +519,40 @@ export class LessonRun {
     return others.length ? { t: 'pick', k, o: shuffle([k, ...others], this.rng), re: true } : null;
   }
 
-  /** word: the one missed, whose own picture question is coming anyway. */
-  private addFiller(st: Step, word: string | null | undefined) {
+  /**
+   * An easy question to go between two about the same thing (st), at step `at`: a word's picture, or a sentence's.
+   * Best is one the learner has met, that isn't still to come and hasn't just been asked.
+   */
+  private filler(st: Step, at: number, pic: Step | null = null): Step | null {
     const L = this.lesson;
     const sh = <T>(a: readonly T[]) => shuffle(a, this.rng);
+    const near = this.steps.slice(Math.max(0, at - 2), at);
+    const rank = (x: Step, met = true) => (met ? 0 : 4) + (this.steps.slice(at).some((y) => sameThing(x, y)) ? 2 : 0) + (near.some((y) => sameThing(x, y)) ? 1 : 0);
+    const first = <T>(xs: T[], of: (x: T) => number): T | undefined => xs.map((x) => ({ x, n: of(x) })).sort((a, b) => a.n - b.n)[0]?.x;
     if (L.w && L.w.length) {
-      const skip = word ?? (st.t === 'pick' ? st.k : '');
-      // Another word from the lesson, or an everyday noun if the lesson has only one word.
-      const nouns = NOUN.filter((x) => this.allowed.has(x));
-      const fits = (x: string) => x !== skip && (this.misses.get(x) ?? 0) < GIVE_UP;
-      const k = sh(L.w.filter(fits))[0] || sh(nouns.filter(fits))[0];
-      if (!k) return;
-      const pic = this.pickFor(k);
-      if (pic) this.pushExtra(pic);
-    } else if (L.s && L.s.length) {
-      const S = L.prac ? [...new Set([...L.s, ...sentencesFrom(this.allowed)])] : L.s;
-      const cur = st.t === 'type' ? full(st) : 's' in st ? st.s : '';
-      const x = sh(S.filter((y) => y !== cur))[0];
-      if (!x) return;
-      this.pushExtra({ t: 'pickS', s: x, o: sh([x, ...sh(S.filter((y) => !alsoTrue(x, y))).slice(0, 2)]), re: true });
+      const fits = (x: string) => (this.misses.get(x) ?? 0) < GIVE_UP && ![st, ...(pic ? [pic] : [])].some((y) => sameThing(y, { t: 'pick', k: x, o: [] }));
+      // Another word from the lesson, or else an everyday noun.
+      const words = [...new Set([...sh(L.w), ...sh(NOUN.filter((x) => this.allowed.has(x)))])].filter(fits);
+      const own = L.w;
+      const k = first(words, (x) => rank({ t: 'pick', k: x, o: [] }, own.includes(x) || this.met.has(x)));
+      return k ? this.pickFor(k) : null;
     }
+    if (L.s && L.s.length) {
+      const S = L.prac ? [...new Set([...L.s, ...sentencesFrom(this.allowed)])] : L.s;
+      const as = (s: string): Step => ({ t: 'pickS', s, o: [] });
+      const known = (s: string) => !L.prac || L.s!.includes(s) || s.split(' ').every((w) => !PICTURED.has(w) || this.met.has(w));
+      const x = first(sh(S.filter((y) => !sameThing(st, as(y)))), (y) => rank(as(y), known(y)));
+      return x ? { t: 'pickS', s: x, o: sh([x, ...sh(S.filter((y) => !alsoTrue(x, y))).slice(0, 2)]), re: true } : null;
+    }
+    return null;
   }
 
   /** Takes out the questions still to come for a word that's been given up on. */
   private drop(w: string) {
     this.steps = this.steps.filter((x, i) => i <= this.i || !((x.t === 'type' && x.a === w) || (x.t === 'pick' && x.k === w)));
-    // An extra question only kept a repeat from coming straight away: with none after it, there's nothing left to ask.
-    while (this.steps.length - 1 > this.i && this.extra.has(this.steps[this.steps.length - 1])) this.steps.pop();
-  }
-
-  private pushExtra(st: Step) {
-    this.extra.add(st);
-    this.steps.push(st);
+    // What was on either side of them may now be the same thing.
+    this.steps = spread(this.steps, this.i + 1);
+    this.trim();
   }
 
   /** The character is made: the lesson about it asks how it looks. */
