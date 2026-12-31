@@ -4,7 +4,7 @@ import appSrc from '../src/App.tsx?raw';
 import tourSrc from '../src/ui/Tour.tsx?raw';
 import { act as ract, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { START_LOOK, ALL_WORDS, LESSONS, MIX_ID, PATH_UNITS, LOCKED_UNIT, ORDER, SCENED, SHOWN_AS, STARTER_UNIT, UNITS, coloursIn, countsIn, doingIn, currentLesson, emptyProgress, sceneOf, seeded, typeStep, type Step } from '@toki/core';
+import { START_LOOK, ALL_WORDS, LESSONS, MIX_ID, PATH_UNITS, LOCKED_UNIT, ORDER, SCENED, SHOWN_AS, STARTER_UNIT, UNITS, coloursIn, countsIn, doingIn, currentLesson, emptyProgress, sceneOf, seeded, typeStep, wordsOf, type Step } from '@toki/core';
 import { App } from '../src/App';
 import { KB_KEY } from '../src/keyboard';
 import { Gl, IDK_SETTLE_MS, canSwap } from '../src/ui/Lesson';
@@ -2939,6 +2939,26 @@ describe('a sentence in one picture', () => {
       cleanup();
     }
   }, 30000);
+  // "Where is the wan in the bottom picture" (Joe, 2026-12-31, of "jan wan li jo e kili mute"): one person was drawn just like
+  // jan by itself. Leaving any word out of a sentence has to change its row of pictures, or that word isn't in it.
+  it('every word of a sentence shows in its row of pictures', () => {
+    const row = (s: string) => {
+      const items = sceneOf(s).some((x) => x.whole || x.f) ? wordsOf(s) : sceneOf(s);
+      const { container } = render(<Scene items={items} v={0} />);
+      const html = container.innerHTML;
+      cleanup();
+      return html;
+    };
+    const unseen: string[] = [];
+    for (const s of new Set([...LESSONS.values()].flatMap((l) => [...(l.s ?? []), ...Object.values(l.pr ?? {}).flat(2)]))) {
+      const ws = s.split(' ');
+      const all = row(s);
+      ws.forEach((w, i) => ws.length > 1 && row(ws.filter((_, j) => j !== i).join(' ')) === all && unseen.push(`${w} in "${s}"`));
+    }
+    expect(unseen).toEqual([]);
+    expect(row('jan wan li jo e kili mute').match(/data-one/g)).toHaveLength(1);
+    expect(row('jan li jo e kili mute')).not.toContain('data-one');
+  });
   // "Did you do these combined images everywhere suitable?", then "Why doesn't this have the combined image" (Joe, 2026-12-29 and
   // 30, of "ona li jo e ijo"). It was let off by a pattern that covered whole kinds of sentence, so nobody saw it was missing.
   // Each sentence is decided on by itself: a new one fails here until it has a picture, or a line in this list with a reason.
