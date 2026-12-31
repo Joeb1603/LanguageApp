@@ -3111,6 +3111,8 @@ describe('listening questions', () => {
       }
     const said = (s: string) => nearMisses(s).map((x) => x.s);
     expect(said('jan li moku e kili')).toEqual(expect.arrayContaining(['soweli li moku e kili', 'jan li jo e kili', 'jan li moku e pan']));
+    // Someone eating a fruit has it, so that isn't wrong for having one (code review).
+    expect(said('ona li jo e kili')).not.toContain('ona li moku e kili');
     expect(said('mi lukin e waso laso')).toEqual(expect.arrayContaining(['soweli li lukin e waso laso', 'mi lukin e kili laso']));
     expect(said('soweli li lukin e kala')).toContain('mi lukin e kala');
     // Drinking is only drawn in the animal's own colour.
@@ -3150,13 +3152,22 @@ describe('listening questions', () => {
       for (const o of Object.values(p.words)) Object.assign(o!, { ty, one, t: now });
       return Array.from({ length: 40 }, (_, i) => ears(buildSteps(lesson(MIX_ID), p, seeded(i), now).steps)).flat();
     };
-    // Known well: one typed, and most of the others picked. Known very well: typed, but for those too long to type.
-    expect(kinds(EAR_SURE - 1).filter((s) => s.t === 'pickS').length).toBeGreaterThan(20);
+    // Known well: one typed, one picked. Known very well: typed, but for those too long to type.
+    expect(kinds(EAR_SURE - 1).filter((s) => s.t === 'pickS')).toHaveLength(40);
     const sure = kinds(EAR_SURE);
     expect(sure.length).toBeGreaterThan(70);
     for (const s of sure) if (s.t === 'pickS') expect(s.s.split(' ').length, s.s).toBeGreaterThan(EAR_TYPE);
     // Not if that was all in one sitting.
-    expect(kinds(EAR_SURE, true).filter((s) => s.t === 'pickS').length).toBeGreaterThan(20);
+    expect(kinds(EAR_SURE, true).filter((s) => s.t === 'pickS')).toHaveLength(40);
+    // A sentence typed by ear isn't built or typed again in the lesson, its answer just seen (code review).
+    for (const ty of [EAR_SURE - 1, EAR_SURE]) {
+      for (const o of Object.values(p.words)) Object.assign(o!, { ty, one: false });
+      for (const id of ORDER)
+        for (let i = 0; i < 5; i++) {
+          const all = buildSteps(lesson(id), p, seeded(i), now).steps.flatMap((s) => (s.t === 'typeS' || s.t === 'build' ? [s.s] : []));
+          if (!lesson(id).mix && !lesson(id).chk) expect(new Set(all).size, `${id}: ${all.join(' / ')}`).toBe(all.length);
+        }
+    }
   });
   it('favour longer sentences, but not the same few (code review)', () => {
     const { p, now } = walk();

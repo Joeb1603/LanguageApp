@@ -214,8 +214,10 @@ function listen(L: Lesson, st: Step[], p: Progress, rng: Rng, now: number): Step
   // The lesson's own sentences first, where another of the same kind of question still shows its words.
   // (Between scenes, it's the scenes that are asked about.)
   const pickS = at((s) => s.t === 'pickS' && !s.vs);
-  const a = longFirst(pickS.slice(1).filter((i) => asks(said(i))), said)[0];
-  if (a !== undefined) out[a] = byEar(said(a));
+  // One that's built or typed later isn't typed here, as that would show its answer (code review).
+  const later = new Set(at((s) => s.t === 'build' || s.t === 'typeS').map(said));
+  const a = longFirst(pickS.slice(1).filter((i) => (later.has(said(i)) ? can(said(i)) && picks(said(i)) : asks(said(i)))), said)[0];
+  if (a !== undefined) out[a] = byEar(said(a), later.has(said(a)) ? false : undefined);
   const build = at((s) => s.t === 'build');
   const b = build.length > 1 ? longFirst(build.filter((i) => types(said(i)) && !(a !== undefined && said(a) === said(i))), said)[0] : undefined;
   if (b !== undefined) out[b] = { t: 'typeS', s: said(b), ear: true };
@@ -234,7 +236,10 @@ function listen(L: Lesson, st: Step[], p: Progress, rng: Rng, now: number): Step
   while (room > 0 && spare.length && pool.length && words.length - (EAR_MAX - room) > 2) {
     // One to type, then one to pick, unless that would be too easy. If a sentence has one of the words making room, that word is still heard.
     const fits = (s: string) => typed || types(s) || !pool.some(types);
-    const s = pool.find((x) => fits(x) && x.split(' ').some((w) => spare.includes(w))) ?? pool.find(fits)!;
+    // One with close pictures before one that can only be typed.
+    const best = (s: string) => fits(s) && (!typed || easy(s) || picks(s));
+    const has = (s: string) => s.split(' ').some((w) => spare.includes(w));
+    const s = pool.find((x) => best(x) && has(x)) ?? pool.find(best) ?? pool.find(fits)!;
     pool.splice(pool.indexOf(s), 1);
     const k = spare.find((w) => s.split(' ').includes(w)) ?? spare[0];
     spare.splice(spare.indexOf(k), 1);

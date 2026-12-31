@@ -37,7 +37,8 @@ function swaps(ws: string[], i: number): string[] {
     // Said to someone (o), moku would be drawn as food.
     if (!['moku', 'lukin', 'jo', 'pana', 'alasa', 'olin', 'wile'].includes(w) || ws[0] === 'o') return [];
     // (Nobody has a person, or gives one away.)
-    return ['lukin', ...(PEOPLE.includes(what) ? [] : ['jo', 'pana']), ...(FOOD.includes(what) ? ['moku'] : []), ...(ANIMALS.includes(what) ? ['alasa'] : [])];
+    return ['lukin', ...(PEOPLE.includes(what) ? [] : ['jo', 'pana']), // (Whoever eats a thing has it.)
+      ...(FOOD.includes(what) && w !== 'jo' ? ['moku'] : []), ...(ANIMALS.includes(what) ? ['alasa'] : [])];
   }
   // What it's done to.
   if (before === 'e' || before === 'anu') {
