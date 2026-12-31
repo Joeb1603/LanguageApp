@@ -2,7 +2,7 @@
 // Listening questions (Joe, 2026-12-29): a sentence is only heard, and you pick its picture or type it.
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { EAR_MIN, LESSONS, MIX_ID, ORDER, UNITS, lesson, lessonWords, nearMisses, sceneOf, seeded, type ProgressEvent, type Step } from '@toki/core';
+import { LESSONS, MIX_ID, ORDER, UNITS, lesson, lessonWords, nearMisses, sceneOf, seeded, type ProgressEvent, type Step } from '@toki/core';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Scene } from '../src/art/Art';
 import { App } from '../src/App';
@@ -157,10 +157,10 @@ describe('listening questions', () => {
   });
 });
 
-describe('the wrong pictures of a sentence that is only heard', () => {
+describe('the wrong pictures one word off a sentence', () => {
   // They're sentences no lesson has, so nothing else checks that they can be drawn.
   it('can all be drawn, whatever their pictures, and none looks like the right one', () => {
-    const all = [...new Set([...LESSONS.values()].flatMap((l) => l.s ?? []))].filter((s) => s.split(' ').length >= EAR_MIN);
+    const all = [...new Set([...LESSONS.values()].flatMap((l) => l.s ?? []))];
     const draw = (s: string, v: number) => renderToStaticMarkup(<Scene items={sceneOf(s)} v={v} />);
     let n = 0;
     for (const s of all)

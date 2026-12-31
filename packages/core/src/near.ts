@@ -1,15 +1,16 @@
 /**
- * Wrong pictures for a sentence that's only heard. Each says one word differently, and no two change the same word, so
+ * Wrong pictures for a sentence whose words are known well, heard or read. Each says one word differently, and no two change the same word, so
  * every word said fits a wrong picture too (Joe, 2026-12-31: "you can hear one word you know and know the sentence from
- * the pics"). They needn't be sentences of the course: they're only ever drawn, as a row of pictures.
+ * the pics"; the same for reading, "for consistency"). They needn't be sentences of the course: they're only ever drawn, as a row of pictures.
  */
 import { COLOURS, COUNTS, SCENED, SHOWN_AS, doingIn } from './content';
+import { shuffle, type Rng } from './rng';
 import { alsoTrue, clash } from './sentences';
 
 const ANIMALS = ['soweli', 'waso', 'kala', 'pipi', 'akesi'];
 const ME = ['mi', 'sina'];
 const PEOPLE = [...ME, 'ona', 'jan', 'meli', 'mije', 'mama'];
-/** Those drawn eating, whoever they are in the sentence. */
+/** Those drawn eating, or making a sound. */
 const EATERS = ['mi', 'sina', 'ona', 'jan', 'soweli', 'waso', 'kala', 'pipi'];
 const FOOD = ['kili', 'telo', 'pan', 'kala', 'pipi', 'kasi'];
 const HELD = ['kili', 'telo', 'pan', 'lipu', 'sike', 'linja', 'len', 'ilo', 'poki', 'kasi', 'soweli', 'waso', 'kala', 'pipi'];
@@ -17,7 +18,7 @@ const BODY = ['noka', 'luka', 'lawa', 'uta', 'kute'];
 const SIDES = ['insa', 'poka', 'sewi', 'anpa', 'sinpin', 'monsi'];
 /** Things that can be given a colour. A test in the web app checks they're drawn in it. */
 const PAINTABLE = ['kili', 'soweli', 'waso', 'tomo', 'len', 'sike', 'kasi'];
-const PREDICATES = [['lape', 'moku', 'pali', 'tawa', 'lukin'], ['pona', 'ike'], ['sama', 'ante']];
+const PREDICATES = [['lape', 'moku', 'pali', 'tawa', 'lukin'], ['pona', 'ike'], ['suli', 'lili'], ['sama', 'ante']];
 
 /** The words that could be said in place of word i and still make a picture that could be: no apple that eats. */
 function swaps(ws: string[], i: number): string[] {
@@ -25,20 +26,25 @@ function swaps(ws: string[], i: number): string[] {
   if (COLOURS.includes(w)) return COLOURS;
   // (nanpa wan has a picture of its own, and no other place has.)
   if (COUNTS.includes(w)) return before === 'nanpa' ? [] : ['wan', 'tu', 'mute'];
-  const coloured = (l: string[]) => (COLOURS.includes(after) ? l.filter((x) => PAINTABLE.includes(x)) : l);
+  const last = ws[ws.length - 1];
+  // "waso li laso", too.
+  const said = COLOURS.includes(after) || (after === 'li' && COLOURS.includes(last));
+  const coloured = (l: string[]) => (said ? l.filter((x) => PAINTABLE.includes(x)) : l);
   if (SIDES.includes(w)) return before === 'lon' ? SIDES : [];
   // What's done to something.
   if (after === 'e') {
     const what = ws[i + 2];
     // Said to someone (o), moku would be drawn as food.
     if (!['moku', 'lukin', 'jo', 'pana', 'alasa', 'olin', 'wile'].includes(w) || ws[0] === 'o') return [];
-    // (Nobody gives a person away.)
-    return ['lukin', 'jo', ...(PEOPLE.includes(what) ? [] : ['pana']), ...(FOOD.includes(what) ? ['moku'] : []), ...(ANIMALS.includes(what) ? ['alasa'] : [])];
+    // (Nobody has a person, or gives one away.)
+    return ['lukin', ...(PEOPLE.includes(what) ? [] : ['jo', 'pana']), ...(FOOD.includes(what) ? ['moku'] : []), ...(ANIMALS.includes(what) ? ['alasa'] : [])];
   }
   // What it's done to.
   if (before === 'e' || before === 'anu') {
-    if (BODY.includes(w)) return BODY;
     const verb = ws[ws.indexOf('e') - 1];
+    if (verb === 'open') return ['uta', 'poki', 'lipu'];
+    if (verb === 'pakala') return ['ilo', 'poki', 'lipu', 'sike', 'linja'];
+    if (BODY.includes(w)) return BODY;
     if (verb === 'olin') return PEOPLE.includes(w) ? ['mama', 'soweli', 'waso'] : [];
     // No dead apple, and no cold ball of wool.
     if (after === 'moli') return ANIMALS;
@@ -51,10 +57,13 @@ function swaps(ws: string[], i: number): string[] {
   // Who, and what a thing in a place is.
   if (i === 0 || before === 'en') {
     const who = [...PEOPLE, ...ANIMALS];
-    if (who.includes(w)) return COLOURS.includes(after) || COUNTS.includes(after) || after === 'nanpa' ? coloured([...ANIMALS, 'jan']) : who;
-    return ws.includes('lon') && HELD.includes(w) ? HELD : [];
+    if (who.includes(w)) return said || COUNTS.includes(after) || after === 'nanpa' ? coloured([...ANIMALS, 'jan']) : who;
+    if (ws.includes('lon') && HELD.includes(w)) return HELD;
+    return PAINTABLE.includes(w) && [...COLOURS, 'suli', 'lili', 'pona', 'ike'].includes(last) && ws.length === 3 ? PAINTABLE : [];
   }
-  return i === ws.length - 1 ? (PREDICATES.find((l) => l.includes(w)) ?? []) : [];
+  const l = i === ws.length - 1 ? (PREDICATES.find((x) => x.includes(w)) ?? []) : [];
+  // Told to eat, moku would be drawn as food.
+  return ws[0] === 'o' ? l.filter((x) => x !== 'moku') : l;
 }
 
 export interface Near {
@@ -87,10 +96,28 @@ function work(s: string): Near[] {
         else return [];
       }
       const x = to.join(' ');
-      const eats = doingIn(to, to.indexOf('moku'));
       // Someone drinking is only drawn in their own colour: a black bird turned blue at the water.
-      if (to.includes('moku') && eats && (eats.by.some((b) => !EATERS.includes(b)) || (eats.c && eats.e === 'telo'))) return [];
+      const does = to.map((_, i) => doingIn(to, i));
+      if (does.some((d) => d && (d.by.some((b) => !EATERS.includes(b)) || (d.c && d.e === 'telo')))) return [];
       return SCENED.has(x) || alsoTrue(s, x) ? [] : [{ at, w, s: x }];
     }),
   );
+}
+
+/** Two wrong pictures with a different word of `s` changed in each, by words in `ok`. Null if there aren't two. */
+export function twoNear(s: string, ok: ReadonlySet<string>, rng: Rng): string[] | null {
+  const near = shuffle(nearMisses(s).filter((x) => ok.has(x.w)), rng);
+  const b = near.find((x) => x.at !== near[0].at);
+  return b ? [near[0].s, b.s] : null;
+}
+
+/** The two closest wrong pictures there are: `twoNear`, or the most alike of the sentences in `from` to make up for those missing. */
+export function closest(s: string, from: readonly string[], ok: ReadonlySet<string>, rng: Rng): string[] {
+  const two = twoNear(s, ok, rng);
+  if (two) return two;
+  const near = shuffle(nearMisses(s).filter((x) => ok.has(x.w)), rng).map((x) => x.s);
+  const ws = s.split(' ');
+  const like = (x: string) => x.split(' ').filter((w) => ws.includes(w)).length;
+  const rest = shuffle(from.filter((x) => x !== s && !near.includes(x) && !alsoTrue(s, x)), rng).sort((x, y) => like(y) - like(x));
+  return [...near.slice(0, 1), ...rest, ...near.slice(1)].slice(0, 2);
 }

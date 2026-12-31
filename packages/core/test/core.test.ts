@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { gapAlso } from '../src/sentences';
 import {
-  ALL_WORDS, BAR_START, canPractiseUnit, unitPracticeId, DAY, EAR_MAX, EAR_MIN, EAR_SURE, nearMisses, EAR_TYPE,
+  ALL_WORDS, BAR_START, canPractiseUnit, unitPracticeId, DAY, EAR_MAX, EAR_MIN, EAR_SURE, nearMisses, closest, EAR_TYPE,
   familiar, needsPicture, sentencesFrom, LEARN_FILL, LEARN_MIN_S, learnSentences, PATH_UNITS, LESSONS, LessonRun, LOOK_ID, START_LOOK, MIX_ID, NOUN, ORDER, PH, PICTURED, PRAC_ID, UNITS, WEAK_ID,
   applyEvent, barPercent, buildSteps, canReview, currentLesson, emptyProgress, fade, full, isLocked, isProgressEvent,
   clean, doingIn, wordsOf, knownWords, lesson, lessonWords, mastered, norm, ph, recordAnswer, replay, sceneOf, seeded, shuffle, starsFor,
@@ -3099,7 +3099,7 @@ describe('listening questions', () => {
     }
   });
   it('no one word of a sentence gives its picture away (Joe, 2026-12-31)', () => {
-    const all = [...new Set([...LESSONS.values()].flatMap((l) => l.s ?? []))].filter((s) => s.split(' ').length >= EAR_MIN);
+    const all = [...new Set([...LESSONS.values()].flatMap((l) => l.s ?? []))];
     for (const s of all)
       for (const x of nearMisses(s)) {
         const [a, b] = [s, x.s].map((y) => y.split(' ').filter((w) => w !== 'li'));
@@ -3117,6 +3117,32 @@ describe('listening questions', () => {
     expect(said('waso pimeja li moku e kili')).not.toContain('waso pimeja li moku e telo');
     // Drawn as one scene, it would stand out beside rows.
     expect(said('tenpo suno la mi pali')).toEqual([]);
+  });
+  // Joe, 2026-12-31, of "waso tu li lape" beside two pictures with nobody asleep: "some slack is fair" while words are
+  // new, and closer pictures later, "for consistency".
+  it('a sentence to read gets pictures as close, once its words are known well', () => {
+    const { p, now } = walk();
+    const S = 'waso tu li lape';
+    const reads = (q: Progress, seed: number) => buildSteps(lesson('wan-tu'), q, seeded(seed), now, false, false, false).steps.flatMap((s) => (s.t === 'pickS' ? [s] : []));
+    const near = (s: string) => nearMisses(s).map((x) => x.s);
+    let n = 0;
+    for (let i = 0; i < 20; i++)
+      for (const st of reads(p, i)) {
+        if (st.s !== S) continue;
+        n++;
+        expect(st.o).toHaveLength(3);
+        for (const x of st.o) if (x !== S) expect(near(S), x).toContain(x);
+      }
+    expect(n).toBeGreaterThan(0);
+    // New to these words, or after missing the sentence, any other sentence of the lesson does.
+    const fresh = walk('wan-tu');
+    const missed = { ...p, missedS: { ...p.missedS, [S]: 1 } };
+    for (const q of [fresh.p, missed])
+      for (let i = 0; i < 20; i++) for (const st of reads(q, i)) if (st.s === S) for (const x of st.o) expect(lesson('wan-tu').s).toContain(x);
+    // Too few close ones: the most alike of the lesson's own fill up.
+    const upto = wordsUpTo(p, 'review-2');
+    expect(closest('ni li waso', ['jan li moku', 'ni li seme', 'sina jo e seme', 'ni li telo'], upto, seeded(1)).sort()).toEqual(['ni li seme', 'ni li telo']);
+    expect(closest('kili li pona', ['kili li pona', 'jan li ike', 'telo li ike'], upto, seeded(1))).toContain('kili li ike');
   });
   it('are typed, not picked, once every word is known very well (Joe, 2026-12-31)', () => {
     const { p, now } = walk();

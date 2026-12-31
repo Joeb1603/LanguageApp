@@ -3,12 +3,12 @@
  * to log when it ends. Mutable on purpose; the UI re-renders after each call.
  */
 import { NOUN, PICTURED, UNITS, lesson as getLesson, type Lesson } from './content';
-import { buildSteps, everyday, isQuestion, sentencesFrom, type Step } from './lessons';
+import { buildSteps, everyday, isQuestion, pickSentence, sentencesFrom, type Step } from './lessons';
 import { testCovers, wordsUpTo } from './path';
 import { lookQuestions, type Look } from './look';
 import type { Progress, ProgressEvent } from './progress';
 import { shuffle, type Rng } from './rng';
-import { alsoTrue, broader, gapAlso, pickClash, isTypo, nearly, sameSentences, oneWord, sentenceSaid, swappedWord } from './sentences';
+import { broader, gapAlso, pickClash, isTypo, nearly, sameSentences, oneWord, sentenceSaid, swappedWord } from './sentences';
 import { full, norm } from './text';
 
 /** Share of a checkpoint that must be right to pass. */
@@ -134,6 +134,9 @@ export class LessonRun {
   stars = 0;
   private rng: Rng;
 
+  /** A sentence's picture question, its wrong pictures as close as its words are known. */
+  private pickS: (s: string, from: string[]) => ReturnType<typeof pickSentence>;
+
   constructor(lesson: Lesson, p: Progress, rng: Rng, now: number, place = -1, again = false, heard = !p.mute) {
     const b = buildSteps(lesson, p, rng, now, place >= 0, again, heard);
     this.id = lesson.id;
@@ -143,6 +146,7 @@ export class LessonRun {
     this.place = place;
     this.rng = rng;
     this.allowed = wordsUpTo(p, lesson.id);
+    this.pickS = (s, from) => pickSentence(s, from, p, this.allowed, rng, now);
     if (lesson.chk) this.covers = place >= 0 ? [...UNITS[lesson.unit!].ls] : testCovers(p, lesson.unit!);
   }
   /** Words this lesson may show (`wordsUpTo`): fillers added later stay inside it too. */
@@ -480,7 +484,7 @@ export class LessonRun {
       const cur = st.t === 'type' ? full(st) : 's' in st ? st.s : '';
       const x = sh(S.filter((y) => y !== cur))[0];
       if (!x) return;
-      this.pushExtra({ t: 'pickS', s: x, o: sh([x, ...sh(S.filter((y) => !alsoTrue(x, y))).slice(0, 2)]), re: true });
+      this.pushExtra({ ...this.pickS(x, S), re: true });
     }
   }
 

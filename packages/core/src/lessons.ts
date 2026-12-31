@@ -4,7 +4,7 @@ import { FADE_DUE, PATH_REVIEW_MIN, dueWords, heldWords, knownWords, newBehind, 
 import type { LookPart } from './look';
 import type { Progress } from './progress';
 import { shuffle, type Rng } from './rng';
-import { nearMisses } from './near';
+import { closest, nearMisses, twoNear } from './near';
 import { NOT_THINGS, NO_THING_SHOWN, alsoTrue, clash, drawnToo, pickClash, sentenceKind } from './sentences';
 import { fade, mastered, strength, weakestFirst, type WordStat } from './strength';
 
@@ -166,6 +166,17 @@ const well = (p: Progress, w: string, now: number): boolean =>
   PICTURED.has(w) ? mastered(p.words[w], now) && familiar(p.words[w], now) : taughtWord(p, w) || [...p.built].some((s) => s.split(' ').includes(w));
 
 /**
+ * "Pick the picture for this sentence", in writing. While any of its words is new or shaky, or the sentence was missed,
+ * the wrong pictures are any others from `from`: an easy win is fair then (Joe, 2026-12-31). Once they're all known
+ * well, they're as close as when it's heard.
+ */
+export function pickSentence(s: string, from: readonly string[], p: Progress, ok: ReadonlySet<string>, rng: Rng, now: number): Extract<Step, { t: 'pickS' }> {
+  const close = !p.missedS[s] && s.split(' ').every((w) => well(p, w, now));
+  const wrong = close ? closest(s, from, ok, rng) : shuffle(from.filter((x) => !alsoTrue(s, x)), rng).slice(0, 2);
+  return { t: 'pickS', s, o: shuffle([s, ...wrong], rng) };
+}
+
+/**
  * Turns a few of a lesson's questions into listening ones, in place, so it gets no longer (Joe, 2026-12-29). Only whole
  * sentences of at least EAR_MIN words, and only once every word in them is known well. With none, it has none. So a
  * lesson with new words has few, and the reviews have most: those ask words, so there a sentence takes the place of a
@@ -189,9 +200,8 @@ function listen(L: Lesson, st: Step[], p: Progress, rng: Rng, now: number): Step
   const upto = wordsUpTo(p, L.id);
   /** Its picture and two wrong ones, each with a different word changed (`nearMisses`). Null if there aren't two. */
   const choices = (s: string): string[] | null => {
-    const near = shuffle(nearMisses(s).filter((x) => upto.has(x.w)), rng);
-    const b = near.find((x) => x.at !== near[0].at);
-    return b ? shuffle([s, near[0].s, b.s], rng) : null;
+    const near = twoNear(s, upto, rng);
+    return near && shuffle([s, ...near], rng);
   };
   const picks = (s: string) => new Set(nearMisses(s).filter((x) => upto.has(x.w)).map((x) => x.at)).size > 1;
   /** By ear from its pictures, or typed if it's too easy that way, or has too few close pictures. */
@@ -365,7 +375,7 @@ function planSteps(L0: Lesson, p: Progress, rng: Rng, now: number, place = false
     sh(S).forEach((s) => {
       const o = between(s);
       if (o) st.push({ t: 'pickS', s, o: sh(o), vs: true });
-      else if (pool.length > 1) st.push({ t: 'pickS', s, o: sh([s, ...sh(pool.filter((x) => !alsoTrue(s, x))).slice(0, 2)]) });
+      else if (pool.length > 1) st.push(pickSentence(s, pool, p, upto, rng, now));
     });
     sh(W).forEach((k) => st.push(typeStep(k)));
     sh(S.filter((s) => !s.split(' ').some((x) => W.includes(x)))).forEach((s) => {
@@ -452,7 +462,7 @@ function planSteps(L0: Lesson, p: Progress, rng: Rng, now: number, place = false
   if (L.s) {
     const S = L.s;
     if (L.vs) L.vs.forEach((v) => st.push({ t: 'pickS', s: sh(v.s)[0], o: sh(v.o), vs: true }));
-    else sh(S).slice(0, 2).forEach((s) => st.push({ t: 'pickS', s, o: sh([s, ...sh(S.filter((x) => !alsoTrue(s, x))).slice(0, 2)]) }));
+    else sh(S).slice(0, 2).forEach((s) => st.push(pickSentence(s, S, p, upto, rng, now)));
     // One to type whole, picked before the ones to build so those don't show its answer. Only a kind of sentence
     // already built from blocks in an earlier lesson (Joe, 2026-12-22).
     const ty = sh(S.filter((s) => p.built.has(sentenceKind(s)))).slice(0, 1);
