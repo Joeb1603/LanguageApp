@@ -2959,6 +2959,30 @@ describe('a sentence in one picture', () => {
     expect(row('jan wan li jo e kili mute').match(/data-one/g)).toHaveLength(1);
     expect(row('jan li jo e kili mute')).not.toContain('data-one');
   });
+  // "Is this image meant to look like that" (Joe, 2026-12-31): two ducks asleep on orange sofas, each still on its strip of water,
+  // with an orange beak that couldn't be seen.
+  it('an animal in a scene leaves its own scenery behind', () => {
+    const water = 'M5 80q11.25-7', branch = 'M8 78Q50 72 92 77', sofa = 'M-38 97v4M38 97v4';
+    const palm = 'M43 71Q44 46 57 27';
+    expect(D.duck).toContain(water);
+    expect(D.parrot).toContain(branch);
+    expect(D.island).toContain(palm);
+    let ducks = 0;
+    for (const s of Object.keys(TOGETHER))
+      for (let v = 0; v < 20; v++)
+        for (const n of [0, 1]) {
+          const pic: Record<string, string> = {};
+          const b = together(s, (k) => (pic[k] = sentPic(k, v)), n)!;
+          expect(b, `${s} ${v}`).not.toContain(water);
+          expect(b, `${s} ${v}`).not.toContain(palm);
+          if (!/\blape\b/.test(s)) expect(b, `${s} ${v}`).not.toContain(branch);
+          else if (pic.waso === 'duck' && !pic.soweli) {
+            ducks++;
+            expect(b).not.toContain(sofa);
+          }
+        }
+    expect(ducks).toBeGreaterThan(0);
+  });
   // "Did you do these combined images everywhere suitable?", then "Why doesn't this have the combined image" (Joe, 2026-12-29 and
   // 30, of "ona li jo e ijo"). It was let off by a pattern that covered whole kinds of sentence, so nobody saw it was missing.
   // Each sentence is decided on by itself: a new one fails here until it has a picture, or a line in this list with a reason.

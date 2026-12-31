@@ -10,7 +10,7 @@ import { EYES as IRIS, wearing } from './me';
 import './more';
 import { B, G, INK, O, P, R, S1, S3, Y, arr, box, c, el, f, g, head, noSh, note, st, waves, who } from './pen';
 import { D, HP } from './pictures';
-import { TOGETHER, at, body, onPalm, inHands, person, pointing, theirs, type Draw, type Who } from './together';
+import { TOGETHER, at, body, creature, onPalm, inHands, person, pointing, theirs, type Draw, type Who } from './together';
 
 /* People. */
 const JAN: Record<string, Who> = { jan: [R, S1], jan5: [O, S3, INK, 1], janBeard: [G, S1, '#8a4a22'], janGlasses: [Y, S3] };
@@ -64,7 +64,7 @@ const shut = (k: string, b: string, col = k === 'panda' ? '#fff' : INK) => {
   });
 };
 /** An animal s times the usual size, standing at x, facing right (or left), and where its mouth is then. */
-export const beast = (k: string, x: number, s: number, left = 0, b = noSh(D[k]), y = 101) => {
+export const beast = (k: string, x: number, s: number, left = 0, b = creature(k), y = 101) => {
   const [mx, my, side] = MOUTH[k];
   const turn = !!side && !left;
   const top = y - 92 * s;
@@ -80,14 +80,22 @@ export const zz = (x: number, y: number) => Z(x, y, 0.8) + Z(x + 12, y - 16, 1.1
 export const bedding = (n: number, x: number, w: number) =>
   [
     () => box(x - w / 2, 88, w, 14, 7, B[0], B[1]),
-    () => `<g transform="translate(${x} 0) scale(${w / 86} 1)">${box(-46, 44, 92, 50, 12, O[0], O[1], 0.2)}${box(-50, 66, 100, 30, 9, '#ffb547', O[0], 0.2)}${st('M-38 97v4M38 97v4', '#6b4226', 6)}</g>`,
+    () => `<g transform="translate(${x} 0) scale(${w / 86} 1)">${box(-46, 44, 92, 50, 12, '#a585dc', P[0], 0.2)}${box(-50, 66, 100, 30, 9, '#c3a9ec', '#a585dc', 0.2)}${st('M-38 97v4M38 97v4', '#6b4226', 6)}</g>`,
     () => el(x, 95, w * 0.52, 8, '#5cc46d') + f(`M${x - w * 0.48} 95l3 -9 4 8zM${x + w * 0.4} 94l5 -9 3 9z`, '#3cb371'),
     () => box(x - w / 2, 87, w, 14, 7, P[0], P[1]) + [-0.42, 0, 0.42].map((d) => c(x + w * d, 94, 2.4, Y[0])).join(''),
   ][n % 4]();
-export const asleep = (k: string, x: number, s: number, n = 0, b = noSh(D[k]), col?: string) => {
+/** A duck sleeps on the water and a parrot on its branch, whichever way the rest sleep (Joe, 2026-12-31: a duck's water was on a sofa). */
+const OWN_BED: Record<string, string> = {
+  duck: D.duck.replace(/<path d="M5 80q[\s\S]*$/, () => {
+    const top = 'M-6 80q9.333-7 18.667 0t18.667 0 18.667 0 18.667 0 18.667 0T106 80';
+    return f(`${top}v8a8 8 0 0 1-8 8H2a8 8 0 0 1-8-8z`, B[0]) + st(top, '#8accff', 3) + st('M14 89h16M58 90h20', '#8accff', 2.4);
+  }),
+  parrot: D.parrot + f('M84 76q2-13 14-13q0 12-14 13zM16 80q-12-1-14-11q12 0 14 11z', G[0]),
+};
+export const asleep = (k: string, x: number, s: number, n = 0, b = OWN_BED[k] ?? creature(k), col?: string) => {
   const a = beast(k, x, s, 1, shut(k, b, col), 97);
   // Beside its head, clear of its ears and of the splash of a colour.
-  return bedding(n, x, 104 * s) + a.b.replace(/^<ellipse[^>]*>/, '') + (col ? zz(x + 50 * s, 44) : zz(x + 32 * s, 97 - 74 * s));
+  return (OWN_BED[k] ? '' : bedding(n, x, 104 * s)) + a.b.replace(/^<ellipse[^>]*>/, '') + (col ? zz(x + 50 * s, 44) : zz(x + 32 * s, 97 - 74 * s));
 };
 /** Someone asleep in bed: D.bed with their own head and their own colour of blanket. */
 const HAIR_L = (h: string) => `<path d="M50 12C36 12 31 22 31 34C31 46 30 54 27 60C34 66 66 66 73 60C70 54 69 46 69 34C69 22 64 12 50 12z" fill="${h}"/>`;
@@ -115,7 +123,7 @@ export const noShadow = (b: string) => b.replace(/^<ellipse[^>]*>/, '');
 /* Looking: from someone's eyes to what they see. */
 export const sight = (x1: number, y1: number, x2: number, y2: number) => st(`M${x1} ${y1}L${x2} ${y2}`, '#3aa0ff', 4.4, 'stroke-dasharray=".5 9"');
 export const sees = (k: string, thing: string) => at(46, 1, looking(k)) + sight(70, 42, 104, 48) + thing;
-export const target = (k: string, b = noSh(D[k])) => beast(k, 150, 0.92, 1, b).b;
+export const target = (k: string, b = creature(k)) => beast(k, 150, 0.92, 1, b).b;
 const beastSees = (k: string, thing: string) => {
   const a = beast(k, 48, 0.94);
   const side = MOUTH[k][2];
@@ -145,7 +153,7 @@ const drinks = (k: string) => {
     el(a.x, y, w, 7, '#8f7fa3') + el(a.x, y, w - 4, 5, '#5bb8ff') + st(`M${a.x} ${a.y}v8`, '#ff7f96', 5) + `<ellipse cx="${a.x}" cy="${y + 0.5}" rx="10" ry="2.200" fill="none" stroke="#d5efff" stroke-width="1.6"/>`;
 };
 /** An animal with what it's eating at its mouth. */
-const nibbles = (k: string, food: string, b = noSh(D[k])) => {
+const nibbles = (k: string, food: string, b = creature(k)) => {
   const a = beast(k, 50, 0.92, 1, b, 92);
   const side = MOUTH[k][2];
   // A leaf of a plant, not the pot it's in.
@@ -247,7 +255,7 @@ add('mi lukin e waso laso', (p, n) => {
 D.rainbow = g(0, 8, 1, [R, O, Y, G, B, P].map((a, i) => `<path d="M${10 + i * 5.6} 78a${40 - i * 5.6} ${46 - i * 5.6} 0 0 1 ${80 - i * 11.2} 0" fill="none" stroke="${a[0]}" stroke-width="6"/>`).join('') + el(20, 79, 16, 8, '#e6eef7') + el(80, 79, 16, 8, '#e6eef7'));
 SENT_ALT.kule = ['kule', 'palette', 'rainbow'];
 add('mi lukin e kule', (p) => sees(p.mi, g(106, 10, 0.9, D[p.kule])), 'mi kule 0', 'mi palette 0', 'mi rainbow 0', 'mi crayons 0');
-add('mi lukin e waso mute', (p) => sees(p.mi, flock(noSh(D[p.waso]))), 'mi waso 0', 'mi duck 0', 'mi parrot 0', 'mi flamingo 0');
+add('mi lukin e waso mute', (p) => sees(p.mi, flock(creature(p.waso))), 'mi waso 0', 'mi duck 0', 'mi parrot 0', 'mi flamingo 0');
 add('jan en soweli li lukin e waso', (p) => at(30, 0.9, looking(p.jan)) + beast(p.soweli, 86, 0.6).b + sight(52, 40, 122, 40) + sight(116, 64, 128, 58) + beast(p.waso, 163, 0.72, 1).b, 'jan soweli waso 0', 'jan5 fox owl 0', 'janBeard panda duck 0', 'janGlasses cow parrot 0');
 add('soweli li lukin e kala', (p) => beastSees(p.soweli, sh(152, 30, 101) + g(107, 17, 0.92, bowled(g(20, 28, 0.6, D[p.kala])))), 'soweli kala 0', 'fox kalaBlue 0', 'panda kala 0', 'cow kalaBlue 0');
 
@@ -267,7 +275,7 @@ add('mi jo e soweli tu', (p) => twoPalms(p.mi, noSh(D[p.soweli])), 'mi soweli 0'
 add('mi jo e kala tu', (p) => at(100, 1.08, inHands(0.5, 44)(whoIs(p.mi), bowled(g(12, 30, 0.42, D[p.kala]) + g(46, 50, 0.42, D[p.kala])))), 'mi kala 0', 'mi kalaBlue 0', 'mi puffer 0', 'mi shark 0');
 /** Too many of a thing to count, heaped up. */
 export const pile = (b: string) => [[26, 4], [50, 4], [14, 28], [38, 27], [62, 28], [2, 52], [26, 53], [50, 53], [74, 52]].map(([x, y]) => g(x - 6, y, 0.38, b)).join('');
-add('jan wan li jo e kili mute', (p) => at(100, 1.08, inHands(0.5, 46)(whoIs(p.jan), pile(noSh(D[p.kili]))).replace(body(whoIs(p.jan)), drawn(p.jan))), 'jan kili 0', 'jan5 pear 0', 'janBeard kiwi 0', 'janGlasses tomato 0');
+add('jan wan li jo e kili mute', (p) => at(100, 1.08, inHands(0.5, 46, p.jan === 'jan' && /^(kili|tomato)$/.test(p.kili))(whoIs(p.jan), pile(noSh(D[p.kili]))).replace(body(whoIs(p.jan)), drawn(p.jan))), 'jan kili 0', 'jan5 pear 0', 'janBeard kiwi 0', 'janGlasses tomato 0');
 
 /* Telling someone to. */
 const flip = (b: string) => `<g transform="translate(200 0) scale(-1 1)">${b}</g>`;

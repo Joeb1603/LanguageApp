@@ -19,7 +19,7 @@ add('mi lukin e pipi moli', (p, n) => sees(p.mi, deadBug(p.pipi) + (n % 2 ? g(17
 add('kala li lukin e noka mi', (p) => box(2, 38, 196, 68, 9, '#8fd0ff') + f('M2 40q12-7 24 0t24 0 24 0 25 0 25 0 25 0 25 0 24 0V52H2z', '#5bb8ff') + noShadow(beast(p.kala, 50, 0.66, 0, undefined, 106).b) + sight(84, 78, 112, 78) + box(150, 30, 48, 9, 3, '#c4874f', '#a0673f') + box(176, 39, 9, 66, 2, '#a0673f') + g(108, 36, 0.66, noSh(D.noka).replaceAll(S1[0], whoIs(p.mi)[1][0]).replaceAll(S1[1], whoIs(p.mi)[1][1])) +
   g(124, -2, 0.4, drawn(p.mi)), 'kala mi 0', 'kalaBlue mi 0', 'shark mi 0', 'puffer mi 0');
 add('mi jo e lipu mute', (p) => at(100, 1.08, inHands(0.54, 42)(whoIs(p.mi), pile(noSh(D[p.lipu])))), 'mi lipu 0', 'mi lipuPage 0', 'mi lipuNews 0', 'mi lipuBooks 0');
-add('mi jo e mani mute', (p) => at(100, 1.08, inHands(0.56, 40)(whoIs(p.mi), p.mani === 'maniNote' ? [68, 54, 40, 26].map((y, i) => g(6 + (i % 2) * 10, y - 26, 0.8, noSh(D.maniNote))).join('') : noSh(D[p.mani]))), 'mi maniNote 0', 'mi maniCoins 0', 'mi maniPurse 0', 'mi mani 0');
+add('mi jo e mani mute', (p) => at(100, 1.08, inHands(0.56, 40, p.mi === 'mi2')(whoIs(p.mi), p.mani === 'maniNote' ? [68, 54, 40, 26].map((y, i) => g(6 + (i % 2) * 10, y - 26, 0.8, noSh(D.maniNote))).join('') : noSh(D[p.mani]))), 'mi maniNote 0', 'mi maniCoins 0', 'mi maniPurse 0', 'mi mani 0');
 
 /* Making and breaking. */
 const HAMMER = (a: number, x: number, y: number, k: number) => g(x, y, k, rot(a, 50, 90, box(45, 30, 10, 62, 5, '#c4874f', '#a0673f', 0.4) + box(28, 14, 42, 20, 4, '#7a7f8c', '#5c6170', 0.3)));
