@@ -9,7 +9,7 @@ import { lookQuestions, type Look } from './look';
 import type { Progress, ProgressEvent } from './progress';
 import { shuffle, type Rng } from './rng';
 import { alsoTrue, broader, gapAlso, pickClash, isTypo, nearly, sameSentences, oneWord, sentenceSaid, swappedWord } from './sentences';
-import { backToBack, sameThing, spread } from './spread';
+import { backToBack, givesAway, sameThing, spread } from './spread';
 import { full, norm } from './text';
 
 /** Share of a checkpoint that must be right to pass. */
@@ -488,19 +488,26 @@ export class LessonRun {
       const same = list.findIndex((y) => sameThing(x, y));
       return same < 0 ? at : Math.min(at, same);
     };
-    const picAt = pic && sameThing(st, pic) ? 1 : 0;
-    rest.splice(before(back, picAt + 2, rest), 0, back);
-    if (pic) rest.splice(before(pic, picAt, rest), 0, pic);
-    const put = (r: Step[]) => (this.steps = spread([...this.steps.slice(0, next), ...r], next));
-    put(rest);
-    const tooSoon = () => backToBack(this.steps, next) || this.steps.indexOf(back) - this.i < (pic ? 3 : 2);
-    for (let n = 0; n < 2 && tooSoon(); n++) {
-      const f = this.filler(st, next, pic);
+    const ownPic = !!pic && sameThing(st, pic);
+    rest.splice(before(back, ownPic ? 3 : 2, rest), 0, back);
+    if (pic) rest.splice(ownPic ? before(pic, 1, rest) : 0, 0, pic);
+    this.steps = [...this.steps.slice(0, next), ...rest];
+    this.apart(st, pic && !ownPic ? next + 1 : next, pic, () => this.steps.indexOf(back) - this.i < (pic ? 3 : 2) ? this.steps.indexOf(back) : -1);
+  }
+
+  /**
+   * Spreads out the questions from `from` on, with up to two easy ones added where there aren't enough others.
+   * tooSoon: where else one is needed, or -1.
+   */
+  private apart(st: Step, from: number, pic: Step | null = null, tooSoon: () => number = () => -1) {
+    this.steps = spread(this.steps, from);
+    for (let n = 0; n < 2; n++) {
+      const twice = this.steps.findIndex((x, i) => i >= from && sameThing(this.steps[i - 1], x));
+      const at = twice >= 0 ? twice : tooSoon();
+      const f = at >= 0 ? this.filler(st, at, pic) : null;
       if (!f) break;
       this.extra.add(f);
-      // Just before the repeat: spread moves it up if it's needed sooner.
-      const at = this.steps.indexOf(back);
-      put([...this.steps.slice(next, at), f, ...this.steps.slice(at)]);
+      this.steps = spread([...this.steps.slice(0, at), f, ...this.steps.slice(at)], from);
     }
     this.trim();
   }
@@ -527,22 +534,27 @@ export class LessonRun {
     const L = this.lesson;
     const sh = <T>(a: readonly T[]) => shuffle(a, this.rng);
     const near = this.steps.slice(Math.max(0, at - 2), at);
-    const rank = (x: Step, met = true) => (met ? 0 : 4) + (this.steps.slice(at).some((y) => sameThing(x, y)) ? 2 : 0) + (near.some((y) => sameThing(x, y)) ? 1 : 0);
-    const first = <T>(xs: T[], of: (x: T) => number): T | undefined => xs.map((x) => ({ x, n: of(x) })).sort((a, b) => a.n - b.n)[0]?.x;
-    if (L.w && L.w.length) {
-      const fits = (x: string) => (this.misses.get(x) ?? 0) < GIVE_UP && ![st, ...(pic ? [pic] : [])].some((y) => sameThing(y, { t: 'pick', k: x, o: [] }));
-      // Another word from the lesson, or else an everyday noun.
-      const words = [...new Set([...sh(L.w), ...sh(NOUN.filter((x) => this.allowed.has(x)))])].filter(fits);
-      const own = L.w;
-      const k = first(words, (x) => rank({ t: 'pick', k: x, o: [] }, own.includes(x) || this.met.has(x)));
-      return k ? this.pickFor(k) : null;
-    }
-    if (L.s && L.s.length) {
-      const S = L.prac ? [...new Set([...L.s, ...sentencesFrom(this.allowed)])] : L.s;
-      const as = (s: string): Step => ({ t: 'pickS', s, o: [] });
-      const known = (s: string) => !L.prac || L.s!.includes(s) || s.split(' ').every((w) => !PICTURED.has(w) || this.met.has(w));
-      const x = first(sh(S.filter((y) => !sameThing(st, as(y)))), (y) => rank(as(y), known(y)));
-      return x ? { t: 'pickS', s: x, o: sh([x, ...sh(S.filter((y) => !alsoTrue(x, y))).slice(0, 2)]), re: true } : null;
+    const ahead = this.steps.slice(Math.max(at, this.i + 1));
+    // A sentence with a word still to be typed would show its spelling.
+    const rank = (x: Step, met = true) =>
+      (met ? 0 : 4) + ([st, ...ahead].some((y) => sameThing(x, y) || givesAway(x, y)) ? 2 : 0) + (near.some((y) => sameThing(x, y)) ? 1 : 0);
+    const own = L.w ?? [];
+    const fits = (x: string) => (this.misses.get(x) ?? 0) < GIVE_UP && ![st, ...(pic ? [pic] : [])].some((y) => sameThing(y, { t: 'pick', k: x, o: [] }));
+    // Another word from the lesson, or else an everyday noun.
+    const words = [...new Set([...sh(own), ...sh(NOUN.filter((x) => this.allowed.has(x)))])].filter(fits);
+    const picks = words.map((k): Step => ({ t: 'pick', k, o: [] }));
+    // With no words of its own, one of its sentences first.
+    const S = own.length ? [] : L.prac ? [...new Set([...(L.s ?? []), ...sentencesFrom(this.allowed)])] : (L.s ?? []);
+    const lines = sh(S).map((x): Step => ({ t: 'pickS', s: x, o: [] })).filter((x) => !sameThing(st, x));
+    const known = (x: Step) =>
+      x.t === 'pick'
+        ? own.includes(x.k) || this.met.has(x.k)
+        : x.t === 'pickS' && (!L.prac || L.s!.includes(x.s) || x.s.split(' ').every((w) => !PICTURED.has(w) || this.met.has(w)));
+    const best = [...lines, ...picks].map((x) => ({ x, n: rank(x, known(x)) })).sort((a, b) => a.n - b.n);
+    for (const { x } of best) {
+      if (x.t === 'pickS') return { ...x, o: sh([x.s, ...sh(S.filter((y) => !alsoTrue(x.s, y))).slice(0, 2)]), re: true };
+      const p = x.t === 'pick' ? this.pickFor(x.k) : null;
+      if (p) return p;
     }
     return null;
   }
@@ -550,9 +562,9 @@ export class LessonRun {
   /** Takes out the questions still to come for a word that's been given up on. */
   private drop(w: string) {
     this.steps = this.steps.filter((x, i) => i <= this.i || !((x.t === 'type' && x.a === w) || (x.t === 'pick' && x.k === w)));
-    // What was on either side of them may now be the same thing.
-    this.steps = spread(this.steps, this.i + 1);
+    // What was on either side of them may now be the same thing. Extras left at the end go first: they keep nothing apart.
     this.trim();
+    this.apart(this.steps[this.i], this.i + 1);
   }
 
   /** The character is made: the lesson about it asks how it looks. */

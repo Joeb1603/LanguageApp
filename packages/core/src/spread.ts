@@ -33,7 +33,7 @@ export const sameThing = (a: Step, b: Step): boolean => {
 };
 
 /** A word to type straight after a sentence that has it: its answer panel has just shown the spelling. */
-const givesAway = (a: Step, b: Step): boolean => b.t === 'type' && about(a).some((x) => x.includes(' ') && x.split(' ').includes(b.a));
+export const givesAway = (a: Step, b: Step): boolean => b.t === 'type' && about(a).some((x) => x.includes(' ') && x.split(' ').includes(b.a));
 
 /** What it costs to have the same thing next to itself, or with one question between. Moving a step one place costs 1. */
 const NEXT = 100;

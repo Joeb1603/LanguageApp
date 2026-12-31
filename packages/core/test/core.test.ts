@@ -3208,6 +3208,45 @@ describe('the same thing is never asked twice in a row', () => {
     const fine = [pick('telo'), pick('jan'), pick('suno'), typeStep('telo'), typeStep('jan'), typeStep('suno')];
     expect(spread(fine)).toEqual(fine);
   });
+  // Code review.
+  it('giving up on a word leaves no other word twice in a row', () => {
+    for (let n = 1; n < 20; n++) {
+      const run = new LessonRun(lesson('nimi-open'), emptyProgress(), seeded(n), T0);
+      const again = { ...typeStep('jan') };
+      run.steps = [typeStep('jan'), typeStep('jan'), typeStep('jan'), pick('telo'), again, typeStep('telo')];
+      for (let i = 0; i < 40 && !run.finished; i++) {
+        const st = run.step!;
+        if (st.t === 'pick') run.answer('opt', st.k, T0);
+        else run.answer('chk', st.t === 'type' && st.a !== 'jan' ? st.a : 'zz', T0);
+        if (run.fb?.over) run.steps.slice(run.i + 1).reduce((a, b) => (expect(sameThing(a, b)).toBe(false), b), st);
+        run.next();
+      }
+      expect(run.gaveUp).toBe(true);
+    }
+  });
+  it('a word swapped in a sentence still gets its picture straight after, whatever came before', () => {
+    const p = replay(ORDER.map((id): ProgressEvent => ({ type: 'lessonDone', t: T0, lesson: id, stars: 3 })));
+    for (const rest of [[], [typeStep('jan'), typeStep('telo'), typeStep('moku')]]) {
+      const run = new LessonRun({ ...lesson(PRAC_ID), w: ['kasi'] }, p, seeded(3), T0);
+      run.steps = [typeStep('kasi'), { t: 'typeS', s: 'kasi li laso' }, ...rest];
+      run.answer('chk', 'kasi', T0);
+      run.next();
+      run.answer('chk', 'kili li laso', T0);
+      expect(run.steps[2]).toMatchObject({ t: 'pick', k: 'kasi' });
+    }
+  });
+  it("an extra question never shows the spelling of the word typed next", () => {
+    for (const id of ['li', 'nanpa', 'tenpo'])
+      for (let n = 0; n < 60; n++) {
+        const p = emptyProgress();
+        for (const x of ORDER.slice(0, ORDER.indexOf(id))) applyEvent(p, { type: 'lessonDone', t: T0, lesson: x, stars: 3 });
+        const { steps } = new LessonRun(lesson(id), p, seeded(n), T0);
+        steps.forEach((x, i) => {
+          const next = steps[i + 1];
+          if (x.t === 'pickS' && x.re && next?.t === 'type') expect(x.s.split(' ')).not.toContain(next.a);
+        });
+      }
+  });
   /** Every lesson and round, by learners who get this share right. */
   const twice = (share: number, seed: number) => {
     const p = emptyProgress();
@@ -3249,7 +3288,7 @@ describe('the same thing is never asked twice in a row', () => {
     return { out, asked };
   };
   it.each([1, 0.8, 0.5])('in any lesson, recap, shuffle or practice, with this share of answers right: %d', (share) => {
-    for (const seed of [3, 10]) {
+    for (const seed of [3, 10, 17, 24]) {
       const { out, asked } = twice(share, seed);
       expect(out).toEqual([]);
       expect(asked).toBeGreaterThan(900);
