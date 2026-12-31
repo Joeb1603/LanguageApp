@@ -3153,7 +3153,16 @@ describe('listening questions', () => {
           expect(SCENED.has(y), `${x} / ${y}`).toBe(SCENED.has(x));
         }
       }
-    expect(closest('kili li pona', path, all, seeded(1))).toHaveLength(2);
+    // Nor with only its own lesson's sentences to choose from, some of which have one scene (code review).
+    for (const id of ORDER) {
+      const L = lesson(id);
+      if (L.chk || L.mix) continue;
+      const upto = wordsUpTo(emptyProgress(), id);
+      for (const x of L.s ?? []) {
+        const easy = L.s!.filter((y) => !alsoTrue(x, y)).length;
+        expect(closest(x, L.s!, upto, seeded(1)).length, `${id}: ${x}`).toBeGreaterThanOrEqual(Math.min(2, easy));
+      }
+    }
     expect(lesson('ni-seme').s).toEqual(expect.arrayContaining(closest('ni li waso', path, all, seeded(1))));
   });
   it('are typed, not picked, once every word is known very well (Joe, 2026-12-31)', () => {

@@ -124,9 +124,11 @@ export function closest(s: string, from: readonly string[], ok: ReadonlySet<stri
   const near = shuffle(nearMisses(s).filter((x) => ok.has(x.w)), rng).map((x) => x.s);
   const ws = new Set(s.split(' ').filter((w) => !PARTICLES.has(w)));
   const like = (x: string) => new Set(x.split(' ').filter((w) => ws.has(w))).size;
-  const fits = (l: readonly string[]) =>
-    shuffle(l.filter((x) => x !== s && SCENED.has(x) === SCENED.has(s) && x.split(' ').every((w) => ok.has(w)) && !near.includes(x) && !alsoTrue(s, x)), rng);
-  const own = [...LESSONS.values()].filter((l) => !l.chk && !l.mix && !l.prac && l.s?.includes(s)).flatMap((l) => l.s!);
-  const rest = [...new Set([...fits(own).sort((x, y) => like(y) - like(x)), ...fits(from)])];
+  const fits = (l: readonly string[], drawnAlike = true) =>
+    shuffle(l.filter((x) => x !== s && (!drawnAlike || SCENED.has(x) === SCENED.has(s)) && x.split(' ').every((w) => ok.has(w)) && !near.includes(x) && !alsoTrue(s, x)), rng);
+  const lines = [...LESSONS.values()].filter((l) => !l.chk && !l.mix && !l.prac && l.s).map((l) => l.s!);
+  const own = lines.filter((l) => l.includes(s)).flat();
+  // Then a scene from another lesson, where this is the only one in its own; and then anything, so there's always a choice.
+  const rest = [...new Set([...fits(own).sort((x, y) => like(y) - like(x)), ...fits(from), ...fits(lines.flat()), ...fits(from, false)])];
   return [...near.slice(0, 1), ...rest, ...near.slice(1)].slice(0, 2);
 }
