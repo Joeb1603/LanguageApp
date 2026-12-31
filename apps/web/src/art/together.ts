@@ -7,7 +7,7 @@
 import { ALT, SENT_ALT } from './alts';
 import { tagged } from './colours';
 import { sh, sleeve } from './kit';
-import { wearing } from './me';
+import { TOP, wearing } from './me';
 import { B, G, INK, O, OPENM, P, R, S1, S2, S3, S4, Y, box, bub, c, f, g, noSh, st, who } from './pen';
 import { D, HP, VAR } from './pictures';
 import './asking';
@@ -29,20 +29,24 @@ const LAND: Record<string, string> = {
 /** An animal's picture for a scene: only the animal. */
 export const creature = (k: string): string => LAND[k] ?? noSh(D[k]);
 
-/** A light edge round a thing held against a top in its own colour, w wide: a yellow duck vanished on a yellow one. */
-const edged = (thing: string, k: number): string => {
+/** What can't be made out against a top of each colour: a yellow duck vanished on a yellow one. */
+const LOST: [C, string[]][] = [[R, ['kili', 'tomato']], [G, ['pear', 'maniNote']], [Y, ['duck']], [B, ['waso', 'seme']]];
+/** A thing with an edge round it, for one held against a top in its own colour. */
+const edged = (thing: string, k: number, col: string): string => {
   const w = 5 / k;
-  return `<g stroke="#fff" stroke-width="${w}" stroke-linejoin="round">${thing.replace(/#[0-9a-f]{3,6}\b/g, '#fff').replace(/stroke-width="([\d.]+)"/g, (_, n) => `stroke-width="${+n + w}"`)}</g>${thing}`;
+  return `<g stroke="${col}" stroke-width="${w}" stroke-linejoin="round">${thing.replace(/#[0-9a-f]{3,6}\b/g, col).replace(/stroke-width="([\d.]+)"/g, (_, n) => `stroke-width="${+n + w}"`)}</g>${thing}`;
 };
 
 /* Three ways to hold a thing, so having isn't one pose (Joe, 2026-12-29: "make it more general"). */
 export type Pose = (w: Who, thing: string) => string;
 /** The hands of someone who isn't mi: a hair off S1, which `mine` turns into the learner's own skin. */
 export const theirs = (w: Who): Who => (w[1] === S1 ? [w[0], ['#f2b38b', '#dd9469'], w[2], w[3]] : w);
-/** In front of them, both hands under it. edge: it's the colour of their top. The learner's could be any colour, so theirs always has one. */
-export const inHands = (k: number, y: number, edge = false): Pose => (w, thing) => {
+/** In front of them, both hands under it. what: the thing's picture, to see if it needs an edge. The learner's top could be any colour, so theirs always has one (grey on white). */
+export const inHands = (k: number, y: number, what = ''): Pose => (w, thing) => {
   const [t, s] = w;
-  return body(w) + g(50 - 50 * k, y, k, edge || (t === R && wearing()) ? edged(noSh(thing), k) : noSh(thing)) +
+  const me = t === R ? wearing() : null;
+  const edge = me || LOST.some(([top, ks]) => top === t && ks.includes(what));
+  return body(w) + g(50 - 50 * k, y, k, edge ? edged(noSh(thing), k, me && TOP[me.top][0] === '#ffffff' ? '#a99ab8' : '#fff') : noSh(thing)) +
     sleeve(`M27 69L24 86L${50 - 42 * k + 4} ${y + 88 * k - 2}`, t[0], t[1], 9) + sleeve(`M73 69L76 86L${50 + 42 * k - 4} ${y + 88 * k - 2}`, t[0], t[1], 9) +
     c(50 - 42 * k + 6, y + 88 * k - 3, 5.8, s[0]) + c(50 + 42 * k - 6, y + 88 * k - 3, 5.8, s[1]);
 };
@@ -151,10 +155,9 @@ export const person = (who: string): Who => (who === 'sina2' && wearing() ? [P, 
 export const having = (thing: string, hue?: string): Draw => (p, pose) => {
   const who = p.mi ?? p.sina ?? p.ona;
   // The blue bird couldn't be made out against sina's blue top.
-  const clash = (who === 'sina2' && p[thing] === 'duck') || (who === 'sina' && thing === 'seme');
   const n = who === 'sina' && p[thing] === 'waso' ? 1 : pose % (SMALL.has(thing) ? 3 : 2);
   const w = person(who);
-  return holding(who, (hue && !n ? LOW : clash && !n ? inHands(0.54, 41, true) : POSES[n])(p.mi ? w : theirs(w), hue ? tagged(thing, hue) : creature(p[thing])), n);
+  return holding(who, (hue && !n ? LOW : n ? POSES[n] : inHands(0.54, 41, p[thing]))(p.mi ? w : theirs(w), hue ? tagged(thing, hue) : creature(p[thing])), n);
 };
 
 /** Draws a sentence from the picture each of its nouns has in the row under it (p, by word), in one of a few ways (n). */

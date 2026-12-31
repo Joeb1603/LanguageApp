@@ -275,7 +275,7 @@ add('mi jo e soweli tu', (p) => twoPalms(p.mi, noSh(D[p.soweli])), 'mi soweli 0'
 add('mi jo e kala tu', (p) => at(100, 1.08, inHands(0.5, 44)(whoIs(p.mi), bowled(g(12, 30, 0.42, D[p.kala]) + g(46, 50, 0.42, D[p.kala])))), 'mi kala 0', 'mi kalaBlue 0', 'mi puffer 0', 'mi shark 0');
 /** Too many of a thing to count, heaped up. */
 export const pile = (b: string) => [[26, 4], [50, 4], [14, 28], [38, 27], [62, 28], [2, 52], [26, 53], [50, 53], [74, 52]].map(([x, y]) => g(x - 6, y, 0.38, b)).join('');
-add('jan wan li jo e kili mute', (p) => at(100, 1.08, inHands(0.5, 46, p.jan === 'jan' && /^(kili|tomato)$/.test(p.kili))(whoIs(p.jan), pile(noSh(D[p.kili]))).replace(body(whoIs(p.jan)), drawn(p.jan))), 'jan kili 0', 'jan5 pear 0', 'janBeard kiwi 0', 'janGlasses tomato 0');
+add('jan wan li jo e kili mute', (p) => at(100, 1.08, inHands(0.5, 46, p.kili)(whoIs(p.jan), pile(noSh(D[p.kili]))).replace(body(whoIs(p.jan)), drawn(p.jan))), 'jan kili 0', 'jan5 pear 0', 'janBeard kiwi 0', 'janGlasses tomato 0');
 
 /* Telling someone to. */
 const flip = (b: string) => `<g transform="translate(200 0) scale(-1 1)">${b}</g>`;
