@@ -4,6 +4,7 @@ import { FADE_DUE, PATH_REVIEW_MIN, dueWords, heldWords, knownWords, newBehind, 
 import type { LookPart } from './look';
 import type { Progress } from './progress';
 import { shuffle, type Rng } from './rng';
+import { closest, nearMisses, twoNear } from './near';
 import { NOT_THINGS, NO_THING_SHOWN, alsoTrue, clash, drawnToo, pickClash, sentenceKind } from './sentences';
 import { fade, mastered, strength, weakestFirst, type WordStat } from './strength';
 
@@ -151,12 +152,29 @@ export const EAR_MIN = 5;
 /** The longest to type by ear: more is a test of memory. Picking its picture has no limit. */
 export const EAR_TYPE = 6;
 
+/**
+ * Typed right this many times in a row, on more than one day, a word is known very well. A sentence of only such words
+ * is typed by ear, never picked from pictures (Joe, 2026-12-31: "maybe go straight to typing").
+ */
+export const EAR_SURE = 4;
+
 /** Listening questions in a review: this many at most. */
 export const EAR_MAX = 2;
 
 /** Known well enough to be understood by ear alone: mastered, or for a word with no picture of its own, met. */
 const well = (p: Progress, w: string, now: number): boolean =>
   PICTURED.has(w) ? mastered(p.words[w], now) && familiar(p.words[w], now) : taughtWord(p, w) || [...p.built].some((s) => s.split(' ').includes(w));
+
+/**
+ * "Pick the picture for this sentence", in writing. While any of its words is new or shaky, or the sentence was missed,
+ * the wrong pictures are any others from `from`: an easy win is fair then (Joe, 2026-12-31). Once they're all known
+ * well, they're as close as when it's heard.
+ */
+export function pickSentence(s: string, from: readonly string[], p: Progress, ok: ReadonlySet<string>, rng: Rng, now: number): Extract<Step, { t: 'pickS' }> {
+  const close = !p.missedS[s] && s.split(' ').every((w) => well(p, w, now));
+  const wrong = close ? closest(s, from, ok, rng) : shuffle(from.filter((x) => !alsoTrue(s, x)), rng).slice(0, 2);
+  return { t: 'pickS', s, o: shuffle([s, ...wrong], rng) };
+}
 
 /**
  * Turns a few of a lesson's questions into listening ones, in place, so it gets no longer (Joe, 2026-12-29). Only whole
@@ -177,14 +195,29 @@ function listen(L: Lesson, st: Step[], p: Progress, rng: Rng, now: number): Step
     return ws.length >= EAR_MIN && !p.missedS[s] && ws.every(sure);
   };
   const types = (s: string) => len(s) <= EAR_TYPE && can(s) && p.built.has(sentenceKind(s));
+  /** Every word known very well, so it's typed if it can be. */
+  const easy = (s: string) => types(s) && s.split(' ').every((w) => !PICTURED.has(w) || (p.words[w]!.ty >= EAR_SURE && !p.words[w]!.one));
+  const upto = wordsUpTo(p, L.id);
+  /** Its picture and two wrong ones, each with a different word changed (`nearMisses`). Null if there aren't two. */
+  const choices = (s: string): string[] | null => {
+    const near = twoNear(s, upto, rng);
+    return near && shuffle([s, ...near], rng);
+  };
+  const picks = (s: string) => new Set(nearMisses(s).filter((x) => upto.has(x.w)).map((x) => x.at)).size > 1;
+  /** By ear from its pictures, or typed if it's too easy that way, or has too few close pictures. */
+  const byEar = (s: string, type = easy(s) || !picks(s)): Step => (type ? { t: 'typeS', s, ear: true } : { t: 'pickS', s, o: choices(s)!, ear: true });
+  const asks = (s: string) => can(s) && (picks(s) || types(s));
   // In random order, longer ones likelier to come first (seven words twice as likely as five). Sorted by length, the last
   // stories' few long lines took nearly every question (code review).
   const longFirst = <T>(xs: T[], of: (x: T) => string): T[] =>
     xs.map((x) => ({ x, n: rng() ** (1 / (len(of(x)) - 3)) })).sort((x, y) => y.n - x.n).map((o) => o.x);
   // The lesson's own sentences first, where another of the same kind of question still shows its words.
-  const pickS = at((s) => s.t === 'pickS');
-  const a = longFirst(pickS.slice(1).filter((i) => can(said(i))), said)[0];
-  if (a !== undefined) out[a] = { ...out[a], ear: true } as Step;
+  // (Between scenes, it's the scenes that are asked about.)
+  const pickS = at((s) => s.t === 'pickS' && !s.vs);
+  // One that's built or typed later isn't typed here, as that would show its answer (code review).
+  const later = new Set(at((s) => s.t === 'build' || s.t === 'typeS').map(said));
+  const a = longFirst(pickS.slice(1).filter((i) => (later.has(said(i)) ? can(said(i)) && picks(said(i)) : asks(said(i)))), said)[0];
+  if (a !== undefined) out[a] = byEar(said(a), later.has(said(a)) ? false : undefined);
   const build = at((s) => s.t === 'build');
   const b = build.length > 1 ? longFirst(build.filter((i) => types(said(i)) && !(a !== undefined && said(a) === said(i))), said)[0] : undefined;
   if (b !== undefined) out[b] = { t: 'typeS', s: said(b), ear: true };
@@ -197,29 +230,20 @@ function listen(L: Lesson, st: Step[], p: Progress, rng: Rng, now: number): Step
   const twice = new Set(words.map(word).filter((w, i, all) => all.indexOf(w) !== i));
   const spare = weakestFirst(p.words, words.map(word).filter((w) => !twice.has(w) && !p.pins.has(w) && familiar(p.words[w], now)), now).reverse();
   const there = new Set(at((s) => 's' in s).map(said));
-  const upto = wordsUpTo(p, L.id);
   const own = L.mix === 6 ? new Set(UNITS[L.unit!].ls.flatMap((id) => lesson(id).s ?? [])) : null;
-  const pool = longFirst(sentencesFrom(upto).filter((s) => !there.has(s) && (!own || own.has(s)) && can(s)), (s) => s);
-  // Wrong pictures come from the sentence's own lesson: they're about the same things, so catching one word isn't enough,
-  // and they're the pairs known to be told apart. From the whole path, "fruit is in the box" sat beside a crate of fruit.
-  const wrong = (s: string) => {
-    const near = [...LESSONS.values()].find((l) => !l.mix && !l.prac && l.s?.includes(s))?.s ?? [];
-    // Those that sound most like it, so it takes the whole sentence.
-    const like = (x: string) => x.split(' ').filter((w) => s.split(' ').includes(w)).length;
-    return shuffle(near.filter((x) => x !== s && !alsoTrue(s, x) && x.split(' ').every((w) => upto.has(w))), rng).sort((x, y) => like(y) - like(x)).slice(0, 2);
-  };
-  let typed = b !== undefined;
+  const pool = longFirst(sentencesFrom(upto).filter((s) => !there.has(s) && (!own || own.has(s)) && asks(s)), (s) => s);
+  let typed = at((s) => s.t === 'typeS' && !!s.ear).length > 0;
   while (room > 0 && spare.length && pool.length && words.length - (EAR_MAX - room) > 2) {
-    // One to type, then one to pick. If a sentence has one of the words making room, that word is still heard.
+    // One to type, then one to pick, unless that would be too easy. If a sentence has one of the words making room, that word is still heard.
     const fits = (s: string) => typed || types(s) || !pool.some(types);
-    const s = pool.find((x) => fits(x) && x.split(' ').some((w) => spare.includes(w))) ?? pool.find(fits)!;
+    // One with close pictures before one that can only be typed.
+    const best = (s: string) => fits(s) && (!typed || easy(s) || picks(s));
+    const has = (s: string) => s.split(' ').some((w) => spare.includes(w));
+    const s = pool.find((x) => best(x) && has(x)) ?? pool.find(best) ?? pool.find(fits)!;
     pool.splice(pool.indexOf(s), 1);
-    const type = !typed && types(s);
-    const o = type ? [] : wrong(s);
-    if (!type && !o.length) continue;
     const k = spare.find((w) => s.split(' ').includes(w)) ?? spare[0];
     spare.splice(spare.indexOf(k), 1);
-    out[words.find((i) => word(i) === k)!] = type ? { t: 'typeS', s, ear: true } : { t: 'pickS', s, o: shuffle([s, ...o], rng), ear: true };
+    out[words.find((i) => word(i) === k)!] = byEar(s, (!typed && types(s)) || undefined);
     typed = true;
     room--;
   }
@@ -356,7 +380,7 @@ function planSteps(L0: Lesson, p: Progress, rng: Rng, now: number, place = false
     sh(S).forEach((s) => {
       const o = between(s);
       if (o) st.push({ t: 'pickS', s, o: sh(o), vs: true });
-      else if (pool.length > 1) st.push({ t: 'pickS', s, o: sh([s, ...sh(pool.filter((x) => !alsoTrue(s, x))).slice(0, 2)]) });
+      else if (pool.length > 1) st.push(pickSentence(s, pool, p, upto, rng, now));
     });
     sh(W).forEach((k) => st.push(typeStep(k)));
     sh(S.filter((s) => !s.split(' ').some((x) => W.includes(x)))).forEach((s) => {
@@ -443,7 +467,7 @@ function planSteps(L0: Lesson, p: Progress, rng: Rng, now: number, place = false
   if (L.s) {
     const S = L.s;
     if (L.vs) L.vs.forEach((v) => st.push({ t: 'pickS', s: sh(v.s)[0], o: sh(v.o), vs: true }));
-    else sh(S).slice(0, 2).forEach((s) => st.push({ t: 'pickS', s, o: sh([s, ...sh(S.filter((x) => !alsoTrue(s, x))).slice(0, 2)]) }));
+    else sh(S).slice(0, 2).forEach((s) => st.push(pickSentence(s, S, p, upto, rng, now)));
     // One to type whole, picked before the ones to build so those don't show its answer. Only a kind of sentence
     // already built from blocks in an earlier lesson (Joe, 2026-12-22).
     const ty = sh(S.filter((s) => p.built.has(sentenceKind(s)))).slice(0, 1);
