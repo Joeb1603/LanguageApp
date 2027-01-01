@@ -3222,6 +3222,14 @@ describe('ale is told apart from mute', () => {
     }
     wear(null);
   });
+  // Joe, 2027-01-01, of a faded tray with an arrow to a full one: "to show it's not those, save confusion with transformations".
+  it('what ale is not has a sign on it, and no arrow', () => {
+    for (const k of ['aleTray', 'alePizza']) {
+      expect(D[k].match(/data-not/g), k).toHaveLength(1);
+      // Every line is the sign's own.
+      expect(D[k].match(/<path[^>]*stroke=/g), k).toHaveLength(1);
+    }
+  });
   it('ale said of a thing shows its 100% in every picture of the sentence, and mute never does', () => {
     const big = (w: string) => {
       const said = (s: string) => s.split(' ').includes(w);
