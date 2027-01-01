@@ -2,7 +2,7 @@
  * A lesson in progress: answers, feedback, re-asking missed questions, and the events
  * to log when it ends. Mutable on purpose; the UI re-renders after each call.
  */
-import { NOUN, PICTURED, UNITS, lesson as getLesson, type Lesson } from './content';
+import { NOUN, PICTURED, UNITS, inScenes, lesson as getLesson, type Lesson } from './content';
 import { buildSteps, everyday, isQuestion, pickSentence, sentencesFrom, type Step } from './lessons';
 import { knownWords, testCovers, wordsUpTo } from './path';
 import { lookQuestions, type Look } from './look';
@@ -656,7 +656,7 @@ export class LessonRun {
     if (this.pass && !L.chk && !L.prac) {
       this.stars = this.asked && !this.gaveUp ? starsFor(this.nmiss) : 0;
       // No stars in the event means nothing to score, which opens the next lesson. Giving up is a 0, which doesn't.
-      ev.push({ type: 'lessonDone', t: now, lesson: this.id, ...(this.asked ? { stars: this.stars } : {}), ...(L.tales ? { told: true as const } : {}) });
+      ev.push({ type: 'lessonDone', t: now, lesson: this.id, ...(this.asked ? { stars: this.stars } : {}), ...(inScenes(L) ? { told: true as const } : {}) });
     }
     // A finished path review is logged too, so the path knows when it last asked for one.
     if (L.mix === 3) ev.push({ type: 'lessonDone', t: now, lesson: this.id });

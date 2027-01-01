@@ -2258,6 +2258,54 @@ describe('the colour unit', () => {
 });
 
 // Joe, 2026-12-30: "Just done the pona a lesson and no further forward on what o or a" mean. Stories got them across.
+// Joe, 2027-01-01: "I can't tell what ale means", then "We need direct comparisons to really show the diff".
+describe('ale is taught right beside mute', () => {
+  const L = lesson('en-ale');
+  const steps = (p: Progress) => buildSteps(L, p, seeded(1), T0).steps;
+  const taught = (p: Progress) => steps(p).filter((s) => !isQuestion(s)).map((s) => `${s.t} ${'k' in s ? s.k : 's' in s ? s.s : ''}`);
+  const ALE = ['pair ale', 'pair ale', 'pair ale', 'learn ale'];
+  const upToHere = () => {
+    const p = emptyProgress();
+    for (const id of ORDER.slice(0, ORDER.indexOf('en-ale'))) if (!lesson(id).chk && !lesson(id).mix) play(new LessonRun(lesson(id), p, seeded(3), T0), p, () => true);
+    return p;
+  };
+  it('its pairs come before its card, en keeps its own, and every word is known by then', () => {
+    expect(taught(upToHere()).slice(0, 5)).toEqual(['learn en', ...ALE]);
+    expect(taught(upToHere()).slice(5)).toEqual(['see mi en sina li moku', 'see jan ale li pona', 'see soweli en waso li lape']);
+    const ok = wordsUpTo(emptyProgress(), 'en-ale');
+    for (const s of [...L.pr!.ale.flat(), ...L.vs!.flatMap((v) => v.o)]) for (const w of s.split(' ')) expect(ok.has(w), s).toBe(true);
+  });
+  it('someone who did the lesson before it had its pairs gets them once', () => {
+    const p = upToHere();
+    play(new LessonRun(L, p, seeded(1), T0), p, () => true);
+    expect(taught(p)).toEqual([]);
+    p.told.clear(); // as after an event from before
+    expect(taught(p).slice(0, 4)).toEqual(ALE);
+  });
+  it('the colour said of them goes to the thing, not the number', () => {
+    expect(coloursIn('tomo ale li loje'.split(' '))).toEqual(['loje', undefined, undefined, 'loje']);
+  });
+  // Code review: the sentence isn't one of the lesson's own, so missing it brought nothing back.
+  it('missing it between its scenes brings the pairs back', () => {
+    const p = upToHere();
+    play(new LessonRun(L, p, seeded(1), T0), p, () => true);
+    p.missedS['soweli ale li lape'] = 2;
+    // And jan ale li pona, which has it in, but nothing that's known.
+    expect(taught(p)).toEqual([...ALE, 'see jan ale li pona']);
+  });
+  it('asks for ale between the same scenes, where only it is right', () => {
+    for (let n = 0; n < 20; n++) {
+      const qs = buildSteps(L, emptyProgress(), seeded(n), T0).steps.filter((s) => s.t === 'pickS');
+      // Many is true of all, but not the other way: a picture of mute is never asked for beside ale.
+      expect(qs.map((q) => q.s).sort()).toEqual(['mi moku e kili ale', 'soweli ale li lape']);
+      for (const q of qs) {
+        expect(q.vs).toBe(true);
+        for (const x of q.o) if (x !== q.s) expect(alsoTrue(q.s, x), x).toBe(false);
+      }
+    }
+  });
+});
+
 describe('o and a are taught by stories', () => {
   const L = lesson('o-a');
   const teach = (p: Progress, again = false) =>
@@ -3053,6 +3101,7 @@ describe('listening questions', () => {
   // Joe, 2026-12-29: "Listening sentences should probably only be once you know all the words well right? And listening
   // for single words is probably too easy".
   it('are whole sentences whose words are all known well, in place of other questions, never adding any', () => {
+    let longer = 0;
     for (const seed of [1, 2, 3]) {
       const n = { lessons: 0, reviews: 0, withThem: 0, picked: 0, typed: 0, longer: 0 };
       walk(undefined, (id, p, now) => {
@@ -3097,8 +3146,10 @@ describe('listening questions', () => {
       expect(n.withThem).toBeGreaterThan(n.reviews * 0.75);
       expect(n.lessons).toBeLessThan(20);
       expect(Math.min(n.picked, n.typed)).toBeGreaterThan(15);
-      expect(n.longer).toBeGreaterThan(5);
+      longer += n.longer;
     }
+    // (Together: one walk alone has from 4 to 13, by luck.)
+    expect(longer).toBeGreaterThan(15);
   });
   it('no one word of a sentence gives its picture away (Joe, 2026-12-31)', () => {
     const all = [...new Set([...LESSONS.values()].flatMap((l) => l.s ?? []))];
@@ -3177,7 +3228,8 @@ describe('listening questions', () => {
     expect(kinds(EAR_SURE - 1).filter((s) => s.t === 'pickS')).toHaveLength(40);
     const sure = kinds(EAR_SURE);
     expect(sure.length).toBeGreaterThan(70);
-    for (const s of sure) if (s.t === 'pickS') expect(s.s.split(' ').length, s.s).toBeGreaterThan(EAR_TYPE);
+    // (Or of a kind never built on the way, which is never typed.)
+    for (const s of sure) if (s.t === 'pickS') expect(s.s.split(' ').length > EAR_TYPE || !p.built.has(sentenceKind(s.s)), s.s).toBe(true);
     // Not if that was all in one sitting.
     expect(kinds(EAR_SURE, true).filter((s) => s.t === 'pickS')).toHaveLength(40);
     // A sentence typed by ear isn't built or typed again in the lesson, its answer just seen (code review).

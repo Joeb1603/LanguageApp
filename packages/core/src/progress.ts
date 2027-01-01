@@ -39,7 +39,7 @@ export type ProgressEvent =
       expected: string;
       given: string;
     }
-  /** stars: 0 when something was given up on; left out when nothing was asked. told: its stories (`tales`) were in it. */
+  /** stars: 0 when something was given up on; left out when nothing was asked. told: its stories (`tales`), or the pairs in place of them (`beside`), were in it. */
   | { type: 'lessonDone'; t: number; lesson: string; stars?: number; told?: true }
   | { type: 'testScore'; t: number; lesson: string; sc: number; tot: number }
   /** ls: the lessons it covered, as the unit was that day. Events from before that was kept have none (`OLD_UNITS`). */

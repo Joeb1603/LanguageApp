@@ -1,7 +1,7 @@
 /* eslint-disable */
 /* Numbers: wan, tu, mute, ale, nanpa and en, and how a sentence shows that many of a thing. */
 import type { Count } from '@toki/core';
-import { ball, one, sh } from './kit';
+import { ball, every, one, sh } from './kit';
 import { ALT, SENT_ALT } from './alts';
 import { D, HP, VAR } from './pictures';
 
@@ -15,7 +15,8 @@ const txt = (x: number, y: number, s: number, t: string, c = INK) => `<text x="$
 /** How wide a picture of that many is, next to a picture of one. */
 export const COUNT_W: Record<Count, number> = { wan: 1, tu: 1.5, mute: 1.6, ale: 1.7 };
 /**
- * That many of a picture, in one: a 1 beside it, or two of it. Many is a crowd with no end to it. All is the same crowd with a ring round every one.
+ * That many of a picture, in one: a 1 beside it, or two of it. Many is a crowd with no end to it. All is the same crowd with a ring round
+ * every one, and 100%: the ring alone said a group (Joe, 2027-01-01: "I can't tell what ale means").
  */
 export function counted(body: string, n: Count): string {
   if (n === 'tu') return g(-2, 24, 0.76, body) + g(76, 24, 0.76, body);
@@ -23,7 +24,7 @@ export function counted(body: string, n: Count): string {
   // Enough that nobody counts them (Joe chose ×99+ over ×10, which read as exactly ten).
   if (n === 'mute') return rows(20, 0, 0.32, 44) + rows(0, 32, 0.34, 42, 4) + rows(20, 66, 0.34, 44);
   if (n === 'ale')
-    return `<rect x="4" y="4" width="162" height="92" rx="38" fill="#fff" stroke="${GRN[0]}" stroke-width="6"/>` + rows(33, 12, 0.35, 35) + rows(24, 50, 0.38, 42);
+    return `<rect x="4" y="4" width="162" height="92" rx="38" fill="#fff" stroke="${GRN[0]}" stroke-width="6"/>` + rows(36, 9, 0.32, 34) + rows(29, 38, 0.34, 39) + every(85, 84, 22);
   // One of a thing looks like the thing by itself, so nothing said wan (Joe, 2026-12-31, of "jan wan li jo e kili mute":
   // "Where is the wan in the bottom picture"). A 1 goes beside it, where a colour's splash goes.
   return g(-9, 16, 0.84, body) + one(83, 36, 44);
@@ -65,18 +66,25 @@ D.mute = D.muteBalls = HP.mute;
 D.muteStars = [[20, 16], [50, 12], [80, 18], [12, 44], [38, 40], [64, 42], [90, 46], [22, 70], [50, 68], [78, 72], [36, 92], [66, 93]].map(([x, y]) => star(x, y, 0.95)).join('');
 D.muteTally = [[8, 12], [54, 12], [8, 56], [54, 56]].map(([x, y]) => `<path d="${[0, 10, 20, 30].map((d) => `M${x + 4 + d} ${y}v32`).join('')}M${x - 1} ${y + 26}L${x + 39} ${y + 6}" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>`).join('');
 
-/* ale: every one of them, with none left outside the ring; every box ticked */
+/*
+ * ale: all of them. Nothing alone shows that none is missing, so beside a full one there's the same thing with some missing,
+ * small and faded, as suli and lili have (Joe, 2027-01-01: "I can't tell what ale means", of rings and trays of things).
+ */
 const COL = [RED, BLUE, YEL, GRN];
-D.ale =
-  `<circle cx="50" cy="50" r="44" fill="#fff" stroke="${GRN[0]}" stroke-width="7"/>` +
-  [[36, 24], [64, 24], [22, 50], [50, 50], [78, 50], [36, 76], [64, 76]].map(([x, y], i) => ball(x, y, 10, COL[i % 4][0], COL[i % 4][1])).join('');
+const dots = (r: number) => [[36, 24], [64, 24], [22, 47], [50, 47], [78, 47]].map(([x, y], i) => ball(x, y, r, COL[i % 4][0], COL[i % 4][1])).join('');
+D.ale = `<circle cx="50" cy="48" r="43" fill="#fff" stroke="${GRN[0]}" stroke-width="7"/>` + dots(10) + every(50, 79, 24);
 D.aleRing = D.ale;
-D.aleStars =
-  `<rect x="7" y="7" width="86" height="86" rx="22" fill="#fff" stroke="${GRN[0]}" stroke-width="7"/>` +
-  [28, 50, 72].map((y, r) => [28, 50, 72].map((x, i) => star(x, y, 0.85, COL[(r + i) % 4])).join('')).join('');
-D.aleTray =
-  sh(50, 44, 90) + box(4, 22, 92, 66, 10, '#a0673f', '#8a5a3b', 0.08) +
-  [40, 70].map((y) => [23, 50, 77].map((x) => `<circle cx="${x}" cy="${y}" r="13" fill="#6b4226"/>` + ball(x, y - 2, 11.5, YEL[0], YEL[1])).join('')).join('');
+/** Some, faded, then all. */
+const fills = (some: string, all: string) => `<g opacity=".45">${g(0, 0, 0.4, some)}</g><path d="M44 9H57Q64 9 64 16V27M57 21L64 28.5L71 21" stroke="${INK}" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>` + g(16, 31, 0.68, all);
+const tray = (n: number) =>
+  box(2, 18, 96, 70, 10, '#a0673f', '#8a5a3b', 0.08) +
+  [0, 1, 2, 3, 4, 5].map((i) => { const [x, y] = [22 + (i % 3) * 28, 37 + Math.floor(i / 3) * 32]; return `<circle cx="${x}" cy="${y}" r="13" fill="#5a3619"/>` + ([1, 3, 5, 0, 2, 4].indexOf(i) < n ? ball(x, y - 2, 12, YEL[0], YEL[1]) : ''); }).join('');
+D.aleTray = fills(tray(3), tray(6));
+const pie = (cut: boolean) => {
+  const p = ball(50, 50, 46, '#d98a3d', '#b96f2b') + ball(50, 50, 38, YEL[0], YEL[1]) + [[38, 30], [66, 36], [30, 56], [54, 54], [68, 66], [42, 74]].map(([x, y]) => ball(x, y, 7, RED[0], RED[1])).join('');
+  return cut ? `<g><path d="M50 50L50 4A46 46 0 1 0 96 50z" fill="#d98a3d"/><path d="M50 50V12A38 38 0 1 0 88 50z" fill="${YEL[0]}"/>${[[38, 30], [30, 56], [54, 62], [68, 66], [42, 74]].map(([x, y]) => ball(x, y, 7, RED[0], RED[1])).join('')}</g>` : p;
+};
+D.alePizza = fills(pie(true), pie(false));
 D.aleTicks =
   box(12, 6, 76, 88, 7, '#fff', '#e9e2f0', 0.08) + `<rect x="12" y="6" width="76" height="88" rx="7" fill="none" stroke="${INK}" stroke-width="3.5"/>` +
   [22, 41, 60, 79].map((y) => `<rect x="21" y="${y - 7}" width="14" height="14" rx="3" fill="${GRN[0]}"/><path d="M24.5 ${y}l3 3.2 5-6.2" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M44 ${y}H76" stroke="#b9b1c4" stroke-width="5" stroke-linecap="round"/>`).join('');
@@ -110,19 +118,19 @@ D.enKey = sh(50, 38, 93) + box(12, 10, 76, 80, 16, '#ff9f1c', '#e8820a', 0.14) +
 VAR.wan = ['wanBall', 'wanCake', 'wanDie', 'wanStar'];
 VAR.tu = ['tuBalls', 'tuHand', 'tuDie', 'tuStar'];
 VAR.mute = ['muteBalls', 'muteStars', 'ball99', 'muteTally'];
-VAR.ale = ['aleRing', 'aleTicks', 'aleTray', 'aleStars'];
+VAR.ale = ['aleRing', 'aleTicks', 'aleTray', 'alePizza'];
 VAR.en = ['enPlus', 'enPets'];
 VAR.nanpa = ['nanpaNum', 'door24', 'shirt7', 'dice'];
 D.wanBall = D.wan;
 D.tuBalls = D.tu;
-D.aleDots = D.aleRing.replace('r="44" fill="#fff"', 'r="44" fill="#eafaf0"');
+D.aleDots = D.aleRing.replace('r="43" fill="#fff"', 'r="43" fill="#eafaf0"');
 const own = (...ks: string[]) => Object.fromEntries(ks.map((k) => [k, [k]]));
 Object.assign(ALT, {
   // Each word as one picture, then each picture of its collage: the first of them has another to swap to.
   wan: ['wan', 'wanCube'], tu: ['tu', 'tuCube'], ale: ['ale', 'aleTicks'], nanpa: ['nanpa', 'nanpa456'], en: ['en', 'enKey'], enPlus: ['enPlus', 'enKey'], enPets: ['enPets', 'en'],
   wanBall: ['wanBall', 'wanCube'], tuBalls: ['tuBalls', 'tuCube'], muteBalls: ['muteBalls', 'manydots'], aleRing: ['aleRing', 'aleDots'], nanpaNum: ['nanpaNum', 'nanpa456'],
   muteStars: ['muteStars', 'stack'],
-  ...own('wanCake', 'wanDie', 'wanStar', 'tuHand', 'tuDie', 'tuStar', 'ball99', 'muteTally', 'aleTicks', 'aleTray', 'aleStars', 'door24', 'shirt7', 'dice'),
+  ...own('wanCake', 'wanDie', 'wanStar', 'tuHand', 'tuDie', 'tuStar', 'ball99', 'muteTally', 'aleTicks', 'aleTray', 'alePizza', 'door24', 'shirt7', 'dice'),
 });
 // Word by word under a scene, a cube or a hand would be one more thing.
 Object.assign(SENT_ALT, own('wan', 'tu', 'mute', 'ale', 'nanpa', 'en'));

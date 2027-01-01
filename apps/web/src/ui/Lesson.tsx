@@ -1,10 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { PLACED, SCENED, START_LOOK, SHOWN_AS, UNITS, coloursIn, countsIn, doingIn, labelLearned, lesson, norm, ph, sceneOf, weakestFirst, wordsOf, type LookPart, type SceneItem, type Step } from '@toki/core';
+import { COUNTS, PLACED, SCENED, START_LOOK, SHOWN_AS, UNITS, coloursIn, countsIn, doingIn, inScenes, labelLearned, lesson, norm, ph, sceneOf, weakestFirst, wordsOf, type LookPart, type SceneItem, type Step } from '@toki/core';
 import { NOT_FOR } from '../art/alts';
-import { AltCtx, DoPic, Four, Meant, Pic, PicBrowser, Together, hasTogether, Ppk, Scene, Sign, TalePic, Vg, hasAlts, hasSentAlts, drawing, sentPic, shownAt } from '../art/Art';
+import { sceneArt, AltCtx, DoPic, Four, Meant, Pic, PicBrowser, Together, hasTogether, Ppk, Scene, Sign, TalePic, Vg, hasAlts, hasSentAlts, drawing, sentPic, shownAt } from '../art/Art';
 import { D, HP, VAR } from '../art/pictures';
-import { SCENES } from '../art/scenes';
-import { ALONE } from '../art/telling';
 import { Bl, HideContext, Hw, Icon, Lbl, MuteBtn, PartBar, PinB, Spk, SysIcon, Tp, phWord, type DemoPin } from './common';
 import { say, stopSpeaking } from '../speech';
 import { useApp } from './context';
@@ -248,7 +246,7 @@ export function Ear({ t, onQuiet, onPlay, children }: { t: string; onQuiet: () =
  */
 const Choice = ({ s }: { s: string }) => (
   <div className="cho">
-    <svg className="whole" viewBox="0 10 200 96" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ALONE[s] ?? SCENES[s] }} />
+    <svg className="whole" viewBox="0 10 200 96" aria-hidden="true" dangerouslySetInnerHTML={{ __html: sceneArt(s) }} />
     <div className="chr">
       <Scene items={wordsOf(s)} v={0} />
     </div>
@@ -611,9 +609,9 @@ export function Tale({ st }: { st: Extract<Step, { t: 'tale' }> }) {
   );
 }
 
-/** A sentence with word k picked out, with the ala that turns it round (tester, 2026-12-23: "ken and ken ala should've been highlighted"). */
+/** A sentence with word k picked out (for a number, whichever one it has: that's what changes), with the ala that turns it round (tester, 2026-12-23: "ken and ken ala should've been highlighted"). */
 const Marked = ({ s, k }: { s: string; k: string }) => (
-  <>{s.split(new RegExp(`\\b(${k}(?: ala)?)\\b`)).map((x, i) => (i % 2 ? <mark key={i}>{x}</mark> : <Hw key={i} t={x} />))}</>
+  <>{s.split(new RegExp(`\\b(${COUNTS.includes(k) ? COUNTS.join('|') : `${k}(?: ala)?`})\\b`)).map((x, i) => (i % 2 ? <mark key={i}>{x}</mark> : <Hw key={i} t={x} />))}</>
 );
 
 /** The purple button that swaps every picture in a question for another version. */
@@ -835,16 +833,16 @@ export function Lesson() {
           <div className="pair">
             {st.a.map((s) => (
               <div className="card" key={s}>
-                {/* What someone says is over them, and its row of pictures under them. */}
-                {r.lesson.tales && (
-                  <p className="said">
+                {/* What someone says is over them, and its row of pictures under them. With nobody saying it (ale), its bubble has no tail. */}
+                {inScenes(r.lesson) && (
+                  <p className={`said${r.lesson.tales ? '' : ' cap'}`}>
                     <span>
                       <Marked s={s} k={st.k} />
                     </span>
                     <Spk t={s} />
                   </p>
                 )}
-                {r.lesson.tales ? <Acted s={s} /> : (
+                {inScenes(r.lesson) ? <Acted s={s} /> : (
                 <>
                 <Scene items={[{ k: st.k, whole: s }]} />
                 <p className="pl">

@@ -48,3 +48,24 @@ whether li and o are clear, though Claude first said it did.
 **For other words.** A word that's something people do by saying it (o, a, and maybe seme or mu) needs who says it and what
 happens next, not only a picture of the thing. Test a new way without giving the meaning away, use the app's own pictures and
 signs in the questions, and don't blame the learner before checking the question.
+
+## ale (1 January 2027)
+
+**What happened.** Joe had done the lesson and said "I can't tell what ale means".
+
+**What the lesson did.** A card of full things (balls in a ring, a tray, stars, a ticked list) and one sentence, "jan ale li pona", as
+a ringed crowd and a smile. Each could just as well be a group, or mute. All only shows against not all, and no picture had that.
+
+**What was tried.** Claude first built three stories of one scene with wan, mute and ale, then one pair of mute and ale. Before seeing
+them, Joe asked for the comparison itself: "Mute vs ale", "We need direct comparisons to really show the diff".
+
+**What changed in the lesson, and why.**
+1. No stories. ale is met in three pairs, mute above ale (`pr`, with `beside`): six cats falling asleep, six apples being eaten, six houses
+   painted red. Everything stays in the same place. With mute two are left, and with ale none. The number is picked out, and each
+   scene has its row of pictures under it, so mute's crowd and ale's 100% are compared too.
+2. Its two picture questions are between wan, mute and ale of the same scenes (`vs`). They only ask for ale: many is true of all too.
+3. ale's pictures: see `PICTURES.md`. Anyone who did the lesson before gets the pairs the next time they do it (`told`).
+
+Joe was told the meaning before seeing any of this, so Joe's next go at the lesson can't show whether it works for someone new.
+
+**For other words.** A word about how much, or which of them, goes right beside the word it could be mistaken for, in the same scene.

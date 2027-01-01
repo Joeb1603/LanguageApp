@@ -4,8 +4,9 @@
  * says it, and the next pictures show what comes of it. They were tried on Joe before they were built, without Joe being
  * told what the words mean (2026-12-30): docs/TEACHING.md.
  */
-import { asleep, bedding, beast } from './acts';
-import { sh, sleeve } from './kit';
+import { asleep, bedding, beast, shut, zz } from './acts';
+import { inColour } from './colours';
+import { every, one, sh, sleeve } from './kit';
 import { FLAT, G, INK, OPENM, R, S1, S2, SMILE, Y, box, c, drop, el, f, fr, g, noSh, st, txt, who } from './pen';
 import { D, HP, KILI } from './pictures';
 import { SCENES } from './scenes';
@@ -97,3 +98,35 @@ Object.assign(SCENES, {
   'moku li pona a': at(RED, 'joy', 42, 0.86, armsUp(RED), F) + bowl(142, 0.84, BOWL, F),
   'moku li ike a': at(RED, 'cry', 42, 0.86, armsUp(RED), F) + bowl(142, 0.84, OFF, F),
 });
+
+/*
+ * ale, right beside mute (Joe, 2027-01-01: "I can't tell what ale means", then "We need direct comparisons to really show the diff"):
+ * six of a thing each time, in the same places, and only how many it's true of changes. With mute, two are left.
+ */
+const SIX = [0, 1, 2, 3, 4, 5];
+/** Which of the six it's true of first: the two left with mute are apart, so they're seen. */
+const TURN = [1, 3, 5, 0, 2, 4];
+const upTo = (n: number) => (i: number) => TURN.indexOf(i) < n;
+/** What the word itself adds: the 1 beside the one, and 100% for all. */
+const mark = (n: number, x: number, y: number) => (n === 1 ? one(x, y, 28) : n === 6 ? every(176, 57, 15) : '');
+/** Cats, n of them asleep, each on its own cushion. */
+const cats = (n: number) => {
+  const k = 0.44;
+  return SIX.map((i) => {
+    const [cx, cy, yes] = [24 + (i % 3) * 50, 55 + Math.floor(i / 3) * 47, upTo(n)(i)];
+    return box(cx - 44 * k, cy - 8 * k, 88 * k, 14 * k, 6 * k, yes ? '#3aa0ff' : '#d9cfe3') + beast('soweli', cx, k, 1, yes ? shut('soweli', noSh(D.soweli)) : noSh(D.soweli), cy - 3 * k).b.replace(/^<ellipse[^>]*>/, '') +
+      (yes ? g(cx + 26 * k, cy - 78 * k, k * 1.1, zz(0, 0)) : '');
+  }).join('') + mark(n, 52, 41);
+};
+const CORE = noSh(D.piniCore);
+/** My apples, n of them eaten. */
+const eaten = (n: number) =>
+  at(RED, 'smile', 30, 0.66, '', 101) + SIX.map((i) => g(60 + (i % 3) * 33, 12 + Math.floor(i / 3) * 46, 0.38, upTo(n)(i) ? CORE : kili)).join('') + mark(n, 99.5, 42);
+/** Houses, n of them painted red. */
+const houses = (n: number) => SIX.map((i) => g(4 + (i % 3) * 50, 10 + Math.floor(i / 3) * 47, 0.46, inColour('tomo', upTo(n)(i) ? 'loje' : 'walo'))).join('') + mark(n, 53, 40);
+const HOW_MANY = { wan: 1, mute: 4, ale: 6 };
+for (const [w, n] of Object.entries(HOW_MANY)) {
+  SCENES[`soweli ${w} li lape`] = cats(n);
+  SCENES[`mi moku e kili ${w}`] = eaten(n);
+  SCENES[`tomo ${w} li loje`] = houses(n);
+}

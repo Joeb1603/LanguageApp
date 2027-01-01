@@ -6,7 +6,7 @@
 import { add, asleep, beast, bedding, drawn, inBed, noShadow, nodding, sight, twoPalms, whoIs } from './acts';
 import { around } from './animals';
 import { SAD, nail } from './events';
-import { point, sh, sleeve } from './kit';
+import { every, point, sh, sleeve } from './kit';
 import { heart, thought } from './scenes';
 import { B, G, INK, O, P, R, S1, S2, S3, S4, Y, arr, box, bub, c, el, f, fade, g, note, noSh, rot, spark, st, txt, waves, who } from './pen';
 import { D, HP } from './pictures';
@@ -185,3 +185,6 @@ add('jan mute li pu', (_, n) => {
   const one = (i: number, x: number, y: number) => g(x - 26, y - 48, 0.52, inHands(0.52, 46)(CROWD[(i + n) % 6], D.pu));
   return [[0, 48, 50], [1, 100, 50], [2, 152, 50], [3, 26, 100], [4, 76, 100], [5, 126, 100], [6, 176, 100]].map(([i, x, y]) => one(i, x, y)).join('');
 }, ...four4);
+/* All of them are good: a smile for each, and nobody without one (Joe, 2027-01-01, couldn't tell what ale means). */
+add('jan ale li pona', (_, n) =>
+  [[30, 50], [80, 50], [130, 50], [30, 103], [80, 103], [130, 103]].map(([x, y], i) => g(x - 30, y - 45, 0.49, body(CROWD[(i + n) % 6])) + g(x + 6, y - 46, 0.24, noSh(D.pona))).join('') + every(176, 56, 15), ...four4);

@@ -58,3 +58,6 @@ export const one = (x: number, y: number, size: number): string => {
   const t = (extra: string) => `<text${extra} x="${x}" y="${y}" text-anchor="middle" font-size="${size}" font-family="Fredoka,sans-serif" font-weight="700"`;
   return `<g data-one="">${t(` stroke="#fff" stroke-width="${+(size * 0.16).toFixed(1)}" stroke-linejoin="round"`)} fill="#fff">1</text>${t('')} fill="#1f78d6">1</text></g>`;
 };
+/** 100%, on a green label, for ale said after a thing: none of them left out. It goes wherever that sentence is drawn, like `one`. */
+export const every = (x: number, y: number, h: number): string =>
+  `<g data-all=""><rect x="${x - h * 1.5}" y="${y - h / 2}" width="${h * 3}" height="${h}" rx="${h / 2}" fill="#1b7a42"/><text x="${x}" y="${(y + h * 0.29).toFixed(1)}" text-anchor="middle" font-size="${(h * 0.82).toFixed(1)}" font-family="Fredoka,sans-serif" font-weight="700" fill="#fff">100%</text></g>`;

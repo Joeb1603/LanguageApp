@@ -15,8 +15,10 @@ import { hasTogether, AltCtx, Scene, Svg100, Together, altCount, altPic, hasAlts
 import { TOGETHER, fourOf, nounsOf, together } from '../src/art/together';
 import { mine, wear } from '../src/art/me';
 import { eatingAct, loudAct } from '../src/art/acts';
-import { D, HP, HPAT, VAR } from '../src/art/pictures';
+import { D, HP, HPAT, KILI, VAR } from '../src/art/pictures';
 import { SCENES } from '../src/art/scenes';
+import { inColour } from '../src/art/colours';
+import { noSh } from '../src/art/pen';
 import { holdAudio, say, stopSpeaking } from '../src/speech';
 
 vi.mock('../src/speech', async (orig) => ({ ...(await orig<typeof import('../src/speech')>()), say: vi.fn(), stopSpeaking: vi.fn(), holdAudio: vi.fn() }));
@@ -2962,7 +2964,7 @@ describe('a sentence in one picture', () => {
   it('wan said of a thing shows its 1 in the picture of the whole sentence too', () => {
     const counted = (s: string) => / wan\b/.test(s) && !/\bnanpa wan\b/.test(s);
     const big = [...Object.keys(TOGETHER).filter(counted).flatMap((s) => fourOf(s).map((b) => [s, b])), ...Object.entries(SCENES).filter(([s]) => counted(s))];
-    expect(new Set(big.map(([s]) => s))).toEqual(new Set(['jan wan li jo e kili mute', 'mi jo e kili wan taso']));
+    expect(new Set(big.map(([s]) => s))).toEqual(new Set(['jan wan li jo e kili mute', 'mi jo e kili wan taso', 'soweli wan li lape', 'mi moku e kili wan', 'tomo wan li loje']));
     for (const [s, b] of big) expect(b.match(/data-one/g), s).toHaveLength(1);
   });
   // "The wan finger looks like it's pointing" (Joe, 2027-01-01).
@@ -3001,7 +3003,7 @@ describe('a sentence in one picture', () => {
   it('every sentence has one, apart from those listed here by name', () => {
     const like = (...s: string[]) => s.map((x) => [x, 'what something is like: nothing happens, and the row shows the thing and what is said of it']);
     const ALONE: Record<string, string> = Object.fromEntries([
-      ...like('kili li pona', 'telo li ike', 'jan li pona', 'soweli li ike', 'jan ale li pona', 'jan nanpa wan li pona', 'sijelo sina li pona', 'ilo li pona', 'telo seli li pona'),
+      ...like('kili li pona', 'telo li ike', 'jan li pona', 'soweli li ike', 'jan nanpa wan li pona', 'sijelo sina li pona', 'ilo li pona', 'telo seli li pona'),
       ...like('moku li seli', 'telo li lete', 'kon li lete', 'len li jaki', 'kiwen li wawa', 'poki li pakala', 'kasi li moli', 'soweli li nasa', 'jan nasa li musi', 'kili li suwi', 'esun li open'),
       ...['kili li loje', 'waso li laso', 'kasi li laso', 'kili li jelo', 'soweli li pimeja', 'soweli li walo', 'waso li pimeja', 'tomo li walo', 'len li laso', 'sike li jelo'].map((x) => [x, 'the thing is already drawn in its colour in the row']),
       ['kili li jo e selo', "selo's own picture in the row is already a fruit with its peel"],
@@ -3179,5 +3181,61 @@ describe('o and a are taught by stories', () => {
         if (/^soweli li \w+$/.test(k)) expect(o.querySelector('.whole')!.innerHTML, k).not.toContain('M34 32C31 19');
       }
     }
+  });
+});
+
+// Joe, 2027-01-01: "I can't tell what ale means", of a crowd with a ring round it.
+describe('ale is told apart from mute', () => {
+  const drawn = (b: string) => render(<svg dangerouslySetInnerHTML={{ __html: b }} />).container.firstElementChild!.innerHTML;
+  const show = async (st: Step) => {
+    const ctl = await setup();
+    ract(() => ctl.act({ type: 'les', id: 'en-ale' }));
+    ctl.run!.steps = [st];
+    ctl.run!.i = 0;
+    ract(() => ctl.refresh());
+    return ctl;
+  };
+  it('each pair changes only how many, with some left with mute and none with ale', () => {
+    const is: Record<string, [string, string]> = { kili: [noSh(D.piniCore), noSh(KILI)], tomo: [inColour('tomo', 'loje'), inColour('tomo', 'walo')], soweli: ['#3aa0ff', '#d9cfe3'] };
+    const n = (s: string, x: string) => s.split(x).length - 1;
+    for (const pair of LESSONS.get('en-ale')!.pr!.ale) {
+      expect(pair[0].replace('mute', 'ale')).toBe(pair[1]);
+      const [yes, no] = is[Object.keys(is).find((k) => pair[0].includes(k))!];
+      expect(pair.map((s) => [n(SCENES[s], yes), n(SCENES[s], no)]), pair[1]).toEqual([[4, 2], [6, 0]]);
+    }
+  });
+  it('shows the two scenes together, each with its number picked out and its row under it', async () => {
+    await show({ t: 'pair', k: 'ale', a: ['soweli mute li lape', 'soweli ale li lape'], kn: false });
+    const cards = [...document.querySelectorAll('.pair .card')];
+    expect(cards.map((c) => c.querySelector('.said.cap mark')!.textContent)).toEqual(['mute', 'ale']);
+    for (const c of cards) expect(c.querySelectorAll('.scene')).toHaveLength(2);
+  });
+  // Code review: a stranger in red over a row with the learner in it.
+  it('whoever eats them is the learner, in the questions too', async () => {
+    const v = LESSONS.get('en-ale')!.vs!.find((x) => x.s[0].startsWith('mi '))!;
+    const ctl = await show({ t: 'pickS', s: v.s[0], o: v.o, vs: true });
+    ctl.p.look = { ...START_LOOK, top: 4 };
+    ract(() => ctl.refresh());
+    for (const k of v.o) {
+      expect(mine(SCENES[k])).not.toBe(SCENES[k]);
+      expect(document.querySelector(`.opt[aria-label="${k}"] .whole`)!.innerHTML).toBe(drawn(mine(SCENES[k])));
+    }
+    wear(null);
+  });
+  it('ale said of a thing shows its 100% in every picture of the sentence, and mute never does', () => {
+    const big = (w: string) => {
+      const said = (s: string) => s.split(' ').includes(w);
+      return [...Object.keys(TOGETHER).filter(said).flatMap(fourOf), ...Object.entries(SCENES).filter(([s]) => said(s)).map(([, b]) => b)];
+    };
+    expect(big('ale').length).toBeGreaterThan(6);
+    for (const b of big('ale')) expect(b.match(/data-all/g)).toHaveLength(1);
+    for (const b of big('mute')) expect(b).not.toContain('data-all');
+  });
+  it('in a sentence it says 100%, and mute does not', async () => {
+    const ctl = await show({ t: 'typeS', s: 'jan ale li pona' });
+    expect(document.querySelector('.scene [data-all]')!.textContent).toBe('100%');
+    ctl.run!.steps = [{ t: 'typeS', s: 'jan mute li pu' }];
+    ract(() => ctl.refresh());
+    expect(document.querySelector('[data-all]')).toBeNull();
   });
 });
