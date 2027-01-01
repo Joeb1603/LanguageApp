@@ -74,17 +74,21 @@ const COL = [RED, BLUE, YEL, GRN];
 const dots = (r: number) => [[36, 24], [64, 24], [22, 47], [50, 47], [78, 47]].map(([x, y], i) => ball(x, y, r, COL[i % 4][0], COL[i % 4][1])).join('');
 D.ale = `<circle cx="50" cy="48" r="43" fill="#fff" stroke="${GRN[0]}" stroke-width="7"/>` + dots(10) + every(50, 79, 24);
 D.aleRing = D.ale;
-/** Some, faded, then all. */
-const fills = (some: string, all: string) => `<g opacity=".45">${g(0, 0, 0.4, some)}</g><path d="M44 9H57Q64 9 64 16V27M57 21L64 28.5L71 21" stroke="${INK}" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>` + g(16, 31, 0.68, all);
+/**
+ * All of it, and beside it the same with some missing, small and faded under a "not this" sign. An arrow from one to the other
+ * read as the first turning into the second (Joe, 2027-01-01: "a faded circle with line through over them to show it's not those").
+ */
+const notThis = `<g data-not="" opacity=".75"><circle cx="24" cy="25" r="20.5" fill="none" stroke="${RED[1]}" stroke-width="4.5"/><path d="M9.500 10.500L38.500 39.500" stroke="${RED[1]}" stroke-width="4.5"/></g>`;
+const butNot = (some: string, all: string) => `<g opacity=".5">${g(7, 8, 0.34, some)}</g>` + notThis + g(33, 33, 0.66, all);
 const tray = (n: number) =>
   box(2, 18, 96, 70, 10, '#a0673f', '#8a5a3b', 0.08) +
   [0, 1, 2, 3, 4, 5].map((i) => { const [x, y] = [22 + (i % 3) * 28, 37 + Math.floor(i / 3) * 32]; return `<circle cx="${x}" cy="${y}" r="13" fill="#5a3619"/>` + ([1, 3, 5, 0, 2, 4].indexOf(i) < n ? ball(x, y - 2, 12, YEL[0], YEL[1]) : ''); }).join('');
-D.aleTray = fills(tray(3), tray(6));
+D.aleTray = butNot(tray(3), tray(6));
 const pie = (cut: boolean) => {
   const p = ball(50, 50, 46, '#d98a3d', '#b96f2b') + ball(50, 50, 38, YEL[0], YEL[1]) + [[38, 30], [66, 36], [30, 56], [54, 54], [68, 66], [42, 74]].map(([x, y]) => ball(x, y, 7, RED[0], RED[1])).join('');
   return cut ? `<g><path d="M50 50L50 4A46 46 0 1 0 96 50z" fill="#d98a3d"/><path d="M50 50V12A38 38 0 1 0 88 50z" fill="${YEL[0]}"/>${[[38, 30], [30, 56], [54, 62], [68, 66], [42, 74]].map(([x, y]) => ball(x, y, 7, RED[0], RED[1])).join('')}</g>` : p;
 };
-D.alePizza = fills(pie(true), pie(false));
+D.alePizza = butNot(pie(true), pie(false));
 D.aleTicks =
   box(12, 6, 76, 88, 7, '#fff', '#e9e2f0', 0.08) + `<rect x="12" y="6" width="76" height="88" rx="7" fill="none" stroke="${INK}" stroke-width="3.5"/>` +
   [22, 41, 60, 79].map((y) => `<rect x="21" y="${y - 7}" width="14" height="14" rx="3" fill="${GRN[0]}"/><path d="M24.5 ${y}l3 3.2 5-6.2" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M44 ${y}H76" stroke="#b9b1c4" stroke-width="5" stroke-linecap="round"/>`).join('');

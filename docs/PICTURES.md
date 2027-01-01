@@ -24,7 +24,7 @@ Add to it whenever Joe says something about a picture.
 - mute is a red ball ×99+, not ×10. The faded dot beside many dots has no arrow.
 - wan said after a thing puts a 1 beside it ("jan wan"): one person alone looked just like jan ("Where is the wan in the bottom picture", Joe, 2026-12-31). The 1 is Claude's choice. Every word of a sentence has to show in its row, and the 1 goes in the picture of the whole sentence too ("Maybe need the 1 in the big picture too", 2027-01-01).
 - No water on a sofa: a duck asleep on one with its own strip of water, its beak lost in the orange, looked wrong ("Is this image meant to look like that", Joe, 2026-12-31). An animal in a scene leaves its scenery behind, and nothing sits on its own colour.
-- ale was a crowd or balls with a ring round them, which said a group or many ("I can't tell what ale means", Joe, 2027-01-01), and kulupu has a ring too. Now it says 100% in a sentence, and its card shows a thing with some missing, faded, then full. How it's drawn is Claude's choice.
+- ale was a crowd or balls with a ring round them, which said a group or many ("I can't tell what ale means", Joe, 2027-01-01), and kulupu has a ring too. Now it says 100% in a sentence, and its card shows a full thing beside one with some missing. The 100% is Claude's choice. The one with some missing is faded, under a red circle with a line through it: an arrow from it to the full one looked like one turning into the other ("a faded circle with line through over them to show it's not those", Joe, the same day).
 - ma's country is Italy picked out on a globe, with an arrow. No made-up country shapes: "no countries are actually that shape".
 - lon ("at") is a cat in a box or a ball on a table, with an arrow to the place.
 - Flats have balconies, plants, washing and curtains, so they look lived in and not like an office. **Asked twice:** a tidy-up took them out again. Don't remove something Joe asked for; redraw it better.
@@ -96,7 +96,7 @@ A word whose collage always shows another word's thing can't be a wrong choice f
 | ma | mountains, field, desert, soil, globe on a stand | a plain map |
 | mute | tally marks, stack of boxes, ball ×99+ | balloons, fish, jar, books, crowd, coins, sweets |
 | wan | (a ball, a cake with one candle, a die and a star; the cake is Claude's, not yet seen by Joe) | one finger up ("looks like it's pointing", 2027-01-01) |
-| ale | (a ring of balls with 100%, a list with every box ticked, a full tray and a whole pizza beside faded ones with some missing; Claude's) | a ring, a tray or a frame of stars with nothing to compare them to |
+| ale | (a ring of balls with 100%, a list with every box ticked, a full tray and a whole pizza beside faded ones with some missing, crossed through as Joe asked; the rest is Claude's) | a ring, a tray or a frame of stars with nothing to compare them to; an arrow from some to all (read as a change) |
 | nanpa | everyday numbers: 123, a door with a 24, a number 7 shirt, dice. It shouldn't feel like maths | podium; the calculator (too much like maths) |
 | en | an apple + a banana, a cat + a dog | |
 | kama | coming home, caterpillar to butterfly, the next day | train, storm, seed, beckoning hand |
