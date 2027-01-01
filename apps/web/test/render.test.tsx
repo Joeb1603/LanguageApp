@@ -3186,6 +3186,7 @@ describe('o and a are taught by stories', () => {
 
 // Joe, 2027-01-01: "I can't tell what ale means", of a crowd with a ring round it.
 describe('ale is told apart from mute', () => {
+  const drawn = (b: string) => render(<svg dangerouslySetInnerHTML={{ __html: b }} />).container.firstElementChild!.innerHTML;
   const show = async (st: Step) => {
     const ctl = await setup();
     ract(() => ctl.act({ type: 'les', id: 'en-ale' }));
@@ -3208,6 +3209,18 @@ describe('ale is told apart from mute', () => {
     const cards = [...document.querySelectorAll('.pair .card')];
     expect(cards.map((c) => c.querySelector('.said.cap mark')!.textContent)).toEqual(['mute', 'ale']);
     for (const c of cards) expect(c.querySelectorAll('.scene')).toHaveLength(2);
+  });
+  // Code review: a stranger in red over a row with the learner in it.
+  it('whoever eats them is the learner, in the questions too', async () => {
+    const v = LESSONS.get('en-ale')!.vs!.find((x) => x.s[0].startsWith('mi '))!;
+    const ctl = await show({ t: 'pickS', s: v.s[0], o: v.o, vs: true });
+    ctl.p.look = { ...START_LOOK, top: 4 };
+    ract(() => ctl.refresh());
+    for (const k of v.o) {
+      expect(mine(SCENES[k])).not.toBe(SCENES[k]);
+      expect(document.querySelector(`.opt[aria-label="${k}"] .whole`)!.innerHTML).toBe(drawn(mine(SCENES[k])));
+    }
+    wear(null);
   });
   it('ale said of a thing shows its 100% in every picture of the sentence, and mute never does', () => {
     const big = (w: string) => {

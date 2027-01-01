@@ -2290,7 +2290,8 @@ describe('ale is taught right beside mute', () => {
     const p = upToHere();
     play(new LessonRun(L, p, seeded(1), T0), p, () => true);
     p.missedS['soweli ale li lape'] = 2;
-    expect(taught(p).slice(0, 4)).toEqual(ALE);
+    // And jan ale li pona, which has it in, but nothing that's known.
+    expect(taught(p)).toEqual([...ALE, 'see jan ale li pona']);
   });
   it('asks for ale between the same scenes, where only it is right', () => {
     for (let n = 0; n < 20; n++) {

@@ -19,7 +19,7 @@ import './events';
 import './others';
 import { MEANT, TOGETHER, fourOf, nounsOf, together } from './together';
 import { SCENES } from './scenes';
-import { TALES } from './telling';
+import { ALONE, TALES } from './telling';
 import { bust } from './kit';
 import { B, INK, P, S3 } from './pen';
 import { mine, wearing } from './me';
@@ -352,6 +352,9 @@ export function Sign({ w, style }: { w: 'li' | 'e' | 'en'; style?: CSSProperties
   );
 }
 
+/** A sentence's whole scene, with the learner as the one in red if it's about mi. */
+export const sceneArt = (s: string, b = ALONE[s] ?? SCENES[s]): string => (/\bmi\b/.test(s) ? mine(b) : b);
+
 /**
  * A row of pictures sized so the scene fills the card, with the signs for li and e between them.
  * They show in questions too, before the answer: they're part of what the picture says (Joe, 2026-12-23).
@@ -363,7 +366,7 @@ export function Scene({ items, v }: { items: SceneItem[]; v?: number }) {
   if (whole)
     return (
       <div className="scene" style={{ '--mw': '49' } as CSSProperties}>
-        <svg className="whole" viewBox="0 0 200 108" aria-hidden="true" dangerouslySetInnerHTML={{ __html: / mi\b|^mi\b/.test(whole) ? mine(SCENES[whole]) : SCENES[whole] }} />
+        <svg className="whole" viewBox="0 0 200 108" aria-hidden="true" dangerouslySetInnerHTML={{ __html: sceneArt(whole, SCENES[whole]) }} />
       </div>
     );
   if (items.length === 1 && VAR[items[0].k] && !items[0].s) return <Vg k={items[0].k} />;

@@ -413,7 +413,7 @@ function planSteps(L0: Lesson, p: Progress, rng: Rng, now: number, place = false
   // Stories added to a lesson since it was done, or pairs in place of them, are shown the next time, however well its words are known.
   const untold = (k: string) => !again && !!(L.tales ?? (L.beside && L.pr))?.[k] && !p.told.has(L.id);
   // Missed between its scenes, which `s` doesn't have (code review).
-  const mixed = (k: string) => !!L.vs?.some((v) => v.s.some((s) => p.missedS[s] && s.split(' ').includes(k)));
+  const mixed = (k: string) => !!(L.pr?.[k] || L.tales?.[k]) && !!L.vs?.some((v) => v.s.some((s) => p.missedS[s] && s.split(' ').includes(k)));
   const skips = (k: string) => (redo || p.done.has(L.id)) && sure(k) && !untold(k) && !mixed(k);
   const skipsAll = (s: string) => !p.missedS[s] && s.split(' ').every(skips);
   // A word from a lesson added behind the learner, used here before they've done that lesson: its card, then a picture

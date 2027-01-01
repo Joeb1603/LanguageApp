@@ -1,10 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { COUNTS, PLACED, SCENED, START_LOOK, SHOWN_AS, UNITS, coloursIn, countsIn, doingIn, inScenes, labelLearned, lesson, norm, ph, sceneOf, weakestFirst, wordsOf, type LookPart, type SceneItem, type Step } from '@toki/core';
 import { NOT_FOR } from '../art/alts';
-import { AltCtx, DoPic, Four, Meant, Pic, PicBrowser, Together, hasTogether, Ppk, Scene, Sign, TalePic, Vg, hasAlts, hasSentAlts, drawing, sentPic, shownAt } from '../art/Art';
+import { sceneArt, AltCtx, DoPic, Four, Meant, Pic, PicBrowser, Together, hasTogether, Ppk, Scene, Sign, TalePic, Vg, hasAlts, hasSentAlts, drawing, sentPic, shownAt } from '../art/Art';
 import { D, HP, VAR } from '../art/pictures';
-import { SCENES } from '../art/scenes';
-import { ALONE } from '../art/telling';
 import { Bl, HideContext, Hw, Icon, Lbl, MuteBtn, PartBar, PinB, Spk, SysIcon, Tp, phWord, type DemoPin } from './common';
 import { say, stopSpeaking } from '../speech';
 import { useApp } from './context';
@@ -248,7 +246,7 @@ export function Ear({ t, onQuiet, onPlay, children }: { t: string; onQuiet: () =
  */
 const Choice = ({ s }: { s: string }) => (
   <div className="cho">
-    <svg className="whole" viewBox="0 10 200 96" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ALONE[s] ?? SCENES[s] }} />
+    <svg className="whole" viewBox="0 10 200 96" aria-hidden="true" dangerouslySetInnerHTML={{ __html: sceneArt(s) }} />
     <div className="chr">
       <Scene items={wordsOf(s)} v={0} />
     </div>
