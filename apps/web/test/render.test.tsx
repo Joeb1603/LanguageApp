@@ -12,10 +12,11 @@ import { UCOL, UnitBanner, uink } from '../src/ui/Path';
 import { STEPS, wrongHint, BrowseStep, LetterStep, PinStep, SwapStep, TilesStep } from '../src/ui/Tour';
 import { ALT } from '../src/art/alts';
 import { hasTogether, AltCtx, Scene, Svg100, Together, altCount, altPic, hasAlts, sentPic, shownAt } from '../src/art/Art';
-import { TOGETHER, nounsOf, together } from '../src/art/together';
+import { TOGETHER, fourOf, nounsOf, together } from '../src/art/together';
 import { mine, wear } from '../src/art/me';
 import { eatingAct, loudAct } from '../src/art/acts';
-import { D, HP, HPAT } from '../src/art/pictures';
+import { D, HP, HPAT, VAR } from '../src/art/pictures';
+import { SCENES } from '../src/art/scenes';
 import { holdAudio, say, stopSpeaking } from '../src/speech';
 
 vi.mock('../src/speech', async (orig) => ({ ...(await orig<typeof import('../src/speech')>()), say: vi.fn(), stopSpeaking: vi.fn(), holdAudio: vi.fn() }));
@@ -2956,6 +2957,19 @@ describe('a sentence in one picture', () => {
     expect(unseen).toEqual([]);
     expect(row('jan wan li jo e kili mute').match(/data-one/g)).toHaveLength(1);
     expect(row('jan li jo e kili mute')).not.toContain('data-one');
+  });
+  // "Maybe need the 1 in the big picture too" (Joe, 2027-01-01, of the same sentence): only the row under it said wan.
+  it('wan said of a thing shows its 1 in the picture of the whole sentence too', () => {
+    const counted = (s: string) => / wan\b/.test(s) && !/\bnanpa wan\b/.test(s);
+    const big = [...Object.keys(TOGETHER).filter(counted).flatMap((s) => fourOf(s).map((b) => [s, b])), ...Object.entries(SCENES).filter(([s]) => counted(s))];
+    expect(new Set(big.map(([s]) => s))).toEqual(new Set(['jan wan li jo e kili mute', 'mi jo e kili wan taso']));
+    for (const [s, b] of big) expect(b.match(/data-one/g), s).toHaveLength(1);
+  });
+  // "The wan finger looks like it's pointing" (Joe, 2027-01-01).
+  it('no picture of wan is a raised finger', () => {
+    const nail = 'fill="#ffdcc4"';
+    expect(D.tuHand).toContain(nail);
+    for (const k of ['wan', ...VAR.wan]) for (const a of ALT[k]) expect(D[a], a).not.toContain(nail);
   });
   // "Is this image meant to look like that" (Joe, 2026-12-31): two ducks asleep on orange sofas, each still on its strip of water,
   // with an orange beak that couldn't be seen.

@@ -1,7 +1,7 @@
 /* eslint-disable */
 /* Numbers: wan, tu, mute, ale, nanpa and en, and how a sentence shows that many of a thing. */
 import type { Count } from '@toki/core';
-import { ball, point, sh } from './kit';
+import { ball, one, sh } from './kit';
 import { ALT, SENT_ALT } from './alts';
 import { D, HP, VAR } from './pictures';
 
@@ -26,17 +26,20 @@ export function counted(body: string, n: Count): string {
     return `<rect x="4" y="4" width="162" height="92" rx="38" fill="#fff" stroke="${GRN[0]}" stroke-width="6"/>` + rows(33, 12, 0.35, 35) + rows(24, 50, 0.38, 42);
   // One of a thing looks like the thing by itself, so nothing said wan (Joe, 2026-12-31, of "jan wan li jo e kili mute":
   // "Where is the wan in the bottom picture"). A 1 goes beside it, where a colour's splash goes.
-  return g(-9, 16, 0.84, body) + `<g data-one="">${txt(83, 36, 44, '1', '#fff').replace('<text', `<text stroke="#fff" stroke-width="7" stroke-linejoin="round"`)}${txt(83, 36, 44, '1', BLUE[1])}</g>`;
+  return g(-9, 16, 0.84, body) + one(83, 36, 44);
 }
 
 /*
  * Each number's card is a collage (Joe, 2026-12-23: any picture that may be unclear is a few similar ones together): one
- * red ball could be "ball" or "red", and only being one is common to a ball, a finger, a die and a star.
+ * red ball could be "ball" or "red", and only being one is common to a ball, a cake's candle, a die and a star.
  */
 const star = (x: number, y: number, k: number, c = YEL) => `<path transform="translate(${x} ${y}) scale(${k})" d="M0-10L3-3.4 10.2-2.7 4.7 2.1 6.3 9.2 0 5.5-6.3 9.2-4.7 2.1-10.2-2.7-3-3.4z" fill="${c[0]}" stroke="${c[0]}" stroke-width="2.5" stroke-linejoin="round"/>`;
 const cube = (x: number, y: number, w: number) => box(x, y, w, w, w * 0.16, GRN[0], GRN[1]);
 
-/* wan, tu: that many balls, fingers, dots on a die, stars */
+/*
+ * wan, tu: that many balls, dots on a die, stars, and candles on a cake or fingers. One finger up "looks like it's pointing"
+ * (Joe, 2027-01-01), however it's drawn; two can't be taken for that.
+ */
 const HAND2 =
   '<path d="M36 50L29 17M52 50L60 16" stroke="#f2b38a" stroke-width="12" stroke-linecap="round"/><path d="M25.5 19a3 3.5 0 0 1 5.5-1.3l.6 2.6-5.5 1.3zM57.5 17.6a3 3.5 0 0 1 5.7 1.2l-.7 2.8-5.6-1.3z" fill="#ffdcc4"/>' +
   '<path d="M28 50Q28 44 34 44H58Q66 44 66 52V62A18 18 0 0 1 48 80H46A18 18 0 0 1 28 62z" fill="#f2b38a"/><path d="M56 44H58Q66 44 66 52V62A18 18 0 0 1 48 80C58 74 60 60 56 44z" fill="#dd9468"/>' +
@@ -44,7 +47,9 @@ const HAND2 =
   box(30, 78, 34, 16, 4, RED[0], RED[1]);
 const die = (dots: number[][]) => sh(50, 34) + box(16, 20, 68, 70, 14, BLUE[0], BLUE[1], 0.2) + dots.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="8" fill="#fff"/>`).join('');
 D.wan = sh(50, 24, 80) + ball(50, 50, 28, RED[0], RED[1]);
-D.wanHand = g(22, 4, 1.14, point(RED[0], RED[1]));
+D.wanCake =
+  sh(50, 42, 93) + box(13, 50, 74, 42, 8, '#a0673f', '#8a5a3b', 0.24) + '<path d="M13 68V58a8 8 0 0 1 8-8H79a8 8 0 0 1 8 8V68a6.2 6.2 0 0 1-12.3 0a6.2 6.2 0 0 1-12.4 0a6.2 6.2 0 0 1-12.3 0a6.2 6.2 0 0 1-12.3 0a6.2 6.2 0 0 1-12.4 0a6.2 6.2 0 0 1-12.3 0z" fill="#ff9ec3"/>' +
+  box(44.5, 25, 11, 27, 2.5, BLUE[0], BLUE[1], 0.3) + '<path d="M50 3Q60 13 57.500 18.500A7.600 7.600 0 0 1 42.500 18.500Q40 13 50 3z" fill="#ff9f1c"/><path d="M50 11Q54.500 16 53 19A3.300 3.300 0 0 1 47 19Q45.500 16 50 11z" fill="#ffe27a"/>';
 D.wanDie = die([[46, 55]]);
 D.tu = sh(27, 17, 74) + sh(73, 17, 74) + ball(27, 50, 21, RED[0], RED[1]) + ball(73, 50, 21, RED[0], RED[1]);
 D.tuHand = g(3, 0, 1, HAND2);
@@ -102,7 +107,7 @@ const plus = (r: number, w: number, c = '#d63f48') => `<path d="M50 ${50 - r}V${
 D.en = plus(30, 15);
 D.enKey = sh(50, 38, 93) + box(12, 10, 76, 80, 16, '#ff9f1c', '#e8820a', 0.14) + plus(20, 11, '#fff');
 
-VAR.wan = ['wanBall', 'wanHand', 'wanDie', 'wanStar'];
+VAR.wan = ['wanBall', 'wanCake', 'wanDie', 'wanStar'];
 VAR.tu = ['tuBalls', 'tuHand', 'tuDie', 'tuStar'];
 VAR.mute = ['muteBalls', 'muteStars', 'ball99', 'muteTally'];
 VAR.ale = ['aleRing', 'aleTicks', 'aleTray', 'aleStars'];
@@ -117,7 +122,7 @@ Object.assign(ALT, {
   wan: ['wan', 'wanCube'], tu: ['tu', 'tuCube'], ale: ['ale', 'aleTicks'], nanpa: ['nanpa', 'nanpa456'], en: ['en', 'enKey'], enPlus: ['enPlus', 'enKey'], enPets: ['enPets', 'en'],
   wanBall: ['wanBall', 'wanCube'], tuBalls: ['tuBalls', 'tuCube'], muteBalls: ['muteBalls', 'manydots'], aleRing: ['aleRing', 'aleDots'], nanpaNum: ['nanpaNum', 'nanpa456'],
   muteStars: ['muteStars', 'stack'],
-  ...own('wanHand', 'wanDie', 'wanStar', 'tuHand', 'tuDie', 'tuStar', 'ball99', 'muteTally', 'aleTicks', 'aleTray', 'aleStars', 'door24', 'shirt7', 'dice'),
+  ...own('wanCake', 'wanDie', 'wanStar', 'tuHand', 'tuDie', 'tuStar', 'ball99', 'muteTally', 'aleTicks', 'aleTray', 'aleStars', 'door24', 'shirt7', 'dice'),
 });
 // Word by word under a scene, a cube or a hand would be one more thing.
 Object.assign(SENT_ALT, own('wan', 'tu', 'mute', 'ale', 'nanpa', 'en'));

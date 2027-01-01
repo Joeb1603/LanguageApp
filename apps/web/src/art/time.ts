@@ -3,7 +3,7 @@
  * Time and stories: tenpo, anu, sama, ante, la and taso. la and taso join a sentence to when it happens, or to what's in the
  * way of it, so theirs are whole scenes, met in pairs, as for wile and ken (scenes.ts).
  */
-import { ball, sh, sleeve, turn } from './kit';
+import { ball, one, sh, sleeve, turn } from './kit';
 import { ALT, SENT_ALT } from './alts';
 import './animals';
 import './materials';
@@ -70,7 +70,7 @@ Object.assign(SCENES, {
   'tenpo kama la mi moku': when('kama') + meal,
   'tenpo ni la mi moku': when('ni') + meal,
   'mi jo e kili mute': at(0, 9, 1, me()) + [[102, 62], [128, 62], [154, 62], [115, 40], [141, 40], [128, 18]].map(([x, y]) => g(x, y, 0.33, kili)).join('') + el(144, 98, 52, 5, '#dcd3e6'),
-  'mi jo e kili wan taso': at(0, 9, 1, me()) + el(144, 98, 52, 5, '#dcd3e6') + g(127, 60, 0.36, kili) + [[102, 62], [156, 62], [115, 38], [141, 38]].map(([x, y]) => st(`M${x + 11} ${y + 13}l12 12M${x + 23} ${y + 13}l-12 12`, '#c9bdd6', 4)).join(''),
+  'mi jo e kili wan taso': at(0, 9, 1, me()) + el(144, 98, 52, 5, '#dcd3e6') + g(120, 58, 0.4, kili) + one(168, 80, 30) + [[96, 62], [108, 31], [134, 31], [160, 31]].map(([x, y]) => st(`M${x + 11} ${y + 13}l12 12M${x + 23} ${y + 13}l-12 12`, '#c9bdd6', 4)).join(''),
   'mi wile lape': at(-6, 9, 1, me()) + thought(bed),
   'mi wile lape taso waso li mu': at(-6, 9, 1, me(SAD)) + thought(bed) + g(134, 54, 0.52, noSh(D.waso)) + st('M130 66l-9-6M126 77h-11M130 88l-9 6', O[0], 5),
   'mi wile moku': at(-6, 9, 1, me()) + thought(bowl),
