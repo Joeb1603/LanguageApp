@@ -96,10 +96,15 @@ export interface Lesson {
   pr?: Record<string, [string, string][]>;
   /**
    * Short stories of three pictures, for a new word that's something people say rather than a thing: what's said, and what
-   * comes of it. Or for one that only shows beside others: the same scene with wan, mute and ale. Before its pairs and its card. d: the picture (TALES in the web app), s: what's said in it.
+   * comes of it. Before its pairs and its card. d: the picture (TALES in the web app), s: what's said in it.
    */
   tales?: Record<string, TaleFrame[][]>;
-  /** Picture questions between the scenes of its pairs, each in place of one of its usual two: one of s is asked, and o are the choices. */
+  /**
+   * Its pairs were added after people had done the lesson, and are how its word is told from one it's easily taken for: each
+   * scene has its row of pictures too, and someone who did the lesson before gets them the next time (`told`).
+   */
+  beside?: true;
+  /** Picture questions between the scenes of its pairs, in place of its usual ones: one of s is asked, and o are the choices. */
   vs?: { s: string[]; o: string[] }[];
   /** Words told apart on one screen, straight after a new word's card: the same people, and only who's meant changes. */
   among?: Record<string, string[]>;
@@ -126,6 +131,9 @@ export interface Lesson {
   /** Practice lesson: no stars, no "new word" steps. */
   prac?: boolean;
 }
+
+/** Whether a lesson's words are met in stories, or in pairs that stand in for them (`beside`). */
+export const inScenes = (l: Lesson): boolean => !!l.tales || !!l.beside;
 
 export interface Unit {
   t: string;
@@ -180,19 +188,16 @@ const BASE: Lesson[] = [
   // Numbers (Joe's plan, 2026-12-23): how many of a thing, who's together, and who's first. en only joins who does it:
   // after e, each thing gets its own e.
   { id: 'wan-tu', t: 'wan, tu, mute', ic: 'tu', n: ['wan', 'tu', 'mute'], s: ['mi jo e soweli tu', 'jan wan li jo e kili mute', 'waso tu li lape', 'mi lukin e waso mute'] },
-  // ale had only its card and a row of pictures, which said a group or many (Joe, 2027-01-01: "I can't tell what ale means"). Its
-  // stories keep the scene and change how many, and the question is between the same scenes: docs/TEACHING.md.
+  // ale had only its card and a row of pictures, which said a group or many (Joe, 2027-01-01: "I can't tell what ale means"), so it's
+  // met right beside mute ("We need direct comparisons to really show the diff"): docs/TEACHING.md.
   {
     id: 'en-ale', t: 'mi en sina', ic: 'ale', n: ['en', 'ale'], s: ['mi en sina li moku', 'jan ale li pona', 'soweli en waso li lape', 'jan en soweli li lukin e waso'],
-    tales: {
-      ale: [
-        [{ d: 'eatenOne', s: 'mi moku e kili wan' }, { d: 'eatenMany', s: 'mi moku e kili mute' }, { d: 'eatenAll', s: 'mi moku e kili ale' }],
-        [{ d: 'redOne', s: 'tomo wan li loje' }, { d: 'redMany', s: 'tomo mute li loje' }, { d: 'redAll', s: 'tomo ale li loje' }],
-        [{ d: 'catsOne', s: 'soweli wan li lape' }, { d: 'catsMany', s: 'soweli mute li lape' }, { d: 'catsAll', s: 'soweli ale li lape' }],
-      ],
-    },
-    pr: { ale: [['soweli mute li lape', 'soweli ale li lape']] },
-    vs: [{ s: ['soweli ale li lape'], o: ['soweli ale li lape', 'soweli mute li lape', 'soweli wan li lape'] }],
+    beside: true,
+    pr: { ale: [['soweli mute li lape', 'soweli ale li lape'], ['mi moku e kili mute', 'mi moku e kili ale'], ['tomo mute li loje', 'tomo ale li loje']] },
+    vs: [
+      { s: ['soweli ale li lape'], o: ['soweli ale li lape', 'soweli mute li lape', 'soweli wan li lape'] },
+      { s: ['mi moku e kili ale'], o: ['mi moku e kili ale', 'mi moku e kili mute', 'mi moku e kili wan'] },
+    ],
   },
   { id: 'nanpa', t: 'nanpa wan', ic: 'nanpa', n: ['nanpa'], s: ['sina nanpa wan', 'mi nanpa tu', 'ni li nanpa seme', 'jan nanpa wan li pona'] },
   // Animals, sounds and the body. "lawa mi" (my head) puts whose it is after the thing, like a colour.
@@ -446,7 +451,9 @@ export function coloursIn(ws: string[]): (string | undefined)[] {
   ws.forEach((w, i) => {
     // Night isn't a black clock.
     if (!COLOURS.includes(w) || ws[i - 1] === 'tenpo') return;
-    const thing = ws[i - 1] === 'li' ? i - 2 : i - 1;
+    let thing = ws[i - 1] === 'li' ? i - 2 : i - 1;
+    // How many there are comes between: the houses of "tomo ale li loje" are red, not ale.
+    while (COUNTS.includes(ws[thing])) thing--;
     out[i] = hueOf(w, ws[thing]);
     if (thing >= 0) out[thing] = out[i];
   });
@@ -473,7 +480,8 @@ export const SCENED: ReadonlySet<string> = new Set(
   BASE.flatMap((l) => {
     const all = [...Object.values(l.pr ?? {}).flat(2), ...(l.pr || l.story ? (l.s ?? []) : [])];
     // Of the pairs for o and a, only the one with the word in it: "soweli li lape" is a row as everywhere else.
-    const said = l.tales ? Object.values(l.pr ?? {}).map((x) => x[0][1]) : [];
+    // Beside mute, every one with ale in it.
+    const said = l.tales ? Object.values(l.pr ?? {}).map((x) => x[0][1]) : l.beside ? Object.values(l.pr ?? {}).flatMap((x) => x.map((y) => y[1])) : [];
     return l.story || l.pr?.pi ? all : [...said, ...all.filter((s) => / (wile|ken|la|taso)\b/.test(s))];
   }),
 );

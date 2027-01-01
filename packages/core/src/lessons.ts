@@ -1,5 +1,5 @@
 /** Builds the list of steps (questions and teaching screens) for a lesson. */
-import { COLOURS, LESSONS, NOUN, NUMBERS, ORDER, PICTURED, PRAC_ID, UNITS, lesson, lessonWords, sceneOf, type Lesson, type SceneItem, type TaleFrame } from './content';
+import { COLOURS, LESSONS, NOUN, NUMBERS, ORDER, PICTURED, PRAC_ID, UNITS, inScenes, lesson, lessonWords, sceneOf, type Lesson, type SceneItem, type TaleFrame } from './content';
 import { FADE_DUE, PATH_REVIEW_MIN, dueWords, heldWords, knownWords, newBehind, reviewPool, taughtWord, testCovers, wordsUpTo } from './path';
 import type { LookPart } from './look';
 import type { Progress } from './progress';
@@ -410,9 +410,11 @@ function planSteps(L0: Lesson, p: Progress, rng: Rng, now: number, place = false
   const carded = (k: string) => again || taughtWord(p, k);
   const sure = (k: string): boolean =>
     PICTURED.has(k) ? (carded(k) ? familiar(p.words[k], now) : mast(k)) : carded(k) && [...p.built].some((s) => s.split(' ').includes(k));
-  // Stories added to a lesson since it was done are shown the next time, however well its words are known.
-  const untold = (k: string) => !again && !!L.tales?.[k] && !p.told.has(L.id);
-  const skips = (k: string) => (redo || p.done.has(L.id)) && sure(k) && !untold(k);
+  // Stories added to a lesson since it was done, or pairs in place of them, are shown the next time, however well its words are known.
+  const untold = (k: string) => !again && !!(L.tales ?? (L.beside && L.pr))?.[k] && !p.told.has(L.id);
+  // Missed between its scenes, which `s` doesn't have (code review).
+  const mixed = (k: string) => !!L.vs?.some((v) => v.s.some((s) => p.missedS[s] && s.split(' ').includes(k)));
+  const skips = (k: string) => (redo || p.done.has(L.id)) && sure(k) && !untold(k) && !mixed(k);
   const skipsAll = (s: string) => !p.missedS[s] && s.split(' ').every(skips);
   // A word from a lesson added behind the learner, used here before they've done that lesson: its card, then a picture
   // question and typing it, like a new word (Joe, 2026-12-24).
@@ -450,8 +452,8 @@ function planSteps(L0: Lesson, p: Progress, rng: Rng, now: number, place = false
   // (The pairs have just shown these sentences.)
   // Pairs beside stories are about other sentences, so any that neither has said, even as part of a longer one, still comes.
   const told = st.flatMap((x) => (x.t === 'tale' ? x.f.flatMap((y) => y.s ?? []) : x.t === 'pair' ? x.a : [])).map((x) => ` ${x} `);
-  if (L.s && (L.tales || !st.some((x) => x.t === 'pair' && !late.includes(x.k))))
-    L.s.filter((s) => !L.tales || !told.some((x) => x.includes(` ${s} `))).filter((s) => L.story || !skipsAll(s)).slice(0, L.story ? 4 : 3).forEach((s) => st.push({ t: 'see', s }));
+  if (L.s && (inScenes(L) || !st.some((x) => x.t === 'pair' && !late.includes(x.k))))
+    L.s.filter((s) => !inScenes(L) || !told.some((x) => x.includes(` ${s} `))).filter((s) => L.story || !skipsAll(s)).slice(0, L.story ? 4 : 3).forEach((s) => st.push({ t: 'see', s }));
   // Words already known go straight to typing (Joe, 2026-12-23: lukin, learned units before, started from its picture
   // again). New and shaky ones start with the picture, and practice of missed words always does.
   // Up to two words missed earlier and not yet mastered come back as reviews, by the same rule.
@@ -466,9 +468,8 @@ function planSteps(L0: Lesson, p: Progress, rng: Rng, now: number, place = false
   back.forEach((k) => st.push({ ...typeStep(k), rv: true }));
   if (L.s) {
     const S = L.s;
-    const vs = L.vs ?? [];
-    vs.forEach((v) => st.push({ t: 'pickS', s: sh(v.s)[0], o: sh(v.o), vs: true }));
-    if (vs.length < 2) sh(S).slice(0, 2 - vs.length).forEach((s) => st.push(pickSentence(s, S, p, upto, rng, now)));
+    if (L.vs) L.vs.forEach((v) => st.push({ t: 'pickS', s: sh(v.s)[0], o: sh(v.o), vs: true }));
+    else sh(S).slice(0, 2).forEach((s) => st.push(pickSentence(s, S, p, upto, rng, now)));
     // One to type whole, picked before the ones to build so those don't show its answer. Only a kind of sentence
     // already built from blocks in an earlier lesson (Joe, 2026-12-22).
     const ty = sh(S.filter((s) => p.built.has(sentenceKind(s)))).slice(0, 1);

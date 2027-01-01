@@ -2258,39 +2258,49 @@ describe('the colour unit', () => {
 });
 
 // Joe, 2026-12-30: "Just done the pona a lesson and no further forward on what o or a" mean. Stories got them across.
-// Joe, 2027-01-01: "I can't tell what ale means".
-describe('ale is taught beside wan and mute', () => {
+// Joe, 2027-01-01: "I can't tell what ale means", then "We need direct comparisons to really show the diff".
+describe('ale is taught right beside mute', () => {
   const L = lesson('en-ale');
   const steps = (p: Progress) => buildSteps(L, p, seeded(1), T0).steps;
   const taught = (p: Progress) => steps(p).filter((s) => !isQuestion(s)).map((s) => `${s.t} ${'k' in s ? s.k : 's' in s ? s.s : ''}`);
-  const ALE = ['tale ale', 'tale ale', 'tale ale', 'pair ale', 'learn ale'];
+  const ALE = ['pair ale', 'pair ale', 'pair ale', 'learn ale'];
   const upToHere = () => {
     const p = emptyProgress();
     for (const id of ORDER.slice(0, ORDER.indexOf('en-ale'))) if (!lesson(id).chk && !lesson(id).mix) play(new LessonRun(lesson(id), p, seeded(3), T0), p, () => true);
     return p;
   };
-  it('its stories and pair come before its card, en keeps its own, and every word is known by then', () => {
-    expect(taught(upToHere()).slice(0, 6)).toEqual(['learn en', ...ALE]);
-    expect(taught(upToHere()).slice(6)).toEqual(['see mi en sina li moku', 'see jan ale li pona', 'see soweli en waso li lape']);
+  it('its pairs come before its card, en keeps its own, and every word is known by then', () => {
+    expect(taught(upToHere()).slice(0, 5)).toEqual(['learn en', ...ALE]);
+    expect(taught(upToHere()).slice(5)).toEqual(['see mi en sina li moku', 'see jan ale li pona', 'see soweli en waso li lape']);
     const ok = wordsUpTo(emptyProgress(), 'en-ale');
-    for (const s of [...L.tales!.ale.flat().map((f) => f.s!), ...L.pr!.ale.flat(), ...L.vs![0].o]) for (const w of s.split(' ')) expect(ok.has(w), s).toBe(true);
+    for (const s of [...L.pr!.ale.flat(), ...L.vs!.flatMap((v) => v.o)]) for (const w of s.split(' ')) expect(ok.has(w), s).toBe(true);
   });
-  it('someone who did the lesson before it had stories gets them once', () => {
+  it('someone who did the lesson before it had its pairs gets them once', () => {
     const p = upToHere();
     play(new LessonRun(L, p, seeded(1), T0), p, () => true);
     expect(taught(p)).toEqual([]);
     p.told.clear(); // as after an event from before
-    expect(taught(p).slice(0, 5)).toEqual(ALE);
+    expect(taught(p).slice(0, 4)).toEqual(ALE);
   });
-  it('asks for ale between the same scenes, where only it is right, and one more sentence', () => {
+  it('the colour said of them goes to the thing, not the number', () => {
+    expect(coloursIn('tomo ale li loje'.split(' '))).toEqual(['loje', undefined, undefined, 'loje']);
+  });
+  // Code review: the sentence isn't one of the lesson's own, so missing it brought nothing back.
+  it('missing it between its scenes brings the pairs back', () => {
+    const p = upToHere();
+    play(new LessonRun(L, p, seeded(1), T0), p, () => true);
+    p.missedS['soweli ale li lape'] = 2;
+    expect(taught(p).slice(0, 4)).toEqual(ALE);
+  });
+  it('asks for ale between the same scenes, where only it is right', () => {
     for (let n = 0; n < 20; n++) {
       const qs = buildSteps(L, emptyProgress(), seeded(n), T0).steps.filter((s) => s.t === 'pickS');
-      expect(qs).toHaveLength(2);
-      const q = qs.filter((x) => x.vs);
-      expect(q).toHaveLength(1);
       // Many is true of all, but not the other way: a picture of mute is never asked for beside ale.
-      expect(q[0].s).toBe('soweli ale li lape');
-      for (const x of q[0].o) if (x !== q[0].s) expect(alsoTrue(q[0].s, x), x).toBe(false);
+      expect(qs.map((q) => q.s).sort()).toEqual(['mi moku e kili ale', 'soweli ale li lape']);
+      for (const q of qs) {
+        expect(q.vs).toBe(true);
+        for (const x of q.o) if (x !== q.s) expect(alsoTrue(q.s, x), x).toBe(false);
+      }
     }
   });
 });

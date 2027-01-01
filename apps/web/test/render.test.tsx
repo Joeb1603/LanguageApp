@@ -17,7 +17,6 @@ import { mine, wear } from '../src/art/me';
 import { eatingAct, loudAct } from '../src/art/acts';
 import { D, HP, HPAT, KILI, VAR } from '../src/art/pictures';
 import { SCENES } from '../src/art/scenes';
-import { TALES } from '../src/art/telling';
 import { inColour } from '../src/art/colours';
 import { noSh } from '../src/art/pen';
 import { holdAudio, say, stopSpeaking } from '../src/speech';
@@ -2965,7 +2964,7 @@ describe('a sentence in one picture', () => {
   it('wan said of a thing shows its 1 in the picture of the whole sentence too', () => {
     const counted = (s: string) => / wan\b/.test(s) && !/\bnanpa wan\b/.test(s);
     const big = [...Object.keys(TOGETHER).filter(counted).flatMap((s) => fourOf(s).map((b) => [s, b])), ...Object.entries(SCENES).filter(([s]) => counted(s))];
-    expect(new Set(big.map(([s]) => s))).toEqual(new Set(['jan wan li jo e kili mute', 'mi jo e kili wan taso', 'soweli wan li lape']));
+    expect(new Set(big.map(([s]) => s))).toEqual(new Set(['jan wan li jo e kili mute', 'mi jo e kili wan taso', 'soweli wan li lape', 'mi moku e kili wan', 'tomo wan li loje']));
     for (const [s, b] of big) expect(b.match(/data-one/g), s).toHaveLength(1);
   });
   // "The wan finger looks like it's pointing" (Joe, 2027-01-01).
@@ -3195,23 +3194,29 @@ describe('ale is told apart from mute', () => {
     ract(() => ctl.refresh());
     return ctl;
   };
-  it('each story changes only how many, with some left until the last picture', () => {
-    const is: Record<string, [string, string]> = { eaten: [noSh(D.piniCore), noSh(KILI)], red: [inColour('tomo', 'loje'), inColour('tomo', 'walo')], cats: ['#3aa0ff', '#d9cfe3'] };
+  it('each pair changes only how many, with some left with mute and none with ale', () => {
+    const is: Record<string, [string, string]> = { kili: [noSh(D.piniCore), noSh(KILI)], tomo: [inColour('tomo', 'loje'), inColour('tomo', 'walo')], soweli: ['#3aa0ff', '#d9cfe3'] };
     const n = (s: string, x: string) => s.split(x).length - 1;
-    for (const f of LESSONS.get('en-ale')!.tales!.ale) {
-      const [yes, no] = is[f[0].d.replace('One', '')];
-      const at = f.map((x) => [n(TALES[x.d], yes), n(TALES[x.d], no)]);
-      expect(at, f[0].d).toEqual([[1, 5], [4, 2], [6, 0]]);
-      expect(f.map((x) => x.s!.match(/wan|mute|ale/)![0])).toEqual(['wan', 'mute', 'ale']);
+    for (const pair of LESSONS.get('en-ale')!.pr!.ale) {
+      expect(pair[0].replace('mute', 'ale')).toBe(pair[1]);
+      const [yes, no] = is[Object.keys(is).find((k) => pair[0].includes(k))!];
+      expect(pair.map((s) => [n(SCENES[s], yes), n(SCENES[s], no)]), pair[1]).toEqual([[4, 2], [6, 0]]);
     }
   });
-  it('picks out the number in each picture, and nobody in it is talking', async () => {
-    const f = LESSONS.get('en-ale')!.tales!.ale[0];
-    await show({ t: 'tale', k: 'ale', f, kn: false });
-    for (const [i, w] of ['wan', 'mute', 'ale'].entries()) {
-      fireEvent.click(document.querySelectorAll('.frames button')[i]);
-      expect(document.querySelector('.tale .said.cap mark')!.textContent).toBe(w);
-    }
+  it('shows the two scenes together, each with its number picked out and its row under it', async () => {
+    await show({ t: 'pair', k: 'ale', a: ['soweli mute li lape', 'soweli ale li lape'], kn: false });
+    const cards = [...document.querySelectorAll('.pair .card')];
+    expect(cards.map((c) => c.querySelector('.said.cap mark')!.textContent)).toEqual(['mute', 'ale']);
+    for (const c of cards) expect(c.querySelectorAll('.scene')).toHaveLength(2);
+  });
+  it('ale said of a thing shows its 100% in every picture of the sentence, and mute never does', () => {
+    const big = (w: string) => {
+      const said = (s: string) => s.split(' ').includes(w);
+      return [...Object.keys(TOGETHER).filter(said).flatMap(fourOf), ...Object.entries(SCENES).filter(([s]) => said(s)).map(([, b]) => b)];
+    };
+    expect(big('ale').length).toBeGreaterThan(6);
+    for (const b of big('ale')) expect(b.match(/data-all/g)).toHaveLength(1);
+    for (const b of big('mute')) expect(b).not.toContain('data-all');
   });
   it('in a sentence it says 100%, and mute does not', async () => {
     const ctl = await show({ t: 'typeS', s: 'jan ale li pona' });

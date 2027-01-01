@@ -56,13 +56,16 @@ signs in the questions, and don't blame the learner before checking the question
 **What the lesson did.** A card of full things (balls in a ring, a tray, stars, a ticked list) and one sentence, "jan ale li pona", as
 a ringed crowd and a smile. Each could just as well be a group, or mute. All only shows against not all, and no picture had that.
 
+**What was tried.** Claude first built three stories of one scene with wan, mute and ale, then one pair of mute and ale. Before seeing
+them, Joe asked for the comparison itself: "Mute vs ale", "We need direct comparisons to really show the diff".
+
 **What changed in the lesson, and why.**
-1. Three stories (`tales`), since stories are what worked for o and a. Each is one scene three times, with wan, mute and ale: six apples
-   being eaten, six houses painted red, six cats falling asleep. With mute, two are always left. The number is picked out in each.
-   Nobody in them is talking, so what's said has no tail to its bubble (`.said.cap`).
-2. Then mute beside ale (`pr`), and one question between wan, mute and ale (`vs`). It only ever asks for ale: many is true of all too.
-3. ale's pictures: see `PICTURES.md`. Anyone who did the lesson before gets the stories the next time they do it (`told`).
+1. No stories. ale is met in three pairs, mute above ale (`pr`, with `beside`): six cats falling asleep, six apples being eaten, six houses
+   painted red. Everything stays in the same place. With mute two are left, and with ale none. The number is picked out, and each
+   scene has its row of pictures under it, so mute's crowd and ale's 100% are compared too.
+2. Its two picture questions are between wan, mute and ale of the same scenes (`vs`). They only ask for ale: many is true of all too.
+3. ale's pictures: see `PICTURES.md`. Anyone who did the lesson before gets the pairs the next time they do it (`told`).
 
 Joe was told the meaning before seeing any of this, so Joe's next go at the lesson can't show whether it works for someone new.
 
-**For other words.** A word about how much, or which of them, needs the same scene with the words it could be mistaken for.
+**For other words.** A word about how much, or which of them, goes right beside the word it could be mistaken for, in the same scene.

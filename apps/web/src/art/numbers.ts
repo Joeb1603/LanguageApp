@@ -1,7 +1,7 @@
 /* eslint-disable */
 /* Numbers: wan, tu, mute, ale, nanpa and en, and how a sentence shows that many of a thing. */
 import type { Count } from '@toki/core';
-import { ball, one, sh } from './kit';
+import { ball, every, one, sh } from './kit';
 import { ALT, SENT_ALT } from './alts';
 import { D, HP, VAR } from './pictures';
 
@@ -11,9 +11,6 @@ const g = (x: number, y: number, k: number, body: string) => `<g transform="tran
 const box = (x: number, y: number, w: number, h: number, r: number, a: string, d: string, k = 0.26) =>
   `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${a}"/><path d="M${x + w * (1 - k)} ${y}H${x + w - r}a${r} ${r} 0 0 1 ${r} ${r}V${y + h - r}a${r} ${r} 0 0 1 -${r} ${r}H${x + w * (1 - k)}z" fill="${d}"/>`;
 const txt = (x: number, y: number, s: number, t: string, c = INK) => `<text x="${x}" y="${y}" text-anchor="middle" font-size="${s}" font-family="Fredoka,sans-serif" font-weight="700" fill="${c}">${t}</text>`;
-
-/** 100%, on a green label: none of them left out. */
-const every = (x: number, y: number, h: number) => `<g data-all="">${box(x - h * 1.5, y - h / 2, h * 3, h, h / 2, '#1b7a42', '#1b7a42')}${txt(x, y + h * 0.29, h * 0.82, '100%', '#fff')}</g>`;
 
 /** How wide a picture of that many is, next to a picture of one. */
 export const COUNT_W: Record<Count, number> = { wan: 1, tu: 1.5, mute: 1.6, ale: 1.7 };
