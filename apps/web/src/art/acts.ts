@@ -5,7 +5,7 @@
  */
 import { ALT, SENT_ALT } from './alts';
 import { tagged } from './colours';
-import { sh, sleeve } from './kit';
+import { one, sh, sleeve } from './kit';
 import { EYES as IRIS, wearing } from './me';
 import './more';
 import { B, G, INK, O, P, R, S1, S3, Y, arr, box, c, el, f, g, head, noSh, note, st, waves, who } from './pen';
@@ -275,7 +275,8 @@ add('mi jo e soweli tu', (p) => twoPalms(p.mi, noSh(D[p.soweli])), 'mi soweli 0'
 add('mi jo e kala tu', (p) => at(100, 1.08, inHands(0.5, 44)(whoIs(p.mi), bowled(g(12, 30, 0.42, D[p.kala]) + g(46, 50, 0.42, D[p.kala])))), 'mi kala 0', 'mi kalaBlue 0', 'mi puffer 0', 'mi shark 0');
 /** Too many of a thing to count, heaped up. */
 export const pile = (b: string) => [[26, 4], [50, 4], [14, 28], [38, 27], [62, 28], [2, 52], [26, 53], [50, 53], [74, 52]].map(([x, y]) => g(x - 6, y, 0.38, b)).join('');
-add('jan wan li jo e kili mute', (p) => at(100, 1.08, inHands(0.5, 46, p.kili)(whoIs(p.jan), pile(noSh(D[p.kili]))).replace(body(whoIs(p.jan)), drawn(p.jan))), 'jan kili 0', 'jan5 pear 0', 'janBeard kiwi 0', 'janGlasses tomato 0');
+// The 1 beside them is the row's: "Maybe need the 1 in the big picture too" (Joe, 2027-01-01).
+add('jan wan li jo e kili mute', (p) => at(100, 1.08, inHands(0.5, 46, p.kili)(whoIs(p.jan), pile(noSh(D[p.kili]))).replace(body(whoIs(p.jan)), drawn(p.jan))) + one(139, 42, 46), 'jan kili 0', 'jan5 pear 0', 'janBeard kiwi 0', 'janGlasses tomato 0');
 
 /* Telling someone to. */
 const flip = (b: string) => `<g transform="translate(200 0) scale(-1 1)">${b}</g>`;

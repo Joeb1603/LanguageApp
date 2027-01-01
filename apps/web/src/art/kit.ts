@@ -52,3 +52,9 @@ export const point = (c: string, d: string): string =>
   '<path d="M39 31.5A4.3 4.3 0 0 1 47.5 34V46A16 16 0 0 1 31.5 62H29C38 56 41 46 39 31.5z" fill="#dd9468"/>' +
   '<path d="M20.5 33V42M29.9 33V42M39 34V42" stroke="#dd9468" stroke-width="1.8" stroke-linecap="round"/><path d="M12 8.5a3 3.5 0 0 1 6 0v2h-6z" fill="#ffdcc4"/>' +
   `<rect x="11" y="62" width="35" height="16" rx="4" fill="${c}"/><path d="M35 62h7a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4h-7z" fill="${d}"/>`;
+
+/** A 1, for wan said after a thing: it goes beside whatever there's one of, in the row of pictures and in a picture of the whole sentence. */
+export const one = (x: number, y: number, size: number): string => {
+  const t = (extra: string) => `<text${extra} x="${x}" y="${y}" text-anchor="middle" font-size="${size}" font-family="Fredoka,sans-serif" font-weight="700"`;
+  return `<g data-one="">${t(` stroke="#fff" stroke-width="${+(size * 0.16).toFixed(1)}" stroke-linejoin="round"`)} fill="#fff">1</text>${t('')} fill="#1f78d6">1</text></g>`;
+};
