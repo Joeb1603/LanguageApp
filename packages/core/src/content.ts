@@ -96,10 +96,10 @@ export interface Lesson {
   pr?: Record<string, [string, string][]>;
   /**
    * Short stories of three pictures, for a new word that's something people say rather than a thing: what's said, and what
-   * comes of it. Before its pairs and its card. d: the picture (TALES in the web app), s: what's said in it.
+   * comes of it. Or for one that only shows beside others: the same scene with wan, mute and ale. Before its pairs and its card. d: the picture (TALES in the web app), s: what's said in it.
    */
   tales?: Record<string, TaleFrame[][]>;
-  /** Picture questions between the scenes of its pairs, in place of its usual ones: one of s is asked, and o are the choices. */
+  /** Picture questions between the scenes of its pairs, each in place of one of its usual two: one of s is asked, and o are the choices. */
   vs?: { s: string[]; o: string[] }[];
   /** Words told apart on one screen, straight after a new word's card: the same people, and only who's meant changes. */
   among?: Record<string, string[]>;
@@ -180,7 +180,20 @@ const BASE: Lesson[] = [
   // Numbers (Joe's plan, 2026-12-23): how many of a thing, who's together, and who's first. en only joins who does it:
   // after e, each thing gets its own e.
   { id: 'wan-tu', t: 'wan, tu, mute', ic: 'tu', n: ['wan', 'tu', 'mute'], s: ['mi jo e soweli tu', 'jan wan li jo e kili mute', 'waso tu li lape', 'mi lukin e waso mute'] },
-  { id: 'en-ale', t: 'mi en sina', ic: 'ale', n: ['en', 'ale'], s: ['mi en sina li moku', 'jan ale li pona', 'soweli en waso li lape', 'jan en soweli li lukin e waso'] },
+  // ale had only its card and a row of pictures, which said a group or many (Joe, 2027-01-01: "I can't tell what ale means"). Its
+  // stories keep the scene and change how many, and the question is between the same scenes: docs/TEACHING.md.
+  {
+    id: 'en-ale', t: 'mi en sina', ic: 'ale', n: ['en', 'ale'], s: ['mi en sina li moku', 'jan ale li pona', 'soweli en waso li lape', 'jan en soweli li lukin e waso'],
+    tales: {
+      ale: [
+        [{ d: 'eatenOne', s: 'mi moku e kili wan' }, { d: 'eatenMany', s: 'mi moku e kili mute' }, { d: 'eatenAll', s: 'mi moku e kili ale' }],
+        [{ d: 'redOne', s: 'tomo wan li loje' }, { d: 'redMany', s: 'tomo mute li loje' }, { d: 'redAll', s: 'tomo ale li loje' }],
+        [{ d: 'catsOne', s: 'soweli wan li lape' }, { d: 'catsMany', s: 'soweli mute li lape' }, { d: 'catsAll', s: 'soweli ale li lape' }],
+      ],
+    },
+    pr: { ale: [['soweli mute li lape', 'soweli ale li lape']] },
+    vs: [{ s: ['soweli ale li lape'], o: ['soweli ale li lape', 'soweli mute li lape', 'soweli wan li lape'] }],
+  },
   { id: 'nanpa', t: 'nanpa wan', ic: 'nanpa', n: ['nanpa'], s: ['sina nanpa wan', 'mi nanpa tu', 'ni li nanpa seme', 'jan nanpa wan li pona'] },
   // Animals, sounds and the body. "lawa mi" (my head) puts whose it is after the thing, like a colour.
   { id: 'kala', t: 'kala, pipi', ic: 'kala', n: ['kala', 'pipi', 'akesi'], s: ['soweli li lukin e kala', 'waso li moku e pipi', 'akesi li suli', 'mi jo e kala tu'] },

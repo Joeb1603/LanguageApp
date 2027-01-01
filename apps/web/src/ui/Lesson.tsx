@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { PLACED, SCENED, START_LOOK, SHOWN_AS, UNITS, coloursIn, countsIn, doingIn, labelLearned, lesson, norm, ph, sceneOf, weakestFirst, wordsOf, type LookPart, type SceneItem, type Step } from '@toki/core';
+import { COUNTS, PLACED, SCENED, START_LOOK, SHOWN_AS, UNITS, coloursIn, countsIn, doingIn, labelLearned, lesson, norm, ph, sceneOf, weakestFirst, wordsOf, type LookPart, type SceneItem, type Step } from '@toki/core';
 import { NOT_FOR } from '../art/alts';
 import { AltCtx, DoPic, Four, Meant, Pic, PicBrowser, Together, hasTogether, Ppk, Scene, Sign, TalePic, Vg, hasAlts, hasSentAlts, drawing, sentPic, shownAt } from '../art/Art';
 import { D, HP, VAR } from '../art/pictures';
@@ -536,6 +536,10 @@ const NextBtn = ({ t, wait }: { t: string; wait?: boolean }) => {
 /** How long a story stays on a picture where something is said, and where nothing is. */
 const TALE_SAID_MS = 2200;
 const TALE_MS = 1700;
+/** Long enough to hear it out: about half a second a word. */
+const saidFor = (s?: string) => (s ? Math.max(TALE_SAID_MS, s.split(' ').length * 550) : TALE_MS);
+/** What's said about a picture, by nobody in it, has no tail to its bubble: ale's stories, which only differ in how many. */
+const bubble = (k: string) => `said${COUNTS.includes(k) ? ' cap' : ''}`;
 
 /**
  * A story in three pictures, which plays by itself: what's said, and what comes of it (Joe, 2026-12-30: "Command of some
@@ -568,7 +572,7 @@ export function Tale({ st }: { st: Extract<Step, { t: 'tale' }> }) {
   const wait = held || ctl.notes;
   useEffect(() => {
     if (wait || i === st.f.length - 1) return;
-    const t = setTimeout(() => next.current(i + 1), st.f[i].s ? TALE_SAID_MS : TALE_MS);
+    const t = setTimeout(() => next.current(i + 1), saidFor(st.f[i].s));
     return () => clearTimeout(t);
   }, [i, wait, st]);
   const { d, s } = st.f[i];
@@ -578,7 +582,7 @@ export function Tale({ st }: { st: Extract<Step, { t: 'tale' }> }) {
         {!st.kn && <NewTag />}
         <div className="card tale">
           {/* Heard again, or a word looked up: the story waits for the button. */}
-          <p className={`said${s ? '' : ' no'}`} onClickCapture={() => setHeld(true)}>
+          <p className={`${bubble(st.k)}${s ? '' : ' no'}`} onClickCapture={() => setHeld(true)}>
             {s && (
               <>
                 <span>
@@ -588,12 +592,12 @@ export function Tale({ st }: { st: Extract<Step, { t: 'tale' }> }) {
               </>
             )}
           </p>
-          <TalePic d={d} />
+          <TalePic d={d} s={s} />
         </div>
         <div className="frames">
           {st.f.map((x, n) => (
             <button key={x.d} className={n === i ? 'on' : ''} aria-label={`${n + 1}`} aria-current={n === i} onClick={() => (setHeld(true), show(n))}>
-              <TalePic d={x.d} />
+              <TalePic d={x.d} s={x.s} />
             </button>
           ))}
         </div>
@@ -611,9 +615,9 @@ export function Tale({ st }: { st: Extract<Step, { t: 'tale' }> }) {
   );
 }
 
-/** A sentence with word k picked out, with the ala that turns it round (tester, 2026-12-23: "ken and ken ala should've been highlighted"). */
+/** A sentence with word k picked out (for a number, whichever one it has: that's what changes), with the ala that turns it round (tester, 2026-12-23: "ken and ken ala should've been highlighted"). */
 const Marked = ({ s, k }: { s: string; k: string }) => (
-  <>{s.split(new RegExp(`\\b(${k}(?: ala)?)\\b`)).map((x, i) => (i % 2 ? <mark key={i}>{x}</mark> : <Hw key={i} t={x} />))}</>
+  <>{s.split(new RegExp(`\\b(${COUNTS.includes(k) ? COUNTS.join('|') : `${k}(?: ala)?`})\\b`)).map((x, i) => (i % 2 ? <mark key={i}>{x}</mark> : <Hw key={i} t={x} />))}</>
 );
 
 /** The purple button that swaps every picture in a question for another version. */
@@ -837,7 +841,7 @@ export function Lesson() {
               <div className="card" key={s}>
                 {/* What someone says is over them, and its row of pictures under them. */}
                 {r.lesson.tales && (
-                  <p className="said">
+                  <p className={bubble(st.k)}>
                     <span>
                       <Marked s={s} k={st.k} />
                     </span>

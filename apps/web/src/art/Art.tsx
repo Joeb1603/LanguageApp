@@ -396,8 +396,8 @@ export function Scene({ items, v }: { items: SceneItem[]; v?: number }) {
   );
 }
 
-/** One picture of a story (`Lesson.tales`). */
-export const TalePic = ({ d }: { d: string }) => <svg viewBox="0 14 100 86" aria-hidden="true" dangerouslySetInnerHTML={{ __html: TALES[d] }} />;
+/** One picture of a story (`Lesson.tales`). s: what's said of it; about mi, the one in red is the learner. */
+export const TalePic = ({ d, s }: { d: string; s?: string }) => <svg viewBox="0 14 100 86" aria-hidden="true" dangerouslySetInnerHTML={{ __html: s && /^mi\b/.test(s) ? mine(TALES[d]) : TALES[d] }} />;
 
 /** me: the person in red is the learner, as in every sentence with mi, sina or ona. In the rest they're just someone. */
 const Wide = ({ body, me = true }: { body: string; me?: boolean }) => <svg className="whole" viewBox="0 0 200 108" aria-hidden="true" dangerouslySetInnerHTML={{ __html: me ? mine(body) : body }} />;

@@ -4,8 +4,9 @@
  * says it, and the next pictures show what comes of it. They were tried on Joe before they were built, without Joe being
  * told what the words mean (2026-12-30): docs/TEACHING.md.
  */
-import { asleep, bedding, beast } from './acts';
-import { sh, sleeve } from './kit';
+import { asleep, bedding, beast, shut, zz } from './acts';
+import { inColour } from './colours';
+import { one, sh, sleeve } from './kit';
 import { FLAT, G, INK, OPENM, R, S1, S2, SMILE, Y, box, c, drop, el, f, fr, g, noSh, st, txt, who } from './pen';
 import { D, HP, KILI } from './pictures';
 import { SCENES } from './scenes';
@@ -96,4 +97,38 @@ Object.assign(SCENES, {
   'moku li pona': at(RED, 'smile', 42, 0.86, '', F) + bowl(142, 0.84, BOWL, F),
   'moku li pona a': at(RED, 'joy', 42, 0.86, armsUp(RED), F) + bowl(142, 0.84, BOWL, F),
   'moku li ike a': at(RED, 'cry', 42, 0.86, armsUp(RED), F) + bowl(142, 0.84, OFF, F),
+});
+
+/*
+ * ale: one of them, then many, then all, and nothing else in the picture changes (Joe, 2027-01-01: "I can't tell what ale
+ * means", of a crowd with a ring round it). What tells all from many is that with many, some are still left.
+ */
+const SIX = [0, 1, 2, 3, 4, 5];
+/** Which of the six it's true of: the ones left at four are apart, so they're seen. */
+const TURN = [1, 3, 5, 0, 2, 4];
+const upTo = (n: number) => (i: number) => TURN.indexOf(i) < n;
+/** Six cats, n of them asleep, each on its own cushion. k: size; dx, dy: from one to the next. */
+const cats = (n: number, x: number, y: number, k: number, dx: number, dy: number) =>
+  SIX.map((i) => {
+    const [cx, cy, yes] = [x + (i % 3) * dx, y + Math.floor(i / 3) * dy, upTo(n)(i)];
+    return box(cx - 44 * k, cy - 8 * k, 88 * k, 14 * k, 6 * k, yes ? '#3aa0ff' : '#d9cfe3') + beast('soweli', cx, k, 1, yes ? shut('soweli', noSh(D.soweli)) : noSh(D.soweli), cy - 3 * k).b.replace(/^<ellipse[^>]*>/, '') +
+      (yes ? g(cx + 26 * k, cy - 78 * k, k * 1.1, zz(0, 0)) : '');
+  }).join('');
+const CORE = noSh(D.piniCore);
+/** Six apples on a table, n of them eaten. */
+const eaten = (n: number) =>
+  at(RED, 'joy', 50, 0.5, '', 60) + box(5, 60, 90, 36, 6, '#c4874f') + box(5, 90, 90, 6, 3, '#a0673f') +
+  SIX.map((i) => g(14 + (i % 3) * 27, 54.5 + Math.floor(i / 3) * 18, 0.18, upTo(n)(i) ? CORE : kili)).join('');
+/** Six houses, n of them painted red. */
+const houses = (n: number) => SIX.map((i) => g(3 + (i % 3) * 32, 17 + Math.floor(i / 3) * 41, 0.31, inColour('tomo', upTo(n)(i) ? 'loje' : 'walo'))).join('');
+const HOW_MANY = { One: 1, Many: 4, All: 6 };
+for (const [w, n] of Object.entries(HOW_MANY)) {
+  TALES[`eaten${w}`] = eaten(n);
+  TALES[`red${w}`] = houses(n);
+  TALES[`cats${w}`] = cats(n, 17, 55, 0.32, 30, 40);
+}
+Object.assign(SCENES, {
+  'soweli wan li lape': cats(1, 40, 55, 0.44, 58, 47) + one(74, 41, 30),
+  'soweli mute li lape': cats(4, 40, 55, 0.44, 58, 47),
+  'soweli ale li lape': cats(6, 40, 55, 0.44, 58, 47),
 });

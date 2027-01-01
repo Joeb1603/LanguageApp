@@ -185,3 +185,6 @@ add('jan mute li pu', (_, n) => {
   const one = (i: number, x: number, y: number) => g(x - 26, y - 48, 0.52, inHands(0.52, 46)(CROWD[(i + n) % 6], D.pu));
   return [[0, 48, 50], [1, 100, 50], [2, 152, 50], [3, 26, 100], [4, 76, 100], [5, 126, 100], [6, 176, 100]].map(([i, x, y]) => one(i, x, y)).join('');
 }, ...four4);
+/* All of them are good: a smile for each, and nobody without one (Joe, 2027-01-01, couldn't tell what ale means). */
+add('jan ale li pona', (_, n) =>
+  [[46, 50], [100, 50], [154, 50], [46, 103], [100, 103], [154, 103]].map(([x, y], i) => g(x - 30, y - 45, 0.49, body(CROWD[(i + n) % 6])) + g(x + 6, y - 46, 0.24, noSh(D.pona))).join(''), ...four4);

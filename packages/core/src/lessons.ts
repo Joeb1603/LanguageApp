@@ -466,8 +466,9 @@ function planSteps(L0: Lesson, p: Progress, rng: Rng, now: number, place = false
   back.forEach((k) => st.push({ ...typeStep(k), rv: true }));
   if (L.s) {
     const S = L.s;
-    if (L.vs) L.vs.forEach((v) => st.push({ t: 'pickS', s: sh(v.s)[0], o: sh(v.o), vs: true }));
-    else sh(S).slice(0, 2).forEach((s) => st.push(pickSentence(s, S, p, upto, rng, now)));
+    const vs = L.vs ?? [];
+    vs.forEach((v) => st.push({ t: 'pickS', s: sh(v.s)[0], o: sh(v.o), vs: true }));
+    if (vs.length < 2) sh(S).slice(0, 2 - vs.length).forEach((s) => st.push(pickSentence(s, S, p, upto, rng, now)));
     // One to type whole, picked before the ones to build so those don't show its answer. Only a kind of sentence
     // already built from blocks in an earlier lesson (Joe, 2026-12-22).
     const ty = sh(S.filter((s) => p.built.has(sentenceKind(s)))).slice(0, 1);

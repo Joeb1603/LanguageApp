@@ -53,7 +53,7 @@ const EYES: Record<string, [number, number][]> = {
 };
 const EYE = /<circle cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)" fill="#2a1636"\s*\/><circle cx="[\d.]+" cy="[\d.]+" r="[\d.]+" fill="#fff"\s*\/>/g;
 /** The same animal with its eyes closed. col: the line's colour, on dark fur. */
-const shut = (k: string, b: string, col = k === 'panda' ? '#fff' : INK) => {
+export const shut = (k: string, b: string, col = k === 'panda' ? '#fff' : INK) => {
   if (!EYES[k]) return b.replace(EYE, (_, x, y, r) => st(`M${+x - +r * 1.2} ${y}q${+r * 1.2} ${+r * 1.1} ${+r * 2.4} 0`, INK, 2.2));
   const done = new Set<number>();
   return b.replace(/<circle cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)"[^>]*>/g, (m, x, y, r) => {
